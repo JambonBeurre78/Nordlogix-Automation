@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "Q": {
+   "item": "minecraft:quartz"
+  },
+  "R": {
+   "item": "minecraft:repeater"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "pattern": [
+  "IQI",
+  "RCR"
+ ],
+ "result": {
+  "id": "mcautomation:module_cpu",
+  "count": 1
+ }
+}

@@ -42,6 +42,29 @@ neoForge {
     }
 }
 
+configurations {
+    // dependencies only present at runtime in the dev runs, not exposed to dependents
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.createmod.net' } }
+        filter { includeGroup 'com.simibubi.create'; includeGroup 'net.createmod.ponder'; includeGroup 'dev.engine-room.flywheel' }
+    }
+}
+
+dependencies {
+    // Create (optional): drives set the speed of a Create speed controller / motor next to a motor terminal.
+    // ./gradlew runClient -Pcreate=true to test with it
+    compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+    if (project.findProperty('create') == 'true') {
+        localRuntime("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }

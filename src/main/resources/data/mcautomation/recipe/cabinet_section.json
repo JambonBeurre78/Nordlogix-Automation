@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "D": {
+   "item": "minecraft:iron_door"
+  }
+ },
+ "pattern": [
+  "III",
+  "IDI",
+  "III"
+ ],
+ "result": {
+  "id": "mcautomation:cabinet_section",
+  "count": 1
+ }
+}

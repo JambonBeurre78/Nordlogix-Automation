@@ -1,0 +1,26 @@
+package com.jambonbeurre78.automation.cabinet;
+
+/**
+ * The modules that go on the rails of a cabinet. Each draws current from the power supplies of the cabinet (24 V
+ * backplane): without enough supply the controller faults. Cards open channels in their order on the rails: the first
+ * DI-8 gives I0..I7, the second I8..I15; same for DO-8 (Q) and variable speed drives (D0, D1...).
+ */
+public enum ModuleKind {
+    PSU("psu", 0, 10),
+    CPU("cpu", 2, 0),
+    DI8("di8", 1, 0),
+    DO8("do8", 1, 0),
+    VFD("vfd", 3, 0);
+
+    public final String id;
+    /** Current drawn on the backplane, in amperes. */
+    public final int draw;
+    /** Current a power supply gives. */
+    public final int supply;
+
+    ModuleKind(String id, int draw, int supply) {
+        this.id = id;
+        this.draw = draw;
+        this.supply = supply;
+    }
+}

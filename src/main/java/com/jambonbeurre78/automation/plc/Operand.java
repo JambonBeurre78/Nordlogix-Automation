@@ -2,14 +2,16 @@ package com.jambonbeurre78.automation.plc;
 
 /**
  * A bit address of the controller, as one int: area x 32 + index. I = inputs (redstone input modules), Q = outputs
- * (redstone output modules), M = memory bits, T = timer done bits, C = counter done bits.
+ * (redstone output modules), M = memory bits, T = timer done bits, C = counter done bits, D = drive run (contact: running),
+ * S = drive speed 2.
  */
 public final class Operand {
     private Operand() {}
 
-    public static final int I = 0, Q = 1, M = 2, T = 3, C = 4;
-    public static final String[] AREA = {"I", "Q", "M", "T", "C"};
-    public static final int[] SIZE = {8, 8, 16, 8, 4};
+    /** D = drive run command (contact: drive running), S = drive speed 2 select. */
+    public static final int I = 0, Q = 1, M = 2, T = 3, C = 4, D = 5, S = 6;
+    public static final String[] AREA = {"I", "Q", "M", "T", "C", "D", "S"};
+    public static final int[] SIZE = {32, 32, 32, 16, 8, 8, 8};
     /** Every operand in display order, used to cycle through them in the editor. */
     public static final int[] ALL;
 
@@ -35,6 +37,22 @@ public final class Operand {
 
     public static String name(int op) {
         return valid(op) ? AREA[area(op)] + index(op) : "?";
+    }
+
+    /** The next (or previous) index in the same area, wrapping. */
+    public static int stepIndex(int op, int dir) {
+        int a = area(op);
+        return of(a, Math.floorMod(index(op) + dir, SIZE[a]));
+    }
+
+    /** The first address of the next (or previous) area among `allowed`. */
+    public static int stepArea(int op, int dir, int... allowed) {
+        int a = area(op);
+        for (int n = 0; n < SIZE.length; n++) {
+            a = Math.floorMod(a + dir, SIZE.length);
+            for (int x : allowed) if (x == a) return of(a, 0);
+        }
+        return op;
     }
 
     /** The next (or previous) operand among `allowed` areas. */

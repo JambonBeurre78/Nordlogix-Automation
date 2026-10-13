@@ -1,7 +1,8 @@
 {
  "values": [
-  "mcautomation:nordlogix_cabinet",
+  "mcautomation:cabinet_section",
   "mcautomation:input_module",
-  "mcautomation:output_module"
+  "mcautomation:output_module",
+  "mcautomation:motor_terminal"
  ]
 }

@@ -1,6 +1,7 @@
 package com.jambonbeurre78.automation.client;
 
-import com.jambonbeurre78.automation.cabinet.CabinetBlockEntity;
+import com.jambonbeurre78.automation.cabinet.Hardware;
+import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.jambonbeurre78.automation.menu.CabinetMenu;
 import com.jambonbeurre78.automation.net.PlcActionPayload;
 import com.jambonbeurre78.automation.plc.Operand;
@@ -39,7 +40,13 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
     @Nullable
     private Plc plc() {
         var level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(menu.pos) instanceof CabinetBlockEntity be ? be.plc : null;
+        return level != null && level.getBlockEntity(menu.pos) instanceof SectionBlockEntity be ? be.plc : null;
+    }
+
+    @Nullable
+    private SectionBlockEntity head() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(menu.pos) instanceof SectionBlockEntity be ? be : null;
     }
 
     private void send(int action, int rung, int index, int value) {
@@ -75,7 +82,13 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
         Plc p = plc();
         if (p == null) return;
         int x = leftPos, y = topPos;
-        g.drawString(font, Component.translatable("screen.mcautomation.title"), x + 8, y + 7, 0xFF404040, false);
+        SectionBlockEntity be = head();
+        Hardware.Fault fault = be == null ? Hardware.Fault.NONE : be.fault();
+        if (fault == Hardware.Fault.NONE) g.drawString(font, Component.translatable("screen.mcautomation.title"), x + 8, y + 7, 0xFF404040, false);
+        else g.drawString(font, Component.translatable("screen.mcautomation.fault." + fault.name().toLowerCase()), x + 8, y + 7, 0xFFC02020, false);
+        // back to the rack
+        g.fill(x + 214, y + 4, x + 256, y + 18, 0xFF3A6E8C);
+        g.drawCenteredString(font, Component.translatable("screen.mcautomation.to_rack"), x + 235, y + 7, 0xFFFFFFFF);
         // RUN / STOP switch
         boolean run = p.running;
         g.fill(x + 262, y + 4, x + 324, y + 18, 0xFF2A2C30);
@@ -170,10 +183,10 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             int i = Operand.index(op);
             if (t == Plc.TON || t == Plc.TOF) {
                 small(g, "PT " + secs(p.preset[r]), x + OUT_X + 21, oy + 5, INK);
-                small(g, "ET " + secs(p.timerEt[Math.min(i, 7)]), x + OUT_X + 21, oy + 12, 0xFF108838);
+                small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), x + OUT_X + 21, oy + 12, 0xFF108838);
             } else if (t == Plc.CTU) {
                 small(g, "PV " + p.preset[r], x + OUT_X + 21, oy + 5, INK);
-                small(g, "CV " + p.counter[Math.min(i, 3)], x + OUT_X + 21, oy + 12, 0xFF108838);
+                small(g, "CV " + p.counter[Math.min(i, 7)], x + OUT_X + 21, oy + 12, 0xFF108838);
             }
         }
     }
@@ -190,45 +203,53 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
         g.pose().popPose();
     }
 
-    private void drawStatus(GuiGraphics g, Plc p, int x, int y) {
-        g.fill(x, y, x + 64, y + 100, 0xFF2A2C30);
-        String[] rows = {"I", "Q", "M"};
-        boolean[][] bits = {p.in, p.out, p.mem};
-        for (int r = 0; r < 3; r++) {
-            small(g, rows[r], x + 5, y + 4 + r * 14, 0xFFC0C4CA);
-            for (int i = 0; i < 8; i++) {
-                int lx = x + 10 + i * 6, ly = y + 4 + r * 14;
-                g.fill(lx, ly, lx + 4, ly + 4, bits[r][i] ? (r == 1 ? 0xFFFFB020 : 0xFF40E060) : 0xFF4A4E54);
-            }
-            for (int i = 0; i < 8; i += 2) small(g, String.valueOf(i), x + 12 + i * 6, y + 9 + r * 14, 0xFF80848A);
-        }
-        small(g, "T", x + 5, y + 47, 0xFFC0C4CA);
-        for (int i = 0; i < 4; i++) {
-            int ly = y + 46 + i * 8;
-            g.fill(x + 10, ly, x + 14, ly + 4, p.timerDone[i] ? 0xFF40E060 : 0xFF4A4E54);
-            int w = p.timerPt[i] > 0 ? Math.min(44, 44 * p.timerEt[i] / Math.max(1, p.timerPt[i])) : 0;
-            g.fill(x + 17, ly, x + 61, ly + 4, 0xFF3A3E44);
-            if (w > 0) g.fill(x + 17, ly, x + 17 + w, ly + 4, 0xFF20A0C0);
-        }
-        small(g, "C0 " + p.counter[0] + "  C1 " + p.counter[1], x + 32, y + 82, 0xFFC0C4CA);
-        small(g, Component.translatable("screen.mcautomation.scans", p.scans).getString(), x + 32, y + 91, 0xFF80848A);
-        // templates
-        int ty = y + 104;
-        g.drawString(font, Component.translatable("screen.mcautomation.templates"), x, ty, 0xFF404040, false);
-        for (int i = 0; i <= Templates.KEYS.length; i++) {
-            int by = ty + 10 + i * 13;
-            boolean clear = i == Templates.KEYS.length;
-            g.fill(x, by, x + 64, by + 11, clear ? 0xFF8A3A34 : 0xFF3A6E8C);
-            small(g, Component.translatable(clear ? "screen.mcautomation.clear" : "screen.mcautomation.template." + Templates.KEYS[i]).getString(),
-                    x + 32, by + 3, 0xFFFFFFFF);
-        }
-    }
+    private static final int DRIVES_Y = 74, TEMPL_Y = 126;
 
-    private void drawTooltip(GuiGraphics g, Plc p, int mx, int my) {
-        int[] hit = hit(mx, my);
-        if (hit == null) return;
-        String key = hit[1] < 0 ? "screen.mcautomation.tip.output" : "screen.mcautomation.tip.contact";
-        g.renderTooltip(font, Component.translatable(key), mx, my);
+    private void drawStatus(GuiGraphics g, Plc p, int x, int y) {
+        // I0..15, Q0..15, M0..7 lamps
+        g.fill(x, y, x + 64, y + 48, 0xFF2A2C30);
+        String[] names = {"I", "Q", "M"};
+        boolean[][] bits = {p.in, p.out, p.mem};
+        int ly = y + 3;
+        for (int a = 0; a < 3; a++) {
+            for (int row = 0; row < (a == 2 ? 1 : 2); row++) {
+                small(g, row == 0 ? names[a] : "", x + 5, ly, 0xFFC0C4CA);
+                for (int i = 0; i < 8; i++) {
+                    int lx = x + 10 + i * 6;
+                    boolean on = bits[a][row * 8 + i];
+                    g.fill(lx, ly, lx + 4, ly + 4, on ? (a == 1 ? 0xFFFFB020 : 0xFF40E060) : 0xFF4A4E54);
+                }
+                ly += 7;
+            }
+            ly += 2;
+        }
+        small(g, Component.translatable("screen.mcautomation.scans", p.scans).getString(), x + 32, y + 41, 0xFF80848A);
+        // drives: running lamp, actual speed, speed 1 / speed 2 and ramp (wheel / sneak + wheel / ctrl + wheel)
+        int dy = y - 24 + DRIVES_Y;
+        g.fill(x, dy, x + 64, dy + 50, 0xFF2A2C30);
+        SectionBlockEntity be = head();
+        int n = be == null ? 0 : be.hardware().drives.size();
+        small(g, Component.translatable("screen.mcautomation.drives").getString(), x + 32, dy + 2, 0xFFC0C4CA);
+        if (n == 0) small(g, Component.translatable("screen.mcautomation.no_drive").getString(), x + 32, dy + 20, 0xFF80848A);
+        var rack = be == null ? java.util.List.<net.minecraft.world.item.ItemStack>of() : be.rack();
+        for (int k = 0; k < Math.min(n, 3); k++) {
+            int ry = dy + 10 + k * 13;
+            var vfd = rack.get(be.hardware().drives.get(k));
+            g.fill(x + 3, ry + 1, x + 7, ry + 5, p.driveRunning[k] ? 0xFF40E060 : 0xFF4A4E54);
+            small(g, "D" + k + "  " + p.driveSpeed[k] + " rpm", x + 34, ry, 0xFFFFFFFF);
+            small(g, Hardware.driveParam(vfd, Hardware.SPEED1) + " / " + Hardware.driveParam(vfd, Hardware.SPEED2) + "  "
+                    + secs(Hardware.driveParam(vfd, Hardware.RAMP)), x + 34, ry + 6, 0xFF80C8E0);
+        }
+        // templates
+        int ty = y - 24 + TEMPL_Y;
+        small(g, Component.translatable("screen.mcautomation.templates").getString(), x + 32, ty, 0xFF404040);
+        for (int i = 0; i <= Templates.KEYS.length; i++) {
+            int by = ty + 8 + i * 12;
+            boolean clear = i == Templates.KEYS.length;
+            g.fill(x, by, x + 64, by + 10, clear ? 0xFF8A3A34 : 0xFF3A6E8C);
+            small(g, Component.translatable(clear ? "screen.mcautomation.clear" : "screen.mcautomation.template." + Templates.KEYS[i]).getString(),
+                    x + 32, by + 2, 0xFFFFFFFF);
+        }
     }
 
     /** {rung, slot}: slot 0..11 = contact, -1 = output, -2 = preset; null if nothing. */
@@ -247,28 +268,41 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
         return new int[]{r, row * Plc.COLS + c};
     }
 
+    /** Drive row under the mouse in the drives box, or -1. */
+    private int driveHit(double mx, double my) {
+        int x = leftPos + 260, dy = topPos + DRIVES_Y;
+        if (mx < x || mx >= x + 64) return -1;
+        for (int k = 0; k < 3; k++) {
+            int ry = dy + 10 + k * 13;
+            if (my >= ry && my < ry + 13) return k;
+        }
+        return -1;
+    }
+
+    private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S};
+
     private static int defaultOp(int type, int op) {
         int a = Operand.area(op);
-        if (type == Plc.TON || type == Plc.TOF) return a == Operand.T ? op : Operand.of(Operand.T, 0);
-        if (type == Plc.CTU || type == Plc.CRES) return a == Operand.C ? op : Operand.of(Operand.C, 0);
-        return a == Operand.Q || a == Operand.M ? op : Operand.of(Operand.Q, 0);
+        for (int x : areasFor(type)) if (x == a) return op;
+        return Operand.of(areasFor(type)[0], 0);
     }
 
     private static int[] areasFor(int type) {
         if (type == Plc.TON || type == Plc.TOF) return new int[]{Operand.T};
         if (type == Plc.CTU || type == Plc.CRES) return new int[]{Operand.C};
-        return new int[]{Operand.Q, Operand.M};
+        return new int[]{Operand.Q, Operand.M, Operand.D, Operand.S};
     }
 
-    private void stepOperand(Plc p, int[] h, int dir) {
+    /** Wheel: next / previous address in the same area; right click: next area (sneak: previous). */
+    private void stepOperand(Plc p, int[] h, int dir, boolean area) {
         int r = h[0];
         if (h[1] >= 0) {
             int cell = p.contacts[r][h[1]];
             if (Plc.kind(cell) == Plc.EMPTY) return;
-            int op = Operand.step(Plc.op(cell), dir, Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C);
+            int op = area ? Operand.stepArea(Plc.op(cell), dir, CONTACT_AREAS) : Operand.stepIndex(Plc.op(cell), dir);
             send(PlcActionPayload.CONTACT, r, h[1], Plc.cell(Plc.kind(cell), op));
         } else if (h[1] == -1 && p.outType[r] != Plc.NONE) {
-            int op = Operand.step(p.outOp[r], dir, areasFor(p.outType[r]));
+            int op = area ? Operand.stepArea(p.outOp[r], dir, areasFor(p.outType[r])) : Operand.stepIndex(p.outOp[r], dir);
             send(PlcActionPayload.OUTPUT, r, 0, Plc.cell(p.outType[r], op));
         } else if (h[1] == -2) {
             int t = p.outType[r];
@@ -286,10 +320,14 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
                 send(PlcActionPayload.RUN, 0, 0, p.running ? 0 : 1);
                 return true;
             }
-            int ty = y + 24 + 104;
+            if (mx >= x + 214 && mx < x + 256 && my >= y + 4 && my < y + 18) {
+                send(PlcActionPayload.OPEN_RACK, 0, 0, 0);
+                return true;
+            }
+            int ty = y + TEMPL_Y;
             for (int i = 0; i <= Templates.KEYS.length; i++) {
-                int by = ty + 10 + i * 13;
-                if (mx >= x + 260 && mx < x + 324 && my >= by && my < by + 11) {
+                int by = ty + 8 + i * 12;
+                if (mx >= x + 260 && mx < x + 324 && my >= by && my < by + 10) {
                     if (i == Templates.KEYS.length) send(PlcActionPayload.CLEAR, 0, 0, 0);
                     else send(PlcActionPayload.TEMPLATE, 0, 0, i);
                     return true;
@@ -316,7 +354,7 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
                         if (t == Plc.CTU && p.preset[r] == 0) send(PlcActionPayload.PRESET, r, 0, 5);
                     }
                 } else if (button == 1) {
-                    stepOperand(p, h, Screen.hasShiftDown() ? -1 : 1);
+                    stepOperand(p, h, Screen.hasShiftDown() ? -1 : 1, true);
                 }
                 return true;
             }
@@ -327,13 +365,23 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         Plc p = plc();
+        int dir = sy > 0 ? 1 : -1;
+        int k = driveHit(mx, my);
+        SectionBlockEntity be = head();
+        if (p != null && k >= 0 && be != null && k < be.hardware().drives.size()) {
+            var vfd = be.rack().get(be.hardware().drives.get(k));
+            int param = Screen.hasControlDown() ? Hardware.RAMP : Screen.hasShiftDown() ? Hardware.SPEED2 : Hardware.SPEED1;
+            int step = param == Hardware.RAMP ? 10 : 16;
+            send(PlcActionPayload.DRIVE, k, param, Hardware.driveParam(vfd, param) + dir * step);
+            return true;
+        }
         int[] h = hit(mx, my);
         if (p != null && h != null && (h[1] < 0 || Plc.kind(p.contacts[h[0]][h[1]]) != Plc.EMPTY)) {
-            stepOperand(p, h, sy > 0 ? 1 : -1);
+            stepOperand(p, h, dir, false);
             return true;
         }
         if (mx >= leftPos + LAD_X && mx < leftPos + LAD_X + LAD_W) {
-            scroll = Math.max(0, Math.min(Plc.RUNGS - SHOWN, scroll + (sy > 0 ? -1 : 1)));
+            scroll = Math.max(0, Math.min(Plc.RUNGS - SHOWN, scroll - dir));
             return true;
         }
         return super.mouseScrolled(mx, my, sx, sy);

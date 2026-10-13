@@ -1,7 +1,8 @@
 package com.jambonbeurre78.automation.net;
 
 import com.jambonbeurre78.automation.Automation;
-import com.jambonbeurre78.automation.cabinet.CabinetBlockEntity;
+import com.jambonbeurre78.automation.cabinet.Hardware;
+import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.jambonbeurre78.automation.plc.Operand;
 import com.jambonbeurre78.automation.plc.Plc;
 import com.jambonbeurre78.automation.plc.Templates;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** An edit or command from the cabinet screen (client to server), checked and applied on the server. */
 public record PlcActionPayload(BlockPos pos, int action, int rung, int index, int value) implements CustomPacketPayload {
-    public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, RUN = 3, TEMPLATE = 4, CLEAR = 5;
+    public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, RUN = 3, TEMPLATE = 4, CLEAR = 5, OPEN_RACK = 6, OPEN_PROGRAM = 7, DRIVE = 8;
     public static final Type<PlcActionPayload> TYPE = new Type<>(Automation.id("plc_action"));
     public static final StreamCodec<ByteBuf, PlcActionPayload> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, PlcActionPayload::pos, ByteBufCodecs.VAR_INT, PlcActionPayload::action,
@@ -33,7 +34,7 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
             var player = ctx.player();
             var level = player.level();
             if (player.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 100) return;
-            if (!level.hasChunkAt(m.pos) || !(level.getBlockEntity(m.pos) instanceof CabinetBlockEntity be)) return;
+            if (!level.hasChunkAt(m.pos) || !(level.getBlockEntity(m.pos) instanceof SectionBlockEntity be) || !be.isHead()) return;
             Plc p = be.plc;
             boolean rungOk = m.rung >= 0 && m.rung < Plc.RUNGS;
             switch (m.action) {
@@ -53,7 +54,7 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
                     p.preset[m.rung] = Math.max(0, Math.min(m.value, 20 * 3600));
                 }
                 case RUN -> {
-                    if (m.value != 0) p.running = true;
+                    if (m.value != 0 && be.hardware().ok()) p.running = true;
                     else p.stop();
                     level.playSound(null, m.pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6f, m.value != 0 ? 1.2f : 0.9f);
                 }
@@ -62,9 +63,20 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
                     Templates.load(p, m.value);
                 }
                 case CLEAR -> p.clearProgram();
+                case OPEN_RACK -> { be.openRack(player); return; }
+                case OPEN_PROGRAM -> { be.openProgram(player); return; }
+                case DRIVE -> {
+                    var hw = be.hardware();
+                    if (m.rung < 0 || m.rung >= hw.drives.size() || m.index < 0 || m.index > Hardware.RAMP) return;
+                    var rack = be.rack();
+                    Hardware.setDriveParam(rack.get(hw.drives.get(m.rung)), m.index, m.value);
+                    for (var s : be.sectionEntities()) s.setChanged();
+                    be.sync();
+                    return;
+                }
                 default -> { return; }
             }
-            be.sync();
+            be.programChanged();
         });
     }
 }

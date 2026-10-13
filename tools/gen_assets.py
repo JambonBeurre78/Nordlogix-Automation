@@ -7,6 +7,7 @@ A = os.path.join(RES, "assets", "mcautomation")
 D = os.path.join(RES, "data", "mcautomation")
 M = "mcautomation"
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
+MODULES = ["psu", "cpu", "di8", "do8", "vfd"]
 
 
 def write(path, obj):
@@ -15,77 +16,106 @@ def write(path, obj):
         json.dump(obj, f, indent=1)
 
 
-# cabinet: cell 0..3 = lx + 2 ly, open / closed
+def b(v):
+    return str(v).lower()
+
+
+# cabinet section: a wall stays on a side without a neighbour section
 v = {}
 for f, r in ROT.items():
-    for cell in range(4):
+    for half in ("lower", "upper"):
         for op in (False, True):
-            m = {"model": "%s:block/cabinet/cabinet_%s_%d_%d" % (M, "open" if op else "closed", cell % 2, cell // 2)}
-            if r:
-                m["y"] = r
-            v["cell=%d,facing=%s,open=%s" % (cell, f, str(op).lower())] = m
-write(os.path.join(A, "blockstates", "nordlogix_cabinet.json"), {"variants": v})
+            for left in (False, True):
+                for right in (False, True):
+                    name = "section_%s_%s%s_0_%d" % ("open" if op else "closed", "" if left else "l", "" if right else "r",
+                                                     0 if half == "lower" else 1)
+                    m = {"model": "%s:block/section/%s" % (M, name)}
+                    if r:
+                        m["y"] = r
+                    v["facing=%s,half=%s,left=%s,open=%s,right=%s" % (f, half, b(left), b(op), b(right))] = m
+write(os.path.join(A, "blockstates", "cabinet_section.json"), {"variants": v})
 
-# item: the whole closed cabinet shrunk into one slot
+# section item: the closed section, both halves shrunk into one slot
 els, tex = [], None
-for cell in range(4):
-    with open(os.path.join(A, "models", "block", "cabinet", "cabinet_closed_%d_%d.json" % (cell % 2, cell // 2))) as fh:
+for half in (0, 1):
+    with open(os.path.join(A, "models", "block", "section", "section_closed_lr_0_%d.json" % half)) as fh:
         mdl = json.load(fh)
     tex = mdl["textures"]
     for e in mdl["elements"]:
-        e["from"][0] += 16 * (cell % 2)
-        e["to"][0] += 16 * (cell % 2)
-        e["from"][1] += 16 * (cell // 2)
-        e["to"][1] += 16 * (cell // 2)
-        # item models must stay within -16..32: shrink around the centre of the 2 x 2 block
+        e["from"][1] += 16 * half
+        e["to"][1] += 16 * half
         for k in range(3):
-            c = (16, 16, 8)[k]
-            e["from"][k] = c + (e["from"][k] - c) * 0.5 - (8 if k < 2 else 0)
-            e["to"][k] = c + (e["to"][k] - c) * 0.5 - (8 if k < 2 else 0)
-        if "rotation" in e:
-            del e["rotation"]
+            c = (8, 16, 8)[k]
+            e["from"][k] = 8 + (e["from"][k] - c) * 0.5
+            e["to"][k] = 8 + (e["to"][k] - c) * 0.5
+        e.pop("rotation", None)
         els.append(e)
-write(os.path.join(A, "models", "item", "nordlogix_cabinet.json"),
+write(os.path.join(A, "models", "item", "cabinet_section.json"),
       {"parent": "minecraft:block/block", "textures": tex, "elements": els,
-       "display": {"gui": {"rotation": [30, 225, 0], "scale": [0.9, 0.9, 0.9]},
-                   "ground": {"translation": [0, 3, 0], "scale": [0.5, 0.5, 0.5]},
-                   "fixed": {"scale": [0.9, 0.9, 0.9]},
-                   "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
-                   "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}})
+       "display": {"gui": {"rotation": [30, 225, 0], "scale": [1.1, 1.1, 1.1]},
+                   "ground": {"scale": [0.5, 0.5, 0.5]},
+                   "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.5, 0.5, 0.5]},
+                   "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.6, 0.6, 0.6]}}})
+
+# rack modules: small block models, enlarged in the inventory
+for k in MODULES:
+    write(os.path.join(A, "models", "item", "module_" + k + ".json"),
+          {"parent": "%s:block/module/module_%s_0_0" % (M, k),
+           "display": {"gui": {"rotation": [20, 160, 0], "translation": [0, 0, 0], "scale": [1.9, 1.9, 1.9]},
+                       "ground": {"scale": [0.8, 0.8, 0.8]}, "fixed": {"scale": [1.6, 1.6, 1.6]},
+                       "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
+                       "firstperson_righthand": {"rotation": [0, 160, 0], "scale": [1.2, 1.2, 1.2]}}})
 
 for kind in ("input", "output"):
     v = {}
     for f, r in ROT.items():
-        for ch in range(8):
+        for ch in range(32):
             for lit in (False, True):
                 m = {"model": "%s:block/io/io_%s_%s_0_0" % (M, kind, "on" if lit else "off")}
                 if r:
                     m["y"] = r
-                v["channel=%d,facing=%s,lit=%s" % (ch, f, str(lit).lower())] = m
+                v["channel=%d,facing=%s,lit=%s" % (ch, f, b(lit))] = m
     write(os.path.join(A, "blockstates", "%s_module.json" % kind), {"variants": v})
     write(os.path.join(A, "models", "item", "%s_module.json" % kind), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
+v = {}
+for f, r in ROT.items():
+    for ch in range(8):
+        for p in range(16):
+            m = {"model": "%s:block/io/io_motor_%s_0_0" % (M, "on" if p else "off")}
+            if r:
+                m["y"] = r
+            v["channel=%d,facing=%s,power=%d" % (ch, f, p)] = m
+write(os.path.join(A, "blockstates", "motor_terminal.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "motor_terminal.json"), {"parent": "%s:block/io/io_motor_off_0_0" % M})
 
-# loot: the cabinet drops from its controller cell only
-write(os.path.join(D, "loot_table", "blocks", "nordlogix_cabinet.json"), {
-    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":nordlogix_cabinet"}],
-                                         "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":nordlogix_cabinet",
-                                                         "properties": {"cell": "0"}}]}]})
-for b in ("input_module", "output_module"):
-    write(os.path.join(D, "loot_table", "blocks", b + ".json"), {
-        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + b}],
+# loot: the section drops from its lower half only (its rack contents drop when it is broken)
+write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
+                                         "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
+                                                         "properties": {"half": "lower"}}]}]})
+for blk in ("input_module", "output_module", "motor_terminal"):
+    write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
+        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":nordlogix_cabinet", M + ":input_module", M + ":output_module"]})
+      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal"]})
+
+
+def shaped(name, pattern, key, count=1):
+    write(os.path.join(D, "recipe", name + ".json"), {
+        "type": "minecraft:crafting_shaped", "category": "redstone",
+        "key": {k: {"item": i} for k, i in key.items()}, "pattern": pattern, "result": {"id": M + ":" + name, "count": count}})
+
 
 # recipes (vanilla items: the prototype stands alone)
-write(os.path.join(D, "recipe", "nordlogix_cabinet.json"), {
-    "type": "minecraft:crafting_shaped", "category": "redstone",
-    "key": {"I": {"item": "minecraft:iron_ingot"}, "C": {"item": "minecraft:comparator"}, "R": {"item": "minecraft:repeater"},
-            "D": {"item": "minecraft:iron_door"}},
-    "pattern": ["ICI", "RDR", "III"], "result": {"id": M + ":nordlogix_cabinet", "count": 1}})
-for b, extra in (("input_module", "minecraft:lever"), ("output_module", "minecraft:redstone_torch")):
-    write(os.path.join(D, "recipe", b + ".json"), {
-        "type": "minecraft:crafting_shaped", "category": "redstone",
-        "key": {"I": {"item": "minecraft:iron_ingot"}, "X": {"item": extra}, "R": {"item": "minecraft:redstone"}},
-        "pattern": [" X ", "IRI"], "result": {"id": M + ":" + b, "count": 2}})
+shaped("cabinet_section", ["III", "IDI", "III"], {"I": "minecraft:iron_ingot", "D": "minecraft:iron_door"})
+shaped("input_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:lever", "R": "minecraft:redstone"}, 2)
+shaped("output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:redstone_torch", "R": "minecraft:redstone"}, 2)
+shaped("motor_terminal", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:redstone"})
+shaped("module_psu", ["IGI", "RCR"], {"I": "minecraft:iron_ingot", "G": "minecraft:glowstone_dust", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
+shaped("module_cpu", ["IQI", "RCR"], {"I": "minecraft:iron_ingot", "Q": "minecraft:quartz", "R": "minecraft:repeater", "C": "minecraft:comparator"})
+shaped("module_di8", ["ILI", "RCR"], {"I": "minecraft:iron_ingot", "L": "minecraft:lever", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
+shaped("module_do8", ["ITI", "RCR"], {"I": "minecraft:iron_ingot", "T": "minecraft:redstone_torch", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
+shaped("module_vfd", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
+                                            "R": "minecraft:comparator", "Q": "minecraft:quartz"})
 print("assets ok")

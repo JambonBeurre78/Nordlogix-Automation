@@ -7,7 +7,7 @@ import static com.jambonbeurre78.automation.plc.Plc.*;
 public final class Templates {
     private Templates() {}
 
-    public static final String[] KEYS = {"self_hold", "blinker", "traffic_light", "counter"};
+    public static final String[] KEYS = {"self_hold", "blinker", "traffic_light", "counter", "conveyor"};
 
     public static void load(Plc p, int id) {
         p.clearProgram();
@@ -46,6 +46,17 @@ public final class Templates {
                 out(p, 1, COIL, of(Q, 0), 0);
                 row(p, 2, 0, NO, of(I, 1));
                 out(p, 2, CRES, of(C, 0), 0);
+            }
+            case 4 -> {   // conveyor on drive D0: I0 start, I1 stop (self-holding on M0), I2 fast, Q0 = running lamp
+                row(p, 0, 0, NO, of(I, 0), NC, of(I, 1));
+                row(p, 0, 1, NO, of(M, 0), NC, of(I, 1));
+                out(p, 0, COIL, of(M, 0), 0);
+                row(p, 1, 0, NO, of(M, 0));
+                out(p, 1, COIL, of(D, 0), 0);
+                row(p, 2, 0, NO, of(I, 2));
+                out(p, 2, COIL, of(S, 0), 0);
+                row(p, 3, 0, NO, of(D, 0));
+                out(p, 3, COIL, of(Q, 0), 0);
             }
             default -> { }
         }

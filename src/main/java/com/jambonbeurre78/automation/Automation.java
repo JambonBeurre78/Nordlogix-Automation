@@ -1,9 +1,13 @@
 package com.jambonbeurre78.automation;
 
-import com.jambonbeurre78.automation.cabinet.CabinetBlock;
-import com.jambonbeurre78.automation.cabinet.CabinetBlockEntity;
+import com.jambonbeurre78.automation.cabinet.CabinetSectionBlock;
+import com.jambonbeurre78.automation.cabinet.ModuleKind;
+import com.jambonbeurre78.automation.cabinet.RackModuleItem;
+import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.jambonbeurre78.automation.io.IoBlock;
+import com.jambonbeurre78.automation.io.MotorTerminalBlock;
 import com.jambonbeurre78.automation.menu.CabinetMenu;
+import com.jambonbeurre78.automation.menu.RackMenu;
 import com.jambonbeurre78.automation.net.PlcActionPayload;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -41,27 +45,43 @@ public final class Automation {
                 .requiresCorrectToolForDrops().noOcclusion();
     }
 
-    public static final DeferredBlock<CabinetBlock> CABINET = BLOCKS.register("nordlogix_cabinet", () -> new CabinetBlock(steel()));
+    public static final DeferredBlock<CabinetSectionBlock> SECTION = BLOCKS.register("cabinet_section", () -> new CabinetSectionBlock(steel()));
     public static final DeferredBlock<IoBlock> INPUT = BLOCKS.register("input_module", () -> new IoBlock(steel(), false));
     public static final DeferredBlock<IoBlock> OUTPUT = BLOCKS.register("output_module", () -> new IoBlock(steel(), true));
+    public static final DeferredBlock<MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new MotorTerminalBlock(steel()));
 
-    public static final DeferredItem<BlockItem> CABINET_ITEM = ITEMS.registerSimpleBlockItem(CABINET);
+    public static final DeferredItem<BlockItem> SECTION_ITEM = ITEMS.registerSimpleBlockItem(SECTION);
     public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
     public static final DeferredItem<BlockItem> OUTPUT_ITEM = ITEMS.registerSimpleBlockItem(OUTPUT);
+    public static final DeferredItem<BlockItem> MOTOR_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(MOTOR_TERMINAL);
+    public static final java.util.Map<ModuleKind, DeferredItem<RackModuleItem>> MODULES = new java.util.EnumMap<>(ModuleKind.class);
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CabinetBlockEntity>> CABINET_BE =
-            BLOCK_ENTITIES.register("cabinet", () -> BlockEntityType.Builder.of(CabinetBlockEntity::new, CABINET.get()).build(null));
+    static {
+        for (ModuleKind k : ModuleKind.values())
+            MODULES.put(k, ITEMS.register("module_" + k.id, () -> new RackModuleItem(new net.minecraft.world.item.Item.Properties(), k)));
+    }
+
+    public static RackModuleItem module(ModuleKind k) {
+        return MODULES.get(k).get();
+    }
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SectionBlockEntity>> SECTION_BE =
+            BLOCK_ENTITIES.register("cabinet_section", () -> BlockEntityType.Builder.of(SectionBlockEntity::new, SECTION.get()).build(null));
 
     public static final DeferredHolder<MenuType<?>, MenuType<CabinetMenu>> CABINET_MENU =
             MENUS.register("cabinet", () -> IMenuTypeExtension.create(CabinetMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<RackMenu>> RACK_MENU =
+            MENUS.register("rack", () -> IMenuTypeExtension.create(RackMenu::new));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.mcautomation"))
-            .icon(() -> new ItemStack(CABINET_ITEM.get()))
+            .icon(() -> new ItemStack(SECTION_ITEM.get()))
             .displayItems((p, out) -> {
-                out.accept(CABINET_ITEM.get());
+                out.accept(SECTION_ITEM.get());
+                for (var m : MODULES.values()) out.accept(m.get());
                 out.accept(INPUT_ITEM.get());
                 out.accept(OUTPUT_ITEM.get());
+                out.accept(MOTOR_TERMINAL_ITEM.get());
             }).build());
 
     public Automation(IEventBus modBus) {

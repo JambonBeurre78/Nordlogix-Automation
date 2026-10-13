@@ -15,8 +15,8 @@ ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "mcautomation"
 MODID = "mcautomation"
 
 
-def builder():
-    m, b0 = new([2, 2, 1])
+def builder(size=(2, 2, 1)):
+    m, b0 = new(list(size))
 
     def b(g, n, f, t, col):
         f = [int(math.floor(v)) for v in f]
@@ -28,7 +28,7 @@ def builder():
 def io_module(b, output, lit):
     """Remote I/O module, one block: a small box, an interface module, a channel card with a coloured stripe (green =
     input, orange = output) and a lamp that lights with the signal."""
-    stripe = "orange" if output else "busg"
+    stripe = "pipe" if output is None else ("orange" if output else "busg")
     lamp = ("lampy" if output else "lampg") if lit else "plinth"
     b("io", "base", [1, 0, 1], [15, 1, 15], "plinth")
     b("io", "box", [2, 1, 6], [14, 13, 15], "ral")
@@ -41,8 +41,66 @@ def io_module(b, output, lit):
     b("io", "socket", [6, 1, 15], [10, 4, 16], stripe)
 
 
-def export(tag, name, build):
-    m, b = builder()
+def section(b, open_, wall_l, wall_r):
+    """One cabinet section, 1 x 2 x 1 (front at z = 0, the viewer's right is x = 0). Bayed sections share their walls:
+    a connected side only keeps a slim front post. Open: the door swings out on the viewer's right."""
+    b("cab", "plinth", [0, 0, 1], [16, 2, 16], "plinth")
+    b("cab", "back", [0, 2, 15], [16, 31, 16], "ral")
+    b("cab", "roof", [0, 31, 0], [16, 32, 16], "rald")
+    b("cab", "floor", [1, 2, 1], [15, 3, 15], "rald")
+    if wall_r:
+        b("cab", "side_r", [0, 2, 1], [1, 31, 15], "ral")
+    else:
+        b("cab", "post_r", [0, 2, 1], [1, 31, 2], "rald")
+    if wall_l:
+        b("cab", "side_l", [15, 2, 1], [16, 31, 15], "ral")
+    else:
+        b("cab", "post_l", [15, 2, 1], [16, 31, 2], "rald")
+    if not open_:
+        b("door", "door", [1, 3, 0], [15, 31, 1], "ral")
+        b("door", "handle", [13, 15, -1], [14, 20, 0], "plinth")
+        b("door", "grille", [4, 4, -1], [12, 8, 0], "grate")
+        b("door", "plate", [4, 25, -1], [10, 27, 0], "brk")
+        return
+    b("door", "door", [-1, 3, -13], [0, 31, 1], "ral")
+    b("door", "handle", [-2, 15, -12], [-1, 20, -11], "plinth")
+    b("in", "mplate", [1, 3, 14], [15, 31, 15], "plate")
+    for y in (28, 16, 3):
+        b("in", "duct_%d" % y, [1, y, 10], [15, y + 2, 14], "duct")
+    for y in (22, 10):
+        b("in", "rail_%d" % y, [1, y, 13], [15, y + 2, 14], "steel")
+
+
+MODULE_LOOK = {
+    "psu": ("nl", "lampg", "term"), "cpu": ("nl", "teal", "lampy"), "di8": ("nl", "busg", "lampg"),
+    "do8": ("nl", "orange", "lampy"), "vfd": ("plinth", "pipe", "screen"),
+}
+
+
+def module(b, kind):
+    """A rack module, 3 x 8 x 5 px, front at z = 0, centred on x (the cabinet renderer moves it to its slot)."""
+    body, accent, extra = MODULE_LOOK[kind]
+    b("m", "body", [7, 4, 6], [10, 12, 11], body)
+    b("m", "stripe", [7, 11, 5], [10, 12, 6], accent)
+    if kind == "vfd":
+        b("m", "screen", [7, 9, 5], [10, 10, 6], "screen")
+        b("m", "keys", [8, 7, 5], [9, 8, 6], "brk")
+        b("m", "fan", [7, 4, 5], [10, 6, 6], "grate")
+    elif kind == "psu":
+        b("m", "led", [8, 9, 5], [9, 10, 6], "lampg")
+        b("m", "terms", [7, 4, 5], [10, 6, 6], "term")
+    elif kind == "cpu":
+        b("m", "led1", [7, 9, 5], [8, 10, 6], "lampg")
+        b("m", "led2", [9, 9, 5], [10, 10, 6], "lampy")
+        b("m", "card", [8, 6, 5], [9, 8, 6], "brk")
+    else:
+        b("m", "led1", [7, 9, 5], [8, 10, 6], extra)
+        b("m", "led2", [9, 9, 5], [10, 10, 6], extra)
+        b("m", "terms", [7, 4, 5], [10, 7, 6], "term")
+
+
+def export(tag, name, build, size=(2, 2, 1)):
+    m, b = builder(size)
     build(b)
     out = os.path.join(SCRATCH, "tex")
     D = TX.build("mekanism", {name: m}, tag=tag, out_root=out)
@@ -54,7 +112,7 @@ def export(tag, name, build):
         c = [int(v) for v in fn[:-5].split("_")[-3:]]
         with open(os.path.join(mdir, fn)) as f:
             mdl = json.load(f)
-        tc = (min(max(c[0], 0), 1), min(max(c[1], 0), 1), 0)
+        tc = (min(max(c[0], 0), size[0] - 1), min(max(c[1], 0), size[1] - 1), 0)
         for e in mdl["elements"]:
             for k in range(3):
                 d = (c[k] - tc[k]) * 16
@@ -78,9 +136,16 @@ def export(tag, name, build):
 
 
 if __name__ == "__main__":
-    export("cabinet", "cabinet_closed", lambda b: P.cabinet(b, 0, False))
-    export("cabinet", "cabinet_open", lambda b: P.cabinet(b, 0, True))
+    for op in (False, True):
+        for wl in (False, True):
+            for wr in (False, True):
+                export("section", "section_%s_%s%s" % ("open" if op else "closed", "l" if wl else "", "r" if wr else ""),
+                       lambda b, o=op, l=wl, r=wr: section(b, o, l, r), (1, 2, 1))
+    for kind in MODULE_LOOK:
+        export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
+    for lit in (False, True):
+        export("io", "io_motor_%s" % ("on" if lit else "off"), lambda b, l=lit: io_module(b, None, l), (1, 1, 1))
     for output in (False, True):
         for lit in (False, True):
             export("io", "io_%s_%s" % ("output" if output else "input", "on" if lit else "off"),
-                   lambda b, o=output, l=lit: io_module(b, o, l))
+                   lambda b, o=output, l=lit: io_module(b, o, l), (1, 1, 1))

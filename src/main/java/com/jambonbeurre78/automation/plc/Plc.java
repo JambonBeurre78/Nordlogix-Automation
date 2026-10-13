@@ -29,13 +29,16 @@ public final class Plc {
 
     // ---- memory
     public boolean running;
-    public final boolean[] in = new boolean[8], out = new boolean[8], mem = new boolean[16];
-    public final int[] timerEt = new int[8];
-    public final boolean[] timerDone = new boolean[8];
-    public final int[] timerPt = new int[8];
-    public final int[] counter = new int[4];
-    public final int[] counterPv = new int[4];
-    public final boolean[] counterDone = new boolean[4];
+    public final boolean[] in = new boolean[32], out = new boolean[32], mem = new boolean[32];
+    public final int[] timerEt = new int[16];
+    public final boolean[] timerDone = new boolean[16];
+    public final int[] timerPt = new int[16];
+    public final int[] counter = new int[8];
+    public final int[] counterPv = new int[8];
+    public final boolean[] counterDone = new boolean[8];
+    /** Drives: run and speed 2 commands (coils D / S), running feedback (contact D), actual speed in rpm. */
+    public final boolean[] driveRun = new boolean[8], driveFast = new boolean[8], driveRunning = new boolean[8];
+    public final int[] driveSpeed = new int[8];
     private final boolean[] lastPower = new boolean[RUNGS];
     public long scans;
 
@@ -53,6 +56,8 @@ public final class Plc {
             case Operand.M -> mem[i];
             case Operand.T -> timerDone[i];
             case Operand.C -> counterDone[i];
+            case Operand.D -> driveRunning[i];
+            case Operand.S -> driveFast[i];
             default -> false;
         };
     }
@@ -62,6 +67,8 @@ public final class Plc {
         switch (Operand.area(op)) {
             case Operand.Q -> out[i] = v;
             case Operand.M -> mem[i] = v;
+            case Operand.D -> driveRun[i] = v;
+            case Operand.S -> driveFast[i] = v;
             default -> { }
         }
     }
@@ -96,9 +103,10 @@ public final class Plc {
 
     /** One scan; `inputs` are the input module signals. Returns the outputs to write. */
     public boolean[] scan(boolean[] inputs) {
-        System.arraycopy(inputs, 0, in, 0, in.length);
+        System.arraycopy(inputs, 0, in, 0, Math.min(inputs.length, in.length));
         if (!running) {
             java.util.Arrays.fill(out, false);
+            java.util.Arrays.fill(driveRun, false);
             return out;
         }
         scans++;
@@ -156,6 +164,8 @@ public final class Plc {
     public void stop() {
         running = false;
         java.util.Arrays.fill(out, false);
+        java.util.Arrays.fill(driveRun, false);
+        java.util.Arrays.fill(driveFast, false);
         java.util.Arrays.fill(timerEt, 0);
         java.util.Arrays.fill(timerDone, false);
     }
@@ -176,9 +186,9 @@ public final class Plc {
         int[] flat = new int[RUNGS * 2 * COLS];
         for (int r = 0; r < RUNGS; r++) System.arraycopy(contacts[r], 0, flat, r * 2 * COLS, 2 * COLS);
         t.putIntArray("Contacts", flat);
-        t.putIntArray("OutType", outType);
-        t.putIntArray("OutOp", outOp);
-        t.putIntArray("Preset", preset);
+        t.putIntArray("OutType", outType.clone());
+        t.putIntArray("OutOp", outOp.clone());
+        t.putIntArray("Preset", preset.clone());
     }
 
     public void loadProgram(CompoundTag t) {
@@ -192,24 +202,32 @@ public final class Plc {
 
     public void saveState(CompoundTag t) {
         t.putBoolean("Run", running);
-        t.putInt("Bits", pack(in) | pack(out) << 8 | pack(mem) << 16);
-        t.putInt("TDone", pack(timerDone) | pack(counterDone) << 8);
-        t.putIntArray("TEt", timerEt);
-        t.putIntArray("TPt", timerPt);
-        t.putIntArray("Cv", counter);
-        t.putIntArray("Pv", counterPv);
+        t.putInt("In", pack(in));
+        t.putInt("Out", pack(out));
+        t.putInt("Mem", pack(mem));
+        t.putInt("TDone", pack(timerDone) | pack(counterDone) << 16);
+        t.putInt("Drv", pack(driveRun) | pack(driveFast) << 8 | pack(driveRunning) << 16);
+        t.putIntArray("DSpd", driveSpeed.clone());
+        t.putIntArray("TEt", timerEt.clone());
+        t.putIntArray("TPt", timerPt.clone());
+        t.putIntArray("Cv", counter.clone());
+        t.putIntArray("Pv", counterPv.clone());
         t.putLong("Scans", scans);
     }
 
     public void loadState(CompoundTag t) {
         running = t.getBoolean("Run");
-        int b = t.getInt("Bits");
-        unpack(b, in);
-        unpack(b >>> 8, out);
-        unpack(b >>> 16, mem);
+        unpack(t.getInt("In"), in);
+        unpack(t.getInt("Out"), out);
+        unpack(t.getInt("Mem"), mem);
         int d = t.getInt("TDone");
         unpack(d, timerDone);
-        unpack(d >>> 8, counterDone);
+        unpack(d >>> 16, counterDone);
+        int v = t.getInt("Drv");
+        unpack(v, driveRun);
+        unpack(v >>> 8, driveFast);
+        unpack(v >>> 16, driveRunning);
+        copy(t.getIntArray("DSpd"), driveSpeed);
         copy(t.getIntArray("TEt"), timerEt);
         copy(t.getIntArray("TPt"), timerPt);
         copy(t.getIntArray("Cv"), counter);

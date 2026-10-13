@@ -4,14 +4,21 @@ import com.jambonbeurre78.automation.Automation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@EventBusSubscriber(modid = Automation.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Automation.MODID, value = Dist.CLIENT)
 public final class ClientSetup {
     private ClientSetup() {}
 
     @SubscribeEvent
     public static void screens(RegisterMenuScreensEvent event) {
         event.register(Automation.CABINET_MENU.get(), CabinetScreen::new);
+        event.register(Automation.RACK_MENU.get(), RackScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(Automation.SECTION_BE.get(), SectionRenderer::new);
     }
 }

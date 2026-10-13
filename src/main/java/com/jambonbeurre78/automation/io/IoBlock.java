@@ -1,6 +1,6 @@
 package com.jambonbeurre78.automation.io;
 
-import com.jambonbeurre78.automation.cabinet.CabinetBlockEntity;
+import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,12 +26,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 
 /**
- * A remote digital I/O module, one channel. Input: any redstone signal around it sets its channel (I0..I7) in the
- * nearest cabinet. Output: lit (and a redstone source on every face) while its channel (Q0..Q7) is on. Right click: next
+ * A remote digital I/O module, one channel. Input: any redstone signal around it sets its channel (I0..I31) in the
+ * nearest cabinet. Output: lit (and a redstone source on every face) while its channel (Q0..Q31) is on. Right click: next
  * channel; sneak + right click: previous channel. It links to the nearest cabinet within 16 blocks.
  */
 public class IoBlock extends HorizontalDirectionalBlock {
-    public static final IntegerProperty CHANNEL = IntegerProperty.create("channel", 0, 7);
+    public static final IntegerProperty CHANNEL = IntegerProperty.create("channel", 0, 31);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public final boolean output;
 
@@ -60,12 +60,12 @@ public class IoBlock extends HorizontalDirectionalBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (level.isClientSide) return;
-        CabinetBlockEntity cab = CabinetBlockEntity.nearest(level, pos);
+        SectionBlockEntity cab = SectionBlockEntity.nearestHead(level, pos);
         if (cab != null) cab.addModule(pos);
         if (placer instanceof Player p) p.displayClientMessage(describe(state, cab), true);
     }
 
-    private Component describe(BlockState state, @Nullable CabinetBlockEntity cab) {
+    private Component describe(BlockState state, @Nullable SectionBlockEntity cab) {
         String ch = (output ? "Q" : "I") + state.getValue(CHANNEL);
         return cab == null ? Component.translatable("message.mcautomation.module.unlinked", ch)
                 : Component.translatable("message.mcautomation.module.linked", ch,
@@ -75,11 +75,11 @@ public class IoBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        int ch = Math.floorMod(state.getValue(CHANNEL) + (player.isShiftKeyDown() ? -1 : 1), 8);
+        int ch = Math.floorMod(state.getValue(CHANNEL) + (player.isShiftKeyDown() ? -1 : 1), 32);
         BlockState ns = state.setValue(CHANNEL, ch).setValue(LIT, false);
         level.setBlock(pos, ns, Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, 1.4f);
-        CabinetBlockEntity cab = CabinetBlockEntity.nearest(level, pos);
+        SectionBlockEntity cab = SectionBlockEntity.nearestHead(level, pos);
         if (cab != null) cab.addModule(pos);
         player.displayClientMessage(describe(ns, cab), true);
         return InteractionResult.CONSUME;
