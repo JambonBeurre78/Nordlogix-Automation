@@ -6,6 +6,10 @@
   "mcautomation:motor_terminal",
   "mcautomation:wireless_modem",
   "mcautomation:analog_input_module",
-  "mcautomation:analog_output_module"
+  "mcautomation:analog_output_module",
+  {
+   "id": "mcautomation:me_coupler",
+   "required": false
+  }
  ]
 }

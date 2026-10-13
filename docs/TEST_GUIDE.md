@@ -117,3 +117,11 @@ wait for the V16s to start, the cabinet restarts in RUN by itself once the power
 pump, coker, FCC blower, gasoline pump, diesel pump) each get a motor terminal + a field cable + a wireless modem (frequency 3, range 128).
 Levers: I0 start, I1 stop, I2 emergency shutdown. Program: `mcautomation_ai/examples/refinery_plant.json`.
 Dev run: `./gradlew runClient -Pcreate=true -Pmekanism=true -Pmdg=<mdg jar>`.
+
+## ME coupler (AE2, 0.8.0)
+Optional: needs Applied Energistics 2 (the block only exists when it is loaded). The **ME coupler** has its back on an AE2 cable (or any ME
+block) and its head against a field cable or a cabinet. Sneak + right click with an item = watch it; the stock in the ME network then appears
+in `%MW8`..`%MW15` of the cabinet (first watched item = `%MW8`, 8 items max); sneak + empty hand = forget; right click = list the stocks.
+In `/mca demo refinery_plant` with AE2 there is an ME bay behind the cabinet: coupler + energy acceptor (powered by the V16 grid) + drive with a
+4k cell, watching petroleum coke (`%MW8`) and sulfur (`%MW9`); the coker stops while the coke stock is above 1000 (compare `%X0`).
+Dev run: `./gradlew runClient -Pae2=true` (GuideME is added automatically).

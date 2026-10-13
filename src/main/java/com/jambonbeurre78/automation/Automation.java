@@ -125,6 +125,7 @@ public final class Automation {
                     for (var c : com.jambonbeurre78.automation.net.bus.CableColor.values())
                         out.accept(com.jambonbeurre78.automation.net.bus.CableItem.of(item, c));
                 out.accept(MODEM_ITEM.get());
+                if (net.neoforged.fml.ModList.get().isLoaded("ae2")) out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());
             }).build());
@@ -135,6 +136,7 @@ public final class Automation {
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
         TABS.register(modBus);
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) com.jambonbeurre78.automation.compat.ae2.Ae2Compat.init(modBus);
         modBus.addListener(Automation::registerPayloads);
         modBus.addListener(Automation::registerCapabilities);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->

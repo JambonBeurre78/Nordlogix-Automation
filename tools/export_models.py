@@ -100,6 +100,33 @@ def module(b, kind):
         b("m", "terms", [7, 4, 5], [10, 7, 6], "term")
 
 
+EXTRA_PAL = {"fluix": (122, 74, 176), "stL": (226, 229, 232), "st": (190, 194, 198), "stM": (150, 154, 160), "stD": (96, 100, 106),
+             "stK": (52, 56, 62), "cu": (214, 130, 70), "cuL": (248, 184, 126), "pw": (232, 156, 80), "da": (80, 214, 118),
+             "rs2": (218, 48, 38), "pe": (78, 140, 236)}
+TX.PALS["mekanism"].update(EXTRA_PAL)
+for _k, _v in EXTRA_PAL.items():
+    TX.COL.setdefault(_k, _v)
+
+
+def me_coupler(b):
+    """ME coupler, head at z = 0 (north): a fluix cable stub at the back, steps, a recessed 8x8 head with a rim, copper core and
+    four 1 px contacts (power, data, redstone, peripherals)."""
+    b("c", "stub", [5, 5, 8], [11, 11, 16], "fluix")
+    b("c", "band", [4, 4, 11], [12, 12, 12], "stM")
+    b("c", "ring", [6, 6, 6], [10, 10, 8], "stD")
+    b("c", "ring_glow", [7, 7, 6], [9, 9, 7], "cu")
+    b("c", "s6", [5, 5, 4], [11, 11, 6], "stM")
+    b("c", "head", [4, 4, 1], [12, 12, 4], "stD")
+    b("c", "rim_t", [4, 11, 0], [12, 12, 1], "st")
+    b("c", "rim_b", [4, 4, 0], [12, 5, 1], "st")
+    b("c", "rim_l", [4, 5, 0], [5, 11, 1], "st")
+    b("c", "rim_r", [11, 5, 0], [12, 11, 1], "st")
+    b("c", "core", [7, 7, 0], [9, 9, 1], "cu")
+    b("c", "core_hi", [7, 8, 0], [8, 9, 1], "cuL")
+    for name, (x, y), col in (("pw", (5, 10), "pw"), ("da", (10, 10), "da"), ("rs", (5, 5), "rs2"), ("pe", (10, 5), "pe")):
+        b("c", name, [x, y, 0], [x + 1, y + 1, 1], col)
+
+
 def cable_core(b):
     """Field cable core, 6 x 6 px: dark jacket with the three-colour ribbon on top (red power, green bus, orange I/O)."""
     b("c", "jacket", [5, 5, 5], [11, 11, 11], "plinth")
@@ -252,6 +279,7 @@ if __name__ == "__main__":
     export_laptop()
     for kind in MODULE_LOOK:
         export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
+    export("io", "me_coupler", me_coupler, (1, 1, 1))
     for lit in (False, True):
         export("io", "io_motor_%s" % ("on" if lit else "off"), lambda b, l=lit: io_module(b, None, l), (1, 1, 1))
     for output in (False, True):

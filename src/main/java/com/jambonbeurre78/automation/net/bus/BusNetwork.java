@@ -45,7 +45,7 @@ public final class BusNetwork {
 
     public static boolean isDevice(Block b) {
         return b instanceof IoBlock || b instanceof com.jambonbeurre78.automation.io.AnalogBlock || b instanceof MotorTerminalBlock || b instanceof ModemBlock
-                || b instanceof com.jambonbeurre78.automation.station.LaptopBlock;
+                || b instanceof com.jambonbeurre78.automation.station.LaptopBlock || b instanceof BusDevice;
     }
 
     /** The network a cable belongs to (built on first use). */

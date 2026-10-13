@@ -14,8 +14,14 @@
     {"name": "Diesel_Pump", "address": "%D6", "comment": "feeds the V16 day tank"},
     {"name": "Alarm", "address": "%Q0.0"},
     {"name": "All_Running", "address": "%Q0.1"},
+    {"name": "Coke_Stock", "address": "%MW8", "comment": "ME stock of petroleum coke (ME coupler)"},
+    {"name": "Sulfur_Stock", "address": "%MW9", "comment": "ME stock of sulfur (ME coupler)"},
+    {"name": "Coke_Stock_High", "address": "%X0", "comment": "ME stock of coke above 1000: stop the coker"},
     {"name": "T_Separator", "address": "%T0", "comment": "crude primed: separator may start"},
     {"name": "T_Downstream", "address": "%T1", "comment": "separator at speed: the rest may start"}
+  ],
+  "compares": [
+    {"n": 0, "a": "Coke_Stock", "op": ">", "b": 1000}
   ],
   "networks": [
     {"n": 1, "title": "Plant start / stop (ESD trips)",
@@ -26,7 +32,7 @@
     {"n": 4, "title": "Separator", "a": ["T_Separator"], "out": "Separator"},
     {"n": 5, "title": "Separator at speed", "a": ["T_Separator"], "out": {"op": "TON", "operand": "T_Downstream", "preset": "8s"}},
     {"n": 6, "title": "Vacuum pump", "a": ["T_Downstream"], "out": "Vacuum_Pump"},
-    {"n": 7, "title": "Coker", "a": ["T_Downstream"], "out": "Coker"},
+    {"n": 7, "title": "Coker (stops while the ME coke stock is high)", "a": ["T_Downstream", "/Coke_Stock_High"], "out": "Coker"},
     {"n": 8, "title": "FCC blower", "a": ["T_Downstream"], "out": "FCC_Blower"},
     {"n": 9, "title": "Gasoline transfer pump", "a": ["T_Downstream"], "out": "Gasoline_Pump"},
     {"n": 10, "title": "Diesel pump to the V16 day tank", "a": ["Plant_Run"], "out": "Diesel_Pump"},

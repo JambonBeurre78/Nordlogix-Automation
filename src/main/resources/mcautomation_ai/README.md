@@ -26,6 +26,7 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
 - Drive speed select `%S0` .. `%S7`: output true = speed 2 (fast) instead of speed 1.
 - Numeric words (real numbers): `%MW0` .. `%MW15` memory words (also written from outside: this file, ComputerCraft),
   `%IW0` .. `%IW7` analog inputs and `%QW0` .. `%QW7` analog outputs (hardware, not available yet).
+- `%MW8` .. `%MW15` are also written every scan by an ME coupler (Applied Energistics 2) on the field bus: the ME stock of the up to 8 items it watches.
 - Comparison result bits `%X0` .. `%X15`: read only, usable as contacts everywhere (see "compares").
 - The program is scanned once per game tick (20 per second): inputs are read, networks 1..12 are solved top to
   bottom (each sees what the networks above just wrote), outputs are written.

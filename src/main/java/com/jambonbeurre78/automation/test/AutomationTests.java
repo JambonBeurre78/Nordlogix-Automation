@@ -578,6 +578,7 @@ public final class AutomationTests {
                     .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
         });
         h.runAtTickTime(2600, () -> {
+            if (net.neoforged.fml.ModList.get().isLoaded("ae2")) Ae2TestBody.plantBay(h, o);
             h.assertTrue(head.plc.driveRun[0] && head.plc.driveRun[1] && head.plc.driveRun[2], "drives D0-D2 not commanded");
             BlockPos crude = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[0];
             h.assertTrue(crude != null, "crude pump motor not found");
@@ -593,6 +594,16 @@ public final class AutomationTests {
             h.assertTrue(head.plc.driveSpeed[0] > 0, "crude pump drive speed " + head.plc.driveSpeed[0] + " energy " + head.energy());
             h.succeed();
         });
+    }
+
+    /** ME coupler (needs AE2): stock of a watched item appears in %MW8 of the cabinet next to it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void meCouplerReadsStock(GameTestHelper h) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            h.succeed();
+            return;
+        }
+        Ae2TestBody.run(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
     }
 
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */

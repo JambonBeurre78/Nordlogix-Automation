@@ -100,6 +100,25 @@ for kind, name in (("input", "analog_input_module"), ("output", "analog_output_m
     write(os.path.join(A, "blockstates", name + ".json"), v and {"variants": v})
     write(os.path.join(A, "models", "item", name + ".json"), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
 
+# ME coupler (only registered when AE2 is loaded)
+v = {}
+for f, r in ROT.items():
+    m = {"model": M + ":block/io/me_coupler_0_0"}
+    if r:
+        m["y"] = r
+    v["facing=" + f] = m
+write(os.path.join(A, "blockstates", "me_coupler.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "me_coupler.json"), {"parent": M + ":block/io/me_coupler_0_0"})
+write(os.path.join(D, "loot_table", "blocks", "me_coupler.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":me_coupler"}],
+                                         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+write(os.path.join(D, "recipe", "me_coupler.json"), {
+    "type": "minecraft:crafting_shaped", "category": "redstone",
+    "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "ae2"}],
+    "key": {"I": {"item": "minecraft:iron_ingot"}, "C": {"item": "minecraft:copper_ingot"}, "R": {"item": "minecraft:redstone"},
+            "F": {"item": "ae2:fluix_crystal"}},
+    "pattern": ["IFI", "CRC"], "result": {"id": M + ":me_coupler", "count": 1}})
+
 # field cables (thin, dense, 16 colours)
 import gen_cables
 gen_cables.run()
@@ -134,7 +153,8 @@ write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem", M + ":analog_input_module", M + ":analog_output_module"]})
+      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem", M + ":analog_input_module", M + ":analog_output_module",
+                {"id": M + ":me_coupler", "required": False}]})
 
 
 def shaped(name, pattern, key, count=1):

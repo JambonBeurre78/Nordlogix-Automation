@@ -141,6 +141,13 @@ public final class RefineryPlantDemo {
             if (st.getBlock() instanceof FieldCableBlock fc) level.setBlock(c, fc.connect(st, level, c), Block.UPDATE_ALL);
         }
 
+        // ME bay (AE2): coupler on the cabinet head, powered from the V16 grid, watching the coker's coke and the Claus sulfur
+        boolean me = false;
+        if (powered && ModList.get().isLoaded("ae2")) {
+            Ae2Bay.build(s, cable, "mekanismdieselgenerators:petroleum_coke", "mekanismdieselgenerators:sulfur");
+            me = true;
+        }
+
         // 6. the program and the drives
         try {
             String text = new String(RefineryPlantDemo.class.getResourceAsStream("/mcautomation_ai/examples/refinery_plant.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
@@ -167,6 +174,7 @@ public final class RefineryPlantDemo {
         out.add(powered ? "L'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative : attends que les V16 demarrent."
                 : "ATTENTION : pas de passage libre pour le cable Mekanism, j'ai mis une alimentation creative en secours.");
         out.add(found + " moteurs relies par bornes + modems (D0..D6) : " + String.join(", ", NAMES) + ".");
+        if (me) out.add("Baie ME derriere l'armoire (AE2) : coupleur + acceptation d'energie sur le reseau des V16 + tiroir avec une cellule 4k. %MW8 = stock de coke, %MW9 = stock de soufre ; le coker s'arrete si le coke depasse 1000. Amene coke / soufre dans l'ME (bus d'import sur les coffres).");
         out.add("Leviers I0 = marche, I1 = arret, I2 = arret d'urgence. Sequence : pompe brut, separateur (+3 s), puis le reste (+8 s). Lampe rouge Q0 = alarme, verte Q1 = tout tourne.");
         return out;
     }

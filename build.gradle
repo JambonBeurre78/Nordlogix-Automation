@@ -55,7 +55,11 @@ repositories {
     }
     exclusiveContent {
         forRepository { maven { url = 'https://modmaven.dev/' } }
-        filter { includeGroup 'mekanism' }
+        filter { includeGroup 'mekanism'; includeGroup 'appeng' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
     }
     exclusiveContent {
         forRepository { maven { url = 'https://maven.squiddev.cc' } }
@@ -77,6 +81,12 @@ dependencies {
     // Mekanism Diesel Generators (optional, to test the demos with its motors): -Pmdg=/path/to/mekanismdieselgenerators.jar
     if (project.hasProperty('mdg')) {
         localRuntime files(project.property('mdg'))
+    }
+    // Applied Energistics 2 (optional): the ME coupler. -Pae2=true runs the dev game with it (and GuideME, which it needs)
+    compileOnly "appeng:appliedenergistics2:${ae2_version}:api"
+    if (project.findProperty('ae2') == 'true') {
+        localRuntime("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
+        localRuntime("curse.maven:guideme-1173950:7127444") { transitive = false }
     }
     // Mekanism (optional runtime, for the MDG refinery demo): -Pmekanism=true
     if (project.findProperty('mekanism') == 'true') {
