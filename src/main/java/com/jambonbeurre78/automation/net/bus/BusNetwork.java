@@ -44,7 +44,8 @@ public final class BusNetwork {
     }
 
     public static boolean isDevice(Block b) {
-        return b instanceof IoBlock || b instanceof MotorTerminalBlock || b instanceof ModemBlock;
+        return b instanceof IoBlock || b instanceof MotorTerminalBlock || b instanceof ModemBlock
+                || b instanceof com.jambonbeurre78.automation.station.LaptopBlock;
     }
 
     /** The network a cable belongs to (built on first use). */
@@ -121,6 +122,42 @@ public final class BusNetwork {
                 }
         }
         return r;
+    }
+
+    /**
+     * The cabinets (their head sections) a device at pos talks to: through the cables touching it, the modems bridged
+     * from there (data), or a cabinet section it touches. Sorted by position, never loads a chunk.
+     */
+    public static List<BlockPos> stations(Level level, BlockPos pos) {
+        Set<BlockPos> lowers = new HashSet<>();
+        Set<BusNetwork> seen = new HashSet<>();
+        ArrayDeque<BusNetwork> todo = new ArrayDeque<>();
+        for (Direction d : Direction.values()) {
+            BlockPos q = pos.relative(d);
+            if (!level.hasChunkAt(q)) continue;
+            var st = level.getBlockState(q);
+            if (st.getBlock() instanceof FieldCableBlock) {
+                BusNetwork n = of(level, q);
+                if (seen.add(n)) todo.add(n);
+            } else if (st.getBlock() instanceof CabinetSectionBlock) {
+                lowers.add(CabinetSectionBlock.lower(q, st));
+            }
+        }
+        while (!todo.isEmpty()) {
+            BusNetwork n = todo.poll();
+            lowers.addAll(n.sections);
+            for (BlockPos m : n.modems)
+                for (BlockPos other : ModemBlock.partners(level, m))
+                    for (BusNetwork on : ModemBlock.networksOf(level, other))
+                        if (seen.add(on)) todo.add(on);
+        }
+        java.util.TreeSet<BlockPos> heads = new java.util.TreeSet<>();
+        for (BlockPos l : lowers) {
+            if (!level.hasChunkAt(l)) continue;
+            var h = com.jambonbeurre78.automation.cabinet.SectionBlockEntity.headOf(level, l);
+            if (h != null) heads.add(h.getBlockPos());
+        }
+        return new ArrayList<>(heads);
     }
 
     /** What a cabinet reaches through its cables. */

@@ -1,4 +1,4 @@
-# Minecraft Automation 0.3.0-proto : guide de test / test guide
+# Minecraft Automation 0.4.0-proto : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 **Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
@@ -34,7 +34,20 @@ NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
    - Panneau `Variateurs` : molette = vitesse 1, Maj + molette = vitesse 2, Ctrl + molette = rampe.
    - Modèles : marche / arrêt, clignotant, feu tricolore, compteur, **convoyeur (D0)**.
    - **RUN** pour démarrer : les contacts passants s'allument en vert (vue en ligne).
-5. Exemple "convoyeur" : I0 = marche, I1 = arrêt, I2 = vitesse rapide, Q0 = voyant "en marche", D0 = le moteur.
+5. **PC portable d'ingénierie (NX Studio)** : pose le `PC portable` sur un câble de terrain (ou contre une section). Clic droit :
+   un vrai petit TIA Portal.
+   - **Arborescence du projet** : configuration des appareils (racks, adresses, références), en ligne & diagnostic (voyants,
+     défauts, énergie, variateurs), Main [OB1], table de variables. En bas : **appareils accessibles** sur le bus (modems compris).
+   - **Éditeur CONT (LAD) ou LOG (FBD)** par réseau (boutons LAD / FBD) : en FBD, des **portes** `&`, `>=1`, `X` (ET, OU, OU exclusif)
+     avec entrées inversées (clic sur le petit trait). Palette **Instructions** à droite : choisis une instruction, puis clique sa place.
+     Molette = numéro d'adresse, clic droit = zone, Suppr = enlever. Titre de réseau : clic sur le titre.
+   - **Variables** : à la compilation, chaque adresse reçoit un nom (Tag_1...) ; renomme-les et commente-les dans la table, l'éditeur
+     affiche les noms. Les variables partent avec le programme dans la CPU.
+   - Barre d'outils : **Compiler** (erreurs bloquantes, ex. une tempo sur une sortie Q), **Charger dans l'appareil**, **Charger depuis**,
+     **En ligne** (barre orange), **Visualisation** (flux vert = vrai, pointillés bleus = faux, comme TIA), RUN / STOP.
+     En ligne, clique une valeur M dans la table pour la **forcer**.
+   - Le projet reste dans le PC, même cassé : emporte-le vers une autre armoire.
+6. Exemple "convoyeur" : I0 = marche, I1 = arrêt, I2 = vitesse rapide, Q0 = voyant "en marche", D0 = le moteur.
    Le moteur monte en vitesse avec la rampe, et redescend à l'arrêt.
 
 Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à piloter.
@@ -57,3 +70,8 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
 4. `Program >`: left click = contact / instruction type, right click = address area, wheel = address number; wheel on
    timers / counters = preset; drives panel: wheel = speed 1, shift = speed 2, ctrl = ramp. Templates included.
    **RUN**, and watch the power flow live.
+5. **Engineering laptop (NX Studio)**: place the `Engineering Laptop` on a field cable (or against a section), right click: a small
+   TIA Portal. Project tree (device configuration, online & diagnostics, Main [OB1], tag table, accessible devices on the bus), LAD or
+   FBD per network with `&`, `>=1`, `X` gates and negated inputs, instruction palette, tag table with names and comments (default
+   Tag_n names when compiling; they travel with the program into the CPU), compile / download / upload, go online (orange bar),
+   monitoring (green = true, dashed blue = false), modify M bits from the tag table, RUN / STOP. The project stays in the laptop item.

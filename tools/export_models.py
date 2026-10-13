@@ -132,6 +132,66 @@ def power_feed(b):
     b("p", "band_s", [2, 6, 15], [14, 10, 16], "lampy")
 
 
+def laptop(b):
+    """Engineering laptop (Nordlogix Field PG): dark chassis, keyboard and touchpad, lid up at the back. The display is
+    added after the export (laptop_screen()): its own texture, full bright."""
+    b("l", "base", [2, 0, 2], [14, 1, 12], "nl")
+    b("l", "keys", [3, 1, 3], [13, 2, 8], "term")
+    b("l", "pad", [6, 1, 9], [10, 2, 11], "steel")
+    b("l", "hinge", [2, 1, 11], [14, 2, 12], "plinth")
+    b("l", "lid", [2, 1, 12], [14, 12, 13], "nl")
+    b("l", "badge", [7, 1, 12], [9, 2, 13], "teal")
+    b("l", "lamp", [12, 1, 8], [13, 2, 9], "lampg")
+
+
+def laptop_screen(path):
+    """Adds the display (pixel art of the engineering tool, full bright) in front of the lid."""
+    with open(path) as f:
+        mdl = json.load(f)
+    mdl["textures"]["1"] = MODID + ":block/bus/laptop_screen"
+    mdl["elements"].append({"name": "screen", "from": [3, 2, 11.9], "to": [13, 11, 12], "shade": False,
+                            "neoforge_data": {"block_light": 15, "sky_light": 15},
+                            "faces": {"north": {"uv": [0, 0, 16, 14.4], "texture": "#1"}}})
+    with open(path, "w") as f:
+        json.dump(mdl, f, indent=1)
+    draw_screen(os.path.join(ASSETS, "textures", "block", "bus", "laptop_screen.png"))
+
+
+def draw_screen(out):
+    """64 x 64 pixel art (top 58 rows used) of NX Studio: title bar, toolbar, project tree, a ladder network, palette."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (64, 64), (213, 219, 226, 255))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 63, 3], fill=(43, 74, 94))
+    d.rectangle([1, 1, 14, 2], fill=(200, 214, 224))
+    d.rectangle([0, 4, 63, 8], fill=(238, 241, 244))
+    for x in (2, 9, 16, 25, 32):
+        d.rectangle([x, 5, x + 5, 7], fill=(247, 248, 250), outline=(181, 190, 200))
+    d.rectangle([44, 5, 47, 7], fill=(18, 176, 58))
+    d.rectangle([0, 9, 14, 57], fill=(255, 255, 255), outline=(151, 163, 175))
+    for i, y in enumerate(range(12, 40, 4)):
+        d.line([2 + (i % 3) * 2, y, 10 + (i % 3), y], fill=(70, 86, 100))
+    d.rectangle([2, 27, 13, 29], fill=(195, 221, 245))
+    d.rectangle([16, 9, 51, 46], fill=(255, 255, 255), outline=(151, 163, 175))
+    for n, y in enumerate((14, 27, 39)):
+        d.rectangle([17, y - 3, 50, y - 2], fill=(228, 233, 238))
+        d.line([18, y, 18, y + 6], fill=(18, 176, 58))
+        d.line([18, y + 2, 48, y + 2], fill=(18, 176, 58) if n != 1 else (47, 111, 214))
+        for cx in (23, 30):
+            d.line([cx, y, cx, y + 4], fill=(30, 30, 30))
+            d.line([cx + 3, y, cx + 3, y + 4], fill=(30, 30, 30))
+        d.text((43, y), "", fill=(0, 0, 0))
+        d.line([42, y + 1, 42, y + 3], fill=(30, 30, 30))
+        d.line([46, y + 1, 46, y + 3], fill=(30, 30, 30))
+    d.rectangle([53, 9, 63, 46], fill=(255, 255, 255), outline=(151, 163, 175))
+    for y in range(12, 44, 3):
+        d.line([55, y, 61, y], fill=(110, 122, 134))
+    d.rectangle([16, 48, 63, 57], fill=(255, 255, 255), outline=(151, 163, 175))
+    d.line([18, 51, 40, 51], fill=(70, 86, 100))
+    d.line([18, 54, 32, 54], fill=(18, 176, 58))
+    im.save(out)
+
+
 def export(tag, name, build, size=(2, 2, 1)):
     m, b = builder(size)
     build(b)
@@ -168,6 +228,11 @@ def export(tag, name, build, size=(2, 2, 1)):
     print(name, sorted(cells))
 
 
+def export_laptop():
+    export("bus", "laptop", laptop, (1, 1, 1))
+    laptop_screen(os.path.join(ASSETS, "models", "block", "bus", "laptop_0_0.json"))
+
+
 if __name__ == "__main__":
     ONLY = [os.environ["ONLY"].split(",")] if os.environ.get("ONLY") else []
     if ONLY:
@@ -175,7 +240,8 @@ if __name__ == "__main__":
             {"cable_core": lambda: export("bus", "cable_core", cable_core, (1, 1, 1)),
              "cable_arm": lambda: export("bus", "cable_arm", cable_arm, (1, 1, 1)),
              "modem": lambda: export("bus", "modem", modem, (1, 1, 1)),
-             "power_feed": lambda: export("bus", "power_feed", power_feed, (1, 1, 1))}[n]()
+             "power_feed": lambda: export("bus", "power_feed", power_feed, (1, 1, 1)),
+             "laptop": export_laptop}[n]()
         raise SystemExit(0)
     for op in (False, True):
         for wl in (False, True):
@@ -184,6 +250,7 @@ if __name__ == "__main__":
                        lambda b, o=op, l=wl, r=wr: section(b, o, l, r), (1, 2, 1))
     for n, fn in (("cable_core", cable_core), ("cable_arm", cable_arm), ("modem", modem), ("power_feed", power_feed)):
         export("bus", n, fn, (1, 1, 1))
+    export_laptop()
     for kind in MODULE_LOOK:
         export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
     for lit in (False, True):

@@ -268,11 +268,8 @@ public class SectionBlockEntity extends BlockEntity {
                 motors.add(p);
                 continue;
             }
-            if (!(s.getBlock() instanceof IoBlock io)) {
-                it.remove();
-                setChanged();
-                continue;
-            }
+            // modems, engineering stations: on the bus, no I/O
+            if (!(s.getBlock() instanceof IoBlock io)) continue;
             int ch = s.getValue(IoBlock.CHANNEL);
             if (io.output) {
                 outputs.add(p);

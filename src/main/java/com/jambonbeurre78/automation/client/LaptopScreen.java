@@ -1,0 +1,1242 @@
+package com.jambonbeurre78.automation.client;
+
+import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.cabinet.Hardware;
+import com.jambonbeurre78.automation.cabinet.ModuleKind;
+import com.jambonbeurre78.automation.plc.Operand;
+import com.jambonbeurre78.automation.plc.Plc;
+import com.jambonbeurre78.automation.station.LaptopBlockEntity;
+import com.jambonbeurre78.automation.station.LaptopMenu;
+import com.jambonbeurre78.automation.station.LaptopPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/**
+ * NX Studio, the engineering tool of the Nordlogix laptop, laid out like the real thing: title bar (orange when online),
+ * toolbar (compile, download, upload, go online, monitoring, RUN / STOP), project tree with the accessible devices,
+ * the editor (program block in LAD or FBD, tag table, device configuration, online diagnostics), the instruction
+ * palette and the inspector (properties, info). Drawn in immediate mode: every frame records its clickable areas.
+ */
+public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
+    private static final int W = 480, H = 262;
+    // panels
+    private static final int TREE_X0 = 2, TREE_X1 = 118, PANE_Y0 = 29, PANE_Y1 = 206, EX0 = 120, EX1 = 372, PAL_X0 = 374, PAL_X1 = 478;
+    private static final int INSP_Y0 = 208, INSP_Y1 = 250, NET_Y0 = 52;
+    // colours
+    private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
+            EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
+            TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3;
+    // palette tools
+    private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
+            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12;
+    private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X"};
+    private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S};
+    private static final int[] COIL_AREAS = {Operand.Q, Operand.M, Operand.D, Operand.S};
+
+    private float s = 1;
+    private int ox, oy, mxl, myl;
+    private int view = V_MAIN, tool = T_NONE;
+    private boolean online, monitor;
+    /** Selection: network and cell (0..11 contacts, 12 output), or a tag (selTag >= 0). */
+    private int selNet = -1, selCell = -1, selTag = -1;
+    private int scroll, tagScroll, devScroll;
+    // text editing
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3;
+    private int editKind, editIndex;
+    private final StringBuilder edit = new StringBuilder();
+    // per frame
+    private final List<Hit> hits = new ArrayList<>();
+    @Nullable
+    private Plc live;
+    private CompoundTag liveSrc;
+    private boolean equal;
+
+    private record Hit(int x0, int y0, int x1, int y1, @Nullable IntConsumer click, @Nullable IntConsumer wheel, @Nullable List<Component> tip) {
+        boolean in(int x, int y) {
+            return x >= x0 && x < x1 && y >= y0 && y < y1;
+        }
+    }
+
+    public LaptopScreen(LaptopMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title);
+        imageWidth = W;
+        imageHeight = H;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        s = Math.min(1f, Math.min((width - 4) / (float) W, (height - 4) / (float) H));
+        ox = Math.round((width - W * s) / 2);
+        oy = Math.round((height - H * s) / 2);
+    }
+
+    // ---- data
+    @Nullable
+    private LaptopBlockEntity be() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(menu.pos) instanceof LaptopBlockEntity b ? b : null;
+    }
+
+    private void send(int action, int a, int b, int c, String text) {
+        PacketDistributor.sendToServer(new LaptopPayload(menu.pos, action, a, b, c, text));
+    }
+
+    private void send(int action, int a, int b, int c) {
+        send(action, a, b, c, "");
+    }
+
+    private List<BlockPos> stations(LaptopBlockEntity b) {
+        List<BlockPos> out = new ArrayList<>();
+        for (long l : b.online.getLongArray("Stations")) out.add(BlockPos.of(l));
+        return out;
+    }
+
+    private boolean hasDevice(LaptopBlockEntity b) {
+        return b.online.contains("Prog");
+    }
+
+    private void refreshLive(LaptopBlockEntity b) {
+        if (b.online != liveSrc) {
+            liveSrc = b.online;
+            if (hasDevice(b)) {
+                Plc p = new Plc();
+                p.loadProgram(b.online.getCompound("Prog"));
+                p.loadState(b.online.getCompound("State"));
+                live = p;
+            } else live = null;
+        }
+        if (live != null) {
+            CompoundTag code = b.online.getCompound("Prog").copy();
+            code.remove("Titles");
+            code.remove("Tags");
+            equal = code.equals(b.project.codeTag());
+        } else equal = false;
+        if (live == null) online = monitor = false;
+    }
+
+    private String plcName(LaptopBlockEntity b) {
+        return "PLC_" + (Math.min(b.target(), Math.max(0, stations(b).size() - 1)) + 1);
+    }
+
+    // ---- drawing helpers (local coordinates)
+    private void fill(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+        g.fill(x0, y0, x1, y1, c);
+    }
+
+    private void frame(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+        g.fill(x0, y0, x1, y0 + 1, c);
+        g.fill(x0, y1 - 1, x1, y1, c);
+        g.fill(x0, y0, x0 + 1, y1, c);
+        g.fill(x1 - 1, y0, x1, y1, c);
+    }
+
+    private void text(GuiGraphics g, String t, int x, int y, int c) {
+        g.drawString(font, t, x, y, c, false);
+    }
+
+    private void text(GuiGraphics g, Component t, int x, int y, int c) {
+        g.drawString(font, t, x, y, c, false);
+    }
+
+    /** Small text (3/4 size), left aligned or centred. */
+    private void small(GuiGraphics g, String t, float x, float y, int c, boolean centre) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, t, centre ? -font.width(t) / 2 : 0, 0, c, false);
+        g.pose().popPose();
+    }
+
+    private int smallWidth(String t) {
+        return Math.round(font.width(t) * 0.75f);
+    }
+
+    private String fit(String t, int px) {
+        if (smallWidth(t) <= px) return t;
+        while (t.length() > 1 && smallWidth(t + "..") > px) t = t.substring(0, t.length() - 1);
+        return t + "..";
+    }
+
+    private void hit(int x0, int y0, int x1, int y1, @Nullable IntConsumer click, @Nullable IntConsumer wheel, @Nullable List<Component> tip) {
+        hits.add(new Hit(x0, y0, x1, y1, click, wheel, tip));
+    }
+
+    private boolean hover(int x0, int y0, int x1, int y1) {
+        return mxl >= x0 && mxl < x1 && myl >= y0 && myl < y1;
+    }
+
+    /** A toolbar style button; returns its right edge. */
+    private int button(GuiGraphics g, int x, int y, String label, boolean enabled, boolean active, Runnable action) {
+        int w = font.width(label) + 8;
+        boolean h = enabled && hover(x, y, x + w, y + 12);
+        fill(g, x, y, x + w, y + 12, active ? 0xFFB9D6F2 : h ? 0xFFDDE9F5 : 0xFFF7F8FA);
+        frame(g, x, y, x + w, y + 12, active ? 0xFF3A7BC8 : 0xFFB5BEC8);
+        text(g, label, x + 4, y + 2, enabled ? TEXT : 0xFFA8B0B8);
+        if (enabled) hit(x, y, x + w, y + 12, b -> { if (b == 0) action.run(); }, null, null);
+        return x + w + 3;
+    }
+
+    private void scissor(GuiGraphics g, int x0, int y0, int x1, int y1) {
+        g.enableScissor(ox + (int) Math.floor(x0 * s), oy + (int) Math.floor(y0 * s), ox + (int) Math.ceil(x1 * s), oy + (int) Math.ceil(y1 * s));
+    }
+
+    private static String addr(Plc p, int op) {
+        String n = p.tagName(op);
+        return n.isEmpty() ? Operand.address(op) : "\"" + n + "\"";
+    }
+
+    private List<Component> opTip(Plc p, int op) {
+        List<Component> l = new ArrayList<>();
+        String n = p.tagName(op);
+        l.add(Component.literal((n.isEmpty() ? "" : "\"" + n + "\"  ") + Operand.address(op) + "  " + Operand.type(op)));
+        if (!p.tagComment(op).isEmpty()) l.add(Component.literal(p.tagComment(op)).withStyle(net.minecraft.ChatFormatting.GRAY));
+        l.add(Component.translatable("nx.mcautomation.tip.operand").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        return l;
+    }
+
+    // ---- frame
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        g.fill(0, 0, width, height, 0xA0101418);
+        LaptopBlockEntity b = be();
+        if (b == null) return;
+        refreshLive(b);
+        hits.clear();
+        mxl = Math.round((mx - ox) / s);
+        myl = Math.round((my - oy) / s);
+        g.pose().pushPose();
+        g.pose().translate(ox, oy, 0);
+        g.pose().scale(s, s, 1);
+        fill(g, 0, 0, W, H, BG);
+        frame(g, -1, -1, W + 1, H + 1, 0xFF0E1418);
+        drawTitle(g, b);
+        drawToolbar(g, b);
+        drawTree(g, b);
+        drawEditor(g, b);
+        drawPalette(g, b);
+        drawInspector(g, b);
+        drawStatus(g, b);
+        g.pose().popPose();
+        // tooltip of the hovered area
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            Hit h = hits.get(i);
+            if (h.in(mxl, myl)) {
+                if (h.tip != null && editKind == 0) g.renderComponentTooltip(font, h.tip, mx, my);
+                break;
+            }
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
+    }
+
+    private void drawTitle(GuiGraphics g, LaptopBlockEntity b) {
+        boolean on = online && live != null;
+        fill(g, 0, 0, W, 11, on ? TITLE_ON : TITLE);
+        text(g, Component.translatable("nx.mcautomation.title"), 4, 2, WHITE);
+        String right = on ? Component.translatable("nx.mcautomation.online_mode").getString() : "Nordlogix";
+        text(g, right, W - 4 - font.width(right), 2, on ? WHITE : 0xFFB8C8D4);
+    }
+
+    private void drawToolbar(GuiGraphics g, LaptopBlockEntity b) {
+        fill(g, 0, 11, W, 27, BAR);
+        fill(g, 0, 26, W, 27, EDGE);
+        boolean dev = live != null;
+        int x = 3;
+        x = button(g, x, 13, tr("nx.mcautomation.compile"), true, false, () -> send(LaptopBlockEntity.COMPILE, 0, 0, 0));
+        x = button(g, x, 13, tr("nx.mcautomation.download"), dev, false, () -> send(LaptopBlockEntity.DOWNLOAD, 0, 0, 0));
+        x = button(g, x, 13, tr("nx.mcautomation.upload"), dev, false, () -> send(LaptopBlockEntity.UPLOAD, 0, 0, 0));
+        x += 4;
+        x = button(g, x, 13, tr(online ? "nx.mcautomation.go_offline" : "nx.mcautomation.go_online"), dev, online, () -> {
+            online = !online;
+            if (!online) monitor = false;
+        });
+        x = button(g, x, 13, tr("nx.mcautomation.monitor"), dev && online, monitor, () -> monitor = !monitor);
+        x += 4;
+        boolean run = live != null && live.running;
+        x = button(g, x, 13, "RUN", dev, run, () -> send(LaptopBlockEntity.RUN, 0, 0, 1));
+        x = button(g, x, 13, "STOP", dev, live != null && !run, () -> send(LaptopBlockEntity.RUN, 0, 0, 0));
+        // CPU mode lamp
+        if (dev) {
+            fill(g, x + 4, 15, x + 12, 23, run ? TRUE_C : ORANGE);
+            frame(g, x + 4, 15, x + 12, 23, 0xFF40484F);
+        }
+    }
+
+    private static String tr(String k) {
+        return Component.translatable(k).getString();
+    }
+
+    private void panel(GuiGraphics g, int x0, int y0, int x1, int y1, String title) {
+        fill(g, x0, y0, x1, y1, WHITE);
+        frame(g, x0, y0, x1, y1, EDGE);
+        fill(g, x0 + 1, y0 + 1, x1 - 1, y0 + 11, online && live != null ? 0xFFF6D9B5 : HEAD);
+        text(g, title, x0 + 4, y0 + 2, TEXT);
+    }
+
+    // ---- project tree
+    private void drawTree(GuiGraphics g, LaptopBlockEntity b) {
+        panel(g, TREE_X0, PANE_Y0, TREE_X1, INSP_Y1, tr("nx.mcautomation.tree"));
+        int y = PANE_Y0 + 14;
+        String plc = plcName(b) + " [NX-1200]";
+        y = treeItem(g, y, 0, "▾ " + tr("nx.mcautomation.project"), -1, -1, b);
+        y = treeItem(g, y, 1, "▾ " + plc, -1, 0, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.device_config"), V_DEVICE, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.diagnostics"), V_DIAG, -1, b);
+        y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.blocks"), -1, -1, b);
+        y = treeItem(g, y, 3, "Main [OB1]", V_MAIN, 0, b);
+        y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
+        y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
+        // accessible devices on the bus
+        y += 4;
+        fill(g, TREE_X0 + 1, y, TREE_X1 - 1, y + 10, HEAD);
+        text(g, tr("nx.mcautomation.accessible"), TREE_X0 + 4, y + 1, TEXT);
+        y += 12;
+        List<BlockPos> st = stations(b);
+        if (st.isEmpty()) {
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_device_tree"), 140)) {
+                g.pose().pushPose();
+                g.pose().translate(TREE_X0 + 4, y, 0);
+                g.pose().scale(0.75f, 0.75f, 1);
+                g.drawString(font, line, 0, 0, GREY, false);
+                g.pose().popPose();
+                y += 7;
+            }
+        }
+        for (int i = 0; i < st.size() && y < INSP_Y1 - 10; i++) {
+            BlockPos p = st.get(i);
+            boolean t = i == Math.min(b.target(), st.size() - 1);
+            if (t) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, SEL);
+            fill(g, TREE_X0 + 5, y + 2, TREE_X0 + 10, y + 7, t ? TRUE_C : 0xFF9AA4AE);
+            text(g, "PLC_" + (i + 1), TREE_X0 + 13, y, TEXT);
+            small(g, p.getX() + " " + p.getY() + " " + p.getZ(), TREE_X0 + 52, y + 2, GREY, false);
+            final int idx = i;
+            hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> send(LaptopBlockEntity.TARGET, idx, 0, 0),
+                    null, List.of(Component.translatable("nx.mcautomation.tip.target")));
+            y += 11;
+        }
+    }
+
+    /** One line of the tree; compare = draw the online / offline comparison dot. */
+    private int treeItem(GuiGraphics g, int y, int indent, String label, int target, int compare, LaptopBlockEntity b) {
+        int x = TREE_X0 + 4 + indent * 7;
+        boolean sel = target >= 0 && view == target;
+        if (sel) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, SEL);
+        if (target >= 0 && hover(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9) && !sel) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, 0xFFE8F1FA);
+        int room = TREE_X1 - x - (compare >= 0 ? 14 : 4);
+        String l = label;
+        if (font.width(l) > room) {
+            while (l.length() > 1 && font.width(l + "..") > room) l = l.substring(0, l.length() - 1);
+            l += "..";
+        }
+        text(g, l, x, y, target >= 0 ? TEXT : 0xFF34404A);
+        if (compare >= 0 && online && live != null) {
+            int cx = TREE_X1 - 10;
+            fill(g, cx, y + 1, cx + 6, y + 7, equal ? TRUE_C : ORANGE);
+            if (!equal) fill(g, cx + 3, y + 1, cx + 6, y + 7, FALSE_C);
+        }
+        if (target >= 0) hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> {
+            commitEdit();
+            view = target;
+        }, null, null);
+        return y + 10;
+    }
+
+    // ---- editor
+    private void drawEditor(GuiGraphics g, LaptopBlockEntity b) {
+        String crumb = switch (view) {
+            case V_DEVICE -> tr("nx.mcautomation.device_config");
+            case V_DIAG -> tr("nx.mcautomation.diagnostics");
+            case V_TAGS -> tr("nx.mcautomation.tags") + " > " + tr("nx.mcautomation.tag_table");
+            default -> tr("nx.mcautomation.blocks") + " > Main [OB1]";
+        };
+        panel(g, EX0, PANE_Y0, EX1, PANE_Y1, fitBig(tr("nx.mcautomation.project") + " > " + plcName(b) + " > " + crumb, EX1 - EX0 - 8));
+        switch (view) {
+            case V_DEVICE -> drawDevice(g, b);
+            case V_DIAG -> drawDiag(g, b);
+            case V_TAGS -> drawTags(g, b);
+            default -> drawMain(g, b);
+        }
+    }
+
+    private String fitBig(String t, int px) {
+        if (font.width(t) <= px) return t;
+        while (t.length() > 1 && font.width(".." + t) > px) t = t.substring(1);
+        return ".." + t;
+    }
+
+    /** The program shown: the online one while monitoring an identical program, else the offline project. */
+    private Plc shown(LaptopBlockEntity b) {
+        return monitoring() ? live : b.project;
+    }
+
+    private boolean monitoring() {
+        return monitor && online && live != null && equal;
+    }
+
+    private int netHeight(Plc p, int r) {
+        if (!p.isFbd(r)) return 12 + 42;
+        return 12 + Math.max(42, 6 + boxH(fbdSlots(p, r, 0).size()) + 6 + boxH(fbdSlots(p, r, 1).size()) + 6);
+    }
+
+    private static int boxH(int n) {
+        return 10 + 9 * n;
+    }
+
+    /** The input lines of an FBD box: the used cells of the row, then one free slot. */
+    private static List<Integer> fbdSlots(Plc p, int r, int row) {
+        List<Integer> l = new ArrayList<>();
+        int free = -1;
+        for (int c = 0; c < Plc.COLS; c++) {
+            int i = row * Plc.COLS + c;
+            if (Plc.kind(p.contacts[r][i]) != Plc.EMPTY) l.add(i);
+            else if (free < 0) free = i;
+        }
+        if (free >= 0) l.add(free);
+        return l;
+    }
+
+    private void drawMain(GuiGraphics g, LaptopBlockEntity b) {
+        Plc p = shown(b);
+        // block header
+        fill(g, EX0 + 1, PANE_Y0 + 11, EX1 - 1, NET_Y0 - 1, 0xFFF4F6F8);
+        if (monitor && online && live != null && !equal) small(g, tr("nx.mcautomation.differ"), EX0 + 4, PANE_Y0 + 14, ORANGE, false);
+        else small(g, tr("nx.mcautomation.block_title"), EX0 + 4, PANE_Y0 + 14, GREY, false);
+        if (monitoring()) small(g, tr("nx.mcautomation.monitoring"), EX1 - 4 - smallWidth(tr("nx.mcautomation.monitoring")), PANE_Y0 + 14, TRUE_C, false);
+        int total = 0;
+        for (int r = 0; r < Plc.RUNGS; r++) total += netHeight(p, r);
+        int view = PANE_Y1 - 1 - NET_Y0;
+        scroll = Math.max(0, Math.min(scroll, total - view));
+        hit(EX0 + 1, NET_Y0, EX1 - 1, PANE_Y1 - 1, null, d -> scroll -= d * 18, null);
+        scissor(g, EX0 + 1, NET_Y0, EX1 - 1, PANE_Y1 - 1);
+        int y = NET_Y0 - scroll;
+        int hitsBefore = hits.size();
+        for (int r = 0; r < Plc.RUNGS; r++) {
+            int h = netHeight(p, r);
+            if (y + h > NET_Y0 && y < PANE_Y1) drawNetwork(g, b, p, r, y);
+            y += h;
+        }
+        g.disableScissor();
+        // drop the areas scrolled out of the editor
+        for (int i = hits.size() - 1; i >= hitsBefore; i--) {
+            Hit h = hits.get(i);
+            if (h.y1 <= NET_Y0 || h.y0 >= PANE_Y1 - 1) hits.remove(i);
+            else if (h.y0 < NET_Y0 || h.y1 > PANE_Y1 - 1)
+                hits.set(i, new Hit(h.x0, Math.max(h.y0, NET_Y0), h.x1, Math.min(h.y1, PANE_Y1 - 1), h.click, h.wheel, h.tip));
+        }
+        // scrollbar
+        if (total > view) {
+            int bh = Math.max(10, view * view / total);
+            int by = NET_Y0 + (view - bh) * scroll / Math.max(1, total - view);
+            fill(g, EX1 - 4, by, EX1 - 2, by + bh, 0xFFA9B4BF);
+        }
+    }
+
+    private void drawNetwork(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int y) {
+        // header: "Network n: title", language, clear
+        fill(g, EX0 + 1, y, EX1 - 1, y + 11, NET_HEAD);
+        String head = Component.translatable("nx.mcautomation.network", r + 1).getString() + ": ";
+        text(g, head, EX0 + 4, y + 2, TEXT);
+        int tx = EX0 + 4 + font.width(head);
+        if (editKind == E_TITLE && editIndex == r) drawEditField(g, tx, y + 1, EX1 - 60);
+        else {
+            String t = p.titles[r].isEmpty() ? tr("nx.mcautomation.no_title") : p.titles[r];
+            text(g, fitBig(t, EX1 - 64 - tx).replace("..", ""), tx, y + 2, p.titles[r].isEmpty() ? 0xFF9AA4AE : TEXT);
+            hit(tx, y, EX1 - 60, y + 11, k -> startEdit(E_TITLE, r, b.project.titles[r]), null,
+                    List.of(Component.translatable("nx.mcautomation.tip.title")));
+        }
+        boolean fbd = p.isFbd(r);
+        int lx = EX1 - 56;
+        for (int l = 0; l < 2; l++) {
+            boolean on = (l == 1) == fbd;
+            int x0 = lx + l * 22;
+            fill(g, x0, y + 1, x0 + 21, y + 10, on ? 0xFF3A7BC8 : 0xFFF7F8FA);
+            frame(g, x0, y + 1, x0 + 21, y + 10, 0xFFB5BEC8);
+            small(g, l == 0 ? "LAD" : "FBD", x0 + 11, y + 3, on ? WHITE : TEXT, true);
+            final int lang = l;
+            hit(x0, y + 1, x0 + 21, y + 10, k -> send(LaptopBlockEntity.LANG, r, 0, lang), null, null);
+        }
+        fill(g, EX1 - 11, y + 1, EX1 - 3, y + 10, 0xFFF3D6D6);
+        small(g, "x", EX1 - 7, y + 3, RED, true);
+        hit(EX1 - 11, y + 1, EX1 - 3, y + 10, k -> send(LaptopBlockEntity.CLEAR_NET, r, 0, 0), null,
+                List.of(Component.translatable("nx.mcautomation.tip.clear")));
+        if (fbd) drawFbd(g, b, p, r, y + 12);
+        else drawLad(g, b, p, r, y + 12);
+    }
+
+    private boolean mon() {
+        return monitoring() && live.running;
+    }
+
+    private void wire(GuiGraphics g, int x0, int x1, int y, boolean power, boolean mon) {
+        int a = Math.min(x0, x1), z = Math.max(x0, x1);
+        if (!mon) {
+            fill(g, a, y, z, y + 1, INK);
+            return;
+        }
+        if (power) fill(g, a, y, z, y + 2, TRUE_C);
+        else for (int x = a; x < z; x += 4) fill(g, x, y, Math.min(z, x + 2), y + 1, FALSE_C);
+    }
+
+    private void vwire(GuiGraphics g, int x, int y0, int y1, boolean power, boolean mon) {
+        int a = Math.min(y0, y1), z = Math.max(y0, y1);
+        if (!mon) {
+            fill(g, x, a, x + 1, z + 1, INK);
+            return;
+        }
+        if (power) fill(g, x, a, x + 2, z + 1, TRUE_C);
+        else for (int y = a; y <= z; y += 4) fill(g, x, y, x + 1, Math.min(z + 1, y + 2), FALSE_C);
+    }
+
+    private boolean selected(int r, int cell) {
+        return selNet == r && selCell == cell;
+    }
+
+    // ---- LAD
+    private static final int CELL_W = 30;
+
+    private void drawLad(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int y) {
+        boolean mon = mon();
+        int x0 = EX0 + 6;
+        int rowY0 = y + 14, rowY1 = y + 34;
+        fill(g, x0, y + 2, x0 + 2, y + 40, mon ? TRUE_C : INK);
+        boolean usedB = p.rowUsed(r, 1);
+        int outX = x0 + 6 + Plc.COLS * CELL_W;
+        for (int row = 0; row < 2; row++) {
+            int ry = row == 0 ? rowY0 : rowY1;
+            boolean pw = true;
+            int cx = x0 + 2;
+            for (int c = 0; c < Plc.COLS; c++) {
+                int idx = row * Plc.COLS + c;
+                int cell = p.contacts[r][idx];
+                int sx = x0 + 6 + c * CELL_W;
+                int k = Plc.kind(cell);
+                boolean ghost = row == 1 && !usedB;
+                if (!ghost) wire(g, cx, sx + 10, ry, pw, mon);
+                if (k == Plc.EMPTY) {
+                    if (!ghost) wire(g, sx + 10, sx + 20, ry, pw, mon);
+                    else fill(g, sx + 10, ry, sx + 20, ry + 1, 0xFFE1E5E9);
+                } else {
+                    boolean closed = mon && p.closed(cell);
+                    if (closed) fill(g, sx + 11, ry - 4, sx + 19, ry + 5, 0xFFC8F0D2);
+                    fill(g, sx + 10, ry - 4, sx + 11, ry + 5, INK);
+                    fill(g, sx + 19, ry - 4, sx + 20, ry + 5, INK);
+                    if (k == Plc.NC) for (int d = 0; d < 7; d++) fill(g, sx + 12 + d, ry + 3 - d, sx + 13 + d, ry + 4 - d, INK);
+                    int op = Plc.op(cell);
+                    small(g, fit(addr(p, op), CELL_W - 2), sx + 15, ry - 12, mon && p.bit(op) ? TRUE_C : TEXT, true);
+                    pw = pw && p.closed(cell);
+                }
+                if (selected(r, idx)) frame(g, sx + 1, ry - 13, sx + CELL_W - 1, ry + 7, 0xFF3A7BC8);
+                final int fi = idx;
+                hit(sx + 1, ry - 13, sx + CELL_W - 1, ry + 7, k2 -> clickContact(b, r, fi, k2), d -> wheelContact(b, r, fi, d),
+                        k == Plc.EMPTY ? List.of(Component.translatable("nx.mcautomation.tip.empty")) : opTip(b.project, Plc.op(cell)));
+                cx = sx + 20;
+            }
+            if (!(row == 1 && !usedB)) {
+                wire(g, cx, outX, ry, pw && (mon), mon);
+                if (row == 1) {
+                    vwire(g, x0 + 2, rowY0, ry, true, mon);
+                    vwire(g, outX, rowY0, ry, mon && pw, mon);
+                }
+            }
+        }
+        drawOutput(g, b, p, r, outX, rowY0, mon && p.rungPower(r), false);
+    }
+
+    /** The output instruction (LAD coil or box, FBD assignment box) at (x, y = signal line). */
+    private void drawOutput(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int x, int y, boolean power, boolean fbd) {
+        boolean mon = mon();
+        int t = p.outType[r];
+        int op = p.outOp[r];
+        int x1 = EX1 - 8;
+        if (t == Plc.NONE) {
+            wire(g, x, x + 6, y, power, mon);
+            fill(g, x + 6, y - 4, x + 30, y + 5, 0xFFF3F5F7);
+            frame(g, x + 6, y - 4, x + 30, y + 5, 0xFFCBD2D9);
+            small(g, "??", x + 18, y - 2, GREY, true);
+        } else if (t <= Plc.RESET) {
+            wire(g, x, x + 8, y, power, mon);
+            boolean on = mon && p.bit(op);
+            if (fbd) {
+                fill(g, x + 8, y - 5, x + 28, y + 6, on ? 0xFFC8F0D2 : WHITE);
+                frame(g, x + 8, y - 5, x + 28, y + 6, INK);
+                small(g, t == Plc.COIL ? "=" : t == Plc.SET ? "S" : "R", x + 18, y - 2, INK, true);
+            } else {
+                if (on) fill(g, x + 10, y - 4, x + 26, y + 5, 0xFFC8F0D2);
+                text(g, "(", x + 8, y - 4, INK);
+                text(g, ")", x + 25, y - 4, INK);
+                if (t != Plc.COIL) small(g, t == Plc.SET ? "S" : "R", x + 18, y - 2, INK, true);
+                wire(g, x + 30, x1, y, power, mon);
+                fill(g, x1, y - 10, x1 + 2, y + 26, mon ? TRUE_C : INK);
+            }
+            small(g, fit(addr(p, op), 44), x + 18, y - 12, on ? TRUE_C : TEXT, true);
+        } else {
+            wire(g, x, x + 6, y, power, mon);
+            int bx = x + 6, bw = 44;
+            boolean q = mon && p.bit(op);
+            fill(g, bx, y - 8, bx + bw, y + 22, power && mon ? 0xFFE3F6E7 : WHITE);
+            frame(g, bx, y - 8, bx + bw, y + 22, INK);
+            small(g, Plc.OUT_NAME[t], bx + bw / 2, y - 6, INK, true);
+            small(g, fit(addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
+            int i = Operand.index(op);
+            if (t == Plc.TON || t == Plc.TOF) {
+                small(g, "IN", bx + 2, y + 1, GREY, false);
+                small(g, "PT " + secs(p.preset[r]), bx + 2, y + 8, TEXT, false);
+                if (mon) small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), bx + 2, y + 15, TRUE_C, false);
+                small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
+                hit(bx, y + 6, bx + bw, y + 14, null, d -> send(LaptopBlockEntity.PRESET, r, 0,
+                        b.project.preset[r] + d * (Screen.hasShiftDown() ? 1 : 20)), List.of(Component.translatable("nx.mcautomation.tip.preset")));
+            } else if (t == Plc.CTU) {
+                small(g, "CU", bx + 2, y + 1, GREY, false);
+                small(g, "PV " + p.preset[r], bx + 2, y + 8, TEXT, false);
+                if (mon) small(g, "CV " + p.counter[Math.min(i, 7)], bx + 2, y + 15, TRUE_C, false);
+                small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
+                hit(bx, y + 6, bx + bw, y + 14, null, d -> send(LaptopBlockEntity.PRESET, r, 0, b.project.preset[r] + d),
+                        List.of(Component.translatable("nx.mcautomation.tip.preset")));
+            } else {
+                small(g, "R", bx + 2, y + 1, GREY, false);
+            }
+        }
+        if (selected(r, 12)) frame(g, x + 2, y - 16, x + 54, y + 24, 0xFF3A7BC8);
+        hit(x + 2, y - 16, x + 54, y + 24, k -> clickOutput(b, r, k), d -> wheelOutput(b, r, d),
+                t == Plc.NONE ? List.of(Component.translatable("nx.mcautomation.tip.output")) : opTip(b.project, op));
+    }
+
+    private static String secs(int ticks) {
+        return String.format(java.util.Locale.ROOT, "%.1fs", ticks / 20f);
+    }
+
+    // ---- FBD
+    private void drawFbd(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int y) {
+        boolean mon = mon();
+        int lx = EX0 + 4;
+        int bx0 = EX0 + 54, bx1 = bx0 + 26;
+        int topA = y + 6;
+        List<Integer> sa = fbdSlots(p, r, 0), sb = fbdSlots(p, r, 1);
+        int topB = topA + boxH(sa.size()) + 6;
+        int outA = drawGateBox(g, b, p, r, 0, sa, lx, bx0, bx1, topA, mon);
+        int outB = drawGateBox(g, b, p, r, 1, sb, lx, bx0, bx1, topB, mon);
+        boolean ua = p.rowUsed(r, 0), ub = p.rowUsed(r, 1);
+        boolean va = mon && ua && p.rowValue(r, 0), vb = mon && ub && p.rowValue(r, 1);
+        int cx0 = bx1 + 18, cx1 = cx0 + 24;
+        int outY;
+        boolean power = mon && p.rungPower(r);
+        if (ua && ub) {
+            // joining box
+            int cTop = outA - 6, cBot = outB + 6;
+            wire(g, bx1, cx0, outA, va, mon);
+            wire(g, bx1, cx0, outB, vb, mon);
+            fill(g, cx0, cTop, cx1, cBot, power ? 0xFFE3F6E7 : WHITE);
+            frame(g, cx0, cTop, cx1, cBot, INK);
+            small(g, Plc.GATE_NAME[p.gate(r, 2)], (cx0 + cx1) / 2f, cTop + 2, INK, true);
+            boxHit(b, r, 2, cx0, cTop, cx1, cBot);
+            outY = (outA + outB) / 2;
+            wire(g, cx1, cx1 + 8, outY, power, mon);
+            drawOutput(g, b, p, r, cx1 + 8, outY, power, true);
+        } else {
+            outY = ub ? outB : outA;
+            wire(g, bx1, cx1 + 8, outY, power, mon);
+            drawOutput(g, b, p, r, cx1 + 8, outY, power, true);
+        }
+    }
+
+    /** One gate box with its input lines; returns the y of its output. */
+    private int drawGateBox(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int row, List<Integer> slots, int lx, int bx0, int bx1, int top, boolean mon) {
+        int h = boxH(slots.size());
+        boolean used = p.rowUsed(r, row);
+        boolean val = mon && used && p.rowValue(r, row);
+        fill(g, bx0, top, bx1, top + h, val ? 0xFFE3F6E7 : used ? WHITE : 0xFFF6F7F9);
+        frame(g, bx0, top, bx1, top + h, used ? INK : 0xFFB9C1C9);
+        small(g, Plc.GATE_NAME[p.gate(r, row)], (bx0 + bx1) / 2f, top + 2, used ? INK : GREY, true);
+        boxHit(b, r, row, bx0, top, bx1, top + 9);
+        for (int i = 0; i < slots.size(); i++) {
+            int idx = slots.get(i);
+            int cell = p.contacts[r][idx];
+            int ly = top + 12 + i * 9;
+            int k = Plc.kind(cell);
+            if (k == Plc.EMPTY) {
+                String t = "<??.?>";
+                small(g, t, bx0 - 10 - smallWidth(t), ly - 3, 0xFFB0B8C0, false);
+                fill(g, bx0 - 9, ly, bx0, ly + 1, 0xFFC5CCD3);
+            } else {
+                int op = Plc.op(cell);
+                boolean bit = mon && p.bit(op);
+                boolean in = mon && p.closed(cell);
+                String label = fit(addr(p, op), bx0 - lx - 12);
+                small(g, label, bx0 - 10 - smallWidth(label), ly - 3, bit ? TRUE_C : TEXT, false);
+                wire(g, bx0 - 9, bx0, ly, in, mon);
+                if (k == Plc.NC) {
+                    frame(g, bx0 - 3, ly - 1, bx0 + 1, ly + 3, INK);
+                    fill(g, bx0 - 2, ly, bx0, ly + 2, WHITE);
+                }
+            }
+            if (selected(r, idx)) frame(g, lx - 1, ly - 5, bx0 + 2, ly + 5, 0xFF3A7BC8);
+            final int fi = idx;
+            hit(lx - 1, ly - 5, bx0 + 2, ly + 5, kk -> {
+                // a click on the input stub flips the negation
+                if (kk == 0 && tool == T_NONE && mxl >= bx0 - 9 && Plc.kind(b.project.contacts[r][fi]) != Plc.EMPTY) {
+                    int c = b.project.contacts[r][fi];
+                    send(LaptopBlockEntity.CONTACT, r, fi, Plc.cell(Plc.kind(c) == Plc.NO ? Plc.NC : Plc.NO, Plc.op(c)));
+                } else clickContact(b, r, fi, kk);
+            }, d -> wheelContact(b, r, fi, d), k == Plc.EMPTY ? List.of(Component.translatable("nx.mcautomation.tip.empty_fbd")) : fbdTip(b.project, Plc.op(cell)));
+        }
+        int outY = top + h / 2;
+        return outY;
+    }
+
+    private List<Component> fbdTip(Plc p, int op) {
+        List<Component> l = opTip(p, op);
+        l.add(Component.translatable("nx.mcautomation.tip.negate").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        return l;
+    }
+
+    private void boxHit(LaptopBlockEntity b, int r, int which, int x0, int y0, int x1, int y1) {
+        hit(x0, y0, x1, y1, k -> {
+            int gate;
+            if (tool >= T_AND) gate = tool - T_AND;
+            else gate = (b.project.gate(r, which) + (k == 1 ? 2 : 1)) % 3;
+            send(LaptopBlockEntity.GATE, r, which, gate);
+        }, null, List.of(Component.translatable("nx.mcautomation.tip.gate")));
+    }
+
+    // ---- editing from clicks
+    private void clickContact(LaptopBlockEntity b, int r, int idx, int button) {
+        commitEdit();
+        Plc p = b.project;
+        int cell = p.contacts[r][idx];
+        int k = Plc.kind(cell);
+        int op = k == Plc.EMPTY ? Operand.of(Operand.I, 0) : Plc.op(cell);
+        if (button == 1) {
+            if (k != Plc.EMPTY) send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(k, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, CONTACT_AREAS)));
+            return;
+        }
+        if (tool == T_NO || tool == T_NC) {
+            send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(tool == T_NO ? Plc.NO : Plc.NC, op));
+            selNet = r;
+            selCell = idx;
+            return;
+        }
+        selNet = r;
+        selCell = idx;
+        selTag = -1;
+    }
+
+    private void wheelContact(LaptopBlockEntity b, int r, int idx, int d) {
+        int cell = b.project.contacts[r][idx];
+        if (Plc.kind(cell) == Plc.EMPTY) {
+            scroll -= d * 18;
+            return;
+        }
+        int op = Plc.op(cell);
+        for (int n = 0; n < (Screen.hasShiftDown() ? 8 : 1); n++) op = Operand.stepIndex(op, -d);
+        send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(Plc.kind(cell), op));
+    }
+
+    private void clickOutput(LaptopBlockEntity b, int r, int button) {
+        commitEdit();
+        Plc p = b.project;
+        int t = p.outType[r], op = p.outOp[r];
+        if (button == 1) {
+            if (t != Plc.NONE) send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, areasFor(t))));
+            return;
+        }
+        if (tool >= T_COIL && tool <= T_CRES) {
+            int nt = tool - 2;
+            send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, defaultOp(p, r, nt)));
+            if ((nt == Plc.TON || nt == Plc.TOF) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 40);
+            if (nt == Plc.CTU && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 5);
+        }
+        selNet = r;
+        selCell = 12;
+        selTag = -1;
+    }
+
+    private static int[] areasFor(int t) {
+        return t == Plc.TON || t == Plc.TOF ? new int[]{Operand.T} : t == Plc.CTU || t == Plc.CRES ? new int[]{Operand.C} : COIL_AREAS;
+    }
+
+    private static int defaultOp(Plc p, int r, int t) {
+        int op = p.outOp[r], a = Operand.area(op);
+        int[] areas = areasFor(t);
+        for (int x : areas) if (x == a && p.outType[r] != Plc.NONE) return op;
+        if (t == Plc.TON || t == Plc.TOF || t == Plc.CTU) {
+            int area = areas[0];
+            for (int i = 0; i < Operand.SIZE[area]; i++) {
+                boolean used = false;
+                for (int q = 0; q < Plc.RUNGS; q++) if (q != r && p.outOp[q] == Operand.of(area, i) && p.outType[q] >= Plc.TON) used = true;
+                if (!used) return Operand.of(area, i);
+            }
+        }
+        return Operand.of(areas[0], 0);
+    }
+
+    private void wheelOutput(LaptopBlockEntity b, int r, int d) {
+        Plc p = b.project;
+        if (p.outType[r] == Plc.NONE) {
+            scroll -= d * 18;
+            return;
+        }
+        int op = p.outOp[r];
+        for (int n = 0; n < (Screen.hasShiftDown() ? 8 : 1); n++) op = Operand.stepIndex(op, -d);
+        send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(p.outType[r], op));
+    }
+
+    // ---- tag table
+    private static final int[] TAG_COL = {0, 76, 112, 150, 188};
+
+    private void drawTags(GuiGraphics g, LaptopBlockEntity b) {
+        Plc p = b.project;
+        int x = EX0 + 3, y = PANE_Y0 + 12;
+        fill(g, EX0 + 1, y, EX1 - 1, y + 10, 0xFFF4F6F8);
+        String[] heads = {"nx.mcautomation.col.name", "nx.mcautomation.col.type", "nx.mcautomation.col.address", "nx.mcautomation.col.value", "nx.mcautomation.col.comment"};
+        for (int c = 0; c < 5; c++) small(g, tr(heads[c]), x + TAG_COL[c] + 2, y + 2, 0xFF4A5560, false);
+        fill(g, EX0 + 1, y + 10, EX1 - 1, y + 11, EDGE);
+        hit(EX0 + 1, y + 11, EX1 - 1, PANE_Y1 - 1, null, d -> tagScroll -= d, null);
+        List<Integer> ops = new ArrayList<>(p.tags.keySet());
+        int rowsShown = (PANE_Y1 - (y + 12)) / 10 - 1;
+        tagScroll = Math.max(0, Math.min(tagScroll, ops.size() + 1 - rowsShown));
+        int ry = y + 12;
+        boolean mon = monitor && online && live != null;
+        for (int i = tagScroll; i < ops.size() && ry < PANE_Y1 - 11; i++) {
+            int op = ops.get(i);
+            if (selTag == op) fill(g, EX0 + 1, ry - 1, EX1 - 1, ry + 9, SEL);
+            else if (i % 2 == 1) fill(g, EX0 + 1, ry - 1, EX1 - 1, ry + 9, 0xFFF7F9FB);
+            // name
+            if (editKind == E_TAG && editIndex == op) drawEditField(g, x + TAG_COL[0], ry - 1, x + TAG_COL[1] - 2);
+            else small(g, fit(p.tagName(op), TAG_COL[1] - 4), x + TAG_COL[0] + 2, ry + 1, TEXT, false);
+            hit(x + TAG_COL[0], ry - 1, x + TAG_COL[1], ry + 9, k -> {
+                selTag = op;
+                selNet = -1;
+                if (k == 0) startEdit(E_TAG, op, b.project.tagName(op));
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.tag_name")));
+            small(g, Operand.type(op), x + TAG_COL[1] + 2, ry + 1, 0xFF4A5560, false);
+            small(g, Operand.address(op), x + TAG_COL[2] + 2, ry + 1, TEXT, false);
+            hit(x + TAG_COL[2], ry - 1, x + TAG_COL[3], ry + 9, k -> {
+                selTag = op;
+                if (k == 1) moveTag(b, op, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, CONTACT_AREAS));
+            }, d -> moveTag(b, op, Operand.stepIndex(op, -d)), List.of(Component.translatable("nx.mcautomation.tip.tag_addr")));
+            // monitor value
+            if (mon) {
+                String v;
+                int col;
+                int idx = Operand.index(op);
+                if (Operand.area(op) == Operand.T) {
+                    v = secs(live.timerEt[Math.min(idx, 15)]) + "/" + secs(live.timerPt[Math.min(idx, 15)]);
+                    col = live.bit(op) ? TRUE_C : TEXT;
+                } else if (Operand.area(op) == Operand.C) {
+                    v = live.counter[Math.min(idx, 7)] + "/" + live.counterPv[Math.min(idx, 7)];
+                    col = live.bit(op) ? TRUE_C : TEXT;
+                } else {
+                    v = live.bit(op) ? "TRUE" : "FALSE";
+                    col = live.bit(op) ? TRUE_C : FALSE_C;
+                }
+                if (live.bit(op) && Operand.area(op) <= Operand.M) fill(g, x + TAG_COL[3] + 1, ry - 1, x + TAG_COL[4] - 1, ry + 9, 0xFFD8F3DE);
+                small(g, v, x + TAG_COL[3] + 2, ry + 1, col, false);
+                if (Operand.area(op) == Operand.M)
+                    hit(x + TAG_COL[3], ry - 1, x + TAG_COL[4], ry + 9, k -> send(LaptopBlockEntity.MODIFY, op, 0, live.bit(op) ? 0 : 1), null,
+                            List.of(Component.translatable("nx.mcautomation.tip.modify")));
+            } else small(g, "-", x + TAG_COL[3] + 2, ry + 1, 0xFFB0B8C0, false);
+            // comment
+            if (editKind == E_COMMENT && editIndex == op) drawEditField(g, x + TAG_COL[4], ry - 1, EX1 - 2);
+            else small(g, fit(p.tagComment(op), EX1 - x - TAG_COL[4] - 6), x + TAG_COL[4] + 2, ry + 1, 0xFF4A5560, false);
+            hit(x + TAG_COL[4], ry - 1, EX1 - 1, ry + 9, k -> {
+                selTag = op;
+                if (k == 0) startEdit(E_COMMENT, op, b.project.tagComment(op));
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.comment")));
+            ry += 10;
+        }
+        // add row
+        if (ry < PANE_Y1 - 10) {
+            small(g, tr("nx.mcautomation.add_tag"), x + 2, ry + 1, GREY, false);
+            int bx = x + 4 + smallWidth(tr("nx.mcautomation.add_tag")) + 4;
+            for (int a : new int[]{Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C}) {
+                fill(g, bx, ry - 1, bx + 12, ry + 8, 0xFFE8EEF4);
+                frame(g, bx, ry - 1, bx + 12, ry + 8, 0xFFB5BEC8);
+                small(g, Operand.AREA[a], bx + 6, ry + 1, TEXT, true);
+                final int area = a;
+                hit(bx, ry - 1, bx + 12, ry + 8, k -> send(LaptopBlockEntity.TAG_ADD, area, 0, 0), null, null);
+                bx += 14;
+            }
+        }
+    }
+
+    private void moveTag(LaptopBlockEntity b, int from, int to) {
+        // skip addresses already named
+        int dir = to - from;
+        int guard = 0;
+        while (b.project.tags.containsKey(to) && to != from && guard++ < 64) to = Operand.stepIndex(to, dir >= 0 ? 1 : -1);
+        if (to != from && !b.project.tags.containsKey(to)) {
+            send(LaptopBlockEntity.TAG_ADDR, from, to, 0);
+            selTag = to;
+        }
+    }
+
+    // ---- device configuration
+    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00"};
+    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A};
+
+    private void drawDevice(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 4, y = PANE_Y0 + 14;
+        if (!hasDevice(b)) {
+            noDevice(g, b, y);
+            return;
+        }
+        hit(EX0 + 1, PANE_Y0 + 11, EX1 - 1, PANE_Y1 - 1, null, d -> devScroll -= d, null);
+        int[] rack = b.online.getIntArray("Rack");
+        int secs = rack.length / 8;
+        small(g, Component.translatable("nx.mcautomation.rack_title", plcName(b), secs).getString(), x0, y, TEXT, false);
+        y += 8;
+        // graphic: one frame per section, 8 slots each
+        int perRow = 3, sw = 78;
+        for (int sct = 0; sct < secs; sct++) {
+            int sx = x0 + (sct % perRow) * (sw + 4), sy = y + (sct / perRow) * 36;
+            fill(g, sx, sy, sx + sw, sy + 32, 0xFF8E9AA6);
+            fill(g, sx + 1, sy + 1, sx + sw - 1, sy + 31, 0xFFC9D1D9);
+            small(g, "Rack " + sct, sx + 2, sy + 2, 0xFF34404A, false);
+            for (int k = 0; k < 8; k++) {
+                int kind = rack[sct * 8 + k];
+                int mx = sx + 3 + k * 9, my = sy + 9;
+                if (kind > 0) {
+                    fill(g, mx, my, mx + 8, my + 20, 0xFF2C3338);
+                    fill(g, mx + 1, my + 1, mx + 7, my + 4, MOD_COL[kind - 1]);
+                    fill(g, mx + 3, my + 8, mx + 5, my + 10, 0xFF58E070);
+                    final int kk = kind - 1, slot = k, sec = sct;
+                    hit(mx, my, mx + 8, my + 20, null, null, List.of(
+                            Component.translatable("item.mcautomation.module_" + ModuleKind.values()[kk].id),
+                            Component.literal(ARTICLE[kk] + "   Rack " + sec + " / Slot " + slot).withStyle(net.minecraft.ChatFormatting.GRAY)));
+                } else {
+                    fill(g, mx, my, mx + 8, my + 20, 0xFFB3BDC6);
+                }
+                small(g, String.valueOf(k), mx + 4, sy + 30 - 1, 0xFF5A6670, true);
+            }
+        }
+        y += ((secs + perRow - 1) / perRow) * 36 + 2;
+        // device overview
+        fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFF4F6F8);
+        String[] heads = {"nx.mcautomation.col.module", "Rack", "Slot", "nx.mcautomation.col.iaddr", "nx.mcautomation.col.qaddr", "nx.mcautomation.col.article"};
+        int[] cols = {0, 70, 92, 112, 152, 192};
+        for (int c = 0; c < heads.length; c++) small(g, heads[c].startsWith("nx.") ? tr(heads[c]) : heads[c], x0 + cols[c], y + 2, 0xFF4A5560, false);
+        y += 11;
+        int di = 0, dq = 0, dv = 0;
+        List<String[]> rows = new ArrayList<>();
+        for (int i = 0; i < rack.length; i++) {
+            int kind = rack[i];
+            if (kind == 0) continue;
+            ModuleKind mk = ModuleKind.values()[kind - 1];
+            String ia = "", qa = "";
+            if (mk == ModuleKind.DI8) ia = "%I" + di + ".0-" + di++ + ".7";
+            if (mk == ModuleKind.DO8) qa = "%Q" + dq + ".0-" + dq++ + ".7";
+            if (mk == ModuleKind.VFD) qa = "%D" + dv++;
+            rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, ARTICLE[kind - 1]});
+        }
+        int shown = (PANE_Y1 - y - 2) / 9;
+        devScroll = Math.max(0, Math.min(devScroll, rows.size() - shown));
+        for (int i = devScroll; i < rows.size() && y < PANE_Y1 - 9; i++) {
+            String[] rw = rows.get(i);
+            if (i % 2 == 1) fill(g, EX0 + 1, y - 1, EX1 - 1, y + 8, 0xFFF7F9FB);
+            for (int c = 0; c < rw.length; c++) small(g, fit(rw[c], (c + 1 < cols.length ? cols[c + 1] : 250) - cols[c] - 2), x0 + cols[c], y, TEXT, false);
+            y += 9;
+        }
+    }
+
+    private void noDevice(GuiGraphics g, LaptopBlockEntity b, int y) {
+        int yy = y + 10;
+        for (var line : font.split(Component.translatable("nx.mcautomation.no_device"), EX1 - EX0 - 16)) {
+            g.drawString(font, line, EX0 + 8, yy, GREY, false);
+            yy += 10;
+        }
+    }
+
+    // ---- online and diagnostics
+    private void drawDiag(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 6, y = PANE_Y0 + 16;
+        if (!hasDevice(b)) {
+            noDevice(g, b, y - 2);
+            return;
+        }
+        Hardware.Fault fault = Hardware.Fault.values()[Math.max(0, Math.min(b.online.getInt("Fault"), Hardware.Fault.values().length - 1))];
+        boolean run = live.running;
+        text(g, plcName(b) + "  [NX-1200 CPU]", x0, y, TEXT);
+        y += 13;
+        // LEDs
+        String[] leds = {"RUN/STOP", "ERROR", "MAINT"};
+        int[] cols = {run ? TRUE_C : ORANGE, fault != Hardware.Fault.NONE ? RED : 0xFFB8C0C8, 0xFFB8C0C8};
+        for (int i = 0; i < 3; i++) {
+            fill(g, x0 + i * 52, y, x0 + i * 52 + 8, y + 8, cols[i]);
+            frame(g, x0 + i * 52, y, x0 + i * 52 + 8, y + 8, 0xFF40484F);
+            small(g, leds[i], x0 + i * 52 + 11, y + 2, TEXT, false);
+        }
+        y += 14;
+        text(g, Component.translatable("nx.mcautomation.mode", run ? "RUN" : "STOP"), x0, y, run ? TRUE_C : ORANGE);
+        y += 11;
+        Component ft = fault == Hardware.Fault.NONE ? Component.translatable("nx.mcautomation.no_fault")
+                : Component.translatable("screen.mcautomation.fault." + fault.name().toLowerCase());
+        text(g, ft, x0, y, fault == Hardware.Fault.NONE ? TEXT : RED);
+        y += 13;
+        // energy
+        int e = b.online.getInt("Energy"), cap = 20000;
+        small(g, Component.translatable("nx.mcautomation.energy", e, cap, b.online.getInt("Usage")).getString(), x0, y, TEXT, false);
+        y += 7;
+        fill(g, x0, y, x0 + 160, y + 6, 0xFF3A4148);
+        fill(g, x0 + 1, y + 1, x0 + 1 + Math.round(158f * e / cap), y + 5, 0xFFE5B000);
+        y += 10;
+        int[] rack = b.online.getIntArray("Rack");
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int k : rack) stacks.add(k == 0 ? ItemStack.EMPTY : new ItemStack(Automation.module(ModuleKind.values()[k - 1])));
+        Hardware hw = new Hardware(stacks);
+        small(g, Component.translatable("nx.mcautomation.budget", hw.draw, hw.supply, hw.inputs, hw.outputs, hw.drives.size()).getString(), x0, y, TEXT, false);
+        y += 8;
+        small(g, Component.translatable("nx.mcautomation.scans", live.scans).getString(), x0, y, TEXT, false);
+        y += 11;
+        // drives
+        int[] drv = b.online.getIntArray("Drv");
+        for (int k = 0; k < hw.drives.size() && y < PANE_Y1 - 8; k++) {
+            int rpm = live.driveSpeed[k];
+            fill(g, x0, y, x0 + 6, y + 6, live.driveRunning[k] ? TRUE_C : 0xFF8A949E);
+            String sp = k * 3 + 2 < drv.length ? "  (" + drv[k * 3] + " / " + drv[k * 3 + 1] + " rpm, " + secs(drv[k * 3 + 2]) + ")" : "";
+            small(g, "%D" + k + "  " + rpm + " rpm" + sp, x0 + 9, y, TEXT, false);
+            y += 8;
+        }
+    }
+
+    // ---- instructions palette
+    private void drawPalette(GuiGraphics g, LaptopBlockEntity b) {
+        panel(g, PAL_X0, PANE_Y0, PAL_X1, PANE_Y1, tr(view == V_MAIN ? "nx.mcautomation.instructions" : view == V_DEVICE ? "nx.mcautomation.catalog" : "nx.mcautomation.help"));
+        int y = PANE_Y0 + 14;
+        if (view == V_MAIN) {
+            y = palGroup(g, y, "nx.mcautomation.pal.bit", T_NO, T_NC, T_COIL, T_SET, T_RESET);
+            y = palGroup(g, y, "nx.mcautomation.pal.fbd", T_AND, T_OR, T_XOR);
+            y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF);
+            y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CRES);
+            y += 2;
+            for (var line : font.split(Component.translatable(tool == T_NONE ? "nx.mcautomation.pal.hint" : "nx.mcautomation.pal.hint_tool"), 130)) {
+                if (y > PANE_Y1 - 8) break;
+                g.pose().pushPose();
+                g.pose().translate(PAL_X0 + 4, y, 0);
+                g.pose().scale(0.75f, 0.75f, 1);
+                g.drawString(font, line, 0, 0, GREY, false);
+                g.pose().popPose();
+                y += 7;
+            }
+        } else if (view == V_DEVICE) {
+            for (int k = 0; k < ModuleKind.values().length; k++) {
+                fill(g, PAL_X0 + 4, y + 1, PAL_X0 + 10, y + 7, MOD_COL[k]);
+                small(g, fit(Component.translatable("item.mcautomation.module_" + ModuleKind.values()[k].id).getString(), PAL_X1 - PAL_X0 - 16), PAL_X0 + 13, y, TEXT, false);
+                small(g, ARTICLE[k], PAL_X0 + 13, y + 7, GREY, false);
+                y += 16;
+            }
+        } else {
+            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : "nx.mcautomation.help.diag"), 130)) {
+                if (y > PANE_Y1 - 8) break;
+                g.pose().pushPose();
+                g.pose().translate(PAL_X0 + 4, y, 0);
+                g.pose().scale(0.75f, 0.75f, 1);
+                g.drawString(font, line, 0, 0, 0xFF4A5560, false);
+                g.pose().popPose();
+                y += 7;
+            }
+        }
+    }
+
+    private int palGroup(GuiGraphics g, int y, String key, int... tools) {
+        small(g, "▾ " + tr(key), PAL_X0 + 4, y, 0xFF4A5560, false);
+        y += 8;
+        for (int t : tools) {
+            boolean sel = tool == t;
+            if (sel) fill(g, PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 8, SEL);
+            else if (hover(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 8)) fill(g, PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 8, 0xFFE8F1FA);
+            text(g, TOOL_TEXT[t], PAL_X0 + 10, y, t >= T_AND ? 0xFF2B4A5E : INK);
+            small(g, tr("nx.mcautomation.tool." + t), PAL_X0 + 44, y + 1, GREY, false);
+            final int tt = t;
+            hit(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 8, k -> tool = tool == tt || k == 1 ? T_NONE : tt, null, null);
+            y += 8;
+        }
+        return y + 1;
+    }
+
+    // ---- inspector and status bar
+    private void drawInspector(GuiGraphics g, LaptopBlockEntity b) {
+        int mid = 300;
+        panel(g, EX0, INSP_Y0, mid - 1, INSP_Y1, tr("nx.mcautomation.properties"));
+        panel(g, mid + 1, INSP_Y0, PAL_X1, INSP_Y1, tr("nx.mcautomation.info"));
+        Plc p = b.project;
+        int x = EX0 + 4, y = INSP_Y0 + 14;
+        if (view == V_MAIN && selNet >= 0) {
+            String what;
+            int op = -1;
+            if (selCell == 12) {
+                int t = p.outType[selNet];
+                what = t == Plc.NONE ? tr("nx.mcautomation.no_instruction") : Plc.OUT_NAME[t];
+                if (t != Plc.NONE) op = p.outOp[selNet];
+            } else {
+                int c = p.contacts[selNet][selCell];
+                int k = Plc.kind(c);
+                what = k == Plc.EMPTY ? tr("nx.mcautomation.no_instruction") : k == Plc.NO ? TOOL_TEXT[T_NO] : TOOL_TEXT[T_NC];
+                if (k != Plc.EMPTY) op = Plc.op(c);
+            }
+            small(g, Component.translatable("nx.mcautomation.network", selNet + 1).getString() + "  -  " + what, x, y, TEXT, false);
+            if (op >= 0) {
+                small(g, Operand.address(op) + "   " + Operand.type(op) + "   " + addr(p, op), x, y + 8, TEXT, false);
+                if (!p.tagComment(op).isEmpty()) small(g, fit(p.tagComment(op), mid - x - 6), x, y + 15, GREY, false);
+            }
+            small(g, tr("nx.mcautomation.prop_hint"), x, y + 23, 0xFF8A949E, false);
+        } else if (view == V_TAGS && selTag >= 0 && p.tags.containsKey(selTag)) {
+            small(g, "\"" + p.tagName(selTag) + "\"  " + Operand.address(selTag) + "  " + Operand.type(selTag), x, y, TEXT, false);
+            small(g, fit(p.tagComment(selTag), mid - x - 6), x, y + 8, GREY, false);
+            small(g, tr("nx.mcautomation.prop_hint_tag"), x, y + 23, 0xFF8A949E, false);
+        } else {
+            small(g, tr("nx.mcautomation.no_selection"), x, y, GREY, false);
+        }
+        // info: last message + comparison
+        int ix = mid + 5;
+        int iy = INSP_Y0 + 14;
+        for (var line : font.split(b.messageText(), (int) ((PAL_X1 - ix - 4) / 0.75f))) {
+            if (iy > INSP_Y1 - 16) break;
+            g.pose().pushPose();
+            g.pose().translate(ix, iy, 0);
+            g.pose().scale(0.75f, 0.75f, 1);
+            g.drawString(font, line, 0, 0, b.messageIsError() ? RED : TEXT, false);
+            g.pose().popPose();
+            iy += 7;
+        }
+        if (online && live != null) {
+            fill(g, ix, INSP_Y1 - 9, ix + 6, INSP_Y1 - 3, equal ? TRUE_C : ORANGE);
+            small(g, tr(equal ? "nx.mcautomation.equal" : "nx.mcautomation.different"), ix + 9, INSP_Y1 - 9, TEXT, false);
+        }
+    }
+
+    private void drawStatus(GuiGraphics g, LaptopBlockEntity b) {
+        fill(g, 0, 252, W, H, 0xFFE4E8EC);
+        fill(g, 0, 252, W, 253, EDGE);
+        text(g, "◂ " + tr("nx.mcautomation.portal"), 4, 253, 0xFF3A7BC8);
+        String st;
+        int col;
+        if (live == null) {
+            st = tr(stations(b).isEmpty() ? "nx.mcautomation.status.none" : "nx.mcautomation.status.offline");
+            col = GREY;
+        } else if (online) {
+            st = Component.translatable("nx.mcautomation.status.online", plcName(b)).getString();
+            col = ORANGE;
+        } else {
+            st = Component.translatable("nx.mcautomation.status.reachable", plcName(b)).getString();
+            col = TEXT;
+        }
+        fill(g, 120, 255, 126, 261, live == null ? 0xFF9AA4AE : online ? ORANGE : TRUE_C);
+        text(g, st, 130, 253, col);
+        String v = "NX Studio V1";
+        text(g, v, W - 4 - font.width(v), 253, GREY);
+    }
+
+    // ---- text editing
+    private void startEdit(int kind, int index, String current) {
+        commitEdit();
+        editKind = kind;
+        editIndex = index;
+        edit.setLength(0);
+        edit.append(current);
+    }
+
+    private void commitEdit() {
+        if (editKind == 0) return;
+        int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME : LaptopBlockEntity.TAG_COMMENT;
+        send(action, editIndex, 0, 0, edit.toString());
+        editKind = 0;
+    }
+
+    private void drawEditField(GuiGraphics g, int x0, int y0, int x1) {
+        fill(g, x0, y0, x1, y0 + 10, WHITE);
+        frame(g, x0, y0, x1, y0 + 10, 0xFF3A7BC8);
+        String t = edit.toString();
+        boolean caret = (System.currentTimeMillis() / 400) % 2 == 0;
+        small(g, t + (caret ? "_" : ""), x0 + 2, y0 + 2, TEXT, false);
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        if (editKind != 0) {
+            if (c >= 32 && c != 127 && c != '"' && edit.length() < Plc.MAX_TEXT) edit.append(c);
+            return true;
+        }
+        return super.charTyped(c, mods);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (editKind != 0) {
+            if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) edit.setLength(edit.length() - 1);
+            else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) commitEdit();
+            else if (key == GLFW.GLFW_KEY_ESCAPE) editKind = 0;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
+            LaptopBlockEntity b = be();
+            if (b != null) {
+                if (view == V_MAIN && selNet >= 0) {
+                    if (selCell == 12) send(LaptopBlockEntity.OUTPUT, selNet, 0, Plc.cell(Plc.NONE, 0));
+                    else if (selCell >= 0) send(LaptopBlockEntity.CONTACT, selNet, selCell, 0);
+                } else if (view == V_TAGS && selTag >= 0) {
+                    send(LaptopBlockEntity.TAG_DEL, selTag, 0, 0);
+                    selTag = -1;
+                }
+            }
+            return true;
+        }
+        if (key != GLFW.GLFW_KEY_ESCAPE && minecraft != null && minecraft.options.keyInventory.matches(key, scan)) return true;
+        return super.keyPressed(key, scan, mods);
+    }
+
+    // ---- mouse
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int x = (int) Math.floor((mx - ox) / s), y = (int) Math.floor((my - oy) / s);
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            Hit h = hits.get(i);
+            if (h.in(x, y) && h.click != null) {
+                commitEdit();
+                h.click.accept(button);
+                return true;
+            }
+        }
+        commitEdit();
+        if (button == 1) tool = T_NONE;
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        int x = (int) Math.floor((mx - ox) / s), y = (int) Math.floor((my - oy) / s);
+        int d = (int) Math.signum(sy);
+        if (d == 0) return true;
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            Hit h = hits.get(i);
+            if (h.in(x, y) && h.wheel != null) {
+                h.wheel.accept(d);
+                return true;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void onClose() {
+        commitEdit();
+        super.onClose();
+    }
+}

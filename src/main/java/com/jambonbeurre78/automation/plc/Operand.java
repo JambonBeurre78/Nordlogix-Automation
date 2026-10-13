@@ -39,6 +39,22 @@ public final class Operand {
         return valid(op) ? AREA[area(op)] + index(op) : "?";
     }
 
+    /** Absolute address in the engineering tool's style: %I0.3 (byte.bit) for bits, %T3, %C1, %D0 for the rest. */
+    public static String address(int op) {
+        if (!valid(op)) return "?";
+        int a = area(op), i = index(op);
+        return a <= M ? "%" + AREA[a] + (i / 8) + "." + (i % 8) : "%" + AREA[a] + i;
+    }
+
+    /** The data type shown in the tag table. */
+    public static String type(int op) {
+        return switch (area(op)) {
+            case T -> "IEC_TIMER";
+            case C -> "IEC_COUNTER";
+            default -> "Bool";
+        };
+    }
+
     /** The next (or previous) index in the same area, wrapping. */
     public static int stepIndex(int op, int dir) {
         int a = area(op);

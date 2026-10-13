@@ -116,6 +116,12 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
     }
 
     private void drawRung(GuiGraphics g, Plc p, int r, int x, int y) {
+        if (p.isFbd(r) && !p.ladCompatible(r)) {
+            // a network made of gates: shown by the engineering laptop only
+            g.drawString(font, String.valueOf(r + 1), x + 4, y + 4, 0xFF808080, false);
+            small(g, Component.translatable("screen.mcautomation.fbd_network").getString(), x + 130, y + 20, 0xFF5A6A7A);
+            return;
+        }
         // an empty rung carries no power
         boolean run = p.running && (p.rowUsed(r, 0) || p.rowUsed(r, 1));
         g.drawString(font, String.valueOf(r + 1), x + 4, y + 4, 0xFF808080, false);

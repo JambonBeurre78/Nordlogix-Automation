@@ -263,4 +263,82 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    /** FBD gates: (I0 & I1) XOR (I2 >=1 /I3) drives Q0, scanned like any network; the simple LAD shape stays LAD. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void fbdGatesScan(GameTestHelper h) {
+        var p = new com.jambonbeurre78.automation.plc.Plc();
+        int I = com.jambonbeurre78.automation.plc.Operand.I;
+        p.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 0));
+        p.contacts[0][1] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 1));
+        p.contacts[0][6] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 2));
+        p.contacts[0][7] = com.jambonbeurre78.automation.plc.Plc.cell(2, com.jambonbeurre78.automation.plc.Operand.of(I, 3));
+        p.outType[0] = com.jambonbeurre78.automation.plc.Plc.COIL;
+        p.outOp[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
+        h.assertTrue(p.ladCompatible(0), "a new network is LAD");
+        p.gates[0] = 1;
+        p.gates[0] = com.jambonbeurre78.automation.plc.Plc.withGate(p.gates[0], 1, com.jambonbeurre78.automation.plc.Plc.OR);
+        p.gates[0] = com.jambonbeurre78.automation.plc.Plc.withGate(p.gates[0], 2, com.jambonbeurre78.automation.plc.Plc.XOR);
+        h.assertTrue(!p.ladCompatible(0) && p.gate(0, 0) == com.jambonbeurre78.automation.plc.Plc.AND, "gates " + p.gates[0]);
+        p.running = true;
+        // I3 off: row B is true (negated input); row A false -> XOR true
+        boolean[] in = new boolean[32];
+        h.assertTrue(p.scan(in)[0], "false XOR true");
+        in[0] = in[1] = true;
+        h.assertTrue(!p.scan(in)[0], "true XOR true");
+        in[3] = true;
+        h.assertTrue(p.scan(in)[0], "true XOR false");
+        in[0] = false;
+        h.assertTrue(!p.scan(in)[0], "false XOR false");
+        // gates, titles and tags survive the CPU round trip
+        p.titles[0] = "Mixer";
+        p.autoTag(p.outOp[0]);
+        var q = new com.jambonbeurre78.automation.plc.Plc();
+        q.loadProgram(p.programTag());
+        h.assertTrue(q.programTag().equals(p.programTag()) && q.tagName(p.outOp[0]).equals("Tag_1") && q.titles[0].equals("Mixer"), "round trip");
+        h.succeed();
+    }
+
+    /** The laptop on the field cable sees the cabinet, compiles, downloads into the CPU, refuses a broken program. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void laptopDownloadsProgram(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity head = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        BlockPos lp = o.offset(4, 0, 2);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        var L = com.jambonbeurre78.automation.station.LaptopBlockEntity.class;
+        h.runAtTickTime(3, () -> {
+            int q0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
+            int i0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CONTACT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(1, i0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.OUTPUT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(1, q0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_NAME, i0, 0, 0, "Start button");
+            h.assertTrue(lap.project.tagName(i0).equals("Start_button") && lap.project.tagName(q0).isEmpty(), "tags " + lap.project.tags.keySet());
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TARGET, 0, 0, 0, "");
+            h.assertTrue(lap.stations().size() == 1 && lap.head() == head, "laptop does not see the cabinet: " + lap.stations());
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(head.plc.programTag().equals(lap.project.programTag()), "download did not reach the controller");
+            var cpu = head.slots.getStackInSlot(1);
+            var back = new com.jambonbeurre78.automation.plc.Plc();
+            Hardware.readProgram(cpu, back);
+            h.assertTrue(back.tagName(i0).equals("Start_button") && back.tagName(q0).equals("Tag_1"), "tags not stored on the CPU: " + back.tags.keySet());
+            // a timer writing a Q address does not compile: the download is refused
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.OUTPUT, 1, 0, com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.TON, q0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(head.plc.outType[1] == com.jambonbeurre78.automation.plc.Plc.NONE, "a broken program was downloaded");
+            h.assertTrue(lap.messageIsError(), "no compile error reported");
+            // upload gets the CPU program back
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.UPLOAD, 0, 0, 0, "");
+            h.assertTrue(lap.project.programTag().equals(head.plc.programTag()), "upload");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.RUN, 0, 0, 1, "");
+        });
+        h.runAtTickTime(8, () -> {
+            h.assertTrue(head.plc.running, "RUN from the laptop");
+            h.succeed();
+        });
+    }
 }

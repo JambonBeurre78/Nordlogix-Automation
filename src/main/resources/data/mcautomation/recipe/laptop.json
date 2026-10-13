@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "G": {
+   "item": "minecraft:glass_pane"
+  },
+  "S": {
+   "item": "minecraft:glowstone_dust"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "Q": {
+   "item": "minecraft:quartz"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "pattern": [
+  "GSG",
+  "IQI",
+  "RCR"
+ ],
+ "result": {
+  "id": "mcautomation:laptop",
+  "count": 1
+ }
+}

@@ -60,6 +60,11 @@ public final class Automation {
     public static final DeferredBlock<net.minecraft.world.level.block.Block> POWER_FEED = BLOCKS.register("creative_power_feed",
             () -> new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f)));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
+            () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(1f).sound(SoundType.METAL).noOcclusion()));
+
+    public static final DeferredItem<BlockItem> LAPTOP_ITEM = ITEMS.registerSimpleBlockItem(LAPTOP);
     public static final DeferredItem<BlockItem> SECTION_ITEM = ITEMS.registerSimpleBlockItem(SECTION);
     public static final DeferredItem<BlockItem> FIELD_CABLE_ITEM = ITEMS.registerSimpleBlockItem(FIELD_CABLE);
     public static final DeferredItem<BlockItem> MODEM_ITEM = ITEMS.registerSimpleBlockItem(MODEM);
@@ -84,6 +89,11 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModemBlock.ModemBlockEntity>> MODEM_BE =
             BLOCK_ENTITIES.register("wireless_modem", () -> BlockEntityType.Builder.of(ModemBlock.ModemBlockEntity::new, MODEM.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.station.LaptopBlockEntity>> LAPTOP_BE =
+            BLOCK_ENTITIES.register("laptop", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.station.LaptopBlockEntity::new, LAPTOP.get()).build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.station.LaptopMenu>> LAPTOP_MENU =
+            MENUS.register("laptop", () -> IMenuTypeExtension.create(com.jambonbeurre78.automation.station.LaptopMenu::new));
+
     public static final DeferredHolder<MenuType<?>, MenuType<CabinetMenu>> CABINET_MENU =
             MENUS.register("cabinet", () -> IMenuTypeExtension.create(CabinetMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<RackMenu>> RACK_MENU =
@@ -100,6 +110,7 @@ public final class Automation {
                 out.accept(MOTOR_TERMINAL_ITEM.get());
                 out.accept(FIELD_CABLE_ITEM.get());
                 out.accept(MODEM_ITEM.get());
+                out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());
             }).build());
 
@@ -114,7 +125,10 @@ public final class Automation {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+        var r = event.registrar("1");
+        r.playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.station.LaptopPayload.TYPE, com.jambonbeurre78.automation.station.LaptopPayload.CODEC,
+                com.jambonbeurre78.automation.station.LaptopPayload::handle);
     }
 
     private static final net.neoforged.neoforge.energy.IEnergyStorage ENDLESS = new net.neoforged.neoforge.energy.IEnergyStorage() {

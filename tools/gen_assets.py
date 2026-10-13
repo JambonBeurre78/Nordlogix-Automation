@@ -117,6 +117,10 @@ for f, r in ROT.items():
         v["facing=%s,frequency=%d" % (f, fr)] = m
 write(os.path.join(A, "blockstates", "wireless_modem.json"), {"variants": v})
 write(os.path.join(A, "models", "item", "wireless_modem.json"), {"parent": M + ":block/bus/modem_0_0"})
+write(os.path.join(A, "blockstates", "laptop.json"),
+      {"variants": {"facing=" + f: ({"model": M + ":block/bus/laptop_0_0", "y": r} if r else {"model": M + ":block/bus/laptop_0_0"})
+                    for f, r in ROT.items()}})
+write(os.path.join(A, "models", "item", "laptop.json"), {"parent": M + ":block/bus/laptop_0_0"})
 write(os.path.join(A, "blockstates", "creative_power_feed.json"), {"variants": {"": {"model": M + ":block/bus/power_feed_0_0"}}})
 write(os.path.join(A, "models", "item", "creative_power_feed.json"), {"parent": M + ":block/bus/power_feed_0_0"})
 
@@ -129,6 +133,11 @@ for blk in ("input_module", "output_module", "motor_terminal", "field_cable", "w
     write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+# the laptop keeps its project
+write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":laptop", "functions": [
+        {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
+                                         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
       {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem"]})
 
@@ -154,4 +163,6 @@ shaped("field_cable", ["WWW", "RCG", "WWW"], {"W": "minecraft:black_wool", "R": 
                                                "G": "minecraft:gold_nugget"}, 8)
 shaped("wireless_modem", [" A ", "IEI", "IRI"], {"A": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "E": "minecraft:ender_pearl",
                                                "R": "minecraft:redstone"})
+shaped("laptop", ["GSG", "IQI", "RCR"], {"G": "minecraft:glass_pane", "S": "minecraft:glowstone_dust", "I": "minecraft:iron_ingot",
+                                         "Q": "minecraft:quartz", "R": "minecraft:redstone", "C": "minecraft:comparator"})
 print("assets ok")

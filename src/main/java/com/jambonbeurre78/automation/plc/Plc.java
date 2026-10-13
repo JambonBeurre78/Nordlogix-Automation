@@ -26,6 +26,22 @@ public final class Plc {
     public final int[] outOp = new int[RUNGS];
     /** Timer preset in ticks, counter preset in counts. */
     public final int[] preset = new int[RUNGS];
+    /**
+     * Network language and gates: bit 0 = FBD, bits 1-2 = gate of row A, bits 3-4 = gate of row B, bits 5-6 = gate
+     * joining both rows (each AND, OR or XOR). A LAD network is always AND, AND, OR (two series rows in parallel).
+     */
+    public final int[] gates = new int[RUNGS];
+    /** Network titles. */
+    public final String[] titles = new String[RUNGS];
+    /** Symbol table: operand to {name, comment}. Sorted by address. */
+    public final java.util.TreeMap<Integer, String[]> tags = new java.util.TreeMap<>();
+    public static final int AND = 0, OR = 1, XOR = 2;
+    public static final String[] GATE_NAME = {"&", ">=1", "X"};
+    public static final int MAX_TEXT = 24, MAX_TAGS = 256;
+
+    {
+        java.util.Arrays.fill(titles, "");
+    }
 
     // ---- memory
     public boolean running;
@@ -92,10 +108,60 @@ public final class Plc {
         return p;
     }
 
+    public boolean isFbd(int rung) {
+        return (gates[rung] & 1) != 0;
+    }
+
+    /** Gate of row A (0), row B (1) or the one joining them (2); a LAD network is AND, AND, OR. */
+    public int gate(int rung, int which) {
+        if (!isFbd(rung)) return which == 2 ? OR : AND;
+        int g = gates[rung] >>> (1 + 2 * which) & 3;
+        if (which == 2) g = new int[]{OR, AND, XOR, OR}[g];
+        return Math.min(g, XOR);
+    }
+
+    public static int withGate(int bits, int which, int gate) {
+        int v = which == 2 ? (gate == OR ? 0 : gate == AND ? 1 : 2) : gate;
+        int sh = 1 + 2 * which;
+        return bits & ~(3 << sh) | v << sh;
+    }
+
+    /** Whether the network can be drawn in LAD (series rows, in parallel). */
+    public boolean ladCompatible(int rung) {
+        return gate(rung, 0) == AND && gate(rung, 1) == AND && gate(rung, 2) == OR;
+    }
+
+    private boolean rowGate(int rung, int row) {
+        int g = gate(rung, row);
+        boolean v = g == AND;
+        for (int c = 0; c < COLS; c++) {
+            int cell = contacts[rung][row * COLS + c];
+            if (kind(cell) == EMPTY) continue;
+            boolean x = closed(cell);
+            v = g == AND ? v && x : g == OR ? v || x : v ^ x;
+        }
+        return v;
+    }
+
+    /** Output of a row's box (FBD) or power at the end of a row (LAD). */
+    public boolean rowValue(int rung, int row) {
+        return rowGate(rung, row);
+    }
+
     /** Power reaching the output instruction. A rung without any contact and without output is dead. */
     public boolean rungPower(int rung) {
         boolean a = rowUsed(rung, 0), b = rowUsed(rung, 1);
         if (!a && !b) return false;
+        if (isFbd(rung)) {
+            if (!b) return rowGate(rung, 0);
+            if (!a) return rowGate(rung, 1);
+            boolean x = rowGate(rung, 0), y = rowGate(rung, 1);
+            return switch (gate(rung, 2)) {
+                case AND -> x && y;
+                case XOR -> x ^ y;
+                default -> x || y;
+            };
+        }
         boolean p = a && powerAfter(rung, 0, COLS - 1);
         if (b) p |= powerAfter(rung, 1, COLS - 1);
         return p;
@@ -175,6 +241,9 @@ public final class Plc {
         java.util.Arrays.fill(outType, 0);
         java.util.Arrays.fill(outOp, 0);
         java.util.Arrays.fill(preset, 0);
+        java.util.Arrays.fill(gates, 0);
+        java.util.Arrays.fill(titles, "");
+        tags.clear();
         java.util.Arrays.fill(mem, false);
         java.util.Arrays.fill(counter, 0);
         java.util.Arrays.fill(counterDone, false);
@@ -189,6 +258,92 @@ public final class Plc {
         t.putIntArray("OutType", outType.clone());
         t.putIntArray("OutOp", outOp.clone());
         t.putIntArray("Preset", preset.clone());
+        t.putIntArray("Gates", gates.clone());
+        net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
+        for (String x : titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
+        t.put("Titles", ti);
+        net.minecraft.nbt.ListTag tg = new net.minecraft.nbt.ListTag();
+        for (var e : tags.entrySet()) {
+            CompoundTag c = new CompoundTag();
+            c.putInt("Op", e.getKey());
+            c.putString("Name", e.getValue()[0]);
+            c.putString("Comment", e.getValue()[1]);
+            tg.add(c);
+        }
+        t.put("Tags", tg);
+    }
+
+    /** The program part only, to compare an offline project with the one in a CPU. */
+    public CompoundTag programTag() {
+        CompoundTag t = new CompoundTag();
+        saveProgram(t);
+        return t;
+    }
+
+    /** The code only (no titles, no symbols): what the online / offline comparison looks at. */
+    public CompoundTag codeTag() {
+        CompoundTag t = programTag();
+        t.remove("Titles");
+        t.remove("Tags");
+        return t;
+    }
+
+    /** Gives every operand of the program a default symbol. */
+    public void autoTagAll() {
+        for (int r = 0; r < RUNGS; r++) {
+            for (int c : contacts[r]) if (kind(c) != EMPTY) autoTag(op(c));
+            if (outType[r] != NONE) autoTag(outOp[r]);
+        }
+    }
+
+    /** Whether the program uses the operand. */
+    public boolean uses(int op) {
+        for (int r = 0; r < RUNGS; r++) {
+            for (int c : contacts[r]) if (kind(c) != EMPTY && op(c) == op) return true;
+            if (outType[r] != NONE && outOp[r] == op) return true;
+        }
+        return false;
+    }
+
+    /** Symbols for every operand used, and default symbols ("Tag_n", no comment) no longer used are dropped. */
+    public void tidyTags() {
+        tags.entrySet().removeIf(e -> e.getValue()[0].matches("Tag_\\d+") && e.getValue()[1].isEmpty() && !uses(e.getKey()));
+        autoTagAll();
+    }
+
+    public void copyProgramFrom(Plc o) {
+        loadProgram(o.programTag());
+    }
+
+    // ---- symbols
+    public String tagName(int op) {
+        String[] t = tags.get(op);
+        return t == null ? "" : t[0];
+    }
+
+    public String tagComment(int op) {
+        String[] t = tags.get(op);
+        return t == null ? "" : t[1];
+    }
+
+    @javax.annotation.Nullable
+    public Integer findTag(String name) {
+        for (var e : tags.entrySet()) if (e.getValue()[0].equalsIgnoreCase(name)) return e.getKey();
+        return null;
+    }
+
+    /** Gives an operand a default symbol ("Tag_1", "Tag_2"...) the first time it is used, like the engineering tool. */
+    public void autoTag(int op) {
+        if (!Operand.valid(op) || tags.containsKey(op) || tags.size() >= MAX_TAGS) return;
+        int n = 1;
+        while (findTag("Tag_" + n) != null) n++;
+        tags.put(op, new String[]{"Tag_" + n, ""});
+    }
+
+    public static String clean(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) if (c >= 32 && c != 127 && c != '"' && b.length() < MAX_TEXT) b.append(c);
+        return b.toString().trim();
     }
 
     public void loadProgram(CompoundTag t) {
@@ -198,6 +353,16 @@ public final class Plc {
         copy(t.getIntArray("OutType"), outType);
         copy(t.getIntArray("OutOp"), outOp);
         copy(t.getIntArray("Preset"), preset);
+        copy(t.getIntArray("Gates"), gates);
+        net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
+        for (int r = 0; r < RUNGS; r++) titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
+        tags.clear();
+        net.minecraft.nbt.ListTag tg = t.getList("Tags", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < tg.size() && tags.size() < MAX_TAGS; i++) {
+            CompoundTag c = tg.getCompound(i);
+            int op = c.getInt("Op");
+            if (Operand.valid(op)) tags.put(op, new String[]{clean(c.getString("Name")), clean(c.getString("Comment"))});
+        }
     }
 
     public void saveState(CompoundTag t) {

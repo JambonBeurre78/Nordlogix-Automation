@@ -1,0 +1,62 @@
+package com.jambonbeurre78.automation.station;
+
+import com.jambonbeurre78.automation.plc.Operand;
+import com.jambonbeurre78.automation.plc.Plc;
+
+/** The consistency check run before a download, like the engineering tool's compile: errors block the download. */
+public final class Compiler {
+    private Compiler() {}
+
+    public static final class Result {
+        public int errors, warnings;
+        /** First error (or warning): network number (1-based), message key, detail. */
+        public int network = -1;
+        public String key = "", detail = "";
+
+        private void error(int r, String k, String d) {
+            if (errors++ == 0) set(r, k, d);
+        }
+
+        private void warning(int r, String k, String d) {
+            if (errors == 0 && warnings++ == 0) set(r, k, d);
+        }
+
+        private void set(int r, String k, String d) {
+            network = r + 1;
+            key = k;
+            detail = d;
+        }
+    }
+
+    public static Result check(Plc p) {
+        Result res = new Result();
+        for (int r = 0; r < Plc.RUNGS; r++) {
+            boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1);
+            int t = p.outType[r], op = p.outOp[r], a = Operand.area(op);
+            if (t == Plc.NONE) {
+                if (used) res.warning(r, "info.mcautomation.compile.no_output", "");
+                continue;
+            }
+            if (!used) res.warning(r, "info.mcautomation.compile.no_input", Plc.OUT_NAME[t]);
+            switch (t) {
+                case Plc.TON, Plc.TOF -> {
+                    if (a != Operand.T) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %T");
+                    else if (p.preset[r] <= 0) res.warning(r, "info.mcautomation.compile.preset", Plc.OUT_NAME[t]);
+                }
+                case Plc.CTU, Plc.CRES -> {
+                    if (a != Operand.C) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %C");
+                }
+                default -> {
+                    if (a == Operand.I || a == Operand.T || a == Operand.C)
+                        res.error(r, "info.mcautomation.compile.write", Operand.address(op));
+                }
+            }
+        }
+        // the same timer or counter driven by two networks
+        for (int r = 0; r < Plc.RUNGS; r++)
+            for (int s = r + 1; s < Plc.RUNGS; s++)
+                if (p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
+                    res.warning(s, "info.mcautomation.compile.twice", Operand.address(p.outOp[s]));
+        return res;
+    }
+}

@@ -3,9 +3,10 @@
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix: rack, power supply,
 CPU, I/O cards, ladder programming, RUN/STOP with online view, public tag API, optional CC:Tweaked integration.
 
-Playable prototype (0.3.0-proto): modular cabinet sections, rack hardware (power supply, CPU, DI / DQ cards,
+Playable prototype (0.4.0-proto): modular cabinet sections, rack hardware (power supply, CPU, DI / DQ cards,
 variable speed drives), redstone I/O modules, motor terminals (Create speed, optional),
-field cables carrying power + I/O + bus, wireless modems, FE-powered cabinets, simple-mode ladder editor with
+field cables carrying power + I/O + bus, wireless modems, FE-powered cabinets, engineering laptop with NX Studio
+(TIA-like: project tree, LAD / FBD gates, tag table, device view, compile / download / upload, online monitoring), simple-mode ladder editor with
 online view. How to test: `docs/TEST_GUIDE.md`. Build: `./gradlew build`; tests: `./gradlew runGameTestServer`.
 
 Concept: `docs/CONCEPT.md` (game design: cabinet, hardware, tags, engineering station, cooling, Create links) and `docs/AVIS_CONCEPT.md` (review), both in French.
