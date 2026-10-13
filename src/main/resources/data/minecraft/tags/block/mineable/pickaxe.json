@@ -4,6 +4,8 @@
   "mcautomation:input_module",
   "mcautomation:output_module",
   "mcautomation:motor_terminal",
-  "mcautomation:wireless_modem"
+  "mcautomation:wireless_modem",
+  "mcautomation:analog_input_module",
+  "mcautomation:analog_output_module"
  ]
 }

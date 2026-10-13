@@ -17,7 +17,7 @@ import java.util.List;
 public final class Hardware {
     public enum Fault { NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD, NO_POWER }
 
-    public final int supply, draw, cpuSlot, inputs, outputs;
+    public final int supply, draw, cpuSlot, inputs, outputs, analogIn, analogOut;
     /** Global slot index of each drive, in rail order: drive k = D(k). */
     public final List<Integer> drives = new ArrayList<>();
     public final Fault fault;
@@ -27,7 +27,7 @@ public final class Hardware {
     public static final int FE_PER_AMP = 2, DRIVE_FE = 32;
 
     public Hardware(List<ItemStack> slots) {
-        int sup = 0, dr = 0, cpu = -1, cpus = 0, di = 0, dq = 0;
+        int sup = 0, dr = 0, cpu = -1, cpus = 0, di = 0, dq = 0, ai = 0, aq = 0;
         for (int i = 0; i < slots.size(); i++) {
             if (!(slots.get(i).getItem() instanceof RackModuleItem m)) continue;
             sup += m.kind.supply;
@@ -36,6 +36,8 @@ public final class Hardware {
                 case CPU -> { cpus++; if (cpu < 0) cpu = i; }
                 case DI8 -> di++;
                 case DO8 -> dq++;
+                case AI4 -> ai++;
+                case AQ4 -> aq++;
                 case VFD -> { if (drives.size() < MAX_DRIVES) drives.add(i); }
                 default -> { }
             }
@@ -45,6 +47,8 @@ public final class Hardware {
         cpuSlot = cpu;
         inputs = Math.min(di, MAX_CARDS) * 8;
         outputs = Math.min(dq, MAX_CARDS) * 8;
+        analogIn = Math.min(ai, 2) * 4;
+        analogOut = Math.min(aq, 2) * 4;
         fault = sup == 0 ? Fault.NO_PSU : cpus == 0 ? Fault.NO_CPU : cpus > 1 ? Fault.TWO_CPU : dr > sup ? Fault.OVERLOAD : Fault.NONE;
     }
 

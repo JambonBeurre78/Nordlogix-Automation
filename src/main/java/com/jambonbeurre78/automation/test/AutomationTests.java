@@ -468,6 +468,35 @@ public final class AutomationTests {
         });
     }
 
+    /** Analog cards: a redstone strength read by an analog input module lands in %IW0, and %QW0 drives an analog output module. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void analogIo(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 2);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        mount(level, o.east(), ModuleKind.AI4, ModuleKind.AQ4);
+        cable(level, o, 0, 8, true);
+        BlockPos in = o.offset(4, 0, 2), out = o.offset(6, 0, 2);
+        level.setBlock(in, Automation.ANALOG_IN.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(out, Automation.ANALOG_OUT.get().defaultBlockState(), Block.UPDATE_ALL);
+        var O = com.jambonbeurre78.automation.plc.Operand.class;
+        h.runAtTickTime(2, () -> {
+            cab.plc.calcOp[0] = com.jambonbeurre78.automation.plc.Plc.MOVE;
+            cab.plc.calcDst[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.QW, 0);
+            cab.plc.calcA[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.IW, 0);
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(5, () -> level.setBlock(in.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(cab.plc.iw[0] == 15, "IW0 = " + cab.plc.iw[0] + " fault " + cab.fault());
+            h.assertTrue(level.getBlockState(out).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) == 15,
+                    "output module power " + level.getBlockState(out).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER));
+            h.succeed();
+        });
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {

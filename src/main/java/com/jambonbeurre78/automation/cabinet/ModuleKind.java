@@ -10,7 +10,9 @@ public enum ModuleKind {
     CPU("cpu", 2, 0),
     DI8("di8", 1, 0),
     DO8("do8", 1, 0),
-    VFD("vfd", 3, 0);
+    VFD("vfd", 3, 0),
+    AI4("ai4", 1, 0),
+    AQ4("aq4", 1, 0);
 
     public final String id;
     /** Current drawn on the backplane, in amperes. */

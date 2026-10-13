@@ -74,6 +74,7 @@ def section(b, open_, wall_l, wall_r):
 MODULE_LOOK = {
     "psu": ("nl", "lampg", "term"), "cpu": ("nl", "teal", "lampy"), "di8": ("nl", "busg", "lampg"),
     "do8": ("nl", "orange", "lampy"), "vfd": ("plinth", "pipe", "screen"),
+    "ai4": ("nl", "busg", "lampy"), "aq4": ("nl", "orange", "lampg"),
 }
 
 

@@ -7,7 +7,7 @@ A = os.path.join(RES, "assets", "mcautomation")
 D = os.path.join(RES, "data", "mcautomation")
 M = "mcautomation"
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
-MODULES = ["psu", "cpu", "di8", "do8", "vfd"]
+MODULES = ["psu", "cpu", "di8", "do8", "vfd", "ai4", "aq4"]
 
 
 def write(path, obj):
@@ -88,6 +88,18 @@ for f, r in ROT.items():
 write(os.path.join(A, "blockstates", "motor_terminal.json"), {"variants": v})
 write(os.path.join(A, "models", "item", "motor_terminal.json"), {"parent": "%s:block/io/io_motor_off_0_0" % M})
 
+for kind, name in (("input", "analog_input_module"), ("output", "analog_output_module")):
+    v = {}
+    for f, r in ROT.items():
+        for ch in range(8):
+            for p in range(16):
+                m = {"model": "%s:block/io/io_%s_%s_0_0" % (M, kind, "on" if p else "off")}
+                if r:
+                    m["y"] = r
+                v["channel=%d,facing=%s,power=%d" % (ch, f, p)] = m
+    write(os.path.join(A, "blockstates", name + ".json"), v and {"variants": v})
+    write(os.path.join(A, "models", "item", name + ".json"), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
+
 # field cables (thin, dense, 16 colours)
 import gen_cables
 gen_cables.run()
@@ -112,7 +124,7 @@ write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
                                          "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
                                                          "properties": {"half": "lower"}}]}]})
-for blk in ("input_module", "output_module", "motor_terminal", "wireless_modem"):
+for blk in ("input_module", "output_module", "motor_terminal", "wireless_modem", "analog_input_module", "analog_output_module"):
     write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
@@ -122,7 +134,7 @@ write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem"]})
+      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem", M + ":analog_input_module", M + ":analog_output_module"]})
 
 
 def shaped(name, pattern, key, count=1):
@@ -142,6 +154,10 @@ shaped("module_di8", ["ILI", "RCR"], {"I": "minecraft:iron_ingot", "L": "minecra
 shaped("module_do8", ["ITI", "RCR"], {"I": "minecraft:iron_ingot", "T": "minecraft:redstone_torch", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
 shaped("module_vfd", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
                                             "R": "minecraft:comparator", "Q": "minecraft:quartz"})
+shaped("analog_input_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:copper_ingot"}, 2)
+shaped("analog_output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:repeater", "R": "minecraft:copper_ingot"}, 2)
+shaped("module_ai4", ["ICI", "RQR"], {"I": "minecraft:iron_ingot", "C": "minecraft:comparator", "R": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
+shaped("module_aq4", ["IRI", "CQC"], {"I": "minecraft:iron_ingot", "R": "minecraft:repeater", "C": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
 shaped("field_cable", ["WWW", "RCG", "WWW"], {"W": "minecraft:black_wool", "R": "minecraft:redstone", "C": "minecraft:copper_ingot",
                                                "G": "minecraft:gold_nugget"}, 8)
 shaped("wireless_modem", [" A ", "IEI", "IRI"], {"A": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "E": "minecraft:ender_pearl",

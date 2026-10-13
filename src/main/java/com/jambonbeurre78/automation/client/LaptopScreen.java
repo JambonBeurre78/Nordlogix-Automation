@@ -927,8 +927,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     // ---- device configuration
-    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00"};
-    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A};
+    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30"};
+    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0};
 
     private void drawDevice(GuiGraphics g, LaptopBlockEntity b) {
         int x0 = EX0 + 4, y = PANE_Y0 + 14;
@@ -972,7 +972,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int[] cols = {0, 70, 92, 112, 152, 192};
         for (int c = 0; c < heads.length; c++) small(g, heads[c].startsWith("nx.") ? tr(heads[c]) : heads[c], x0 + cols[c], y + 2, 0xFF4A5560, false);
         y += 11;
-        int di = 0, dq = 0, dv = 0;
+        int di = 0, dq = 0, dv = 0, ai = 0, aq = 0;
         List<String[]> rows = new ArrayList<>();
         for (int i = 0; i < rack.length; i++) {
             int kind = rack[i];
@@ -982,6 +982,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (mk == ModuleKind.DI8) ia = "%I" + di + ".0-" + di++ + ".7";
             if (mk == ModuleKind.DO8) qa = "%Q" + dq + ".0-" + dq++ + ".7";
             if (mk == ModuleKind.VFD) qa = "%D" + dv++;
+            if (mk == ModuleKind.AI4) ia = "%IW" + 4 * ai + "-" + (4 * ai++ + 3);
+            if (mk == ModuleKind.AQ4) qa = "%QW" + 4 * aq + "-" + (4 * aq++ + 3);
             rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, ARTICLE[kind - 1]});
         }
         int shown = (PANE_Y1 - y - 2) / 9;

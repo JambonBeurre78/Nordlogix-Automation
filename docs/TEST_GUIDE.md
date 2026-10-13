@@ -98,3 +98,8 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
    there, it is reloaded within 2 s (see `docs/AI_PROGRAMMING.md`).
 6. **Cables (AE2 style)**: thin and dense field cables, neutral or in 16 colours (8 cables around a dye, or right click
    with a dye; water bucket = neutral). Two colours never join, neutral joins all. No channels.
+
+## Analog I/O (0.6.1)
+- Rack cards **AI4** (`%IW0-3`) and **AQ4** (`%QW0-3`), values 0-15.
+- Field devices: **Analog Input Module** (reads the redstone strength around it, e.g. a comparator) and **Analog Output Module** (emits `%QWn` as redstone strength).
+- Try: a MOVE calculation `%QW0 = %IW0` in the Values page, a lever/comparator next to the input, a lamp next to the output.

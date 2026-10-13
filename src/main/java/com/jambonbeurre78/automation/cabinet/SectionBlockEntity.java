@@ -279,13 +279,17 @@ public class SectionBlockEntity extends BlockEntity {
         if (fault != Hardware.Fault.NONE && plc.running) plc.stop();
 
         boolean[] inputs = new boolean[32];
-        List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>();
+        List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>(), analogIns = new ArrayList<>(), analogOuts = new ArrayList<>();
         for (var it = modules.iterator(); it.hasNext(); ) {
             BlockPos p = it.next();
             if (!level.hasChunkAt(p)) continue;
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof MotorTerminalBlock) {
                 motors.add(p);
+                continue;
+            }
+            if (s.getBlock() instanceof com.jambonbeurre78.automation.io.AnalogBlock ab) {
+                (ab.output ? analogOuts : analogIns).add(p);
                 continue;
             }
             // modems, engineering stations: on the bus, no I/O
@@ -300,7 +304,21 @@ public class SectionBlockEntity extends BlockEntity {
                 if (s.getValue(IoBlock.LIT) != sig) level.setBlock(p, s.setValue(IoBlock.LIT, sig), Block.UPDATE_CLIENTS);
             }
         }
+        // analog inputs: the strongest redstone signal around each module, only on channels a card provides
+        java.util.Arrays.fill(plc.iw, 0f);
+        for (BlockPos p : analogIns) {
+            BlockState s = level.getBlockState(p);
+            int ch = s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL);
+            if (fault == Hardware.Fault.NONE && ch < hw.analogIn) plc.iw[ch] = Math.max(plc.iw[ch], level.getBestNeighborSignal(p));
+        }
         boolean[] out = plc.scan(inputs);
+        for (BlockPos p : analogOuts) {
+            BlockState s = level.getBlockState(p);
+            int ch = s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL);
+            int power = ch < hw.analogOut && fault == Hardware.Fault.NONE ? Math.max(0, Math.min(15, Math.round(plc.qw[ch]))) : 0;
+            if (s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.POWER) != power)
+                level.setBlock(p, s.setValue(com.jambonbeurre78.automation.io.AnalogBlock.POWER, power), Block.UPDATE_ALL);
+        }
         for (BlockPos p : outputs) {
             BlockState s = level.getBlockState(p);
             int ch = s.getValue(IoBlock.CHANNEL);
@@ -340,6 +358,8 @@ public class SectionBlockEntity extends BlockEntity {
         // sync: every 2 ticks while someone watches, at once when an output changes, else once a second
         int sig = 0;
         for (int i = 0; i < 32; i++) sig = sig * 31 + (out[i] ? 1 : 0) + (plc.in[i] ? 2 : 0);
+        for (int i = 0; i < 8; i++) sig = sig * 31 + Float.floatToIntBits(plc.iw[i]) + Float.floatToIntBits(plc.qw[i]);
+        for (int i = 0; i < 16; i++) sig = sig * 31 + Float.floatToIntBits(plc.mw[i]);
         for (int k = 0; k < 8; k++) sig = sig * 31 + plc.driveSpeed[k];
         if (sig != lastSig || ++syncTimer >= (viewers > 0 ? 2 : 20)) {
             lastSig = sig;

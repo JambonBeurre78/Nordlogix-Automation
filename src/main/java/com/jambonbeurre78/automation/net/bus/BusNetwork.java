@@ -44,7 +44,7 @@ public final class BusNetwork {
     }
 
     public static boolean isDevice(Block b) {
-        return b instanceof IoBlock || b instanceof MotorTerminalBlock || b instanceof ModemBlock
+        return b instanceof IoBlock || b instanceof com.jambonbeurre78.automation.io.AnalogBlock || b instanceof MotorTerminalBlock || b instanceof ModemBlock
                 || b instanceof com.jambonbeurre78.automation.station.LaptopBlock;
     }
 

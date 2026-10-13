@@ -51,6 +51,8 @@ public final class Automation {
     public static final DeferredBlock<CabinetSectionBlock> SECTION = BLOCKS.register("cabinet_section", () -> new CabinetSectionBlock(steel()));
     public static final DeferredBlock<IoBlock> INPUT = BLOCKS.register("input_module", () -> new IoBlock(steel(), false));
     public static final DeferredBlock<IoBlock> OUTPUT = BLOCKS.register("output_module", () -> new IoBlock(steel(), true));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_IN = BLOCKS.register("analog_input_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), false));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_OUT = BLOCKS.register("analog_output_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), true));
     public static final DeferredBlock<MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new MotorTerminalBlock(steel()));
 
     public static final DeferredBlock<FieldCableBlock> FIELD_CABLE = BLOCKS.register("field_cable",
@@ -76,6 +78,8 @@ public final class Automation {
     public static final DeferredItem<BlockItem> POWER_FEED_ITEM = ITEMS.registerSimpleBlockItem(POWER_FEED);
     public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
     public static final DeferredItem<BlockItem> OUTPUT_ITEM = ITEMS.registerSimpleBlockItem(OUTPUT);
+    public static final DeferredItem<BlockItem> ANALOG_IN_ITEM = ITEMS.registerSimpleBlockItem(ANALOG_IN);
+    public static final DeferredItem<BlockItem> ANALOG_OUT_ITEM = ITEMS.registerSimpleBlockItem(ANALOG_OUT);
     public static final DeferredItem<BlockItem> MOTOR_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(MOTOR_TERMINAL);
     public static final java.util.Map<ModuleKind, DeferredItem<RackModuleItem>> MODULES = new java.util.EnumMap<>(ModuleKind.class);
 
@@ -114,6 +118,8 @@ public final class Automation {
                 for (var m : MODULES.values()) out.accept(m.get());
                 out.accept(INPUT_ITEM.get());
                 out.accept(OUTPUT_ITEM.get());
+                out.accept(ANALOG_IN_ITEM.get());
+                out.accept(ANALOG_OUT_ITEM.get());
                 out.accept(MOTOR_TERMINAL_ITEM.get());
                 for (var item : java.util.List.of(FIELD_CABLE_ITEM.get(), FIELD_CABLE_DENSE_ITEM.get()))
                     for (var c : com.jambonbeurre78.automation.net.bus.CableColor.values())
