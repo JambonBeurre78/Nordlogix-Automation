@@ -32,10 +32,11 @@ import java.util.function.IntConsumer;
  * palette and the inspector (properties, info). Drawn in immediate mode: every frame records its clickable areas.
  */
 public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
-    private static final int W = 480, H = 262;
+    /** Logical size of the tool: it takes the whole screen (at least 480 x 262, the layout stretches with it). */
+    private int W = 480, H = 262;
     // panels
-    private static final int TREE_X0 = 2, TREE_X1 = 118, PANE_Y0 = 29, PANE_Y1 = 206, EX0 = 120, EX1 = 372, PAL_X0 = 374, PAL_X1 = 478;
-    private static final int INSP_Y0 = 208, INSP_Y1 = 250, NET_Y0 = 52;
+    private static final int TREE_X0 = 2, PANE_Y0 = 29, NET_Y0 = 52;
+    private int TREE_X1 = 118, PANE_Y1 = 206, EX0 = 120, EX1 = 372, PAL_X0 = 374, PAL_X1 = 478, INSP_Y0 = 208, INSP_Y1 = 250;
     // colours
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
@@ -81,9 +82,23 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     protected void init() {
         super.init();
-        s = Math.min(1f, Math.min((width - 4) / (float) W, (height - 4) / (float) H));
+        float availW = width - 4, availH = height - 4;
+        s = Math.min(1f, Math.min(availW / 480f, availH / 262f));
+        W = Math.max(480, Math.round(availW / s));
+        H = Math.max(262, Math.round(availH / s));
+        imageWidth = W;
+        imageHeight = H;
         ox = Math.round((width - W * s) / 2);
         oy = Math.round((height - H * s) / 2);
+        // panels: tree | editor | palette, properties and info under the editor, status bar at the bottom
+        TREE_X1 = W >= 640 ? 150 : 118;
+        EX0 = TREE_X1 + 2;
+        PAL_X1 = W - 2;
+        PAL_X0 = W - (W >= 640 ? 126 : 106);
+        EX1 = PAL_X0 - 2;
+        INSP_Y1 = H - 12;
+        INSP_Y0 = INSP_Y1 - (H >= 330 ? 56 : 42);
+        PANE_Y1 = INSP_Y0 - 2;
     }
 
     // ---- data
@@ -1126,7 +1141,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     // ---- inspector and status bar
     private void drawInspector(GuiGraphics g, LaptopBlockEntity b) {
-        int mid = 300;
+        int mid = EX0 + (PAL_X1 - EX0) * 55 / 100;
         panel(g, EX0, INSP_Y0, mid - 1, INSP_Y1, tr("nx.mcautomation.properties"));
         panel(g, mid + 1, INSP_Y0, PAL_X1, INSP_Y1, tr("nx.mcautomation.info"));
         Plc p = b.project;
@@ -1176,9 +1191,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private void drawStatus(GuiGraphics g, LaptopBlockEntity b) {
-        fill(g, 0, 252, W, H, 0xFFE4E8EC);
-        fill(g, 0, 252, W, 253, EDGE);
-        text(g, "◂ " + tr("nx.mcautomation.portal"), 4, 253, 0xFF3A7BC8);
+        int sb = H - 10;
+        fill(g, 0, sb, W, H, 0xFFE4E8EC);
+        fill(g, 0, sb, W, sb + 1, EDGE);
+        text(g, "◂ " + tr("nx.mcautomation.portal"), 4, sb + 1, 0xFF3A7BC8);
         String st;
         int col;
         if (live == null) {
@@ -1191,10 +1207,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             st = Component.translatable("nx.mcautomation.status.reachable", plcName(b)).getString();
             col = TEXT;
         }
-        fill(g, 120, 255, 126, 261, live == null ? 0xFF9AA4AE : online ? ORANGE : TRUE_C);
-        text(g, st, 130, 253, col);
+        fill(g, 120, sb + 3, 126, sb + 9, live == null ? 0xFF9AA4AE : online ? ORANGE : TRUE_C);
+        text(g, st, 130, sb + 1, col);
         String v = "NX Studio V1";
-        text(g, v, W - 4 - font.width(v), 253, GREY);
+        text(g, v, W - 4 - font.width(v), sb + 1, GREY);
     }
 
     // ---- text editing
