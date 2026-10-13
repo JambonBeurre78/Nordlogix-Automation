@@ -1,0 +1,244 @@
+{
+ "variants": {
+  "facing=north,frequency=0": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=1": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=2": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=3": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=4": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=5": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=6": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=7": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=8": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=9": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=10": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=11": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=12": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=13": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=14": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=north,frequency=15": {
+   "model": "mcautomation:block/bus/modem_0_0"
+  },
+  "facing=east,frequency=0": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=1": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=2": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=3": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=4": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=5": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=6": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=7": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=8": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=9": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=10": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=11": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=12": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=13": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=14": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=east,frequency=15": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 90
+  },
+  "facing=south,frequency=0": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=1": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=2": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=3": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=4": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=5": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=6": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=7": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=8": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=9": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=10": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=11": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=12": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=13": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=14": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=south,frequency=15": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 180
+  },
+  "facing=west,frequency=0": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=1": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=2": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=3": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=4": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=5": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=6": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=7": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=8": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=9": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=10": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=11": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=12": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=13": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=14": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  },
+  "facing=west,frequency=15": {
+   "model": "mcautomation:block/bus/modem_0_0",
+   "y": 270
+  }
+ }
+}

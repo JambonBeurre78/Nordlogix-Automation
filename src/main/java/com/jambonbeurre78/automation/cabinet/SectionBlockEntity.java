@@ -5,6 +5,9 @@ import com.jambonbeurre78.automation.io.IoBlock;
 import com.jambonbeurre78.automation.io.MotorTerminalBlock;
 import com.jambonbeurre78.automation.menu.CabinetMenu;
 import com.jambonbeurre78.automation.menu.RackMenu;
+import com.jambonbeurre78.automation.net.bus.BusNetwork;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import com.jambonbeurre78.automation.plc.Plc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -67,6 +70,26 @@ public class SectionBlockEntity extends BlockEntity {
 
     // ---- head only
     public final Plc plc = new Plc();
+    public static final int CAPACITY = 20000;
+    private int energy, usage;
+    /** Energy in from the field cables or straight into a section (cables and sections forward to the head). */
+    public final IEnergyStorage energyIn = new IEnergyStorage() {
+        @Override
+        public int receiveEnergy(int max, boolean simulate) {
+            int n = Math.max(0, Math.min(max, CAPACITY - energy));
+            if (!simulate && n > 0) {
+                energy += n;
+                setChanged();
+            }
+            return n;
+        }
+
+        @Override public int extractEnergy(int max, boolean simulate) { return 0; }
+        @Override public int getEnergyStored() { return energy; }
+        @Override public int getMaxEnergyStored() { return CAPACITY; }
+        @Override public boolean canExtract() { return false; }
+        @Override public boolean canReceive() { return true; }
+    };
     private final List<BlockPos> modules = new ArrayList<>();
     private final float[] driveActual = new float[8];
     private int viewers, closeDelay = -1, syncTimer, lastSig = -1, sectionCount = 1;
@@ -146,6 +169,11 @@ public class SectionBlockEntity extends BlockEntity {
 
     public Hardware.Fault fault() { return fault; }
 
+    public int energy() { return energy; }
+
+    /** FE per tick drawn last tick. */
+    public int usage() { return usage; }
+
     public int sectionCount() { return sectionCount; }
 
     // ---- loaded sections, for the modules looking for a cabinet
@@ -192,23 +220,6 @@ public class SectionBlockEntity extends BlockEntity {
         return best == null ? null : headOf(level, best);
     }
 
-    public void addModule(BlockPos p) {
-        if (!modules.contains(p)) {
-            modules.add(p.immutable());
-            setChanged();
-        }
-    }
-
-    private void linkNearbyModules() {
-        if (level == null) return;
-        for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-LINK_RADIUS, -LINK_RADIUS, -LINK_RADIUS),
-                worldPosition.offset(LINK_RADIUS, LINK_RADIUS, LINK_RADIUS))) {
-            if (!level.hasChunkAt(p)) continue;
-            Block b = level.getBlockState(p).getBlock();
-            if (b instanceof IoBlock || b instanceof MotorTerminalBlock) addModule(p);
-        }
-    }
-
     // ---- the controller
     public void serverTick() {
         if (level == null || !isHead()) return;
@@ -216,13 +227,24 @@ public class SectionBlockEntity extends BlockEntity {
         sectionCount = secs.size();
         // doors close a little after the last screen, so switching screens does not flap them
         if (closeDelay > 0 && --closeDelay == 0 && viewers == 0) CabinetSectionBlock.setOpen(level, secs, false);
-        if (firstTick || level.getGameTime() % 100 == Math.floorMod(worldPosition.hashCode(), 100)) {
-            firstTick = false;
-            linkNearbyModules();
-        }
+        // what the field cables reach: devices (I/O, drives, modems) and energy sources
+        BusNetwork.Reach reach = BusNetwork.reach(level, secs);
+        modules.clear();
+        modules.addAll(reach.devices);
         List<ItemStack> rack = rack();
         Hardware hw = new Hardware(rack);
-        fault = hw.fault;
+        // power: pull from the sources on the cables, then draw what the rack and the running drives need
+        for (var src : reach.sources) {
+            if (energy >= CAPACITY) break;
+            IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, src.getKey(), src.getValue());
+            if (e != null) energy += e.extractEnergy(CAPACITY - energy, false);
+        }
+        int need = hw.draw * Hardware.FE_PER_AMP;
+        for (int k = 0; k < 8; k++) need += Math.round(Math.abs(driveActual[k]) / 256f * Hardware.DRIVE_FE);
+        boolean powered = hw.supply > 0 && energy >= need;
+        if (powered) energy -= need;
+        usage = powered ? need : 0;
+        fault = hw.fault != Hardware.Fault.NONE ? hw.fault : powered ? Hardware.Fault.NONE : Hardware.Fault.NO_POWER;
         // the program lives on the CPU: load it when the CPU changes
         ItemStack cpu = hw.cpuSlot >= 0 ? rack.get(hw.cpuSlot) : ItemStack.EMPTY;
         if (cpu != lastCpu) {
@@ -234,7 +256,7 @@ public class SectionBlockEntity extends BlockEntity {
                 plc.running = run;
             }
         }
-        if (!hw.ok() && plc.running) plc.stop();
+        if (fault != Hardware.Fault.NONE && plc.running) plc.stop();
 
         boolean[] inputs = new boolean[32];
         List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>();
@@ -256,7 +278,7 @@ public class SectionBlockEntity extends BlockEntity {
                 outputs.add(p);
             } else {
                 // a channel without its DI card reads nothing
-                boolean sig = ch < hw.inputs && level.hasNeighborSignal(p);
+                boolean sig = fault == Hardware.Fault.NONE && ch < hw.inputs && level.hasNeighborSignal(p);
                 inputs[ch] |= sig;
                 if (s.getValue(IoBlock.LIT) != sig) level.setBlock(p, s.setValue(IoBlock.LIT, sig), Block.UPDATE_CLIENTS);
             }
@@ -370,10 +392,10 @@ public class SectionBlockEntity extends BlockEntity {
         CompoundTag st = new CompoundTag();
         plc.saveState(st);
         tag.put("State", st);
-        ListTag l = new ListTag();
-        for (BlockPos p : modules) l.add(NbtUtils.writeBlockPos(p));
-        tag.put("Modules", l);
+
         tag.putInt("Fault", fault.ordinal());
+        tag.putInt("Energy", energy);
+        tag.putInt("Usage", usage);
         tag.putInt("Sections", sectionCount);
     }
 
@@ -383,13 +405,11 @@ public class SectionBlockEntity extends BlockEntity {
         slots.deserializeNBT(reg, tag.getCompound("Slots"));
         plc.loadState(tag.getCompound("State"));
         if (tag.contains("Program")) plc.loadProgram(tag.getCompound("Program"));
-        modules.clear();
-        for (Tag t : tag.getList("Modules", Tag.TAG_INT_ARRAY)) {
-            int[] a = ((IntArrayTag) t).getAsIntArray();
-            if (a.length == 3) modules.add(new BlockPos(a[0], a[1], a[2]));
-        }
+
         fault = Hardware.Fault.values()[Math.max(0, Math.min(tag.getInt("Fault"), Hardware.Fault.values().length - 1))];
         sectionCount = Math.max(1, tag.getInt("Sections"));
+        energy = tag.getInt("Energy");
+        usage = tag.getInt("Usage");
     }
 
     /** The client also gets the program (it lives on the CPU on the server) for the program screen. */

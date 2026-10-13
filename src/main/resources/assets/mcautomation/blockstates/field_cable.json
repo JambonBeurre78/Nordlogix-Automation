@@ -1,0 +1,62 @@
+{
+ "multipart": [
+  {
+   "apply": {
+    "model": "mcautomation:block/bus/cable_core_0_0"
+   }
+  },
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0"
+   }
+  },
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true"
+   },
+   "apply": {
+    "model": "mcautomation:block/bus/cable_arm_0_0",
+    "x": 90
+   }
+  }
+ ]
+}

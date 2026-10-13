@@ -47,7 +47,16 @@ public final class AutomationTests {
     private static void module(ServerLevel level, BlockPos p, boolean output, int ch, SectionBlockEntity cab) {
         IoBlock b = output ? Automation.OUTPUT.get() : Automation.INPUT.get();
         level.setBlock(p, b.defaultBlockState().setValue(IoBlock.CHANNEL, ch), Block.UPDATE_ALL);
-        cab.addModule(p);
+    }
+
+    /** A field cable along x in front of the cabinet (z + 1), from x0 to x1, fed by a creative power feed at x0 - 1. */
+    private static void cable(ServerLevel level, BlockPos o, int x0, int x1, boolean power) {
+        for (int x = x0; x <= x1; x++)
+            level.setBlock(o.offset(x, 0, 1), Automation.FIELD_CABLE.get().getStateForPlacement(
+                    new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            ItemStack.EMPTY, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(o.offset(x, 0, 1)),
+                            Direction.UP, o.offset(x, 0, 1), false))), Block.UPDATE_ALL);
+        if (power) level.setBlock(o.offset(x0 - 1, 0, 1), Automation.POWER_FEED.get().defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** Sections side by side join into one cabinet: the leftmost (seen from the front) is the head of all three. */
@@ -95,7 +104,8 @@ public final class AutomationTests {
         SectionBlockEntity cab = cabinet(level, o, 2);
         mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
         mount(level, o.east(), ModuleKind.DI8, ModuleKind.DO8);
-        BlockPos start = o.offset(4, 0, 3), stop = o.offset(6, 0, 3), lamp = o.offset(8, 0, 3);
+        BlockPos start = o.offset(4, 0, 2), stop = o.offset(6, 0, 2), lamp = o.offset(8, 0, 2);
+        cable(level, o, 0, 8, true);
         module(level, start, false, 0, cab);
         module(level, stop, false, 1, cab);
         module(level, lamp, true, 0, cab);
@@ -125,7 +135,8 @@ public final class AutomationTests {
         BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
         SectionBlockEntity cab = cabinet(level, o, 1);
         mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8);
-        BlockPos a = o.offset(4, 0, 3), b = o.offset(6, 0, 3);
+        BlockPos a = o.offset(4, 0, 2), b = o.offset(6, 0, 2);
+        cable(level, o, 0, 6, true);
         module(level, a, false, 3, cab);
         module(level, b, false, 8, cab);
         level.setBlock(a.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
@@ -165,10 +176,10 @@ public final class AutomationTests {
         BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
         SectionBlockEntity cab = cabinet(level, o, 1);
         mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.VFD);
-        BlockPos start = o.offset(4, 0, 3), motor = o.offset(-3, 0, 3);
+        BlockPos start = o.offset(4, 0, 2), motor = o.offset(-3, 0, 2);
+        cable(level, o, -3, 4, true);
         module(level, start, false, 0, cab);
         level.setBlock(motor, Automation.MOTOR_TERMINAL.get().defaultBlockState(), Block.UPDATE_ALL);
-        cab.addModule(motor);
         h.runAtTickTime(2, () -> {
             Templates.load(cab.plc, 4);
             cab.programChanged();
@@ -185,6 +196,49 @@ public final class AutomationTests {
             h.assertTrue(cab.plc.driveSpeed[0] == 128, "speed 1 not reached: " + cab.plc.driveSpeed[0]);
             int pw = level.getBlockState(motor).getValue(MotorTerminalBlock.POWER);
             h.assertTrue(pw == 8, "terminal power " + pw);
+            h.succeed();
+        });
+    }
+
+    /** Without energy on its cables the cabinet faults (no power) and does not run. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void noEnergyFaults(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        cable(level, o, 0, 3, false);
+        cab.plc.running = true;
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(cab.fault() == Hardware.Fault.NO_POWER, "fault " + cab.fault());
+            h.assertFalse(cab.plc.running, "running without energy");
+            h.succeed();
+        });
+    }
+
+    /** Two wireless modems on the same frequency join two cable networks: an input far away is read. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void modemsBridgeNetworks(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8);
+        cable(level, o, 0, 2, true);
+        level.setBlock(o.offset(2, 0, 2), Automation.MODEM.get().defaultBlockState(), Block.UPDATE_ALL);
+        // the far network: cable, modem, input module with a redstone block on it
+        BlockPos far = o.offset(8, 0, 0);
+        cable(level, far, 0, 2, false);
+        level.setBlock(far.offset(0, 0, 2), Automation.MODEM.get().defaultBlockState(), Block.UPDATE_ALL);
+        module(level, far.offset(2, 0, 2), false, 5, cab);
+        level.setBlock(far.offset(2, 1, 2), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        h.runAtTickTime(5, () -> h.assertTrue(cab.plc.in[5], "I5 not read through the modems"));
+        h.runAtTickTime(6, () -> {
+            // another frequency: the bridge is gone
+            BlockPos m = far.offset(0, 0, 2);
+            level.setBlock(m, level.getBlockState(m).setValue(com.jambonbeurre78.automation.net.bus.ModemBlock.FREQUENCY, 3), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(12, () -> {
+            h.assertFalse(cab.plc.in[5], "I5 still read on another frequency");
             h.succeed();
         });
     }

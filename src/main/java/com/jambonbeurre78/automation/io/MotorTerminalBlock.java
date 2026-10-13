@@ -1,6 +1,5 @@
 package com.jambonbeurre78.automation.io;
 
-import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -58,16 +57,12 @@ public class MotorTerminalBlock extends HorizontalDirectionalBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (level.isClientSide) return;
-        SectionBlockEntity cab = SectionBlockEntity.nearestHead(level, pos);
-        if (cab != null) cab.addModule(pos);
-        if (placer instanceof Player p) p.displayClientMessage(describe(state, cab), true);
+        if (placer instanceof Player p) p.displayClientMessage(describe(state), true);
     }
 
-    private static Component describe(BlockState state, @Nullable SectionBlockEntity cab) {
+    private static Component describe(BlockState state) {
         String ch = "D" + state.getValue(CHANNEL);
-        return cab == null ? Component.translatable("message.mcautomation.module.unlinked", ch)
-                : Component.translatable("message.mcautomation.module.linked", ch,
-                        cab.getBlockPos().getX(), cab.getBlockPos().getY(), cab.getBlockPos().getZ());
+        return Component.translatable("message.mcautomation.module.channel", ch);
     }
 
     @Override
@@ -77,9 +72,7 @@ public class MotorTerminalBlock extends HorizontalDirectionalBlock {
         BlockState ns = state.setValue(CHANNEL, ch);
         level.setBlock(pos, ns, Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, 1.4f);
-        SectionBlockEntity cab = SectionBlockEntity.nearestHead(level, pos);
-        if (cab != null) cab.addModule(pos);
-        player.displayClientMessage(describe(ns, cab), true);
+        player.displayClientMessage(describe(ns), true);
         return InteractionResult.CONSUME;
     }
 

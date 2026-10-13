@@ -39,6 +39,11 @@
   "screen.mcautomation.template.traffic_light": "Feu tricolore",
   "screen.mcautomation.template.counter": "Compteur",
   "screen.mcautomation.template.conveyor": "Convoyeur (D0)",
-  "message.mcautomation.module.linked": "%s - relié à l'armoire en %s %s %s",
-  "message.mcautomation.module.unlinked": "%s - aucune armoire à moins de 16 blocs"
+  "block.mcautomation.field_cable": "Câble de terrain",
+  "block.mcautomation.wireless_modem": "Modem sans fil",
+  "block.mcautomation.creative_power_feed": "Alimentation créative",
+  "message.mcautomation.modem": "Fréquence %s  -  %s modem(s) à portée",
+  "message.mcautomation.module.channel": "%s  -  relie-le à une armoire avec un câble de terrain",
+  "screen.mcautomation.fault.no_power": "Défaut : pas d'énergie sur les câbles",
+  "screen.mcautomation.power": "Énergie %s / %s FE   conso %s FE/t"
 }

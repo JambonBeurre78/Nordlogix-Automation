@@ -3,6 +3,7 @@
   "mcautomation:cabinet_section",
   "mcautomation:input_module",
   "mcautomation:output_module",
-  "mcautomation:motor_terminal"
+  "mcautomation:motor_terminal",
+  "mcautomation:wireless_modem"
  ]
 }

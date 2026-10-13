@@ -19,7 +19,7 @@ import java.util.List;
  * channels the cards open, and the way to the program.
  */
 public class RackScreen extends AbstractContainerScreen<RackMenu> {
-    private static final int W = 320, H = 214;
+    private static final int W = 320, H = 224;
 
     public RackScreen(RackMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -82,7 +82,13 @@ public class RackScreen extends AbstractContainerScreen<RackMenu> {
         Component status = hw.ok()
                 ? Component.translatable("screen.mcautomation.hw_ok", hw.draw, hw.supply, hw.inputs, hw.outputs, hw.drives.size())
                 : Component.translatable("screen.mcautomation.fault." + hw.fault.name().toLowerCase());
-        g.drawString(font, status, 8, 109, col, false);
+        g.drawString(font, status, 8, 106, col, false);
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level.getBlockEntity(menu.head) instanceof SectionBlockEntity head) {
+            boolean ok = head.fault() != Hardware.Fault.NO_POWER;
+            g.drawString(font, ok ? Component.translatable("screen.mcautomation.power", head.energy(), SectionBlockEntity.CAPACITY, head.usage())
+                    : Component.translatable("screen.mcautomation.fault.no_power"), 8, 116, ok ? 0xFF505050 : 0xFFC02020, false);
+        }
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
     }
 

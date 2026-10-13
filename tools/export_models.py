@@ -99,6 +99,39 @@ def module(b, kind):
         b("m", "terms", [7, 4, 5], [10, 7, 6], "term")
 
 
+def cable_core(b):
+    """Field cable core, 6 x 6 px: dark jacket with the three-colour ribbon on top (red power, green bus, orange I/O)."""
+    b("c", "jacket", [5, 5, 5], [11, 11, 11], "plinth")
+    for i, col in enumerate(("rs", "busg", "orange")):
+        b("c", "rib%d" % i, [5 + 2 * i, 11, 5], [7 + 2 * i, 12, 11], col)
+
+
+def cable_arm(b):
+    """Field cable arm towards north (z 0..5), same ribbon; the blockstate turns it to the other sides."""
+    b("c", "jacket", [5, 5, 0], [11, 11, 5], "plinth")
+    for i, col in enumerate(("rs", "busg", "orange")):
+        b("c", "rib%d" % i, [5 + 2 * i, 11, 0], [7 + 2 * i, 12, 5], col)
+    b("c", "collar", [4, 4, 0], [12, 12, 1], "steel")
+
+
+def modem(b):
+    """Wireless modem: a small grey box, a status lamp, an antenna."""
+    b("m", "base", [3, 0, 3], [13, 2, 13], "plinth")
+    b("m", "box", [4, 2, 4], [12, 8, 12], "ral")
+    b("m", "lamp", [6, 5, 3], [7, 6, 4], "lampg")
+    b("m", "lamp2", [8, 5, 3], [9, 6, 4], "lampy")
+    b("m", "label", [5, 3, 3], [11, 4, 4], "teal")
+    b("m", "antenna", [7, 8, 7], [9, 15, 9], "steel")
+    b("m", "tip", [6, 15, 6], [10, 16, 10], "rs")
+
+
+def power_feed(b):
+    """Creative power feed: a red casing with lightning-yellow bands."""
+    b("p", "casing", [0, 0, 0], [16, 16, 16], "rwred")
+    b("p", "band_n", [2, 6, 0], [14, 10, 1], "lampy")
+    b("p", "band_s", [2, 6, 15], [14, 10, 16], "lampy")
+
+
 def export(tag, name, build, size=(2, 2, 1)):
     m, b = builder(size)
     build(b)
@@ -136,11 +169,21 @@ def export(tag, name, build, size=(2, 2, 1)):
 
 
 if __name__ == "__main__":
+    ONLY = [os.environ["ONLY"].split(",")] if os.environ.get("ONLY") else []
+    if ONLY:
+        for n in ONLY[0]:
+            {"cable_core": lambda: export("bus", "cable_core", cable_core, (1, 1, 1)),
+             "cable_arm": lambda: export("bus", "cable_arm", cable_arm, (1, 1, 1)),
+             "modem": lambda: export("bus", "modem", modem, (1, 1, 1)),
+             "power_feed": lambda: export("bus", "power_feed", power_feed, (1, 1, 1))}[n]()
+        raise SystemExit(0)
     for op in (False, True):
         for wl in (False, True):
             for wr in (False, True):
                 export("section", "section_%s_%s%s" % ("open" if op else "closed", "l" if wl else "", "r" if wr else ""),
                        lambda b, o=op, l=wl, r=wr: section(b, o, l, r), (1, 2, 1))
+    for n, fn in (("cable_core", cable_core), ("cable_arm", cable_arm), ("modem", modem), ("power_feed", power_feed)):
+        export("bus", n, fn, (1, 1, 1))
     for kind in MODULE_LOOK:
         export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
     for lit in (False, True):

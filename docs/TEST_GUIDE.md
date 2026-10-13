@@ -1,4 +1,4 @@
-# Minecraft Automation 0.2.0-proto : guide de test / test guide
+# Minecraft Automation 0.3.0-proto : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 **Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
@@ -20,7 +20,13 @@ NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
    - `Boîte à bornes moteur` : voie D0..D7. Collée à un **moteur créatif / régulateur de vitesse Create** (ou un moteur
      de Mekanism Diesel Generators), elle règle sa vitesse ; sans Create, elle sort un signal redstone de 0 à 15
      (15 = 256 tr/min).
-   - Tout se relie tout seul à l'armoire la plus proche dans un rayon de 16 blocs.
+   - **Câble de terrain** : un seul câble porte l'énergie, les signaux TOR et le bus. Relie l'armoire (n'importe quelle
+     section) aux modules avec du câble ; un module collé à une section compte aussi.
+   - **Modem sans fil** : posé sur un câble, il relie son réseau aux autres modems de la même fréquence (clic droit =
+     fréquence 0..15) à moins de 64 blocs. Il ne transporte que les données, pas l'énergie.
+   - **Énergie (comme AE2)** : l'armoire consomme du FE (2 FE/t par ampère du rack + jusqu'à 32 FE/t par variateur selon la
+     vitesse). Branche n'importe quel générateur ou câble FE (Mekanism, MDG...) sur le câble de terrain ou sur l'armoire.
+     En créatif : `Alimentation créative`. Sans énergie : défaut "pas d'énergie", la CPU passe en STOP.
 4. **Programme** : bouton `Programme >`.
    - Clic gauche sur une case = contact NO / NF (ou instruction de sortie : bobine, S, R, TON, TOF, CTU, RES).
    - Clic droit = change de zone (I, Q, M, T, C, D, S), molette = numéro.
@@ -42,7 +48,12 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
    Watch the backplane budget (PSU 10 A; CPU 2 A, cards 1 A, drive 3 A).
 3. Field: `Digital Input Module` (reads redstone), `Digital Output Module` (emits redstone), `Motor Terminal Box`
    (sets the speed of an adjacent Create creative motor / speed controller, or outputs analog redstone without
-   Create). Right click = next channel. They link to the nearest cabinet within 16 blocks.
+   Create). Right click = next channel.
+   **Field cable**: one cable carries power, I/O signals and the bus. Run it from any cabinet section to the modules
+   (a module touching a section also counts). **Wireless modem**: placed on a cable, bridges its network to every modem
+   on the same frequency (right click = 0..15) within 64 blocks; data only, no power.
+   **Power (AE2-like)**: the cabinet draws FE (2 FE/t per rack amp + up to 32 FE/t per drive at full speed). Plug any
+   FE source into the field cable or the cabinet; creative: `Creative Power Feed`. No power = "no power" fault, CPU stops.
 4. `Program >`: left click = contact / instruction type, right click = address area, wheel = address number; wheel on
    timers / counters = preset; drives panel: wheel = speed 1, shift = speed 2, ctrl = ramp. Templates included.
    **RUN**, and watch the power flow live.

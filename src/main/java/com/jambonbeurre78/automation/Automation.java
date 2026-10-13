@@ -9,6 +9,9 @@ import com.jambonbeurre78.automation.io.MotorTerminalBlock;
 import com.jambonbeurre78.automation.menu.CabinetMenu;
 import com.jambonbeurre78.automation.menu.RackMenu;
 import com.jambonbeurre78.automation.net.PlcActionPayload;
+import com.jambonbeurre78.automation.net.bus.FieldCableBlock;
+import com.jambonbeurre78.automation.net.bus.ModemBlock;
+import com.jambonbeurre78.automation.net.bus.BusNetwork;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +53,17 @@ public final class Automation {
     public static final DeferredBlock<IoBlock> OUTPUT = BLOCKS.register("output_module", () -> new IoBlock(steel(), true));
     public static final DeferredBlock<MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new MotorTerminalBlock(steel()));
 
+    public static final DeferredBlock<FieldCableBlock> FIELD_CABLE = BLOCKS.register("field_cable",
+            () -> new FieldCableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.6f).sound(SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<ModemBlock> MODEM = BLOCKS.register("wireless_modem", () -> new ModemBlock(steel()));
+    /** Creative only: endless energy for the field cables, to test without an energy mod. */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> POWER_FEED = BLOCKS.register("creative_power_feed",
+            () -> new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f)));
+
     public static final DeferredItem<BlockItem> SECTION_ITEM = ITEMS.registerSimpleBlockItem(SECTION);
+    public static final DeferredItem<BlockItem> FIELD_CABLE_ITEM = ITEMS.registerSimpleBlockItem(FIELD_CABLE);
+    public static final DeferredItem<BlockItem> MODEM_ITEM = ITEMS.registerSimpleBlockItem(MODEM);
+    public static final DeferredItem<BlockItem> POWER_FEED_ITEM = ITEMS.registerSimpleBlockItem(POWER_FEED);
     public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
     public static final DeferredItem<BlockItem> OUTPUT_ITEM = ITEMS.registerSimpleBlockItem(OUTPUT);
     public static final DeferredItem<BlockItem> MOTOR_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(MOTOR_TERMINAL);
@@ -68,6 +81,9 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SectionBlockEntity>> SECTION_BE =
             BLOCK_ENTITIES.register("cabinet_section", () -> BlockEntityType.Builder.of(SectionBlockEntity::new, SECTION.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModemBlock.ModemBlockEntity>> MODEM_BE =
+            BLOCK_ENTITIES.register("wireless_modem", () -> BlockEntityType.Builder.of(ModemBlock.ModemBlockEntity::new, MODEM.get()).build(null));
+
     public static final DeferredHolder<MenuType<?>, MenuType<CabinetMenu>> CABINET_MENU =
             MENUS.register("cabinet", () -> IMenuTypeExtension.create(CabinetMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<RackMenu>> RACK_MENU =
@@ -82,6 +98,9 @@ public final class Automation {
                 out.accept(INPUT_ITEM.get());
                 out.accept(OUTPUT_ITEM.get());
                 out.accept(MOTOR_TERMINAL_ITEM.get());
+                out.accept(FIELD_CABLE_ITEM.get());
+                out.accept(MODEM_ITEM.get());
+                out.accept(POWER_FEED_ITEM.get());
             }).build());
 
     public Automation(IEventBus modBus) {
@@ -91,10 +110,49 @@ public final class Automation {
         MENUS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(Automation::registerPayloads);
+        modBus.addListener(Automation::registerCapabilities);
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+    }
+
+    private static final net.neoforged.neoforge.energy.IEnergyStorage ENDLESS = new net.neoforged.neoforge.energy.IEnergyStorage() {
+        @Override public int receiveEnergy(int max, boolean simulate) { return 0; }
+        @Override public int extractEnergy(int max, boolean simulate) { return max; }
+        @Override public int getEnergyStored() { return Integer.MAX_VALUE; }
+        @Override public int getMaxEnergyStored() { return Integer.MAX_VALUE; }
+        @Override public boolean canExtract() { return true; }
+        @Override public boolean canReceive() { return false; }
+    };
+
+    private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        var energy = net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK;
+        // a cabinet section takes energy for its whole cabinet (into the head's buffer)
+        event.registerBlock(energy, (level, pos, state, be, side) -> {
+            SectionBlockEntity head = SectionBlockEntity.headOf(level, CabinetSectionBlock.lower(pos, state));
+            return head == null ? null : head.energyIn;
+        }, SECTION.get());
+        // a field cable takes energy pushed by generators and hands it to the cabinets on its network
+        event.registerBlock(energy, (level, pos, state, be, side) -> new net.neoforged.neoforge.energy.IEnergyStorage() {
+            @Override
+            public int receiveEnergy(int max, boolean simulate) {
+                int done = 0;
+                for (var s : BusNetwork.of(level, pos).sections) {
+                    if (done >= max || !level.hasChunkAt(s)) break;
+                    SectionBlockEntity head = SectionBlockEntity.headOf(level, s);
+                    if (head != null) done += head.energyIn.receiveEnergy(max - done, simulate);
+                }
+                return done;
+            }
+
+            @Override public int extractEnergy(int max, boolean simulate) { return 0; }
+            @Override public int getEnergyStored() { return 0; }
+            @Override public int getMaxEnergyStored() { return 0; }
+            @Override public boolean canExtract() { return false; }
+            @Override public boolean canReceive() { return true; }
+        }, FIELD_CABLE.get());
+        event.registerBlock(energy, (level, pos, state, be, side) -> ENDLESS, POWER_FEED.get());
     }
 
     public static ResourceLocation id(String path) {

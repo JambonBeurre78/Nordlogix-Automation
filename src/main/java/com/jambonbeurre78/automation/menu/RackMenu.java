@@ -22,7 +22,7 @@ import java.util.List;
  * inventory. Keeps the doors open.
  */
 public class RackMenu extends AbstractContainerMenu {
-    public static final int COL_W = 38, SLOT_X0 = 10, SLOT_Y0 = 22, INV_Y = 128;
+    public static final int COL_W = 38, SLOT_X0 = 10, SLOT_Y0 = 22, INV_Y = 138;
     public final BlockPos head;
     public final int sections;
     private final int rackSlots;

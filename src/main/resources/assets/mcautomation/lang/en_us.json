@@ -39,6 +39,11 @@
   "screen.mcautomation.template.traffic_light": "Traffic light",
   "screen.mcautomation.template.counter": "Counter",
   "screen.mcautomation.template.conveyor": "Conveyor (D0)",
-  "message.mcautomation.module.linked": "%s - linked to the cabinet at %s %s %s",
-  "message.mcautomation.module.unlinked": "%s - no cabinet within 16 blocks"
+  "block.mcautomation.field_cable": "Field Cable",
+  "block.mcautomation.wireless_modem": "Wireless Modem",
+  "block.mcautomation.creative_power_feed": "Creative Power Feed",
+  "message.mcautomation.modem": "Frequency %s  -  %s modem(s) in range",
+  "message.mcautomation.module.channel": "%s  -  connect it to a cabinet with a field cable",
+  "screen.mcautomation.fault.no_power": "Fault: no power on the cables",
+  "screen.mcautomation.power": "Energy %s / %s FE   using %s FE/t"
 }

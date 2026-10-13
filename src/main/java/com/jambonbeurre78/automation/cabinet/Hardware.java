@@ -15,7 +15,7 @@ import java.util.List;
  * The program lives on the CPU module itself (like a memory card), the drive settings on each drive.
  */
 public final class Hardware {
-    public enum Fault { NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD }
+    public enum Fault { NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD, NO_POWER }
 
     public final int supply, draw, cpuSlot, inputs, outputs;
     /** Global slot index of each drive, in rail order: drive k = D(k). */
@@ -23,6 +23,8 @@ public final class Hardware {
     public final Fault fault;
 
     public static final int MAX_CARDS = 4, MAX_DRIVES = 8;
+    /** FE per tick per ampere drawn on the backplane, and drawn by a drive at full speed. */
+    public static final int FE_PER_AMP = 2, DRIVE_FE = 32;
 
     public Hardware(List<ItemStack> slots) {
         int sup = 0, dr = 0, cpu = -1, cpus = 0, di = 0, dq = 0;

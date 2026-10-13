@@ -88,17 +88,49 @@ for f, r in ROT.items():
 write(os.path.join(A, "blockstates", "motor_terminal.json"), {"variants": v})
 write(os.path.join(A, "models", "item", "motor_terminal.json"), {"parent": "%s:block/io/io_motor_off_0_0" % M})
 
+# field cable: core + one arm per joined side (the arm model points north)
+ARM_ROT = {"north": {}, "south": {"y": 180}, "east": {"y": 90}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
+parts = [{"apply": {"model": M + ":block/bus/cable_core_0_0"}}]
+for d, rot in ARM_ROT.items():
+    parts.append({"when": {d: "true"}, "apply": dict({"model": M + ":block/bus/cable_arm_0_0"}, **rot)})
+write(os.path.join(A, "blockstates", "field_cable.json"), {"multipart": parts})
+with open(os.path.join(A, "models", "block", "bus", "cable_core_0_0.json")) as fh:
+    core = json.load(fh)
+with open(os.path.join(A, "models", "block", "bus", "cable_arm_0_0.json")) as fh:
+    arm = json.load(fh)
+els = core["elements"] + arm["elements"]
+for e in arm["elements"]:
+    e2 = json.loads(json.dumps(e))
+    for k in ("from", "to"):
+        e2[k][2] = 16 - e[("to" if k == "from" else "from")][2]
+    for f in e2.get("faces", {}).values():
+        pass
+    els.append(e2)
+write(os.path.join(A, "models", "item", "field_cable.json"), {"parent": "minecraft:block/block", "textures": core["textures"],
+                                                              "elements": core["elements"] + arm["elements"]})
+v = {}
+for f, r in ROT.items():
+    for fr in range(16):
+        m = {"model": M + ":block/bus/modem_0_0"}
+        if r:
+            m["y"] = r
+        v["facing=%s,frequency=%d" % (f, fr)] = m
+write(os.path.join(A, "blockstates", "wireless_modem.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "wireless_modem.json"), {"parent": M + ":block/bus/modem_0_0"})
+write(os.path.join(A, "blockstates", "creative_power_feed.json"), {"variants": {"": {"model": M + ":block/bus/power_feed_0_0"}}})
+write(os.path.join(A, "models", "item", "creative_power_feed.json"), {"parent": M + ":block/bus/power_feed_0_0"})
+
 # loot: the section drops from its lower half only (its rack contents drop when it is broken)
 write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
                                          "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
                                                          "properties": {"half": "lower"}}]}]})
-for blk in ("input_module", "output_module", "motor_terminal"):
+for blk in ("input_module", "output_module", "motor_terminal", "field_cable", "wireless_modem"):
     write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal"]})
+      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem"]})
 
 
 def shaped(name, pattern, key, count=1):
@@ -118,4 +150,8 @@ shaped("module_di8", ["ILI", "RCR"], {"I": "minecraft:iron_ingot", "L": "minecra
 shaped("module_do8", ["ITI", "RCR"], {"I": "minecraft:iron_ingot", "T": "minecraft:redstone_torch", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
 shaped("module_vfd", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
                                             "R": "minecraft:comparator", "Q": "minecraft:quartz"})
+shaped("field_cable", ["WWW", "RCG", "WWW"], {"W": "minecraft:black_wool", "R": "minecraft:redstone", "C": "minecraft:copper_ingot",
+                                               "G": "minecraft:gold_nugget"}, 8)
+shaped("wireless_modem", [" A ", "IEI", "IRI"], {"A": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "E": "minecraft:ender_pearl",
+                                               "R": "minecraft:redstone"})
 print("assets ok")
