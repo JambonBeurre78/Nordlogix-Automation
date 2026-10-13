@@ -11,9 +11,6 @@ PARTS = {
     "adapter": ("network_adapter", (60, 160, 230), "rj45"),
     "input": ("digital_input", (70, 200, 90), "in"),
     "output": ("digital_output", (230, 150, 50), "out"),
-    "analog_in": ("analog_input", (60, 200, 200), "ain"),
-    "analog_out": ("analog_output", (200, 90, 200), "aout"),
-    "terminal": ("motor_terminal", (220, 200, 60), "motor"),
     "stock": ("stock_reader", (230, 70, 70), "stock"),
 }
 MODELS = {"adapter": "adapter", "input": "input", "output": "output", "analog_in": "analog_in", "analog_out": "analog_out",

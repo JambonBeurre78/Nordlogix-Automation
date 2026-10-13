@@ -97,4 +97,11 @@ public class PatchCabinetBlock extends HorizontalDirectionalBlock implements net
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PatchCabinetBlockEntity(pos, state);
     }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (level.getBlockEntity(pos) instanceof PatchCabinetBlockEntity be) be.open(player);
+        return net.minecraft.world.InteractionResult.CONSUME;
+    }
 }

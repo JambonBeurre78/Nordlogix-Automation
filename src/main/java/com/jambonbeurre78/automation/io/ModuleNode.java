@@ -1,0 +1,77 @@
+package com.jambonbeurre78.automation.io;
+
+import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.grid.GridBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * The grid node of a command module block (digital / analog I/O, motor terminal): it joins the ME network of the cabinet it
+ * touches or is wired to by an ME cable, and the cabinet reads and drives it through this class.
+ */
+public class ModuleNode extends GridBlockEntity {
+    public ModuleNode(BlockPos pos, BlockState state) {
+        super(Automation.MODULE_BE.get(), pos, state, "module");
+    }
+
+    @Override
+    protected Set<Direction> exposedSides() {
+        return EnumSet.allOf(Direction.class);
+    }
+
+    public Block block() {
+        return getBlockState().getBlock();
+    }
+
+    public boolean isDigital() { return block() instanceof IoBlock; }
+
+    public boolean isAnalog() { return block() instanceof AnalogBlock; }
+
+    public boolean isTerminal() { return block() instanceof MotorTerminalBlock; }
+
+    public boolean isOutput() {
+        return block() instanceof IoBlock io ? io.output : block() instanceof AnalogBlock an && an.output;
+    }
+
+    public int channel() {
+        var s = getBlockState();
+        if (s.hasProperty(IoBlock.CHANNEL)) return s.getValue(IoBlock.CHANNEL);
+        return s.hasProperty(AnalogBlock.CHANNEL) ? s.getValue(AnalogBlock.CHANNEL) : s.getValue(MotorTerminalBlock.CHANNEL);
+    }
+
+    /** Digital input: any redstone signal around the module. */
+    public boolean signal() {
+        return level != null && level.hasNeighborSignal(worldPosition);
+    }
+
+    /** Analog input: the strongest redstone signal around (0..15). */
+    public int strength() {
+        return level == null ? 0 : level.getBestNeighborSignal(worldPosition);
+    }
+
+    public void setLit(boolean on) {
+        if (level == null || getBlockState().getValue(IoBlock.LIT) == on) return;
+        level.setBlock(worldPosition, getBlockState().setValue(IoBlock.LIT, on), Block.UPDATE_ALL);
+    }
+
+    public void setPower(int v) {
+        v = Math.max(0, Math.min(15, v));
+        if (level == null || getBlockState().getValue(BlockStateProperties.POWER) == v) return;
+        level.setBlock(worldPosition, getBlockState().setValue(BlockStateProperties.POWER, v), Block.UPDATE_ALL);
+    }
+
+    /** Terminal: gives the drive speed to the Create machine next to it (once a second), or a redstone strength without Create. */
+    public void drive(int rpm, boolean send) {
+        if (level == null) return;
+        if (MotorTerminalBlock.drivesCreate(level, worldPosition)) {
+            if (send) MotorTerminalBlock.driveNeighbours(level, worldPosition, rpm);
+            setPower(0);
+        } else setPower(Math.min(15, Math.round(Math.abs(rpm) * 15f / 256f)));
+    }
+}

@@ -61,4 +61,50 @@ public class PatchCabinetBlockEntity extends GridBlockEntity {
         IGrid g = uplink();
         return g == null ? 0 : g.getStorageService().getCachedInventory().get(AEItemKey.of(item));
     }
+
+    /** The architecture the cabinet shows: the ME uplink, then the automation sub-network with its PLC cabinets in chain order. */
+    public net.minecraft.nbt.CompoundTag architecture() {
+        var t = new net.minecraft.nbt.CompoundTag();
+        PatchCabinetBlockEntity low = upper() ? partner() : this;
+        IGrid up = low == null ? null : low.uplink();
+        t.putBoolean("UpOnline", up != null);
+        t.putBoolean("UpController", low != null && low.uplinkHasController());
+        t.putInt("UpNodes", up == null ? 0 : up.size());
+        IGrid sub = low == null ? null : low.grid();
+        var list = new net.minecraft.nbt.ListTag();
+        int di = 0, dq = 0, ai = 0, aq = 0, mt = 0, ad = 0, st = 0;
+        if (sub != null) {
+            var heads = new java.util.ArrayList<com.jambonbeurre78.automation.cabinet.SectionBlockEntity>();
+            for (var h : sub.getMachines(com.jambonbeurre78.automation.cabinet.SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) heads.add(h);
+            heads.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.cabinet.SectionBlockEntity::getBlockPos));
+            for (var h : heads) {
+                var c = new net.minecraft.nbt.CompoundTag();
+                c.putLong("Pos", h.getBlockPos().asLong());
+                c.putInt("Fault", h.fault().ordinal());
+                c.putBoolean("Run", h.plc.running);
+                c.putInt("Sections", h.sectionCount());
+                list.add(c);
+            }
+            for (var m : sub.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class)) {
+                if (m.isDigital()) { if (m.isOutput()) dq++; else di++; }
+                else if (m.isAnalog()) { if (m.isOutput()) aq++; else ai++; }
+                else mt++;
+            }
+            ad = sub.getMachines(com.jambonbeurre78.automation.part.NetworkAdapterPart.class).size();
+            st = sub.getMachines(com.jambonbeurre78.automation.part.StockPart.class).size()
+                    + sub.getMachines(com.jambonbeurre78.automation.part.DigitalPart.class).size() * 0;
+            for (var d : sub.getMachines(com.jambonbeurre78.automation.part.DigitalPart.class)) { if (d.output) dq++; else di++; }
+        }
+        t.put("Cabinets", list);
+        t.putIntArray("Counts", new int[]{di, dq, ai, aq, mt, ad, st});
+        return t;
+    }
+
+    public void open(net.minecraft.world.entity.player.Player player) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            var tag = architecture();
+            sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new PatchMenu(id, inv, tag),
+                    net.minecraft.network.chat.Component.translatable("block.mcautomation.patch_cabinet")), buf -> buf.writeNbt(tag));
+        }
+    }
 }

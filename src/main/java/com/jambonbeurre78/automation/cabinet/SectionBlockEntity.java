@@ -130,7 +130,9 @@ public class SectionBlockEntity extends GridBlockEntity {
             if (nv.plc != null) {
                 ms.add("isRunning");
                 ms.add("getFault");
+                boolean up = upstream(nv.plc);
                 for (var e : nv.plc.plc.tags.entrySet()) {
+                    if (up && !nv.plc.plc.isShared(e.getKey())) continue;
                     ms.add("read." + e.getValue()[0]);
                     int area = com.jambonbeurre78.automation.plc.Operand.area(e.getKey());
                     if (area == com.jambonbeurre78.automation.plc.Operand.M || area == com.jambonbeurre78.automation.plc.Operand.MW) ms.add("write." + e.getValue()[0]);
@@ -169,6 +171,13 @@ public class SectionBlockEntity extends GridBlockEntity {
         }
     }
 
+    private List<SectionBlockEntity> chain = new ArrayList<>();
+
+    /** Data flows down the chain of cabinets: a cabinet nearer the ME uplink is upstream, and only its shared tags are open to the ones below. */
+    private boolean upstream(SectionBlockEntity other) {
+        return chain.indexOf(other) < chain.indexOf(this);
+    }
+
     /** Calls a method of a native peripheral: a machine through the ComputerCraft API, or "read.Tag" / "write.Tag" / "isRunning" / "getFault" on another PLC. */
     private Object call(Native nv, com.jambonbeurre78.automation.io.Peripherals.Access acc, String method, Object arg) {
         if (nv.plc == null) {
@@ -186,6 +195,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         if (!write && !method.startsWith("read.")) return null;
         Integer op = r.findTag(method.substring(method.indexOf('.') + 1));
         if (op == null) return null;
+        if (upstream(nv.plc) && !r.isShared(op)) return null;
         int area = com.jambonbeurre78.automation.plc.Operand.area(op), i = com.jambonbeurre78.automation.plc.Operand.index(op);
         if (!write) return area == com.jambonbeurre78.automation.plc.Operand.MW || area == com.jambonbeurre78.automation.plc.Operand.IW || area == com.jambonbeurre78.automation.plc.Operand.QW ? (Object) (double) r.value(op) : (Object) r.bit(op);
         if (area == com.jambonbeurre78.automation.plc.Operand.M) r.mem[i] = arg instanceof Boolean b ? b : arg instanceof Number n && n.doubleValue() != 0;
@@ -333,16 +343,19 @@ public class SectionBlockEntity extends GridBlockEntity {
         List<AutoPart> parts = new ArrayList<>();
         List<SectionBlockEntity> heads = new ArrayList<>();
         boolean controlled = false;
+        List<com.jambonbeurre78.automation.io.ModuleNode> modules = new ArrayList<>();
         if (grid != null) {
             // AE2 indexes machines by their exact class
-            for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, AnalogPart.class, MotorTerminalPart.class, NetworkAdapterPart.class, StockPart.class))
+            for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, NetworkAdapterPart.class, StockPart.class))
                 parts.addAll(grid.getMachines(c));
+            for (var m : grid.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class)) modules.add(m);
             for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) heads.add(h);
             heads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
             controlled = grid.getPathingService().getControllerState() != ControllerState.NO_CONTROLLER;
         }
         parts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
         int rank = heads.indexOf(this);
+        chain = heads;
         // PoE: the first cabinet hands energy on to the machines through the network adapters
         if (rank == 0) for (AutoPart q : parts) if (q instanceof NetworkAdapterPart a) a.powerTarget(this);
         int need = hw.draw * Hardware.FE_PER_AMP;
@@ -374,25 +387,30 @@ public class SectionBlockEntity extends GridBlockEntity {
         boolean stockDone = false;
         boolean[] inputs = new boolean[32];
         List<DigitalPart> dOuts = new ArrayList<>();
-        List<AnalogPart> aOuts = new ArrayList<>();
-        List<MotorTerminalPart> terms = new ArrayList<>();
+        List<com.jambonbeurre78.automation.io.ModuleNode> aOuts = new ArrayList<>(), terms = new ArrayList<>(), dModOuts = new ArrayList<>();
         List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
         for (AutoPart q : parts) {
             if (q instanceof DigitalPart d) {
                 if (d.output) dOuts.add(d);
                 else if (fault == Hardware.Fault.NONE && d.channel() < hw.inputs && d.signal()) inputs[d.channel()] = true;
-            } else if (q instanceof AnalogPart a) {
-                if (a.output) aOuts.add(a);
-                else if (fault == Hardware.Fault.NONE && a.channel() < hw.analogIn) plc.iw[a.channel()] = Math.max(plc.iw[a.channel()], a.strength());
-            } else if (q instanceof MotorTerminalPart t) terms.add(t);
-            else if (q instanceof NetworkAdapterPart a) adapters.add(a);
+            } else if (q instanceof NetworkAdapterPart a) adapters.add(a);
             else if (q instanceof StockPart st && !stockDone) {
                 // stock of the ME network behind the patch cabinet, into %MW8..
                 stockDone = true;
                 float[] w = st.words();
                 for (int i = 0; i < w.length; i++) plc.mw[8 + i] = w[i];
             }
+        }
+        modules.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.io.ModuleNode::getBlockPos));
+        for (var m : modules) {
+            if (m.isDigital()) {
+                if (m.isOutput()) dModOuts.add(m);
+                else if (fault == Hardware.Fault.NONE && m.channel() < hw.inputs && m.signal()) inputs[m.channel()] = true;
+            } else if (m.isAnalog()) {
+                if (m.isOutput()) aOuts.add(m);
+                else if (fault == Hardware.Fault.NONE && m.channel() < hw.analogIn) plc.iw[m.channel()] = Math.max(plc.iw[m.channel()], m.strength());
+            } else terms.add(m);
         }
         // the first adapters also give energy / fluid / item levels as words: %MW16.. (4 words each)
         for (int i = 0; i < adapters.size() && i < 4; i++) {
@@ -401,9 +419,10 @@ public class SectionBlockEntity extends GridBlockEntity {
         }
         nativeBindings(adapters, heads);
         boolean[] out = plc.scan(inputs);
-        for (AnalogPart a : aOuts)
+        for (var a : aOuts)
             a.setPower(a.channel() < hw.analogOut && fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
         for (DigitalPart d : dOuts) d.setOutput(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);
+        for (var d : dModOuts) d.setLit(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);
         // drives: ramp towards speed 1 or 2 while their run bit is on
         for (int k = 0; k < 8; k++) {
             float target = 0;
@@ -422,7 +441,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             plc.driveRunning[k] = Math.abs(a) >= 0.5f;
         }
         boolean createTick = level.getGameTime() % 20 == 0;
-        for (MotorTerminalPart t : terms) {
+        for (var t : terms) {
             int rpm = plc.driveSpeed[t.channel()];
             // Create: the speed follows the ramp, sent once a second (Create breaks shafts that change speed too often)
             boolean send = createTick || (rpm == 0) != (sent.getOrDefault(t, 0) == 0);
@@ -442,7 +461,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         }
     }
 
-    private final Map<MotorTerminalPart, Integer> sent = new WeakHashMap<>();
+    private final Map<com.jambonbeurre78.automation.io.ModuleNode, Integer> sent = new WeakHashMap<>();
 
     /** Applies a program edit: the program goes back onto the CPU module. */
     public void programChanged() {

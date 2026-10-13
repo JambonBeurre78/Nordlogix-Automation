@@ -213,9 +213,6 @@
   "item.mcautomation.network_adapter": "Network Adapter",
   "item.mcautomation.digital_input": "Digital Input",
   "item.mcautomation.digital_output": "Digital Output",
-  "item.mcautomation.analog_input": "Analog Input",
-  "item.mcautomation.analog_output": "Analog Output",
-  "item.mcautomation.motor_terminal": "Motor Terminal",
   "item.mcautomation.stock_reader": "ME Stock Reader",
   "message.mcautomation.part.channel": "Channel: %s",
   "message.mcautomation.part.no_cabinet": "%s  -  no cabinet on this ME network",
@@ -226,5 +223,7 @@
   "screen.mcautomation.fault.too_many": "Fault: more than 4 PLC cabinets on this sub-network",
   "message.mcautomation.stock.full": "8 items are already watched",
   "message.mcautomation.stock.none": "Nothing watched: sneak + right click with an item",
-  "message.mcautomation.stock.online": "ME stock reader: online"
+  "message.mcautomation.stock.online": "ME stock reader: online",
+  "nx.mcautomation.add_block": "Add function block",
+  "info.mcautomation.too_many_blocks": "At most %s function blocks"
 }

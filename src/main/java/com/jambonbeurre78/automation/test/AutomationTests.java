@@ -58,8 +58,8 @@ public final class AutomationTests {
     }
 
     private static void module(ServerLevel level, BlockPos p, boolean output, int ch, SectionBlockEntity cab) {
-        var part = clip(level, p, output ? com.jambonbeurre78.automation.compat.ae2.Ae2Compat.DIGITAL_OUT.get() : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.DIGITAL_IN.get());
-        part.setChannel(ch);
+        var b = output ? Automation.OUTPUT.get() : Automation.INPUT.get();
+        level.setBlock(p, b.defaultBlockState().setValue(com.jambonbeurre78.automation.io.IoBlock.CHANNEL, ch), Block.UPDATE_ALL);
     }
 
     /** An ME cable along x in front of the cabinet (z + 1), from x0 to x1; powered = the cabinet buffer is filled (external current). */
@@ -118,18 +118,18 @@ public final class AutomationTests {
         module(level, start, false, 0, cab);
         module(level, stop, false, 1, cab);
         module(level, lamp, true, 0, cab);
-        level.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(lamp.above(), Blocks.REDSTONE_LAMP.defaultBlockState(), Block.UPDATE_ALL);
         h.runAtTickTime(2, () -> {
             Templates.load(cab.plc, 0);
             cab.programChanged();
             cab.plc.running = true;
         });
-        h.runAtTickTime(5, () -> level.setBlock(start, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
-        h.runAtTickTime(10, () -> level.setBlock(start, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(5, () -> level.setBlock(start.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(10, () -> level.setBlock(start.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(20, () -> {
             h.assertTrue(cab.plc.out[0], "Q0 should be latched after the start pulse");
-            h.assertTrue(level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "lamp not lit");
-            level.setBlock(stop, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            h.assertTrue(level.getBlockState(lamp.above()).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "lamp not lit");
+            level.setBlock(stop.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         });
         h.runAtTickTime(30, () -> {
             h.assertFalse(cab.plc.out[0], "Q0 should drop on stop");
@@ -148,8 +148,8 @@ public final class AutomationTests {
         cable(level, o, 0, 6, true);
         module(level, a, false, 3, cab);
         module(level, b, false, 8, cab);
-        level.setBlock(a, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(b, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(a.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(b.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         h.runAtTickTime(5, () -> {
             h.assertTrue(cab.plc.in[3], "I3 not read: fault " + cab.fault() + " grid " + (cab.grid() == null ? "none" : cab.grid().size() + " parts " + cab.grid().getMachines(com.jambonbeurre78.automation.part.AutoPart.class).size()));
             h.assertFalse(cab.plc.in[8], "I8 read without a second DI card");
@@ -188,14 +188,14 @@ public final class AutomationTests {
         BlockPos start = o.offset(4, 0, 2), motor = o.offset(-3, 0, 2);
         cable(level, o, -3, 4, true);
         module(level, start, false, 0, cab);
-        var term = clip(level, motor, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.TERMINAL.get());
+        level.setBlock(motor, Automation.MOTOR_TERMINAL.get().defaultBlockState(), Block.UPDATE_ALL);
         h.runAtTickTime(2, () -> {
             Templates.load(cab.plc, 4);
             cab.programChanged();
             cab.plc.running = true;
-            level.setBlock(start, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(start.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         });
-        h.runAtTickTime(8, () -> level.setBlock(start, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(8, () -> level.setBlock(start.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(25, () -> {
             int s = cab.plc.driveSpeed[0];
             h.assertTrue(s > 0 && s < 128, "mid-ramp speed " + s);
@@ -203,7 +203,7 @@ public final class AutomationTests {
         });
         h.runAtTickTime(100, () -> {
             h.assertTrue(cab.plc.driveSpeed[0] == 128, "speed 1 not reached: " + cab.plc.driveSpeed[0]);
-            int pw = term.power();
+            int pw = level.getBlockState(motor).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER);
             h.assertTrue(pw == 8, "terminal power " + pw);
             h.succeed();
         });
@@ -400,8 +400,8 @@ public final class AutomationTests {
         mount(level, o.east(), ModuleKind.AI4, ModuleKind.AQ4);
         cable(level, o, 0, 8, true);
         BlockPos in = o.offset(4, 0, 2), out = o.offset(6, 0, 2);
-        clip(level, in, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ANALOG_IN.get());
-        var aout = clip(level, out, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ANALOG_OUT.get());
+        level.setBlock(in, Automation.ANALOG_IN.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(out, Automation.ANALOG_OUT.get().defaultBlockState(), Block.UPDATE_ALL);
         var O = com.jambonbeurre78.automation.plc.Operand.class;
         h.runAtTickTime(2, () -> {
             cab.plc.calcOp[0] = com.jambonbeurre78.automation.plc.Plc.MOVE;
@@ -410,10 +410,11 @@ public final class AutomationTests {
             cab.programChanged();
             cab.plc.running = true;
         });
-        h.runAtTickTime(5, () -> level.setBlock(in, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(5, () -> level.setBlock(in.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(25, () -> {
             h.assertTrue(cab.plc.iw[0] == 15, "IW0 = " + cab.plc.iw[0] + " fault " + cab.fault());
-            h.assertTrue(aout.isProvidingWeakPower() == 15, "analog output power " + aout.isProvidingWeakPower());
+            int ap = level.getBlockState(out).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER);
+            h.assertTrue(ap == 15, "analog output power " + ap);
             h.succeed();
         });
     }
@@ -565,6 +566,36 @@ public final class AutomationTests {
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void ccPeripheral(GameTestHelper h) {
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) CcTestBody.run(h);
+        h.succeed();
+    }
+
+    /** A new program has OB1 calling PROGRAM then OUTPUT; at most 10 function blocks of 30 networks; blocks survive the project file. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void functionBlocks(GameTestHelper h) throws Exception {
+        var p = new com.jambonbeurre78.automation.plc.Plc();
+        h.assertTrue(com.jambonbeurre78.automation.plc.Plc.RUNGS == 30, "30 networks");
+        h.assertTrue(p.blocks.size() == 3 && p.blockName(1).equals("PROGRAM") && p.blockName(2).equals("OUTPUT"), "default blocks " + p.blocks.size());
+        h.assertTrue(p.blocks.get(0).outType[28] == com.jambonbeurre78.automation.plc.Plc.CALL && p.blocks.get(0).outOp[29] == 2, "OB1 does not call them");
+        // PROGRAM latches %M0, OUTPUT copies it to %Q0: the scan runs both through OB1 without any contact on the call networks
+        p.select(1);
+        p.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.NO, com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0));
+        p.outType[0] = com.jambonbeurre78.automation.plc.Plc.COIL;
+        p.outOp[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 0);
+        p.select(2);
+        p.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.NO, com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 0));
+        p.outType[0] = com.jambonbeurre78.automation.plc.Plc.COIL;
+        p.outOp[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
+        p.select(0);
+        p.running = true;
+        boolean[] in = new boolean[32];
+        in[0] = true;
+        h.assertTrue(p.scan(in)[0], "Q0 not set through PROGRAM and OUTPUT");
+        p.autoTagAll();
+        var back = com.jambonbeurre78.automation.station.ProjectFile.read(com.jambonbeurre78.automation.station.ProjectFile.write(p));
+        h.assertTrue(back.blocks.size() == 3 && back.blockName(2).equals("OUTPUT") && back.blocks.get(0).outOp[29] == 2, "blocks lost in the file");
+        h.assertTrue(back.codeTag().equals(p.codeTag()), "program changed through the file");
+        while (p.addBlock() >= 0) { }
+        h.assertTrue(p.blocks.size() == 11, "OB1 + 10 blocks, got " + p.blocks.size());
         h.succeed();
     }
 }

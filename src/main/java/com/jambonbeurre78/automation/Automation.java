@@ -44,6 +44,20 @@ public final class Automation {
     }
 
     public static final DeferredBlock<CabinetSectionBlock> SECTION = BLOCKS.register("cabinet_section", () -> new CabinetSectionBlock(steel()));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.IoBlock> INPUT = BLOCKS.register("input_module", () -> new com.jambonbeurre78.automation.io.IoBlock(steel(), false));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.IoBlock> OUTPUT = BLOCKS.register("output_module", () -> new com.jambonbeurre78.automation.io.IoBlock(steel(), true));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_IN = BLOCKS.register("analog_input_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), false));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_OUT = BLOCKS.register("analog_output_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), true));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new com.jambonbeurre78.automation.io.MotorTerminalBlock(steel()));
+    public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
+    public static final DeferredItem<BlockItem> OUTPUT_ITEM = ITEMS.registerSimpleBlockItem(OUTPUT);
+    public static final DeferredItem<BlockItem> ANALOG_IN_ITEM = ITEMS.registerSimpleBlockItem(ANALOG_IN);
+    public static final DeferredItem<BlockItem> ANALOG_OUT_ITEM = ITEMS.registerSimpleBlockItem(ANALOG_OUT);
+    public static final DeferredItem<BlockItem> MOTOR_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(MOTOR_TERMINAL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.io.ModuleNode>> MODULE_BE =
+            BLOCK_ENTITIES.register("module", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.io.ModuleNode::new,
+                    INPUT.get(), OUTPUT.get(), ANALOG_IN.get(), ANALOG_OUT.get(), MOTOR_TERMINAL.get()).build(null));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
             () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(1f).sound(SoundType.METAL).noOcclusion()));
@@ -74,6 +88,8 @@ public final class Automation {
     public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.station.LaptopMenu>> LAPTOP_MENU =
             MENUS.register("laptop", () -> IMenuTypeExtension.create(com.jambonbeurre78.automation.station.LaptopMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.net.bus.PatchMenu>> PATCH_MENU =
+            MENUS.register("patch_cabinet", () -> IMenuTypeExtension.create(com.jambonbeurre78.automation.net.bus.PatchMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<CabinetMenu>> CABINET_MENU =
             MENUS.register("cabinet", () -> IMenuTypeExtension.create(CabinetMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<RackMenu>> RACK_MENU =
@@ -85,6 +101,11 @@ public final class Automation {
             .displayItems((p, out) -> {
                 out.accept(SECTION_ITEM.get());
                 for (var m : MODULES.values()) out.accept(m.get());
+                out.accept(INPUT_ITEM.get());
+                out.accept(OUTPUT_ITEM.get());
+                out.accept(ANALOG_IN_ITEM.get());
+                out.accept(ANALOG_OUT_ITEM.get());
+                out.accept(MOTOR_TERMINAL_ITEM.get());
                 out.accept(PATCH_CABINET_ITEM.get());
                 for (var part : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.partItems()) out.accept(part.get());
                 out.accept(LAPTOP_ITEM.get());

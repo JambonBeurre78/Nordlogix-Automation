@@ -8,16 +8,13 @@
   "X": {
    "item": "minecraft:comparator"
   },
-  "C": {
-   "item": "minecraft:copper_ingot"
-  },
-  "F": {
-   "item": "ae2:fluix_crystal"
+  "R": {
+   "item": "minecraft:redstone"
   }
  },
  "pattern": [
-  "CXC",
-  "IFI"
+  " X ",
+  "IRI"
  ],
  "result": {
   "id": "mcautomation:motor_terminal",

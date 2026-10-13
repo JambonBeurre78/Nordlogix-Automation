@@ -16,6 +16,7 @@ public final class ClientSetup {
         event.register(Automation.CABINET_MENU.get(), CabinetScreen::new);
         event.register(Automation.RACK_MENU.get(), RackScreen::new);
         event.register(Automation.LAPTOP_MENU.get(), LaptopScreen::new);
+        event.register(Automation.PATCH_MENU.get(), PatchScreen::new);
     }
 
     @SubscribeEvent

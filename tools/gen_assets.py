@@ -66,6 +66,40 @@ for k in MODULES:
                        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
                        "firstperson_righthand": {"rotation": [0, 160, 0], "scale": [1.2, 1.2, 1.2]}}})
 
+for kind in ("input", "output"):
+    v = {}
+    for f, r in ROT.items():
+        for ch in range(32):
+            for lit in (False, True):
+                m = {"model": "%s:block/io/io_%s_%s_0_0" % (M, kind, "on" if lit else "off")}
+                if r:
+                    m["y"] = r
+                v["channel=%d,facing=%s,lit=%s" % (ch, f, b(lit))] = m
+    write(os.path.join(A, "blockstates", "%s_module.json" % kind), {"variants": v})
+    write(os.path.join(A, "models", "item", "%s_module.json" % kind), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
+v = {}
+for f, r in ROT.items():
+    for ch in range(8):
+        for p in range(16):
+            m = {"model": "%s:block/io/io_motor_%s_0_0" % (M, "on" if p else "off")}
+            if r:
+                m["y"] = r
+            v["channel=%d,facing=%s,power=%d" % (ch, f, p)] = m
+write(os.path.join(A, "blockstates", "motor_terminal.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "motor_terminal.json"), {"parent": "%s:block/io/io_motor_off_0_0" % M})
+
+for kind, name in (("input", "analog_input_module"), ("output", "analog_output_module")):
+    v = {}
+    for f, r in ROT.items():
+        for ch in range(8):
+            for p in range(16):
+                m = {"model": "%s:block/io/io_%s_%s_0_0" % (M, kind, "on" if p else "off")}
+                if r:
+                    m["y"] = r
+                v["channel=%d,facing=%s,power=%d" % (ch, f, p)] = m
+    write(os.path.join(A, "blockstates", name + ".json"), v and {"variants": v})
+    write(os.path.join(A, "models", "item", name + ".json"), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
+
 # patch cabinet (1 x 2)
 v = {}
 for f, r in ROT.items():
@@ -95,13 +129,17 @@ write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
                                          "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
                                                          "properties": {"half": "lower"}}]}]})
+for blk in ("input_module", "output_module", "motor_terminal", "analog_input_module", "analog_output_module"):
+    write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
+        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
+                                             "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 # the laptop keeps its project
 write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":laptop", "functions": [
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":patch_cabinet"]})
+      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module"]})
 
 
 def shaped(name, pattern, key, count=1):
@@ -123,12 +161,14 @@ shaped("module_aq4", ["IRI", "CQC"], {"I": "minecraft:iron_ingot", "R": "minecra
 shaped("patch_cabinet", ["IFI", "CSC", "IFI"], {"I": "minecraft:iron_ingot", "F": "minecraft:iron_bars", "C": "minecraft:copper_ingot", "S": "minecraft:comparator"})
 shaped("laptop", ["GSG", "IQI", "RCR"], {"G": "minecraft:glass_pane", "S": "minecraft:glowstone_dust", "I": "minecraft:iron_ingot",
                                          "Q": "minecraft:quartz", "R": "minecraft:redstone", "C": "minecraft:comparator"})
+shaped("input_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:lever", "R": "minecraft:redstone"}, 2)
+shaped("output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:redstone_torch", "R": "minecraft:redstone"}, 2)
+shaped("analog_input_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:copper_ingot"}, 2)
+shaped("analog_output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:repeater", "R": "minecraft:copper_ingot"}, 2)
+shaped("motor_terminal", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:redstone"})
 F = "ae2:fluix_crystal"
 shaped("network_adapter", ["IFI", "CRC"], {"I": "minecraft:iron_ingot", "F": F, "C": "minecraft:copper_ingot", "R": "minecraft:redstone"})
 shaped("digital_input", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:lever", "F": F}, 2)
 shaped("digital_output", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:redstone_torch", "F": F}, 2)
-shaped("analog_input", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "F": F}, 2)
-shaped("analog_output", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:repeater", "F": F}, 2)
-shaped("motor_terminal", ["CXC", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "C": "minecraft:copper_ingot", "F": F})
 shaped("stock_reader", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:observer", "F": F})
 print("assets ok")

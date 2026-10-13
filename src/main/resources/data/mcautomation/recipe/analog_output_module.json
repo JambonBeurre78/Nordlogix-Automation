@@ -8,16 +8,16 @@
   "X": {
    "item": "minecraft:repeater"
   },
-  "F": {
-   "item": "ae2:fluix_crystal"
+  "R": {
+   "item": "minecraft:copper_ingot"
   }
  },
  "pattern": [
   " X ",
-  "IFI"
+  "IRI"
  ],
  "result": {
-  "id": "mcautomation:analog_output",
+  "id": "mcautomation:analog_output_module",
   "count": 2
  }
 }

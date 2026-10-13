@@ -30,6 +30,16 @@ public final class Compiler {
 
     public static Result check(Plc p) {
         Result res = new Result();
+        int keep = p.active;
+        for (int i = 0; i < p.blocks.size(); i++) {
+            p.select(i);
+            checkBlock(p, res);
+        }
+        p.select(keep);
+        return res;
+    }
+
+    private static void checkBlock(Plc p, Result res) {
         for (int r = 0; r < Plc.RUNGS; r++) {
             boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1);
             int t = p.outType[r], op = p.outOp[r], a = Operand.area(op);
@@ -37,6 +47,7 @@ public final class Compiler {
                 if (used) res.warning(r, "info.mcautomation.compile.no_output", "");
                 continue;
             }
+            if (t == Plc.CALL) continue;
             if (!used) res.warning(r, "info.mcautomation.compile.no_input", Plc.OUT_NAME[t]);
             switch (t) {
                 case Plc.TON, Plc.TOF -> {
@@ -57,6 +68,5 @@ public final class Compiler {
             for (int s = r + 1; s < Plc.RUNGS; s++)
                 if (p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
                     res.warning(s, "info.mcautomation.compile.twice", Operand.address(p.outOp[s]));
-        return res;
     }
 }

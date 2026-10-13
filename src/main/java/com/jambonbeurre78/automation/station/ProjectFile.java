@@ -40,40 +40,21 @@ public final class ProjectFile {
             tags.add(t);
         }
         root.add("tags", tags);
-        JsonArray nets = new JsonArray();
-        for (int r = 0; r < Plc.RUNGS; r++) {
-            boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1) || p.outType[r] != Plc.NONE || !p.titles[r].isEmpty();
-            if (!used) continue;
-            JsonObject n = new JsonObject();
-            n.addProperty("n", r + 1);
-            if (!p.titles[r].isEmpty()) n.addProperty("title", p.titles[r]);
-            n.addProperty("lang", p.isFbd(r) ? "FBD" : "LAD");
-            if (p.isFbd(r)) {
-                n.addProperty("gateA", GATE[p.gate(r, 0)]);
-                n.addProperty("gateB", GATE[p.gate(r, 1)]);
-                n.addProperty("join", GATE[p.gate(r, 2)]);
-            }
-            for (int row = 0; row < 2; row++) {
-                JsonArray a = new JsonArray();
-                for (int c = 0; c < Plc.COLS; c++) {
-                    int cell = p.contacts[r][row * Plc.COLS + c];
-                    if (Plc.kind(cell) == Plc.EMPTY) continue;
-                    a.add((Plc.kind(cell) == Plc.NC ? "/" : "") + symbol(p, Plc.op(cell)));
-                }
-                if (!a.isEmpty() || row == 0) n.add(row == 0 ? "a" : "b", a);
-            }
-            if (p.outType[r] != Plc.NONE) {
+        int keep = p.active;
+        p.select(0);
+        root.add("networks", writeNets(p));
+        if (p.blocks.size() > 1) {
+            JsonArray bl = new JsonArray();
+            for (int i = 1; i < p.blocks.size(); i++) {
+                p.select(i);
                 JsonObject o = new JsonObject();
-                int t = p.outType[r];
-                o.addProperty("op", OUT[t]);
-                o.addProperty("operand", symbol(p, p.outOp[r]));
-                if (t == Plc.TON || t == Plc.TOF) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
-                if (t == Plc.CTU) o.addProperty("preset", p.preset[r]);
-                n.add("out", o);
+                o.addProperty("name", p.blocks.get(i).name);
+                o.add("networks", writeNets(p));
+                bl.add(o);
             }
-            nets.add(n);
+            root.add("blocks", bl);
         }
-        root.add("networks", nets);
+        p.select(keep);
         JsonArray cmps = new JsonArray();
         for (int k = 0; k < Plc.CMPS; k++) {
             if (p.cmpOp[k] == Plc.CMP_NONE) continue;
@@ -114,6 +95,43 @@ public final class ProjectFile {
         }
         if (!binds.isEmpty()) root.add("bindings", binds);
         return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root) + "\n";
+    }
+
+    private static JsonArray writeNets(Plc p) {
+        JsonArray nets = new JsonArray();
+        for (int r = 0; r < Plc.RUNGS; r++) {
+            boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1) || p.outType[r] != Plc.NONE || !p.titles[r].isEmpty();
+            if (!used) continue;
+            JsonObject n = new JsonObject();
+            n.addProperty("n", r + 1);
+            if (!p.titles[r].isEmpty()) n.addProperty("title", p.titles[r]);
+            n.addProperty("lang", p.isFbd(r) ? "FBD" : "LAD");
+            if (p.isFbd(r)) {
+                n.addProperty("gateA", GATE[p.gate(r, 0)]);
+                n.addProperty("gateB", GATE[p.gate(r, 1)]);
+                n.addProperty("join", GATE[p.gate(r, 2)]);
+            }
+            for (int row = 0; row < 2; row++) {
+                JsonArray a = new JsonArray();
+                for (int c = 0; c < Plc.COLS; c++) {
+                    int cell = p.contacts[r][row * Plc.COLS + c];
+                    if (Plc.kind(cell) == Plc.EMPTY) continue;
+                    a.add((Plc.kind(cell) == Plc.NC ? "/" : "") + symbol(p, Plc.op(cell)));
+                }
+                if (!a.isEmpty() || row == 0) n.add(row == 0 ? "a" : "b", a);
+            }
+            if (p.outType[r] != Plc.NONE) {
+                JsonObject o = new JsonObject();
+                int t = p.outType[r];
+                o.addProperty("op", t == Plc.CALL ? "CALL" : OUT[t]);
+                o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
+                if (t == Plc.TON || t == Plc.TOF) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
+                if (t == Plc.CTU) o.addProperty("preset", p.preset[r]);
+                n.add("out", o);
+            }
+            nets.add(n);
+        }
+        return nets;
     }
 
     private static String symbol(Plc p, int op) {
@@ -167,11 +185,42 @@ public final class ProjectFile {
                 else p.tags.put(op, new String[]{name, Plc.clean(str(t.get("comment")))});
             }
         }
-        JsonArray nets = root.has("networks") ? arr(root.get("networks"), "networks", err) : new JsonArray();
+        p.noBlocks();
+        if (root.has("blocks")) {
+            JsonArray bl = arr(root.get("blocks"), "blocks", err);
+            for (int i = 0; bl != null && i < bl.size(); i++) {
+                if (!bl.get(i).isJsonObject()) { err.add("blocks[" + i + "]: expected {\"name\", \"networks\"}"); continue; }
+                String name = Plc.clean(str(bl.get(i).getAsJsonObject().get("name"))).replace(' ', '_');
+                if (name.isEmpty() || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { err.add("blocks[" + i + "].name: letters, digits, _ only"); continue; }
+                if (p.blockIndex(name) >= 0) { err.add("blocks[" + i + "].name: '" + name + "' used twice"); continue; }
+                int idx = p.addBlock();
+                if (idx < 0) { err.add("blocks[" + i + "]: more than " + (Plc.MAX_BLOCKS - 1) + " function blocks"); break; }
+                p.blocks.get(idx).name = name;
+            }
+        }
+        p.select(0);
+        readNets(p, root.has("networks") ? arr(root.get("networks"), "networks", err) : new JsonArray(), "networks", err);
+        if (root.has("blocks")) {
+            JsonArray bl = arr(root.get("blocks"), "blocks", err);
+            for (int i = 0; bl != null && i < bl.size(); i++) {
+                if (!bl.get(i).isJsonObject()) continue;
+                int idx = p.blockIndex(Plc.clean(str(bl.get(i).getAsJsonObject().get("name"))).replace(' ', '_'));
+                if (idx <= 0) continue;
+                p.select(idx);
+                readNets(p, arr(bl.get(i).getAsJsonObject().get("networks"), "blocks[" + i + "].networks", err), "blocks[" + i + "].networks", err);
+            }
+        }
+        p.select(0);
+        readNumbers(p, root, err);
+        if (!err.isEmpty()) throw new Problems(err);
+        return p;
+    }
+
+    private static void readNets(Plc p, JsonArray nets, String base, List<String> err) {
         boolean[] taken = new boolean[Plc.RUNGS];
         int next = 0;
         for (int i = 0; nets != null && i < nets.size(); i++) {
-            String path = "networks[" + i + "]";
+            String path = base + "[" + i + "]";
             if (!nets.get(i).isJsonObject()) {
                 err.add(path + ": expected an object");
                 continue;
@@ -235,9 +284,6 @@ public final class ProjectFile {
             }
             if (n.has("out")) readOut(p, r, n.get("out"), path + ".out", err);
         }
-        readNumbers(p, root, err);
-        if (!err.isEmpty()) throw new Problems(err);
-        return p;
     }
 
     /** A numeric source: a number (constant) or a tag / address; returns {operand or -1, constant}. */
@@ -354,10 +400,21 @@ public final class ProjectFile {
             case "TOF" -> Plc.TOF;
             case "CTU" -> Plc.CTU;
             case "RES", "CRES", "CTU_RESET" -> Plc.CRES;
+            case "CALL" -> Plc.CALL;
             default -> -1;
         };
         if (t < 0) {
-            err.add(path + ".op: COIL, SET, RESET, TON, TOF, CTU or RES");
+            err.add(path + ".op: COIL, SET, RESET, TON, TOF, CTU, RES or CALL");
+            return;
+        }
+        if (t == Plc.CALL) {
+            int bi = p.blockIndex(operand.trim());
+            if (bi <= 0) {
+                err.add(path + ".operand: unknown function block '" + operand + "' (list it under \"blocks\")");
+                return;
+            }
+            p.outType[r] = t;
+            p.outOp[r] = bi;
             return;
         }
         Integer op = operand(p, operand.trim());

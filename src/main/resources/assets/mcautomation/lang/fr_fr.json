@@ -213,9 +213,6 @@
   "item.mcautomation.network_adapter": "Adaptateur reseau",
   "item.mcautomation.digital_input": "Entree TOR",
   "item.mcautomation.digital_output": "Sortie TOR",
-  "item.mcautomation.analog_input": "Entree analogique",
-  "item.mcautomation.analog_output": "Sortie analogique",
-  "item.mcautomation.motor_terminal": "Borne moteur",
   "item.mcautomation.stock_reader": "Lecteur de stock ME",
   "message.mcautomation.part.channel": "Canal : %s",
   "message.mcautomation.part.no_cabinet": "%s  -  aucune armoire sur ce reseau ME",
@@ -226,5 +223,7 @@
   "screen.mcautomation.fault.too_many": "Defaut : plus de 4 armoires PLC sur ce sous-reseau",
   "message.mcautomation.stock.full": "8 objets sont deja surveilles",
   "message.mcautomation.stock.none": "Rien de surveille : Maj + clic droit avec un objet",
-  "message.mcautomation.stock.online": "Lecteur de stock ME : en ligne"
+  "message.mcautomation.stock.online": "Lecteur de stock ME : en ligne",
+  "nx.mcautomation.add_block": "Ajouter un bloc fonction",
+  "info.mcautomation.too_many_blocks": "%s blocs fonction au maximum"
 }

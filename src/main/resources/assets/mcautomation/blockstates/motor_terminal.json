@@ -1,0 +1,1924 @@
+{
+ "variants": {
+  "channel=0,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=0,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=1,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=1,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=2,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=2,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=3,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=3,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=4,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=4,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=5,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=5,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=6,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=6,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0"
+  },
+  "channel=7,facing=north,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=7,facing=north,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0"
+  },
+  "channel=0,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=1,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=2,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=3,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=4,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=5,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=6,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=7,facing=east,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 90
+  },
+  "channel=0,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=1,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=2,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=3,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=4,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=5,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=6,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=7,facing=south,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 180
+  },
+  "channel=0,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=0,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=1,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=2,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=3,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=4,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=5,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=6,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=0": {
+   "model": "mcautomation:block/io/io_motor_off_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=1": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=2": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=3": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=4": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=5": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=6": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=7": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=8": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=9": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=10": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=11": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=12": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=13": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=14": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  },
+  "channel=7,facing=west,power=15": {
+   "model": "mcautomation:block/io/io_motor_on_0_0",
+   "y": 270
+  }
+ }
+}

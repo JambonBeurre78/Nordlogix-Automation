@@ -151,7 +151,8 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, GATE = 3, LANG = 4, TITLE = 5, TAG_NAME = 6, TAG_COMMENT = 7,
             TAG_ADD = 8, TAG_DEL = 9, TAG_ADDR = 10, CLEAR_NET = 11, NEW_PROJECT = 12, TARGET = 13, DOWNLOAD = 14, UPLOAD = 15,
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
-            CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30;
+            CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
+            BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -314,6 +315,25 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 p.cmpB[a] = bop;
                 p.cmpBVal[a] = bv[0];
                 if (b != Plc.CMP_NONE) p.autoTag(Operand.of(Operand.X, a));
+            }
+            case BLOCK_SELECT -> p.select(a);
+            case BLOCK_ADD -> {
+                int i = p.addBlock();
+                if (i < 0) message(true, "info.mcautomation.too_many_blocks", Plc.MAX_BLOCKS - 1);
+                else p.select(i);
+            }
+            case BLOCK_DEL -> {
+                if (a > 0 && a < p.blocks.size()) p.removeBlock(a);
+            }
+            case BLOCK_RENAME -> {
+                String n = Plc.clean(text).replace(' ', '_');
+                if (a > 0 && a < p.blocks.size() && n.matches("[A-Za-z_][A-Za-z0-9_]*") && p.blockIndex(n) < 0) p.blocks.get(a).name = n;
+            }
+            case BLOCK_CALL -> {
+                if (rungOk && b > 0 && b < p.blocks.size() && b != p.active) {
+                    p.outType[a] = Plc.CALL;
+                    p.outOp[a] = b;
+                }
             }
             case CALC -> calc(a, b, c, text);
             case BIND_ADD -> {
@@ -655,6 +675,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         super.saveAdditional(tag, reg);
         tag.put("Project", project.programTag());
         tag.putInt("Target", target);
+        tag.putInt("Active", project.active);
         tag.putInt("Id", id);
         tag.putBoolean("AutoDownload", autoDownload);
     }
@@ -662,7 +683,10 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
-        if (tag.contains("Project")) project.loadProgram(tag.getCompound("Project"));
+        if (tag.contains("Project")) {
+            project.loadProgram(tag.getCompound("Project"));
+            project.select(tag.getInt("Active"));
+        }
         target = tag.getInt("Target");
         if (tag.contains("Id")) id = tag.getInt("Id");
         autoDownload = tag.getBoolean("AutoDownload");

@@ -327,7 +327,24 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 2, tr("nx.mcautomation.device_config"), V_DEVICE, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.diagnostics"), V_DIAG, -1, b);
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.blocks"), -1, -1, b);
-        y = treeItem(g, y, 3, "Main [OB1]", V_MAIN, 0, b);
+        for (int i = 0; i < b.project.blocks.size(); i++) {
+            final int bi = i;
+            String nm = (i == 0 ? "Main [OB1] " : b.project.blocks.get(i).name + " [FC" + i + "]");
+            boolean cur = b.project.active == i && view == V_MAIN;
+            int yy = y;
+            y = treeItem(g, y, 3, (cur ? "> " : "") + (i == 0 ? "Main [OB1]" : nm), V_MAIN, 0, b);
+            hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> {
+                if (k == 1 && bi > 0 && selNet >= 0) send(LaptopBlockEntity.BLOCK_CALL, selNet, bi, 0);
+                else if (k == 1 && bi > 0 && Screen.hasShiftDown()) send(LaptopBlockEntity.BLOCK_DEL, bi, 0, 0);
+                else send(LaptopBlockEntity.BLOCK_SELECT, bi, 0, 0);
+                view = V_MAIN;
+            }, null, List.of(Component.literal("Click: open   Right click: call it from the selected network   Shift + right click: delete")));
+        }
+        if (b.project.blocks.size() < Plc.MAX_BLOCKS) {
+            int yy = y;
+            y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_block"), -1, -1, b);
+            hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 0, 0, 0); view = V_MAIN; }, null, null);
+        }
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.values") + " [" + countValues(b.project) + "]", V_VALUES, -1, b);
@@ -630,7 +647,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             fill(g, bx, y - 8, bx + bw, y + 22, power && mon ? 0xFFE3F6E7 : WHITE);
             frame(g, bx, y - 8, bx + bw, y + 22, INK);
             small(g, Plc.OUT_NAME[t], bx + bw / 2, y - 6, INK, true);
-            small(g, fit(addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
+            small(g, fit(t == Plc.CALL ? p.blockName(op) : addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
             int i = Operand.index(op);
             if (t == Plc.TON || t == Plc.TOF) {
                 small(g, "IN", bx + 2, y + 1, GREY, false);

@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
  * Times are in game ticks (20 per second): a timer slows down with the server, like the rest of the game.
  */
 public final class Plc {
-    public static final int RUNGS = 12, COLS = 6;
+    public static final int RUNGS = 30, COLS = 6;
     /** Contact kinds. */
     public static final int EMPTY = 0, NO = 1, NC = 2;
     /** Output instructions. */
@@ -25,7 +25,7 @@ public final class Plc {
      * output. The arrays below are the ACTIVE block's (the one shown / edited: {@link #select(int)}); a scan always runs
      * OB1 and swaps them while it runs a called block. Memory (bits, words, timers, counters) is shared by all blocks.
      */
-    public static final int MAX_BLOCKS = 9, MAX_CALL_DEPTH = 6;
+    public static final int MAX_BLOCKS = 11, MAX_CALL_DEPTH = 6;
 
     /** One block of the program: its networks. */
     public static final class Block {
@@ -67,6 +67,36 @@ public final class Plc {
 
     {
         blocks.add(new Block("Main"));
+        select(0);
+        addDefaultBlocks();
+    }
+
+    /** Only OB1, without the default calls (a program read from a file says what it has). */
+    public void noBlocks() {
+        while (blocks.size() > 1) blocks.remove(blocks.size() - 1);
+        Block ob = blocks.get(0);
+        for (int r = RUNGS - 2; r < RUNGS; r++) { ob.outType[r] = NONE; ob.outOp[r] = 0; ob.titles[r] = ""; }
+        select(0);
+    }
+
+    /** Index of the block called name (case-insensitive), -1 if none; OB1 is also "Main". */
+    public int blockIndex(String name) {
+        for (int i = 0; i < blocks.size(); i++) if (blocks.get(i).name.equalsIgnoreCase(name)) return i;
+        return -1;
+    }
+
+    /** A fresh program: OB1 ends by calling PROGRAM (the logic) and then OUTPUT (what drives the outputs), both empty blocks. */
+    public void addDefaultBlocks() {
+        while (blocks.size() > 1) blocks.remove(blocks.size() - 1);
+        blocks.add(new Block("PROGRAM"));
+        blocks.add(new Block("OUTPUT"));
+        Block ob = blocks.get(0);
+        ob.outType[RUNGS - 2] = CALL;
+        ob.outOp[RUNGS - 2] = 1;
+        ob.titles[RUNGS - 2] = "Call PROGRAM";
+        ob.outType[RUNGS - 1] = CALL;
+        ob.outOp[RUNGS - 1] = 2;
+        ob.titles[RUNGS - 1] = "Call OUTPUT";
         select(0);
     }
 
@@ -368,11 +398,17 @@ public final class Plc {
         return out;
     }
 
+    /** A network without any contact: a CALL on it is unconditional. */
+    private boolean rungEmpty(int r) {
+        for (int c : contacts[r]) if (c != 0) return false;
+        return true;
+    }
+
     /** Solves the networks of the active block, top to bottom; a CALL output runs another block. */
     private void solveBlock(int depth) {
         for (int r = 0; r < RUNGS; r++) {
             if (outType[r] == NONE) continue;
-            boolean p = rungPower(r);
+            boolean p = outType[r] == CALL && rungEmpty(r) || rungPower(r);
             int op = outOp[r];
             int i = Operand.index(op);
             switch (outType[r]) {
@@ -454,6 +490,7 @@ public final class Plc {
         java.util.Arrays.fill(mw, 0); java.util.Arrays.fill(x, false);
         java.util.Arrays.fill(gates, 0);
         java.util.Arrays.fill(titles, "");
+        addDefaultBlocks();
         tags.clear();
         java.util.Arrays.fill(mem, false);
         java.util.Arrays.fill(counter, 0);
@@ -583,6 +620,11 @@ public final class Plc {
     public String tagComment(int op) {
         String[] t = tags.get(op);
         return t == null ? "" : t[1];
+    }
+
+    /** A tag whose comment contains "#shared" is open to the cabinets above in the chain (data only flows downstream otherwise). */
+    public boolean isShared(int op) {
+        return tagComment(op).toLowerCase().contains("#shared");
     }
 
     @javax.annotation.Nullable

@@ -8,16 +8,16 @@
   "X": {
    "item": "minecraft:comparator"
   },
-  "F": {
-   "item": "ae2:fluix_crystal"
+  "R": {
+   "item": "minecraft:copper_ingot"
   }
  },
  "pattern": [
   " X ",
-  "IFI"
+  "IRI"
  ],
  "result": {
-  "id": "mcautomation:analog_input",
+  "id": "mcautomation:analog_input_module",
   "count": 2
  }
 }
