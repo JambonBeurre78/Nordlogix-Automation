@@ -1,0 +1,19 @@
+{
+  "itemGroup.mcautomation": "Minecraft Automation",
+  "block.mcautomation.nordlogix_cabinet": "Nordlogix NX-1200 Cabinet",
+  "block.mcautomation.input_module": "Digital Input Module",
+  "block.mcautomation.output_module": "Digital Output Module",
+  "screen.mcautomation.title": "Nordlogix NX-1200  -  simple mode",
+  "screen.mcautomation.help": "L-click: type   R-click / wheel: address",
+  "screen.mcautomation.templates": "Templates",
+  "screen.mcautomation.clear": "Clear",
+  "screen.mcautomation.scans": "%s scans",
+  "screen.mcautomation.template.self_hold": "Start / stop",
+  "screen.mcautomation.template.blinker": "Blinker",
+  "screen.mcautomation.template.traffic_light": "Traffic light",
+  "screen.mcautomation.template.counter": "Counter",
+  "screen.mcautomation.tip.contact": "Contact",
+  "screen.mcautomation.tip.output": "Output",
+  "message.mcautomation.module.linked": "%s - linked to the cabinet at %s %s %s",
+  "message.mcautomation.module.unlinked": "%s - no cabinet within 16 blocks"
+}

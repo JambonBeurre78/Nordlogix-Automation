@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "R": {
+   "item": "minecraft:repeater"
+  },
+  "D": {
+   "item": "minecraft:iron_door"
+  }
+ },
+ "pattern": [
+  "ICI",
+  "RDR",
+  "III"
+ ],
+ "result": {
+  "id": "mcautomation:nordlogix_cabinet",
+  "count": 1
+ }
+}

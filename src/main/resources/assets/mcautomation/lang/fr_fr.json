@@ -1,0 +1,19 @@
+{
+  "itemGroup.mcautomation": "Minecraft Automation",
+  "block.mcautomation.nordlogix_cabinet": "Armoire Nordlogix NX-1200",
+  "block.mcautomation.input_module": "Module d'entrée TOR",
+  "block.mcautomation.output_module": "Module de sortie TOR",
+  "screen.mcautomation.title": "Nordlogix NX-1200  -  mode simple",
+  "screen.mcautomation.help": "Clic G : type   Clic D / molette : adresse",
+  "screen.mcautomation.templates": "Modèles",
+  "screen.mcautomation.clear": "Effacer",
+  "screen.mcautomation.scans": "%s cycles",
+  "screen.mcautomation.template.self_hold": "Marche / arrêt",
+  "screen.mcautomation.template.blinker": "Clignotant",
+  "screen.mcautomation.template.traffic_light": "Feu tricolore",
+  "screen.mcautomation.template.counter": "Compteur",
+  "screen.mcautomation.tip.contact": "Contact",
+  "screen.mcautomation.tip.output": "Sortie",
+  "message.mcautomation.module.linked": "%s - relié à l'armoire en %s %s %s",
+  "message.mcautomation.module.unlinked": "%s - aucune armoire à moins de 16 blocs"
+}

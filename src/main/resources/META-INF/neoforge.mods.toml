@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+
+[[mods]]
+modId="mcautomation"
+version="${file.jarVersion}"
+displayName="Minecraft Automation (prototype)"
+authors="JambonBeurre78"
+description='''Industrial PLC cabinets for Minecraft: Nordlogix and Redwell controllers, ladder programming, redstone I/O. Prototype.'''
+
+[[dependencies.mcautomation]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.194,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
