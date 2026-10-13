@@ -109,6 +109,8 @@ public final class BusNetwork {
                             todo.add(n);
                             r.sources.addAll(n.sources);
                         }
+                    } else if (b instanceof CabinetSectionBlock) {
+                        r.sections.add(CabinetSectionBlock.lower(q, level.getBlockState(q)).immutable());
                     } else if (isDevice(b)) {
                         r.devices.add(q.immutable());
                     }
@@ -119,6 +121,7 @@ public final class BusNetwork {
         while (!todo.isEmpty()) {
             BusNetwork n = todo.poll();
             r.devices.addAll(n.devices);
+            r.sections.addAll(n.sections);
             bridge(level, n.devices, hasPatch(level, java.util.List.of(n), java.util.List.of()), seen, todo);
             for (BlockPos m : n.modems)
                 for (BlockPos other : ModemBlock.partners(level, m)) {
@@ -214,6 +217,8 @@ public final class BusNetwork {
     /** What a cabinet reaches through its cables. */
     public static final class Reach {
         public final Set<BlockPos> devices = new HashSet<>();
+        /** Lower blocks of every cabinet section reached (this cabinet's included). */
+        public final Set<BlockPos> sections = new HashSet<>();
         public final List<Map.Entry<BlockPos, Direction>> sources = new ArrayList<>();
     }
 }

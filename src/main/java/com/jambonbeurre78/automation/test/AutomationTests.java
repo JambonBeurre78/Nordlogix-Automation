@@ -652,7 +652,7 @@ public final class AutomationTests {
                 if (e != null && got == 0) got = e.receiveEnergy(e.getMaxEnergyStored() / 4, false);
             }
             
-            cab.plc.binds.add(new String[]{"probe0", "getMaxEnergy", "in", "%MW0"});
+            cab.plc.binds.add(new String[]{"basicEnergyCube_0", "getMaxEnergy", "in", "%MW0"});
             cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
             cab.programChanged();
             cab.plc.running = true;
@@ -663,7 +663,7 @@ public final class AutomationTests {
             
             Object raw = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getEnergyFilledPercentage");
             Object raw2 = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getMaxEnergy");
-            h.assertTrue(cab.plc.mw[0] > 0, "%MW0 = " + cab.plc.mw[0] + " "+ " raw " + raw + " max " + raw2 + " " + (raw == null ? "" : raw.getClass()));
+            h.assertTrue(cab.plc.mw[0] > 0, "names " + cab.nativePeripherals().stream().map(n -> n[0] + "/" + n[1]).toList() + " %MW0 = " + cab.plc.mw[0] + " "+ " raw " + raw + " max " + raw2 + " " + (raw == null ? "" : raw.getClass()));
             h.succeed();
         });
     }
@@ -676,6 +676,44 @@ public final class AutomationTests {
             return;
         }
         Ae2TestBody.bridge(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
+    }
+
+    /** Two PLCs on one field network see each other as peripherals (plc_0): read a tag of the other, write a tag in it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void plcsAreEachOthersPeripherals(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos a = h.absolutePos(new BlockPos(2, 2, 2)), b = a.east(6);
+        SectionBlockEntity ca = cabinet(level, a, 1), cb = cabinet(level, b, 1);
+        mount(level, a, ModuleKind.PSU, ModuleKind.CPU);
+        mount(level, b, ModuleKind.PSU, ModuleKind.CPU);
+        for (int x = 0; x <= 6; x++) level.setBlock(a.east(x).south(), Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (int x = 0; x <= 6; x++) {
+            BlockPos q = a.east(x).south();
+            var st = level.getBlockState(q);
+            level.setBlock(q, ((com.jambonbeurre78.automation.net.bus.FieldCableBlock) st.getBlock()).connect(st, level, q), Block.UPDATE_ALL);
+        }
+        var op = com.jambonbeurre78.automation.plc.Operand.class;
+        int lvl = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
+        int sp = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 1);
+        h.runAtTickTime(3, () -> {
+            cb.plc.tags.put(lvl, new String[]{"Level", ""});
+            cb.plc.tags.put(sp, new String[]{"Setpoint", ""});
+            cb.plc.mw[0] = 42;
+            ca.plc.mw[6] = 7;
+            ca.plc.binds.add(new String[]{"plc_0", "read.Level", "in", "%MW5"});
+            ca.plc.binds.add(new String[]{"plc_0", "write.Setpoint", "out", "%MW6"});
+            ca.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            cb.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            ca.programChanged();
+            cb.programChanged();
+            ca.plc.running = true;
+        });
+        h.runAtTickTime(70, () -> {
+            h.assertTrue(ca.nativePeripherals().stream().anyMatch(n -> n[0].equals("plc_0") && n[1].equals("nx_plc")), "plc_0 not listed: " + ca.nativePeripherals().size());
+            h.assertTrue(ca.plc.mw[5] == 42, "read.Level -> %MW5 = " + ca.plc.mw[5]);
+            h.assertTrue(cb.plc.mw[1] == 7, "write.Setpoint -> remote %MW1 = " + cb.plc.mw[1]);
+            h.succeed();
+        });
     }
 
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */

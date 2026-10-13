@@ -138,3 +138,10 @@ Mekanism machines (digital miner, induction matrix, energy cubes...), MDG engine
 "ComputerCraft peripherals": the probes appear as `probe0`..`probe3` with their methods; bind one (`getEnergyFilledPercentage` -> a `%MW` tag,
 `setAutoEject` <- a tag...). Bindings run natively every second. In `project.json`: `{"peripheral": "probe0", "method": "getEnergy", "tag": "Battery", "dir": "in"}`;
 a dotted method digs in a table result (`getTanks.cold.amount`). Probes also keep giving the generic energy / fluid / item words (`%MW16`..).
+
+## ME network adapter, patch cabinet, PLC to PLC (0.11.0)
+- **ME Network Adapter** (`me_coupler`): back on an ME / fluix cable, head on a field cable or a cabinet. Two field networks with an adapter each on the same
+  ME grid are one automation network. **Rule:** if the ME grid has a controller, an adapter only carries the bus when its own field network
+  has a **Patch Cabinet** (armoire de brassage informatique, 1 x 2) touching it; without a controller it carries it freely. Test `meBridgeNeedsPatchCabinet`.
+- **Auto-named probes:** a data probe is named like ComputerCraft names the machine it faces (`basicEnergyCube_0`...), numbered by position.
+- **PLC to PLC:** every other cabinet on the bus is a peripheral `plc_0`, `plc_1`... (`isRunning`, `getFault`, `read.<Tag>`, `write.<Tag>`). Test `plcsAreEachOthersPeripherals`.
