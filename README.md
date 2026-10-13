@@ -4,3 +4,10 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
 CPU, I/O cards, ladder programming, RUN/STOP with online view, public tag API, optional CC:Tweaked integration.
 
 Concept stage: no code yet. See `docs/CONCEPT.md` (game design: cabinet, hardware, tags, engineering station, cooling, Create links) and `docs/AVIS_CONCEPT.md` (review), both in French.
+
+## Preview (concept, nothing in game yet)
+
+`preview/`: block renders (cabinet closed / open, air conditioner, air / water exchanger, engineering station, remote I/O
+island, Redwell rack, a full installation), `architecture.png` (power, FieldNet bus, redstone, CC, Create links, cooling
+water), GUI mockups (`gui_cabinet.png`, `gui_ide.png`, `gui_grafcet.png`). Made by `tools/preview/` (the 3D renders reuse
+the voxel pipeline of Mekanism Diesel Generators, `pack/src`).
