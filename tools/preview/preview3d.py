@@ -16,8 +16,8 @@ PAL = {
     "plinth": (52, 54, 58),
     "plate": (178, 168, 132),    # galvanised mounting plate
     "duct": (128, 132, 136),     # slotted wiring duct
-    "nl": (58, 62, 68),          # Nordlogik module body (anthracite)
-    "teal": (0, 150, 160),       # Nordlogik stripe
+    "nl": (58, 62, 68),          # Nordlogix module body (anthracite)
+    "teal": (0, 150, 160),       # Nordlogix stripe
     "rw": (86, 88, 92),          # Redwell module body
     "rwred": (190, 40, 36),      # Redwell latch / bar
     "term": (150, 154, 160),     # terminal block
@@ -63,7 +63,7 @@ def cabinet(b, x0, open_=False, bays=2, ox=0, oz=0):
     for y in (27, 15, 3):                                   # horizontal wiring ducts
         b("in", "duct_%d" % y, [X(2), y, oz + 10], [X(w - 2), y + 2, oz + 14], "duct")
     b("in", "vduct_l", [X(2), 5, oz + 10], [X(4), 27, oz + 14], "duct")
-    # rail 1: power supply, CPU, cards (Nordlogik) ; rail 2: terminals + breakers
+    # rail 1: power supply, CPU, cards (Nordlogix) ; rail 2: terminals + breakers
     b("in", "rail1", [X(4), 20, oz + 13], [X(w - 2), 22, oz + 14], "steel")
     b("in", "rail2", [X(4), 9, oz + 13], [X(w - 2), 11, oz + 14], "steel")
     x = 5
@@ -136,7 +136,7 @@ def station(b, x0, oz=0):
 
 
 def island(b, x0, z0=0):
-    """Remote I/O island next to a machine: small box, Nordlogik interface module + 3 cards, FieldNet socket."""
+    """Remote I/O island next to a machine: small box, Nordlogix interface module + 3 cards, FieldNet socket."""
     b("io", "box", [x0 + 2, 0, z0 + 6], [x0 + 14, 12, z0 + 16], "ral")
     b("io", "ifm", [x0 + 3, 2, z0 + 3], [x0 + 6, 11, z0 + 6], "nl")
     b("io", "ifm_lamp", [x0 + 4, 9, z0 + 2.5], [x0 + 5, 10, z0 + 3], "lampg")
@@ -218,7 +218,7 @@ if __name__ == "__main__":
     render("cabinet_closed", lambda b: cabinet(b, 0, False), V[:1],
            "Armoire d'automatisme (2 travees) - porte fermee", "2 x 2 x 1 blocs, gris RAL 7035, poignees, grille de ventilation, plaque")
     render("cabinet_open", lambda b: cabinet(b, 0, True), ((-20, -14, "a"),),
-           "Armoire ouverte : plaque de montage", "Rail 1 : alimentation, CPU Nordlogik, cartes ; rail 2 : borniers et disjoncteurs ; goulottes")
+           "Armoire ouverte : plaque de montage", "Rail 1 : alimentation, CPU Nordlogix, cartes ; rail 2 : borniers et disjoncteurs ; goulottes")
     render("cabinet_ac", lambda b: (cabinet(b, 0, False), aircon(b, 32, False)), ((-38, -18, "a"),),
            "Armoire + climatiseur", "Climatiseur pose sur le flanc : FE en entree, ecran d'etat")
     render("cabinet_water", lambda b: (cabinet(b, 0, False), aircon(b, 32, True)), ((-50, -18, "a"),),

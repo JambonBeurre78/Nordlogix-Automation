@@ -52,7 +52,7 @@ Deux familles, qui imitent l'esprit des deux grands constructeurs **sans aucune 
 
 | | Gamme « européenne » (esprit S7) | Gamme « américaine » (esprit ControlLogix) |
 |---|---|---|
-| Nom proposé | **Nordlogik NX-1200 / NX-1500** | **Redwell CL-5000** |
+| Nom proposé | **Nordlogix NX-1200 / NX-1500** | **Redwell CL-5000** |
 | Look | Modules étroits gris anthracite, bande pétrole, volet avant | Châssis à fentes, modules hauts, bandeau rouge |
 | Adressage | Adresses + mnémoniques (`%I0.0` = `Pompe_Marche`) | Tags uniquement (`Pompe.Marche`) |
 | Montage | CPU puis cartes sur le rail | Châssis 4 / 7 / 10 fentes, CPU dans n'importe quelle fente |
