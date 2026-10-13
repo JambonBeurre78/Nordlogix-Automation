@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "group": "field_cable_dense_dye",
+ "key": {
+  "C": {
+   "item": "mcautomation:field_cable_dense"
+  },
+  "D": {
+   "item": "minecraft:yellow_dye"
+  }
+ },
+ "pattern": [
+  "CCC",
+  "CDC",
+  "CCC"
+ ],
+ "result": {
+  "id": "mcautomation:field_cable_dense",
+  "count": 8,
+  "components": {
+   "minecraft:block_state": {
+    "color": "yellow"
+   }
+  }
+ }
+}

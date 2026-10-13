@@ -341,4 +341,92 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    /** Cables of two colours never join; a neutral cable joins every colour; dense and thin join when colours agree. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void cableColoursSeparateLines(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var C = com.jambonbeurre78.automation.net.bus.FieldCableBlock.COLOR;
+        var RED = com.jambonbeurre78.automation.net.bus.CableColor.RED;
+        var BLUE = com.jambonbeurre78.automation.net.bus.CableColor.BLUE;
+        BlockPos a = h.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlock(a, Automation.FIELD_CABLE.get().defaultBlockState().setValue(C, RED), Block.UPDATE_ALL);
+        level.setBlock(a.east(), Automation.FIELD_CABLE_DENSE.get().defaultBlockState().setValue(C, BLUE), Block.UPDATE_ALL);
+        level.setBlock(a.east(2), Automation.FIELD_CABLE.get().defaultBlockState().setValue(C, BLUE), Block.UPDATE_ALL);
+        h.runAtTickTime(2, () -> {
+            var net = com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a);
+            h.assertTrue(net.cables.size() == 1, "red joined blue: " + net.cables.size());
+            h.assertTrue(com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a.east()).cables.size() == 2, "dense blue did not join thin blue");
+            h.assertTrue(!level.getBlockState(a).getValue(com.jambonbeurre78.automation.net.bus.FieldCableBlock.SIDES.get(Direction.EAST)), "red shows an arm to blue");
+            // a neutral cable in place of the red one joins the blue line
+            level.setBlock(a, Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(4, () -> {
+            var net = com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a);
+            h.assertTrue(net.cables.size() == 3, "neutral cable: " + net.cables.size());
+            h.succeed();
+        });
+    }
+
+    /** project.json: written, read back the same; the README example loads; mistakes are listed with their place. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void projectFileFormat(GameTestHelper h) throws Exception {
+        var P = com.jambonbeurre78.automation.plc.Plc.class;
+        var p = new com.jambonbeurre78.automation.plc.Plc();
+        com.jambonbeurre78.automation.plc.Templates.load(p, java.util.Arrays.asList(com.jambonbeurre78.automation.plc.Templates.KEYS).indexOf("conveyor"));
+        p.gates[1] = com.jambonbeurre78.automation.plc.Plc.withGate(1, 2, com.jambonbeurre78.automation.plc.Plc.XOR);
+        p.titles[0] = "Start";
+        p.autoTagAll();
+        String txt = com.jambonbeurre78.automation.station.ProjectFile.write(p);
+        var back = com.jambonbeurre78.automation.station.ProjectFile.read(txt);
+        h.assertTrue(back.programTag().equals(p.programTag()), "round trip differs:\n" + txt);
+        String readme;
+        try (var in = AutomationTests.class.getResourceAsStream("/mcautomation_ai/README.md")) {
+            readme = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        String example = readme.substring(readme.indexOf("```json") + 7, readme.indexOf("```", readme.indexOf("```json") + 7));
+        var ex = com.jambonbeurre78.automation.station.ProjectFile.read(example);
+        h.assertTrue(ex.isFbd(3) && ex.preset[2] == 40 && ex.tagName(ex.outOp[1]).equals("Belt_Motor"), "README example");
+        try {
+            com.jambonbeurre78.automation.station.ProjectFile.read("{\"networks\": [{\"a\": [\"Strat\"], \"out\": {\"op\": \"TON\", \"operand\": \"%T0\"}}]}");
+            h.fail("a broken file was accepted");
+        } catch (com.jambonbeurre78.automation.station.ProjectFile.Problems e) {
+            h.assertTrue(e.list.size() == 2 && e.list.get(0).startsWith("networks[0].a[0]"), "problems: " + e.list);
+        }
+        h.succeed();
+    }
+
+    /** The laptop writes its project into its world folder and loads what an outside program writes there. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void laptopReloadsProjectFile(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos lp = h.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(2, () -> {
+            h.assertTrue(lap.id() > 0, "no laptop number");
+            lap.syncFiles();
+            var dir = com.jambonbeurre78.automation.station.ProjectFiles.folder(level.getServer(), lap.id());
+            h.assertTrue(java.nio.file.Files.exists(dir.resolve("project.json")) && java.nio.file.Files.exists(dir.resolve("README.md")), "files not written in " + dir);
+            try {
+                com.jambonbeurre78.automation.station.ProjectFiles.write(dir.resolve("project.json"),
+                        "{\"tags\": [{\"name\": \"Go\", \"address\": \"%I0.0\"}], \"networks\": [{\"n\": 2, \"a\": [\"Go\"], \"out\": \"%Q0.0\"}]}");
+            } catch (java.io.IOException e) {
+                h.fail(e.toString());
+            }
+            lap.syncFiles();
+            h.assertTrue(lap.project.outType[1] == com.jambonbeurre78.automation.plc.Plc.COIL && lap.project.tagName(com.jambonbeurre78.automation.plc.Operand.of(0, 0)).equals("Go"),
+                    "file not loaded");
+            try {
+                h.assertTrue(java.nio.file.Files.readString(dir.resolve("errors.txt")).startsWith("OK"), "errors.txt");
+                com.jambonbeurre78.automation.station.ProjectFiles.write(dir.resolve("project.json"), "{\"networks\": [{\"a\": [\"Nope\"]}]}");
+                lap.syncFiles();
+                h.assertTrue(java.nio.file.Files.readString(dir.resolve("errors.txt")).startsWith("NOT LOADED"), "bad file not reported");
+            } catch (java.io.IOException e) {
+                h.fail(e.toString());
+            }
+            h.assertTrue(lap.project.outType[1] == com.jambonbeurre78.automation.plc.Plc.COIL, "a bad file replaced the project");
+            h.succeed();
+        });
+    }
 }

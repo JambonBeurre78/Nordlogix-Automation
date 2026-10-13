@@ -88,26 +88,9 @@ for f, r in ROT.items():
 write(os.path.join(A, "blockstates", "motor_terminal.json"), {"variants": v})
 write(os.path.join(A, "models", "item", "motor_terminal.json"), {"parent": "%s:block/io/io_motor_off_0_0" % M})
 
-# field cable: core + one arm per joined side (the arm model points north)
-ARM_ROT = {"north": {}, "south": {"y": 180}, "east": {"y": 90}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
-parts = [{"apply": {"model": M + ":block/bus/cable_core_0_0"}}]
-for d, rot in ARM_ROT.items():
-    parts.append({"when": {d: "true"}, "apply": dict({"model": M + ":block/bus/cable_arm_0_0"}, **rot)})
-write(os.path.join(A, "blockstates", "field_cable.json"), {"multipart": parts})
-with open(os.path.join(A, "models", "block", "bus", "cable_core_0_0.json")) as fh:
-    core = json.load(fh)
-with open(os.path.join(A, "models", "block", "bus", "cable_arm_0_0.json")) as fh:
-    arm = json.load(fh)
-els = core["elements"] + arm["elements"]
-for e in arm["elements"]:
-    e2 = json.loads(json.dumps(e))
-    for k in ("from", "to"):
-        e2[k][2] = 16 - e[("to" if k == "from" else "from")][2]
-    for f in e2.get("faces", {}).values():
-        pass
-    els.append(e2)
-write(os.path.join(A, "models", "item", "field_cable.json"), {"parent": "minecraft:block/block", "textures": core["textures"],
-                                                              "elements": core["elements"] + arm["elements"]})
+# field cables (thin, dense, 16 colours)
+import gen_cables
+gen_cables.run()
 v = {}
 for f, r in ROT.items():
     for fr in range(16):
@@ -129,7 +112,7 @@ write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
                                          "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
                                                          "properties": {"half": "lower"}}]}]})
-for blk in ("input_module", "output_module", "motor_terminal", "field_cable", "wireless_modem"):
+for blk in ("input_module", "output_module", "motor_terminal", "wireless_modem"):
     write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})

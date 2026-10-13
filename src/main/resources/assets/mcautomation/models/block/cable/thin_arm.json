@@ -1,0 +1,119 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "jacket": "mcautomation:block/cable/jacket",
+  "dense": "mcautomation:block/cable/jacket_dense",
+  "end": "mcautomation:block/cable/end",
+  "ribbon": "mcautomation:block/cable/ribbon",
+  "particle": "mcautomation:block/cable/jacket"
+ },
+ "elements": [
+  {
+   "name": "arm",
+   "from": [
+    5,
+    5,
+    0
+   ],
+   "to": [
+    11,
+    11,
+    5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0,
+      5,
+      5,
+      11
+     ],
+     "texture": "#jacket",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0,
+      5,
+      5,
+      11
+     ],
+     "texture": "#jacket",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      5,
+      0,
+      11,
+      5
+     ],
+     "texture": "#jacket",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      5,
+      0,
+      11,
+      5
+     ],
+     "texture": "#jacket",
+     "tintindex": 0
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#end"
+    }
+   }
+  },
+  {
+   "name": "ribbon",
+   "from": [
+    6,
+    11,
+    0
+   ],
+   "to": [
+    10,
+    11.25,
+    5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      5.0
+     ],
+     "texture": "#ribbon"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#ribbon"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#ribbon"
+    }
+   }
+  }
+ ]
+}

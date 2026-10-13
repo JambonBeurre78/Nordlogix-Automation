@@ -68,9 +68,11 @@ public final class BusNetwork {
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (!level.hasChunkAt(q)) continue;
-                Block b = level.getBlockState(q).getBlock();
+                var qs = level.getBlockState(q);
+                Block b = qs.getBlock();
                 if (b instanceof FieldCableBlock) {
-                    if (n.cables.add(q.immutable())) todo.add(q.immutable());
+                    // another colour is another line
+                    if (FieldCableBlock.linked(level.getBlockState(p), qs) && n.cables.add(q.immutable())) todo.add(q.immutable());
                 } else if (b instanceof CabinetSectionBlock) {
                     n.sections.add(CabinetSectionBlock.lower(q, level.getBlockState(q)).immutable());
                 } else if (b instanceof ModemBlock) {

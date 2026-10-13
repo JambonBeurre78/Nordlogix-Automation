@@ -237,9 +237,7 @@ if __name__ == "__main__":
     ONLY = [os.environ["ONLY"].split(",")] if os.environ.get("ONLY") else []
     if ONLY:
         for n in ONLY[0]:
-            {"cable_core": lambda: export("bus", "cable_core", cable_core, (1, 1, 1)),
-             "cable_arm": lambda: export("bus", "cable_arm", cable_arm, (1, 1, 1)),
-             "modem": lambda: export("bus", "modem", modem, (1, 1, 1)),
+            {"modem": lambda: export("bus", "modem", modem, (1, 1, 1)),
              "power_feed": lambda: export("bus", "power_feed", power_feed, (1, 1, 1)),
              "laptop": export_laptop}[n]()
         raise SystemExit(0)
@@ -248,7 +246,7 @@ if __name__ == "__main__":
             for wr in (False, True):
                 export("section", "section_%s_%s%s" % ("open" if op else "closed", "l" if wl else "", "r" if wr else ""),
                        lambda b, o=op, l=wl, r=wr: section(b, o, l, r), (1, 2, 1))
-    for n, fn in (("cable_core", cable_core), ("cable_arm", cable_arm), ("modem", modem), ("power_feed", power_feed)):
+    for n, fn in (("modem", modem), ("power_feed", power_feed)):
         export("bus", n, fn, (1, 1, 1))
     export_laptop()
     for kind in MODULE_LOOK:

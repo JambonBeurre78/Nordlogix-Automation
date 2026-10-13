@@ -6,7 +6,16 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "mcautomation:field_cable"
+     "name": "mcautomation:field_cable",
+     "functions": [
+      {
+       "function": "minecraft:copy_state",
+       "block": "mcautomation:field_cable",
+       "properties": [
+        "color"
+       ]
+      }
+     ]
     }
    ],
    "conditions": [

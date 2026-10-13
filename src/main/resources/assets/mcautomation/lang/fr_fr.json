@@ -156,5 +156,21 @@
   "info.mcautomation.compile.preset": "%s n'a pas de durée",
   "info.mcautomation.compile.area": "mauvaise zone d'adresse (%s)",
   "info.mcautomation.compile.write": "%s ne peut pas être écrit",
-  "info.mcautomation.compile.twice": "%s est utilisé par deux réseaux"
+  "info.mcautomation.compile.twice": "%s est utilisé par deux réseaux",
+  "block.mcautomation.field_cable_dense": "Câble de terrain dense",
+  "item.mcautomation.cable_colored": "%2$s (%1$s)",
+  "nx.mcautomation.files": "Fichiers externes (IA)",
+  "nx.mcautomation.files.title": "PC portable n°%s : fichiers du projet",
+  "nx.mcautomation.files.project": "le projet (toi, ton IA et le jeu l'écrivent)",
+  "nx.mcautomation.files.errors": "résultat du dernier chargement",
+  "nx.mcautomation.files.status": "état en direct de l'automate",
+  "nx.mcautomation.files.readme": "le format, pour les gens et les IA",
+  "nx.mcautomation.files.write": "Écrire",
+  "nx.mcautomation.files.reload": "Recharger",
+  "nx.mcautomation.files.auto_off": "Chargement auto : non",
+  "nx.mcautomation.files.auto_on": "Chargement auto : oui",
+  "nx.mcautomation.files.how": "Donne ce dossier à un assistant IA de code (Claude Code par exemple) : demande-lui de lire README.md et d'écrire ton programme dans project.json. Le PC recharge le fichier en 2 secondes, liste les problèmes dans errors.txt et les valeurs en direct dans status.json. Ensuite, Charger dans l'appareil (ou active le chargement auto). Sur un serveur, le dossier est sur la machine du serveur.",
+  "nx.mcautomation.help.files": "Comme un ordinateur ComputerCraft, chaque PC portable a un numéro et un dossier dans la sauvegarde du monde. Les modifs faites en jeu sont écrites dans project.json ; les modifs du fichier sont chargées dans le PC.",
+  "info.mcautomation.reloaded": "project.json rechargé depuis le dossier du PC n°%s (erreurs : %s ; avertissements : %s).",
+  "info.mcautomation.reload_failed": "project.json NON chargé : %s problème(s). Premier : %s (tout est dans errors.txt)."
 }

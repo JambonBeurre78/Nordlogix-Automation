@@ -4,6 +4,16 @@ import com.jambonbeurre78.automation.cabinet.CabinetSectionBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -13,64 +23,109 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
+import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * The field cable: power, I/O signals and the device bus in one jacket. It joins other cables, cabinet sections, I/O
- * modules, motor terminals, modems and any block that gives or takes energy.
+ * The field cable: power, I/O signals and the device bus in one jacket, without any channel limit. Thin or dense (same
+ * job, bigger cable), neutral or in one of the 16 dye colours: two different colours never join, a neutral cable joins
+ * them all (like AE2), so parallel lines can run side by side. Right click with a dye: paint, with a water bucket: wash.
  */
 public class FieldCableBlock extends Block {
     public static final Map<Direction, BooleanProperty> SIDES = PipeBlock.PROPERTY_BY_DIRECTION;
-    private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
-    private static final Map<Direction, VoxelShape> ARMS = Map.of(
-            Direction.NORTH, Block.box(5, 5, 0, 11, 11, 5), Direction.SOUTH, Block.box(5, 5, 11, 11, 11, 16),
-            Direction.WEST, Block.box(0, 5, 5, 5, 11, 11), Direction.EAST, Block.box(11, 5, 5, 16, 11, 11),
-            Direction.DOWN, Block.box(5, 0, 5, 11, 5, 11), Direction.UP, Block.box(5, 11, 5, 11, 16, 11));
+    public static final EnumProperty<CableColor> COLOR = EnumProperty.create("color", CableColor.class);
+    public final boolean dense;
+    private final VoxelShape[] shapes = new VoxelShape[64];
 
-    public FieldCableBlock(Properties p) {
+    public FieldCableBlock(Properties p, boolean dense) {
         super(p);
-        BlockState s = stateDefinition.any();
+        this.dense = dense;
+        BlockState s = stateDefinition.any().setValue(COLOR, CableColor.NONE);
         for (BooleanProperty b : SIDES.values()) s = s.setValue(b, false);
         registerDefaultState(s);
+        int a = dense ? 3 : 5, z = 16 - a, arm = dense ? 4 : 5, armz = 16 - arm;
+        VoxelShape core = Block.box(a, a, a, z, z, z);
+        Map<Direction, VoxelShape> arms = new EnumMap<>(Direction.class);
+        arms.put(Direction.NORTH, Block.box(arm, arm, 0, armz, armz, a));
+        arms.put(Direction.SOUTH, Block.box(arm, arm, z, armz, armz, 16));
+        arms.put(Direction.WEST, Block.box(0, arm, arm, a, armz, armz));
+        arms.put(Direction.EAST, Block.box(z, arm, arm, 16, armz, armz));
+        arms.put(Direction.DOWN, Block.box(arm, 0, arm, armz, a, armz));
+        arms.put(Direction.UP, Block.box(arm, z, arm, armz, 16, armz));
+        for (int m = 0; m < 64; m++) {
+            VoxelShape v = core;
+            for (Direction d : Direction.values()) if ((m >> d.ordinal() & 1) != 0) v = Shapes.or(v, arms.get(d));
+            shapes[m] = v;
+        }
     }
 
     @Override
     protected MapCodec<? extends Block> codec() {
-        return simpleCodec(FieldCableBlock::new);
+        return simpleCodec(p -> new FieldCableBlock(p, dense));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         SIDES.values().forEach(b::add);
+        b.add(COLOR);
     }
 
-    /** Whether the cable joins the block on that side. */
-    public static boolean joins(LevelAccessor level, BlockPos pos, Direction d) {
+    /** Whether a cable of that colour joins the block on that side. */
+    public static boolean joins(LevelAccessor level, BlockPos pos, Direction d, CableColor color) {
         BlockPos q = pos.relative(d);
-        Block b = level.getBlockState(q).getBlock();
-        if (b instanceof FieldCableBlock || b instanceof CabinetSectionBlock || BusNetwork.isDevice(b)) return true;
+        BlockState o = level.getBlockState(q);
+        Block b = o.getBlock();
+        if (b instanceof FieldCableBlock) return color.joins(o.getValue(COLOR));
+        if (b instanceof CabinetSectionBlock || BusNetwork.isDevice(b)) return true;
         return level instanceof Level l && l.getCapability(Capabilities.EnergyStorage.BLOCK, q, d.getOpposite()) != null;
     }
 
+    /** Whether two neighbouring cable states are on the same line. */
+    public static boolean linked(BlockState a, BlockState b) {
+        return a.getBlock() instanceof FieldCableBlock && b.getBlock() instanceof FieldCableBlock && a.getValue(COLOR).joins(b.getValue(COLOR));
+    }
+
     private BlockState connect(BlockState s, LevelAccessor level, BlockPos pos) {
-        for (Direction d : Direction.values()) s = s.setValue(SIDES.get(d), joins(level, pos, d));
+        for (Direction d : Direction.values()) s = s.setValue(SIDES.get(d), joins(level, pos, d, s.getValue(COLOR)));
         return s;
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return connect(defaultBlockState(), ctx.getLevel(), ctx.getClickedPos());
+        BlockState s = defaultBlockState();
+        // the colour comes with the item (block_state component), read it first so the arms are right at once
+        BlockItemStateProperties props = ctx.getItemInHand().get(DataComponents.BLOCK_STATE);
+        if (props != null) s = props.apply(s);
+        return connect(s, ctx.getLevel(), ctx.getClickedPos());
     }
 
     @Override
     protected BlockState updateShape(BlockState s, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
         if (level instanceof Level l) BusNetwork.invalidate(l);
-        return s.setValue(SIDES.get(dir), joins(level, pos, dir));
+        return s.setValue(SIDES.get(dir), joins(level, pos, dir, s.getValue(COLOR)));
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        CableColor c;
+        if (stack.getItem() instanceof DyeItem dye) c = CableColor.of(dye.getDyeColor());
+        else if (stack.is(Items.WATER_BUCKET)) c = CableColor.NONE;
+        else return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (state.getValue(COLOR) == c) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (!level.isClientSide) {
+            level.setBlock(pos, connect(state.setValue(COLOR, c), level, pos), Block.UPDATE_ALL);
+            if (c != CableColor.NONE && !player.getAbilities().instabuild) stack.shrink(1);
+            level.playSound(null, pos, c == CableColor.NONE ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 0.6f, 1.2f);
+            BusNetwork.invalidate(level);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
@@ -87,9 +142,9 @@ public class FieldCableBlock extends Block {
 
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        VoxelShape v = CORE;
-        for (Direction d : Direction.values()) if (s.getValue(SIDES.get(d))) v = Shapes.or(v, ARMS.get(d));
-        return v;
+        int m = 0;
+        for (Direction d : Direction.values()) if (s.getValue(SIDES.get(d))) m |= 1 << d.ordinal();
+        return shapes[m];
     }
 
     @Override

@@ -1,0 +1,88 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "jacket": "mcautomation:block/cable/jacket",
+  "dense": "mcautomation:block/cable/jacket_dense",
+  "end": "mcautomation:block/cable/end",
+  "ribbon": "mcautomation:block/cable/ribbon",
+  "particle": "mcautomation:block/cable/jacket_dense"
+ },
+ "elements": [
+  {
+   "name": "core",
+   "from": [
+    3,
+    3,
+    3
+   ],
+   "to": [
+    13,
+    13,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#dense",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

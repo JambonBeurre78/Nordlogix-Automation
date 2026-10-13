@@ -54,7 +54,9 @@ public final class Automation {
     public static final DeferredBlock<MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new MotorTerminalBlock(steel()));
 
     public static final DeferredBlock<FieldCableBlock> FIELD_CABLE = BLOCKS.register("field_cable",
-            () -> new FieldCableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.6f).sound(SoundType.WOOL).noOcclusion()));
+            () -> new FieldCableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.6f).sound(SoundType.WOOL).noOcclusion(), false));
+    public static final DeferredBlock<FieldCableBlock> FIELD_CABLE_DENSE = BLOCKS.register("field_cable_dense",
+            () -> new FieldCableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.8f).sound(SoundType.WOOL).noOcclusion(), true));
     public static final DeferredBlock<ModemBlock> MODEM = BLOCKS.register("wireless_modem", () -> new ModemBlock(steel()));
     /** Creative only: endless energy for the field cables, to test without an energy mod. */
     public static final DeferredBlock<net.minecraft.world.level.block.Block> POWER_FEED = BLOCKS.register("creative_power_feed",
@@ -66,7 +68,10 @@ public final class Automation {
 
     public static final DeferredItem<BlockItem> LAPTOP_ITEM = ITEMS.registerSimpleBlockItem(LAPTOP);
     public static final DeferredItem<BlockItem> SECTION_ITEM = ITEMS.registerSimpleBlockItem(SECTION);
-    public static final DeferredItem<BlockItem> FIELD_CABLE_ITEM = ITEMS.registerSimpleBlockItem(FIELD_CABLE);
+    public static final DeferredItem<com.jambonbeurre78.automation.net.bus.CableItem> FIELD_CABLE_ITEM = ITEMS.register("field_cable",
+            () -> new com.jambonbeurre78.automation.net.bus.CableItem(FIELD_CABLE.get(), new net.minecraft.world.item.Item.Properties()));
+    public static final DeferredItem<com.jambonbeurre78.automation.net.bus.CableItem> FIELD_CABLE_DENSE_ITEM = ITEMS.register("field_cable_dense",
+            () -> new com.jambonbeurre78.automation.net.bus.CableItem(FIELD_CABLE_DENSE.get(), new net.minecraft.world.item.Item.Properties()));
     public static final DeferredItem<BlockItem> MODEM_ITEM = ITEMS.registerSimpleBlockItem(MODEM);
     public static final DeferredItem<BlockItem> POWER_FEED_ITEM = ITEMS.registerSimpleBlockItem(POWER_FEED);
     public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
@@ -108,7 +113,9 @@ public final class Automation {
                 out.accept(INPUT_ITEM.get());
                 out.accept(OUTPUT_ITEM.get());
                 out.accept(MOTOR_TERMINAL_ITEM.get());
-                out.accept(FIELD_CABLE_ITEM.get());
+                for (var item : java.util.List.of(FIELD_CABLE_ITEM.get(), FIELD_CABLE_DENSE_ITEM.get()))
+                    for (var c : com.jambonbeurre78.automation.net.bus.CableColor.values())
+                        out.accept(com.jambonbeurre78.automation.net.bus.CableItem.of(item, c));
                 out.accept(MODEM_ITEM.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());
@@ -165,7 +172,7 @@ public final class Automation {
             @Override public int getMaxEnergyStored() { return 0; }
             @Override public boolean canExtract() { return false; }
             @Override public boolean canReceive() { return true; }
-        }, FIELD_CABLE.get());
+        }, FIELD_CABLE.get(), FIELD_CABLE_DENSE.get());
         event.registerBlock(energy, (level, pos, state, be, side) -> ENDLESS, POWER_FEED.get());
     }
 

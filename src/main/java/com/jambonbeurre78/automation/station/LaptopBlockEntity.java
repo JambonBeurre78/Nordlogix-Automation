@@ -50,6 +50,17 @@ public class LaptopBlockEntity extends BlockEntity {
     private boolean msgError;
     /** Client: the snapshot of the target cabinet, as last received. */
     public CompoundTag online = new CompoundTag();
+    // ---- the project files (world/mcautomation/laptops/<id>/)
+    private int id;
+    private boolean autoDownload, fileDirty = true;
+    private long fileTime = -1, fileSize = -1;
+    private String fileText = "", statusText = "";
+    private String fileMsg = "";
+    private boolean fileError;
+
+    public int id() {
+        return id;
+    }
 
     public LaptopBlockEntity(BlockPos pos, BlockState state) {
         super(Automation.LAPTOP_BE.get(), pos, state);
@@ -78,7 +89,17 @@ public class LaptopBlockEntity extends BlockEntity {
         return level.getBlockEntity(p) instanceof SectionBlockEntity be && be.isHead() ? be : null;
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide && id == 0 && level.getServer() != null) {
+            id = LaptopIds.next(level.getServer());
+            setChanged();
+        }
+    }
+
     public void serverTick() {
+        if (level != null && (level.getGameTime() + worldPosition.hashCode()) % 40 == 0) syncFiles();
         if (viewers <= 0) return;
         if (timer % 20 == 0) refreshStations();
         if (++timer % 4 == 0) sync();
@@ -118,9 +139,15 @@ public class LaptopBlockEntity extends BlockEntity {
     // ---- actions from the engineering tool
     public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, GATE = 3, LANG = 4, TITLE = 5, TAG_NAME = 6, TAG_COMMENT = 7,
             TAG_ADD = 8, TAG_DEL = 9, TAG_ADDR = 10, CLEAR_NET = 11, NEW_PROJECT = 12, TARGET = 13, DOWNLOAD = 14, UPLOAD = 15,
-            RUN = 16, MODIFY = 17, COMPILE = 18;
+            RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
+        CompoundTag before = project.programTag();
+        applyAction(player, action, a, b, c, text);
+        if (!project.programTag().equals(before)) fileDirty = true;
+    }
+
+    private void applyAction(ServerPlayer player, int action, int a, int b, int c, String text) {
         Plc p = project;
         boolean rungOk = a >= 0 && a < Plc.RUNGS;
         switch (action) {
@@ -240,6 +267,16 @@ public class LaptopBlockEntity extends BlockEntity {
                 h.sync();
                 message(false, c != 0 ? "info.mcautomation.run" : "info.mcautomation.stop", plcName());
             }
+            case FILE_WRITE -> {
+                fileDirty = true;
+                syncFiles();
+            }
+            case FILE_RELOAD -> {
+                fileText = "";
+                fileTime = -1;
+                syncFiles();
+            }
+            case AUTO_DOWNLOAD -> autoDownload = c != 0;
             case MODIFY -> {
                 SectionBlockEntity h = head();
                 if (h == null || Operand.area(a) != Operand.M || !Operand.valid(a)) return;
@@ -257,6 +294,88 @@ public class LaptopBlockEntity extends BlockEntity {
         if (r.network < 0) message(false, "info.mcautomation.compiled", r.errors, r.warnings);
         else message(r.errors > 0, "info.mcautomation.compiled_detail", r.errors, r.warnings, r.network,
                 Component.translatable(r.key, r.detail).getString());
+    }
+
+    // ---- files
+    /**
+     * Writes project.json when the project changed in the game, reloads it when someone else changed it (an editor, an
+     * AI assistant), keeps status.json up to date. Every 2 seconds; never throws.
+     */
+    public void syncFiles() {
+        if (level == null || level.getServer() == null || id == 0) return;
+        refreshStations();
+        try {
+            java.nio.file.Path dir = ProjectFiles.folder(level.getServer(), id);
+            ProjectFiles.ensure(dir);
+            java.nio.file.Path f = dir.resolve("project.json");
+            if (fileDirty || !java.nio.file.Files.exists(f)) {
+                String txt = ProjectFile.write(project);
+                ProjectFiles.write(f, txt);
+                fileText = txt;
+                fileDirty = false;
+                fileTime = java.nio.file.Files.getLastModifiedTime(f).toMillis();
+                fileSize = java.nio.file.Files.size(f);
+            } else {
+                long t = java.nio.file.Files.getLastModifiedTime(f).toMillis(), sz = java.nio.file.Files.size(f);
+                if (t != fileTime || sz != fileSize) {
+                    fileTime = t;
+                    fileSize = sz;
+                    String txt = sz > ProjectFiles.MAX_BYTES ? null : java.nio.file.Files.readString(f);
+                    if (txt == null) report(dir, List.of("project.json is larger than " + ProjectFiles.MAX_BYTES + " bytes"));
+                    else if (!txt.equals(fileText)) {
+                        fileText = txt;
+                        reload(dir, txt);
+                    }
+                }
+            }
+            SectionBlockEntity h = head();
+            String st = ProjectFiles.status(id, h, plcName(), project);
+            if (!st.equals(statusText)) {
+                statusText = st;
+                ProjectFiles.write(dir.resolve("status.json"), st);
+            }
+        } catch (Exception e) {
+            fileMsg = "Files: " + e.getMessage();
+            fileError = true;
+        }
+    }
+
+    private void reload(java.nio.file.Path dir, String txt) throws java.io.IOException {
+        Plc np;
+        try {
+            np = ProjectFile.read(txt);
+        } catch (ProjectFile.Problems e) {
+            report(dir, e.list);
+            return;
+        }
+        project.copyProgramFrom(np);
+        Compiler.Result r = Compiler.check(project);
+        StringBuilder out = new StringBuilder("OK: project.json loaded into laptop " + id + ".\n");
+        out.append("Compile: ").append(r.errors).append(" error(s), ").append(r.warnings).append(" warning(s)");
+        if (r.network > 0) out.append(". First: network ").append(r.network).append(": ")
+                .append(Component.translatable(r.key, r.detail).getString());
+        out.append("\n");
+        boolean down = autoDownload && r.errors == 0 && head() != null;
+        if (down) {
+            download(null);
+            out.append("Downloaded to ").append(plcName()).append(" (auto download is on).\n");
+        } else if (autoDownload) out.append("Not downloaded: ").append(r.errors > 0 ? "compile errors" : "no controller connected").append(".\n");
+        ProjectFiles.write(dir.resolve("errors.txt"), out.toString());
+        fileMsg = "project.json reloaded" + (down ? " and downloaded" : "") + " (" + r.errors + " errors, " + r.warnings + " warnings)";
+        fileError = r.errors > 0;
+        if (!down) message(r.errors > 0, "info.mcautomation.reloaded", id, r.errors, r.warnings);
+        setChanged();
+        sync();
+    }
+
+    private void report(java.nio.file.Path dir, List<String> problems) throws java.io.IOException {
+        StringBuilder out = new StringBuilder("NOT LOADED: project.json has " + problems.size() + " problem(s); the laptop keeps its previous project.\n");
+        for (String s : problems) out.append("- ").append(s).append("\n");
+        ProjectFiles.write(dir.resolve("errors.txt"), out.toString());
+        fileMsg = problems.size() + " problem(s): " + problems.get(0);
+        fileError = true;
+        message(true, "info.mcautomation.reload_failed", problems.size(), problems.get(0));
+        sync();
     }
 
     private void download(ServerPlayer player) {
@@ -296,6 +415,10 @@ public class LaptopBlockEntity extends BlockEntity {
     private CompoundTag snapshot() {
         CompoundTag t = new CompoundTag();
         t.putLongArray("Stations", stations.stream().mapToLong(BlockPos::asLong).toArray());
+        t.putInt("Id", id);
+        t.putBoolean("AutoDl", autoDownload);
+        t.putString("FileMsg", fileMsg);
+        t.putBoolean("FileErr", fileError);
         SectionBlockEntity h = head();
         if (h == null) return t;
         t.put("Prog", h.plc.programTag());
@@ -329,6 +452,8 @@ public class LaptopBlockEntity extends BlockEntity {
         super.saveAdditional(tag, reg);
         tag.put("Project", project.programTag());
         tag.putInt("Target", target);
+        tag.putInt("Id", id);
+        tag.putBoolean("AutoDownload", autoDownload);
     }
 
     @Override
@@ -336,6 +461,8 @@ public class LaptopBlockEntity extends BlockEntity {
         super.loadAdditional(tag, reg);
         if (tag.contains("Project")) project.loadProgram(tag.getCompound("Project"));
         target = tag.getInt("Target");
+        if (tag.contains("Id")) id = tag.getInt("Id");
+        autoDownload = tag.getBoolean("AutoDownload");
         if (tag.contains("Online")) online = tag.getCompound("Online");
         if (tag.contains("Msg")) {
             CompoundTag m = tag.getCompound("Msg");
@@ -373,6 +500,7 @@ public class LaptopBlockEntity extends BlockEntity {
         super.collectImplicitComponents(b);
         CompoundTag t = new CompoundTag();
         t.put("Project", project.programTag());
+        t.putInt("Id", id);
         b.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
     }
 
@@ -381,11 +509,13 @@ public class LaptopBlockEntity extends BlockEntity {
         super.applyImplicitComponents(in);
         CompoundTag t = in.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (t.contains("Project")) project.loadProgram(t.getCompound("Project"));
+        if (t.getInt("Id") > 0) id = t.getInt("Id");
     }
 
     @Override
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove("Project");
+        tag.remove("Id");
     }
 }

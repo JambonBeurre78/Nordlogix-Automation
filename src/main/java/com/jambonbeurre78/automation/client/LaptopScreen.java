@@ -40,7 +40,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12;
@@ -251,6 +251,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         boolean on = online && live != null;
         fill(g, 0, 0, W, 11, on ? TITLE_ON : TITLE);
         text(g, Component.translatable("nx.mcautomation.title"), 4, 2, WHITE);
+        String pg = "Field PG #" + b.online.getInt("Id");
+        text(g, pg, 4 + font.width(Component.translatable("nx.mcautomation.title")) + 10, 2, 0xFFB8C8D4);
         String right = on ? Component.translatable("nx.mcautomation.online_mode").getString() : "Nordlogix";
         text(g, right, W - 4 - font.width(right), 2, on ? WHITE : 0xFFB8C8D4);
     }
@@ -304,6 +306,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 3, "Main [OB1]", V_MAIN, 0, b);
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
+        y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
         fill(g, TREE_X0 + 1, y, TREE_X1 - 1, y + 10, HEAD);
@@ -365,6 +368,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_DEVICE -> tr("nx.mcautomation.device_config");
             case V_DIAG -> tr("nx.mcautomation.diagnostics");
             case V_TAGS -> tr("nx.mcautomation.tags") + " > " + tr("nx.mcautomation.tag_table");
+            case V_FILES -> tr("nx.mcautomation.files");
             default -> tr("nx.mcautomation.blocks") + " > Main [OB1]";
         };
         panel(g, EX0, PANE_Y0, EX1, PANE_Y1, fitBig(tr("nx.mcautomation.project") + " > " + plcName(b) + " > " + crumb, EX1 - EX0 - 8));
@@ -372,6 +376,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_DEVICE -> drawDevice(g, b);
             case V_DIAG -> drawDiag(g, b);
             case V_TAGS -> drawTags(g, b);
+            case V_FILES -> drawFiles(g, b);
             default -> drawMain(g, b);
         }
     }
@@ -964,6 +969,54 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
     }
 
+    // ---- project files, for an editor or an AI assistant
+    private void drawFiles(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 6, y = PANE_Y0 + 16;
+        int id = b.online.getInt("Id");
+        text(g, Component.translatable("nx.mcautomation.files.title", id), x0, y, TEXT);
+        y += 12;
+        fill(g, x0 - 2, y - 2, EX1 - 4, y + 9, 0xFFF1F4F7);
+        frame(g, x0 - 2, y - 2, EX1 - 4, y + 9, 0xFFC9D1D9);
+        small(g, com.jambonbeurre78.automation.station.ProjectFiles.shown(id), x0, y, 0xFF2B4A5E, false);
+        y += 13;
+        String[][] files = {{"project.json", "nx.mcautomation.files.project"}, {"errors.txt", "nx.mcautomation.files.errors"},
+                {"status.json", "nx.mcautomation.files.status"}, {"README.md", "nx.mcautomation.files.readme"}};
+        for (String[] f : files) {
+            small(g, f[0], x0, y, TEXT, false);
+            small(g, tr(f[1]), x0 + 52, y, 0xFF4A5560, false);
+            y += 8;
+        }
+        y += 4;
+        String msg = b.online.getString("FileMsg");
+        if (!msg.isEmpty()) {
+            for (var line : font.split(Component.literal(msg), (int) ((EX1 - x0 - 8) / 0.75f))) {
+                g.pose().pushPose();
+                g.pose().translate(x0, y, 0);
+                g.pose().scale(0.75f, 0.75f, 1);
+                g.drawString(font, line, 0, 0, b.online.getBoolean("FileErr") ? RED : TRUE_C, false);
+                g.pose().popPose();
+                y += 7;
+            }
+            y += 3;
+        }
+        int x = x0;
+        x = button(g, x, y, tr("nx.mcautomation.files.write"), true, false, () -> send(LaptopBlockEntity.FILE_WRITE, 0, 0, 0));
+        x = button(g, x, y, tr("nx.mcautomation.files.reload"), true, false, () -> send(LaptopBlockEntity.FILE_RELOAD, 0, 0, 0));
+        boolean auto = b.online.getBoolean("AutoDl");
+        button(g, x, y, tr(auto ? "nx.mcautomation.files.auto_on" : "nx.mcautomation.files.auto_off"), true, auto,
+                () -> send(LaptopBlockEntity.AUTO_DOWNLOAD, 0, 0, auto ? 0 : 1));
+        y += 17;
+        for (var line : font.split(Component.translatable("nx.mcautomation.files.how"), (int) ((EX1 - x0 - 8) / 0.75f))) {
+            if (y > PANE_Y1 - 8) break;
+            g.pose().pushPose();
+            g.pose().translate(x0, y, 0);
+            g.pose().scale(0.75f, 0.75f, 1);
+            g.drawString(font, line, 0, 0, 0xFF4A5560, false);
+            g.pose().popPose();
+            y += 7;
+        }
+    }
+
     // ---- online and diagnostics
     private void drawDiag(GuiGraphics g, LaptopBlockEntity b) {
         int x0 = EX0 + 6, y = PANE_Y0 + 16;
@@ -1043,7 +1096,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 y += 16;
             }
         } else {
-            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : "nx.mcautomation.help.diag"), 130)) {
+            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : view == V_FILES ? "nx.mcautomation.help.files" : "nx.mcautomation.help.diag"), 130)) {
                 if (y > PANE_Y1 - 8) break;
                 g.pose().pushPose();
                 g.pose().translate(PAL_X0 + 4, y, 0);

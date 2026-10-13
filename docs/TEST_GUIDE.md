@@ -1,4 +1,4 @@
-# Minecraft Automation 0.4.0-proto : guide de test / test guide
+# Minecraft Automation 0.5.0-proto : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 **Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
@@ -20,6 +20,9 @@ NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
    - `Boîte à bornes moteur` : voie D0..D7. Collée à un **moteur créatif / régulateur de vitesse Create** (ou un moteur
      de Mekanism Diesel Generators), elle règle sa vitesse ; sans Create, elle sort un signal redstone de 0 à 15
      (15 = 256 tr/min).
+   - **Câbles façon AE2** : câble de terrain (fin) et câble dense (gros, 4 fins), neutres ou de 16 couleurs (8 câbles autour
+     d'une teinture, ou clic droit avec une teinture ; seau d'eau = neutre). Deux couleurs différentes ne se branchent pas
+     (lignes parallèles côte à côte), le neutre se branche sur tout. Pas de canaux.
    - **Câble de terrain** : un seul câble porte l'énergie, les signaux TOR et le bus. Relie l'armoire (n'importe quelle
      section) aux modules avec du câble ; un module collé à une section compte aussi.
    - **Modem sans fil** : posé sur un câble, il relie son réseau aux autres modems de la même fréquence (clic droit =
@@ -47,6 +50,8 @@ NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
      **En ligne** (barre orange), **Visualisation** (flux vert = vrai, pointillés bleus = faux, comme TIA), RUN / STOP.
      En ligne, clique une valeur M dans la table pour la **forcer**.
    - Le projet reste dans le PC, même cassé : emporte-le vers une autre armoire.
+   - **Fichiers externes (IA)** : chaque PC a un numéro et un dossier `<monde>/mcautomation/laptops/<n>/` avec `project.json`.
+     Une IA (Claude Code...) peut y écrire le programme : il est rechargé en 2 s. Voir `docs/AI_PROGRAMMING.md`.
 6. Exemple "convoyeur" : I0 = marche, I1 = arrêt, I2 = vitesse rapide, Q0 = voyant "en marche", D0 = le moteur.
    Le moteur monte en vitesse avec la rampe, et redescend à l'arrêt.
 
@@ -75,3 +80,7 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
    FBD per network with `&`, `>=1`, `X` gates and negated inputs, instruction palette, tag table with names and comments (default
    Tag_n names when compiling; they travel with the program into the CPU), compile / download / upload, go online (orange bar),
    monitoring (green = true, dashed blue = false), modify M bits from the tag table, RUN / STOP. The project stays in the laptop item.
+   Each laptop has a folder `<world>/mcautomation/laptops/<id>/` with `project.json`: an AI assistant can write the program
+   there, it is reloaded within 2 s (see `docs/AI_PROGRAMMING.md`).
+6. **Cables (AE2 style)**: thin and dense field cables, neutral or in 16 colours (8 cables around a dye, or right click
+   with a dye; water bucket = neutral). Two colours never join, neutral joins all. No channels.
