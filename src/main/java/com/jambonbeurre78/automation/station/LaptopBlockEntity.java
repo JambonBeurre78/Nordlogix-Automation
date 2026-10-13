@@ -140,7 +140,7 @@ public class LaptopBlockEntity extends BlockEntity {
     public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, GATE = 3, LANG = 4, TITLE = 5, TAG_NAME = 6, TAG_COMMENT = 7,
             TAG_ADD = 8, TAG_DEL = 9, TAG_ADDR = 10, CLEAR_NET = 11, NEW_PROJECT = 12, TARGET = 13, DOWNLOAD = 14, UPLOAD = 15,
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
-            CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29;
+            CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -279,6 +279,20 @@ public class LaptopBlockEntity extends BlockEntity {
             }
             case AUTO_DOWNLOAD -> autoDownload = c != 0;
             case CC_SELECT -> ccSel = a;
+            case DRIVE_PARAM -> {
+                SectionBlockEntity h = head();
+                if (h == null || b < 0 || b > 2) return;
+                List<SectionBlockEntity> secs = h.sectionEntities();
+                Hardware hw = new Hardware(h.rack());
+                if (a < 0 || a >= hw.drives.size()) return;
+                int slot = hw.drives.get(a), sec = slot / SectionBlockEntity.SLOTS, idx = slot % SectionBlockEntity.SLOTS;
+                if (sec >= secs.size()) return;
+                ItemStack st = secs.get(sec).slots.getStackInSlot(idx);
+                Hardware.setDriveParam(st, b, c);
+                secs.get(sec).slots.setStackInSlot(idx, st);
+                secs.get(sec).setChanged();
+                sync();
+            }
             case CMP -> {
                 if (a < 0 || a >= Plc.CMPS || b < 0 || b > Plc.NE || (c != 0 && !Operand.numeric(c))) return;
                 float[] bv = new float[1];

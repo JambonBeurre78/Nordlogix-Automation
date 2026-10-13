@@ -986,13 +986,41 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (mk == ModuleKind.AQ4) qa = "%QW" + 4 * aq + "-" + (4 * aq++ + 3);
             rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, ARTICLE[kind - 1]});
         }
-        int shown = (PANE_Y1 - y - 2) / 9;
+        int nd = dv, reserve = nd > 0 ? 12 + 11 * Math.min(nd, 4) : 0;
+        int shown = (PANE_Y1 - y - 2 - reserve) / 9;
         devScroll = Math.max(0, Math.min(devScroll, rows.size() - shown));
-        for (int i = devScroll; i < rows.size() && y < PANE_Y1 - 9; i++) {
+        int ylim = PANE_Y1 - 9 - reserve;
+        for (int i = devScroll; i < rows.size() && y < ylim; i++) {
             String[] rw = rows.get(i);
             if (i % 2 == 1) fill(g, EX0 + 1, y - 1, EX1 - 1, y + 8, 0xFFF7F9FB);
             for (int c = 0; c < rw.length; c++) small(g, fit(rw[c], (c + 1 < cols.length ? cols[c + 1] : 250) - cols[c] - 2), x0 + cols[c], y, TEXT, false);
             y += 9;
+        }
+        if (nd > 0) drawDriveParams(g, b, PANE_Y1 - reserve, Math.min(nd, 4));
+    }
+
+    /** Properties of the drives (VFD cards): speed 1, speed 2 and ramp, edited here and stored on the card. */
+    private void drawDriveParams(GuiGraphics g, LaptopBlockEntity b, int y, int n) {
+        int x0 = EX0 + 4;
+        fill(g, EX0 + 1, y, EX1 - 1, y + 10, 0xFFE3EAF0);
+        small(g, tr("nx.mcautomation.drive_props"), x0, y + 2, 0xFF2B4A5E, false);
+        y += 12;
+        int[] drv = b.online.getIntArray("Drv");
+        String[] names = {tr("nx.mcautomation.drive.speed1"), tr("nx.mcautomation.drive.speed2"), tr("nx.mcautomation.drive.ramp")};
+        for (int k = 0; k < n && k * 3 + 2 < drv.length; k++) {
+            small(g, "%D" + k, x0, y + 1, TEXT, false);
+            for (int j = 0; j < 3; j++) {
+                final int kk = k, jj = j, cur = drv[k * 3 + j];
+                int fx = x0 + 22 + j * 62;
+                small(g, names[j], fx, y - 7, 0xFF7A8792, false);
+                String txt = j == 2 ? secs(cur) : cur + " rpm";
+                int lim = j == 2 ? 600 : 256, lo = j == 2 ? 0 : -256, unit = j == 2 ? 10 : 8;
+                field(g, fx, y, 58, txt, TEXT, false,
+                        btn -> send(LaptopBlockEntity.DRIVE_PARAM, kk, jj, Math.max(lo, Math.min(lim, cur + (btn == 1 ? -unit : unit)))),
+                        d -> send(LaptopBlockEntity.DRIVE_PARAM, kk, jj, Math.max(lo, Math.min(lim, cur + d * (Screen.hasShiftDown() ? unit * 4 : Screen.hasControlDown() ? 1 : unit)))),
+                        List.of(Component.translatable("nx.mcautomation.tip.drive_param")));
+            }
+            y += 11;
         }
     }
 

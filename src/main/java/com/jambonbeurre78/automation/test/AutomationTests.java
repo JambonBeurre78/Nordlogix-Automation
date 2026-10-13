@@ -497,6 +497,27 @@ public final class AutomationTests {
         });
     }
 
+    /** The laptop edits the parameters stored on a VFD card. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void laptopSetsDriveParams(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.VFD);
+        BlockPos lp = o.offset(0, 0, 1);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(10, () -> {
+            lap.open(null);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DRIVE_PARAM, 0, Hardware.SPEED1, 77, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DRIVE_PARAM, 0, Hardware.RAMP, 999, "");
+            ItemStack vfd = cab.slots.getStackInSlot(2);
+            h.assertTrue(Hardware.driveParam(vfd, Hardware.SPEED1) == 77, "speed1 " + Hardware.driveParam(vfd, Hardware.SPEED1));
+            h.assertTrue(Hardware.driveParam(vfd, Hardware.RAMP) == 600, "ramp clamped " + Hardware.driveParam(vfd, Hardware.RAMP));
+            h.succeed();
+        });
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {
