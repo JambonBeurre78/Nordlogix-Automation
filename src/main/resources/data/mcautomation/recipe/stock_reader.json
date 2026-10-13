@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "X": {
+   "item": "minecraft:observer"
+  },
+  "F": {
+   "item": "ae2:fluix_crystal"
+  }
+ },
+ "pattern": [
+  " X ",
+  "IFI"
+ ],
+ "result": {
+  "id": "mcautomation:stock_reader",
+  "count": 1
+ }
+}

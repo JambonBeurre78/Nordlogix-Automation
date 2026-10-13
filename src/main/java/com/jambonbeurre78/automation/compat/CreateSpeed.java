@@ -38,4 +38,11 @@ public final class CreateSpeed {
         ScrollValueBehaviour v = BlockEntityBehaviour.get(level, pos, ScrollValueBehaviour.TYPE);
         return v == null ? 0 : v.getValue();
     }
+
+    /** Sets the speed setting of the one block at pos (a motor, a speed controller). */
+    public static void setAt(Level level, BlockPos pos, int rpm) {
+        if (!level.hasChunkAt(pos)) return;
+        ScrollValueBehaviour v = BlockEntityBehaviour.get(level, pos, ScrollValueBehaviour.TYPE);
+        if (v != null && v.getValue() != rpm) v.setValue(rpm);
+    }
 }

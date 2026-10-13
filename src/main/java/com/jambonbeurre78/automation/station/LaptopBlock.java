@@ -1,7 +1,6 @@
 package com.jambonbeurre78.automation.station;
 
 import com.jambonbeurre78.automation.Automation;
-import com.jambonbeurre78.automation.net.bus.BusNetwork;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,18 +62,6 @@ public class LaptopBlock extends HorizontalDirectionalBlock implements EntityBlo
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof LaptopBlockEntity be) be.open(player);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
-        super.onPlace(state, level, pos, old, moving);
-        if (!old.is(this)) BusNetwork.invalidate(level);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
-        if (!now.is(this)) BusNetwork.invalidate(level);
-        super.onRemove(state, level, pos, now, moving);
     }
 
     @Nullable

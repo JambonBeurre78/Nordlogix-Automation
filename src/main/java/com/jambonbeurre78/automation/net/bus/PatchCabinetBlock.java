@@ -28,7 +28,7 @@ import javax.annotation.Nullable;
  * The patch cabinet (armoire de brassage informatique), 1 x 2 blocks: put against a field cable or a cabinet it makes the
  * field network eligible to be carried over a controlled ME network by a network adapter.
  */
-public class PatchCabinetBlock extends HorizontalDirectionalBlock implements BusDevice {
+public class PatchCabinetBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
 
@@ -92,15 +92,9 @@ public class PatchCabinetBlock extends HorizontalDirectionalBlock implements Bus
         return SHAPE;
     }
 
+    @Nullable
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
-        super.onPlace(state, level, pos, old, moving);
-        if (!old.is(this)) BusNetwork.invalidate(level);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
-        if (!now.is(this)) BusNetwork.invalidate(level);
-        super.onRemove(state, level, pos, now, moving);
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new PatchCabinetBlockEntity(pos, state);
     }
 }

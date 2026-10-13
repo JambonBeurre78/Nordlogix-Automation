@@ -15,7 +15,7 @@ import java.util.List;
  * The program lives on the CPU module itself (like a memory card), the drive settings on each drive.
  */
 public final class Hardware {
-    public enum Fault { NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD, NO_POWER }
+    public enum Fault { NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD, NO_POWER, ON_CONTROLLER, TOO_MANY }
 
     public final int supply, draw, cpuSlot, inputs, outputs, analogIn, analogOut;
     /** Global slot index of each drive, in rail order: drive k = D(k). */

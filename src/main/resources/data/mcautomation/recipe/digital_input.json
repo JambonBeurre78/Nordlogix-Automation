@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "X": {
+   "item": "minecraft:lever"
+  },
+  "F": {
+   "item": "ae2:fluix_crystal"
+  }
+ },
+ "pattern": [
+  " X ",
+  "IFI"
+ ],
+ "result": {
+  "id": "mcautomation:digital_input",
+  "count": 2
+ }
+}

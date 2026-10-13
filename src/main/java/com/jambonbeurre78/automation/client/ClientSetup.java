@@ -18,21 +18,6 @@ public final class ClientSetup {
         event.register(Automation.LAPTOP_MENU.get(), LaptopScreen::new);
     }
 
-    /** Cable jackets take the colour of their line. */
-    @SubscribeEvent
-    public static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tint) -> tint == 0
-                        ? state.getValue(com.jambonbeurre78.automation.net.bus.FieldCableBlock.COLOR).tint() : 0xFFFFFF,
-                Automation.FIELD_CABLE.get(), Automation.FIELD_CABLE_DENSE.get());
-    }
-
-    @SubscribeEvent
-    public static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tint) -> tint == 0
-                        ? 0xFF000000 | com.jambonbeurre78.automation.net.bus.CableItem.color(stack).tint() : 0xFFFFFFFF,
-                Automation.FIELD_CABLE_ITEM.get(), Automation.FIELD_CABLE_DENSE_ITEM.get());
-    }
-
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Automation.SECTION_BE.get(), SectionRenderer::new);

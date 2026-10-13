@@ -5,8 +5,6 @@ import com.jambonbeurre78.automation.cabinet.CabinetSectionBlock;
 import com.jambonbeurre78.automation.cabinet.Hardware;
 import com.jambonbeurre78.automation.cabinet.ModuleKind;
 import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
-import com.jambonbeurre78.automation.io.IoBlock;
-import com.jambonbeurre78.automation.io.MotorTerminalBlock;
 import com.jambonbeurre78.automation.plc.Templates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,19 +42,30 @@ public final class AutomationTests {
         for (int i = 0; i < kinds.length; i++) s.slots.setStackInSlot(i, new ItemStack(Automation.module(kinds[i])));
     }
 
-    private static void module(ServerLevel level, BlockPos p, boolean output, int ch, SectionBlockEntity cab) {
-        IoBlock b = output ? Automation.OUTPUT.get() : Automation.INPUT.get();
-        level.setBlock(p, b.defaultBlockState().setValue(IoBlock.CHANNEL, ch), Block.UPDATE_ALL);
+    private static final appeng.api.parts.IPartItem<?> CABLE = (appeng.api.parts.IPartItem<?>) net.minecraft.core.registries.BuiltInRegistries.ITEM
+            .get(net.minecraft.resources.ResourceLocation.parse("ae2:fluix_glass_cable"));
+
+    /** An ME cable block at p (idempotent). */
+    static void meCable(ServerLevel level, BlockPos p) {
+        if (appeng.api.parts.PartHelper.getPartHost(level, p) == null) appeng.api.parts.PartHelper.setPart(level, p, null, null, CABLE);
     }
 
-    /** A field cable along x in front of the cabinet (z + 1), from x0 to x1, fed by a creative power feed at x0 - 1. */
+    /** A part clipped on the ME cable at the block north of p, facing p (the old module position): its target is p. */
+    static <P extends com.jambonbeurre78.automation.part.AutoPart> P clip(ServerLevel level, BlockPos p,
+            appeng.api.parts.IPartItem<P> item) {
+        meCable(level, p.north());
+        return appeng.api.parts.PartHelper.setPart(level, p.north(), Direction.SOUTH, null, item);
+    }
+
+    private static void module(ServerLevel level, BlockPos p, boolean output, int ch, SectionBlockEntity cab) {
+        var part = clip(level, p, output ? com.jambonbeurre78.automation.compat.ae2.Ae2Compat.DIGITAL_OUT.get() : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.DIGITAL_IN.get());
+        part.setChannel(ch);
+    }
+
+    /** An ME cable along x in front of the cabinet (z + 1), from x0 to x1; powered = the cabinet buffer is filled (external current). */
     private static void cable(ServerLevel level, BlockPos o, int x0, int x1, boolean power) {
-        for (int x = x0; x <= x1; x++)
-            level.setBlock(o.offset(x, 0, 1), Automation.FIELD_CABLE.get().getStateForPlacement(
-                    new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND,
-                            ItemStack.EMPTY, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(o.offset(x, 0, 1)),
-                            Direction.UP, o.offset(x, 0, 1), false))), Block.UPDATE_ALL);
-        if (power) level.setBlock(o.offset(x0 - 1, 0, 1), Automation.POWER_FEED.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (int x = x0; x <= x1; x++) meCable(level, o.offset(x, 0, 1));
+        if (power && level.getBlockEntity(o) instanceof SectionBlockEntity head) head.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
     }
 
     /** Sections side by side join into one cabinet: the leftmost (seen from the front) is the head of all three. */
@@ -109,18 +118,18 @@ public final class AutomationTests {
         module(level, start, false, 0, cab);
         module(level, stop, false, 1, cab);
         module(level, lamp, true, 0, cab);
-        level.setBlock(lamp.above(), Blocks.REDSTONE_LAMP.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState(), Block.UPDATE_ALL);
         h.runAtTickTime(2, () -> {
             Templates.load(cab.plc, 0);
             cab.programChanged();
             cab.plc.running = true;
         });
-        h.runAtTickTime(5, () -> level.setBlock(start.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
-        h.runAtTickTime(10, () -> level.setBlock(start.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(5, () -> level.setBlock(start, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(10, () -> level.setBlock(start, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(20, () -> {
             h.assertTrue(cab.plc.out[0], "Q0 should be latched after the start pulse");
-            h.assertTrue(level.getBlockState(lamp.above()).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "lamp not lit");
-            level.setBlock(stop.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            h.assertTrue(level.getBlockState(lamp).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "lamp not lit");
+            level.setBlock(stop, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         });
         h.runAtTickTime(30, () -> {
             h.assertFalse(cab.plc.out[0], "Q0 should drop on stop");
@@ -139,10 +148,10 @@ public final class AutomationTests {
         cable(level, o, 0, 6, true);
         module(level, a, false, 3, cab);
         module(level, b, false, 8, cab);
-        level.setBlock(a.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(b.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(a, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(b, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         h.runAtTickTime(5, () -> {
-            h.assertTrue(cab.plc.in[3], "I3 not read");
+            h.assertTrue(cab.plc.in[3], "I3 not read: fault " + cab.fault() + " grid " + (cab.grid() == null ? "none" : cab.grid().size() + " parts " + cab.grid().getMachines(com.jambonbeurre78.automation.part.AutoPart.class).size()));
             h.assertFalse(cab.plc.in[8], "I8 read without a second DI card");
             h.succeed();
         });
@@ -179,14 +188,14 @@ public final class AutomationTests {
         BlockPos start = o.offset(4, 0, 2), motor = o.offset(-3, 0, 2);
         cable(level, o, -3, 4, true);
         module(level, start, false, 0, cab);
-        level.setBlock(motor, Automation.MOTOR_TERMINAL.get().defaultBlockState(), Block.UPDATE_ALL);
+        var term = clip(level, motor, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.TERMINAL.get());
         h.runAtTickTime(2, () -> {
             Templates.load(cab.plc, 4);
             cab.programChanged();
             cab.plc.running = true;
-            level.setBlock(start.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(start, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         });
-        h.runAtTickTime(8, () -> level.setBlock(start.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(8, () -> level.setBlock(start, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(25, () -> {
             int s = cab.plc.driveSpeed[0];
             h.assertTrue(s > 0 && s < 128, "mid-ramp speed " + s);
@@ -194,7 +203,7 @@ public final class AutomationTests {
         });
         h.runAtTickTime(100, () -> {
             h.assertTrue(cab.plc.driveSpeed[0] == 128, "speed 1 not reached: " + cab.plc.driveSpeed[0]);
-            int pw = level.getBlockState(motor).getValue(MotorTerminalBlock.POWER);
+            int pw = term.power();
             h.assertTrue(pw == 8, "terminal power " + pw);
             h.succeed();
         });
@@ -216,32 +225,6 @@ public final class AutomationTests {
         });
     }
 
-    /** Two wireless modems on the same frequency join two cable networks: an input far away is read. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void modemsBridgeNetworks(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
-        SectionBlockEntity cab = cabinet(level, o, 1);
-        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8);
-        cable(level, o, 0, 2, true);
-        level.setBlock(o.offset(2, 0, 2), Automation.MODEM.get().defaultBlockState(), Block.UPDATE_ALL);
-        // the far network: cable, modem, input module with a redstone block on it
-        BlockPos far = o.offset(8, 0, 0);
-        cable(level, far, 0, 2, false);
-        level.setBlock(far.offset(0, 0, 2), Automation.MODEM.get().defaultBlockState(), Block.UPDATE_ALL);
-        module(level, far.offset(2, 0, 2), false, 5, cab);
-        level.setBlock(far.offset(2, 1, 2), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-        h.runAtTickTime(5, () -> h.assertTrue(cab.plc.in[5], "I5 not read through the modems"));
-        h.runAtTickTime(6, () -> {
-            // another frequency: the bridge is gone
-            BlockPos m = far.offset(0, 0, 2);
-            level.setBlock(m, level.getBlockState(m).setValue(com.jambonbeurre78.automation.net.bus.ModemBlock.FREQUENCY, 3), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(12, () -> {
-            h.assertFalse(cab.plc.in[5], "I5 still read on another frequency");
-            h.succeed();
-        });
-    }
 
     /** Breaking a section drops its modules. */
     @GameTest(template = "empty", timeoutTicks = 40)
@@ -342,31 +325,6 @@ public final class AutomationTests {
         });
     }
 
-    /** Cables of two colours never join; a neutral cable joins every colour; dense and thin join when colours agree. */
-    @GameTest(template = "empty", timeoutTicks = 20)
-    public static void cableColoursSeparateLines(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        var C = com.jambonbeurre78.automation.net.bus.FieldCableBlock.COLOR;
-        var RED = com.jambonbeurre78.automation.net.bus.CableColor.RED;
-        var BLUE = com.jambonbeurre78.automation.net.bus.CableColor.BLUE;
-        BlockPos a = h.absolutePos(new BlockPos(1, 2, 1));
-        level.setBlock(a, Automation.FIELD_CABLE.get().defaultBlockState().setValue(C, RED), Block.UPDATE_ALL);
-        level.setBlock(a.east(), Automation.FIELD_CABLE_DENSE.get().defaultBlockState().setValue(C, BLUE), Block.UPDATE_ALL);
-        level.setBlock(a.east(2), Automation.FIELD_CABLE.get().defaultBlockState().setValue(C, BLUE), Block.UPDATE_ALL);
-        h.runAtTickTime(2, () -> {
-            var net = com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a);
-            h.assertTrue(net.cables.size() == 1, "red joined blue: " + net.cables.size());
-            h.assertTrue(com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a.east()).cables.size() == 2, "dense blue did not join thin blue");
-            h.assertTrue(!level.getBlockState(a).getValue(com.jambonbeurre78.automation.net.bus.FieldCableBlock.SIDES.get(Direction.EAST)), "red shows an arm to blue");
-            // a neutral cable in place of the red one joins the blue line
-            level.setBlock(a, Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(4, () -> {
-            var net = com.jambonbeurre78.automation.net.bus.BusNetwork.of(level, a);
-            h.assertTrue(net.cables.size() == 3, "neutral cable: " + net.cables.size());
-            h.succeed();
-        });
-    }
 
     /** project.json: written, read back the same; the README example loads; mistakes are listed with their place. */
     @GameTest(template = "empty", timeoutTicks = 20)
@@ -430,43 +388,7 @@ public final class AutomationTests {
         });
     }
 
-    /** /mca demo traffic_light: the program runs at once, and the lamps follow it once the start lever is thrown. */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void demoTrafficLight(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
-        var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "traffic_light");
-        h.assertTrue(lines != null, "unknown demo");
-        BlockPos o = player.offset(0, 0, -7);
-        var head = (SectionBlockEntity) level.getBlockEntity(o);
-        h.runAtTickTime(3, () -> {
-            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "demo not running: " + head.fault());
-            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
-                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(12, () -> {
-            h.assertTrue(level.getBlockState(o.offset(5, 0, 3)).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "green lamp off");
-            h.succeed();
-        });
-    }
 
-    /** /mca demo conveyor: I0 starts drive D0, which ramps up. */
-    @GameTest(template = "empty", timeoutTicks = 300)
-    public static void demoConveyor(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
-        h.assertTrue(com.jambonbeurre78.automation.demo.Demos.build(level, player, "conveyor") != null, "unknown demo");
-        BlockPos o = player.offset(0, 0, -7);
-        var head = (SectionBlockEntity) level.getBlockEntity(o);
-        h.runAtTickTime(3, () -> level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
-                .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL));
-        h.runAtTickTime(80, () -> {
-            h.assertTrue(head.plc.driveSpeed[0] > 0, "D0 did not start: " + head.plc.driveSpeed[0] + " fault " + head.fault());
-            h.succeed();
-        });
-    }
 
     /** Analog cards: a redstone strength read by an analog input module lands in %IW0, and %QW0 drives an analog output module. */
     @GameTest(template = "empty", timeoutTicks = 60)
@@ -478,8 +400,8 @@ public final class AutomationTests {
         mount(level, o.east(), ModuleKind.AI4, ModuleKind.AQ4);
         cable(level, o, 0, 8, true);
         BlockPos in = o.offset(4, 0, 2), out = o.offset(6, 0, 2);
-        level.setBlock(in, Automation.ANALOG_IN.get().defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(out, Automation.ANALOG_OUT.get().defaultBlockState(), Block.UPDATE_ALL);
+        clip(level, in, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ANALOG_IN.get());
+        var aout = clip(level, out, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ANALOG_OUT.get());
         var O = com.jambonbeurre78.automation.plc.Operand.class;
         h.runAtTickTime(2, () -> {
             cab.plc.calcOp[0] = com.jambonbeurre78.automation.plc.Plc.MOVE;
@@ -488,11 +410,10 @@ public final class AutomationTests {
             cab.programChanged();
             cab.plc.running = true;
         });
-        h.runAtTickTime(5, () -> level.setBlock(in.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(5, () -> level.setBlock(in, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
         h.runAtTickTime(25, () -> {
             h.assertTrue(cab.plc.iw[0] == 15, "IW0 = " + cab.plc.iw[0] + " fault " + cab.fault());
-            h.assertTrue(level.getBlockState(out).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) == 15,
-                    "output module power " + level.getBlockState(out).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER));
+            h.assertTrue(aout.isProvidingWeakPower() == 15, "analog output power " + aout.isProvidingWeakPower());
             h.succeed();
         });
     }
@@ -518,167 +439,7 @@ public final class AutomationTests {
         });
     }
 
-    /** /mca demo refinery: the start-up sequence brings up pump, separator, furnace and column one after the other; ESD drops all. */
-    @GameTest(template = "empty", timeoutTicks = 700)
-    public static void demoRefinerySequence(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
-        h.assertTrue(com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery") != null, "unknown demo");
-        BlockPos o = player.offset(0, 0, -7);
-        var head = (SectionBlockEntity) level.getBlockEntity(o);
-        h.runAtTickTime(3, () -> {
-            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "demo not running: " + head.fault());
-            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
-                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(30, () -> {
-            h.assertTrue(head.plc.driveRun[0] && !head.plc.out[0], "pump on, furnace still off");
-        });
-        h.runAtTickTime(520, () -> {
-            h.assertTrue(head.plc.out[0] && head.plc.out[1] && head.plc.out[3], "sequence incomplete: Q " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.out, 4)));
-            level.setBlock(o.offset(7, 0, 3), Blocks.LEVER.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
-                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(550, () -> {
-            h.assertTrue(!head.plc.out[1] && head.plc.out[2], "ESD should drop the column and raise the alarm: Q " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.out, 4)) + " I " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.in, 4)));
-            h.succeed();
-        });
-    }
-
-    private static String capInfo(ServerLevel level, BlockPos p) {
-        var e = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, p, null);
-        return level.getBlockState(p).getBlock() + ":" + (e == null ? "nocap" : e.getEnergyStored() + "/" + e.getMaxEnergyStored());
-    }
-
-    /** /mca demo refinery_plant (needs MDG + Create + Mekanism): the cabinet is powered by the V16 grid and starts the W22 motors in sequence. */
-    @GameTest(template = "empty", timeoutTicks = 3200)
-    public static void demoRefineryPlant(GameTestHelper h) {
-        var ml = net.neoforged.fml.ModList.get();
-        if (!ml.isLoaded("mekanismdieselgenerators") || !ml.isLoaded("create") || !ml.isLoaded("mekanism")) {
-            h.succeed();
-            return;
-        }
-        ServerLevel level = h.getLevel();
-        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
-        // the plant is 110 x 85 blocks: keep it all loaded so that it runs
-        for (int cx = (player.getX() - 8) >> 4; cx <= (player.getX() + 112) >> 4; cx++)
-            for (int cz = (player.getZ() - 96) >> 4; cz <= (player.getZ() + 16) >> 4; cz++) level.setChunkForced(cx, cz, true);
-        var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery_plant");
-        h.assertTrue(lines != null && lines.size() >= 3, "demo said: " + lines);
-        BlockPos o = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastHead;
-        h.assertTrue(level.getBlockState(o).getBlock() == Automation.SECTION.get(), "no cabinet at " + o);
-        var head = (SectionBlockEntity) level.getBlockEntity(o);
-        h.runAtTickTime(1700, () -> {
-            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "plant cabinet: " + head.fault() + " energy " + head.energy() + " | " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo + " | head " + o.toShortString() + " west " + level.getBlockState(o.west()) + " cable@tap " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap) + " cable@end " + capInfo(level, o.west().south()) + " first " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap.south()) + " first2 " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap.south(2)) + " fieldcable " + level.getBlockState(o.south()).getBlock());
-            h.assertTrue(head.energy() > 0, "no power from the V16 grid");
-            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
-                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
-        });
-        h.runAtTickTime(2600, () -> {
-            if (net.neoforged.fml.ModList.get().isLoaded("ae2")) Ae2TestBody.plantBay(h, o);
-            h.assertTrue(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables > 20, "field bus cables: " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables);
-            h.assertTrue(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes >= 1, "data probes: " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes);
-            h.assertTrue(head.plc.driveRun[0] && head.plc.driveRun[1] && head.plc.driveRun[2], "drives D0-D2 not commanded");
-            BlockPos crude = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[0];
-            h.assertTrue(crude != null, "crude pump motor not found");
-            StringBuilder motors = new StringBuilder();
-            for (int k = 0; k < 7; k++) {
-                BlockPos m = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[k];
-                motors.append(k).append('=').append(m == null ? "missing" : String.valueOf(com.jambonbeurre78.automation.compat.CreateSpeed.value(level, m))).append(' ');
-            }
-            h.assertTrue(java.util.Arrays.stream(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors).allMatch(java.util.Objects::nonNull), "motors not all found: " + motors);
-            h.assertTrue(com.jambonbeurre78.automation.compat.CreateSpeed.value(level, crude) > 0
-                    && com.jambonbeurre78.automation.compat.CreateSpeed.value(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[1]) > 0,
-                    "motor speed settings: " + motors);
-            h.assertTrue(head.plc.driveSpeed[0] > 0, "crude pump drive speed " + head.plc.driveSpeed[0] + " energy " + head.energy());
-            h.succeed();
-        });
-    }
-
-    /** ME coupler (needs AE2): stock of a watched item appears in %MW8 of the cabinet next to it. */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void meCouplerReadsStock(GameTestHelper h) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("ae2")) {
-            h.succeed();
-            return;
-        }
-        Ae2TestBody.run(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
-    }
-
-    /** Data probe: reads the items of a chest it faces and gives them to the cabinet without any computer: %MW19 = item count. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void dataProbeReadsMachine(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
-        SectionBlockEntity cab = cabinet(level, o, 1);
-        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
-        level.setBlock(o.west(2), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
-        ((net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(o.west(2))).setItem(0, new ItemStack(net.minecraft.world.item.Items.COAL, 5));
-        level.setBlock(o.west(), Automation.PROBE.get().defaultBlockState()
-                .setValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
-        h.runAtTickTime(3, () -> {
-            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
-            cab.programChanged();
-            cab.plc.running = true;
-        });
-        h.runAtTickTime(20, () -> {
-            h.assertTrue(cab.plc.mw[19] == 5, "%MW19 = " + cab.plc.mw[19]);
-            h.succeed();
-        });
-    }
-
-    /** Native peripheral reading (needs CC + Mekanism, no computer): a probe on a Mekanism energy cube gives its fill level to a tag. */
-    @GameTest(template = "empty", timeoutTicks = 100)
-    public static void probeReadsMekanismPeripheral(GameTestHelper h) {
-        var ml = net.neoforged.fml.ModList.get();
-        if (!ml.isLoaded("computercraft") || !ml.isLoaded("mekanism")) {
-            h.succeed();
-            return;
-        }
-        ServerLevel level = h.getLevel();
-        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
-        SectionBlockEntity cab = cabinet(level, o, 1);
-        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
-        BlockPos cube = o.west(2);
-        level.setBlock(cube, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("mekanism:basic_energy_cube")).defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(o.west(), Automation.PROBE.get().defaultBlockState().setValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
-        h.runAtTickTime(3, () -> {
-            int got = 0;
-            for (Direction d : Direction.values()) {
-                var e = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, cube, d);
-                if (e != null && got == 0) got = e.receiveEnergy(e.getMaxEnergyStored() / 4, false);
-            }
-            
-            cab.plc.binds.add(new String[]{"basicEnergyCube_0", "getMaxEnergy", "in", "%MW0"});
-            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
-            cab.programChanged();
-            cab.plc.running = true;
-        });
-        h.runAtTickTime(60, () -> {
-            h.assertTrue(cab.nativePeripherals().size() == 1, "peripherals seen: " + cab.nativePeripherals().size());
-            h.assertTrue(cab.nativeMethods().get(0).contains("getEnergyFilledPercentage"), "methods " + cab.nativeMethods().get(0));
-            
-            Object raw = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getEnergyFilledPercentage");
-            Object raw2 = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getMaxEnergy");
-            h.assertTrue(cab.plc.mw[0] > 0, "names " + cab.nativePeripherals().stream().map(n -> n[0] + "/" + n[1]).toList() + " %MW0 = " + cab.plc.mw[0] + " "+ " raw " + raw + " max " + raw2 + " " + (raw == null ? "" : raw.getClass()));
-            h.succeed();
-        });
-    }
-
-    /** Network adapters carry the automation bus over an AE2 grid; with an ME controller it needs a patch cabinet on each side. */
-    @GameTest(template = "empty", timeoutTicks = 230)
-    public static void meBridgeNeedsPatchCabinet(GameTestHelper h) {
-        if (!net.neoforged.fml.ModList.get().isLoaded("ae2")) {
-            h.succeed();
-            return;
-        }
-        Ae2TestBody.bridge(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
-    }
-
-    /** Two PLCs on one field network see each other as peripherals (plc_0): read a tag of the other, write a tag in it. */
+    /** Two PLC cabinets on one ME sub-network see each other as peripherals (plc_0): read a tag of the other, write a tag in it. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void plcsAreEachOthersPeripherals(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -686,12 +447,7 @@ public final class AutomationTests {
         SectionBlockEntity ca = cabinet(level, a, 1), cb = cabinet(level, b, 1);
         mount(level, a, ModuleKind.PSU, ModuleKind.CPU);
         mount(level, b, ModuleKind.PSU, ModuleKind.CPU);
-        for (int x = 0; x <= 6; x++) level.setBlock(a.east(x).south(), Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
-        for (int x = 0; x <= 6; x++) {
-            BlockPos q = a.east(x).south();
-            var st = level.getBlockState(q);
-            level.setBlock(q, ((com.jambonbeurre78.automation.net.bus.FieldCableBlock) st.getBlock()).connect(st, level, q), Block.UPDATE_ALL);
-        }
+        for (int x = 0; x <= 6; x++) meCable(level, a.east(x).south());
         var op = com.jambonbeurre78.automation.plc.Operand.class;
         int lvl = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
         int sp = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 1);

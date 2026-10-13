@@ -4,7 +4,6 @@ import com.jambonbeurre78.automation.Automation;
 import com.jambonbeurre78.automation.cabinet.Hardware;
 import com.jambonbeurre78.automation.cabinet.RackModuleItem;
 import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
-import com.jambonbeurre78.automation.net.bus.BusNetwork;
 import com.jambonbeurre78.automation.plc.Operand;
 import com.jambonbeurre78.automation.plc.Plc;
 import net.minecraft.core.BlockPos;
@@ -39,7 +38,7 @@ import java.util.List;
  * cabinets it reaches on the bus. While someone uses it, it sends them a snapshot of the target cabinet (program, live
  * state, hardware) so the engineering tool can compare, monitor and diagnose without the cabinet being in view.
  */
-public class LaptopBlockEntity extends BlockEntity {
+public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBlockEntity {
     public final Plc project = new Plc();
     private int target, ccSel = -1;
     private final List<BlockPos> stations = new ArrayList<>();
@@ -63,7 +62,7 @@ public class LaptopBlockEntity extends BlockEntity {
     }
 
     public LaptopBlockEntity(BlockPos pos, BlockState state) {
-        super(Automation.LAPTOP_BE.get(), pos, state);
+        super(Automation.LAPTOP_BE.get(), pos, state, "laptop");
     }
 
     // ---- link
@@ -75,10 +74,22 @@ public class LaptopBlockEntity extends BlockEntity {
         return target;
     }
 
+    @Override
+    protected java.util.Set<net.minecraft.core.Direction> exposedSides() {
+        return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
+
+    /** The cabinets reachable on the ME network: one entry per cabinet head, sorted by position. */
     private void refreshStations() {
         if (level == null) return;
         stations.clear();
-        stations.addAll(BusNetwork.stations(level, worldPosition));
+        var g = grid();
+        if (g == null) return;
+        List<BlockPos> heads = new ArrayList<>();
+        for (SectionBlockEntity be : g.getMachines(SectionBlockEntity.class))
+            if (be.isHead()) heads.add(be.getBlockPos());
+        heads.sort(java.util.Comparator.<BlockPos, BlockPos>comparing(p -> p));
+        stations.addAll(heads);
     }
 
     @Nullable

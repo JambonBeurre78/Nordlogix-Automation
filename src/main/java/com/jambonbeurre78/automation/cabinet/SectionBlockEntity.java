@@ -1,11 +1,11 @@
 package com.jambonbeurre78.automation.cabinet;
 
 import com.jambonbeurre78.automation.Automation;
-import com.jambonbeurre78.automation.io.IoBlock;
-import com.jambonbeurre78.automation.io.MotorTerminalBlock;
+import appeng.api.networking.pathing.ControllerState;
+import com.jambonbeurre78.automation.grid.GridBlockEntity;
+import com.jambonbeurre78.automation.part.*;
 import com.jambonbeurre78.automation.menu.CabinetMenu;
 import com.jambonbeurre78.automation.menu.RackMenu;
-import com.jambonbeurre78.automation.net.bus.BusNetwork;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import com.jambonbeurre78.automation.plc.Plc;
@@ -44,11 +44,10 @@ import java.util.WeakHashMap;
  * The lower half of a cabinet section: its 8 rack slots. The head section (leftmost seen from the front) also runs the
  * controller of the whole cabinet: hardware check, program from the CPU module, I/O modules around, drives, doors.
  */
-public class SectionBlockEntity extends BlockEntity {
+public class SectionBlockEntity extends GridBlockEntity {
     public static final int SLOTS = 8;
-    /** Radius in which I/O modules and motor terminals link to a cabinet. */
-    public static final int LINK_RADIUS = 16;
-    private static final Map<Level, Set<BlockPos>> LOADED = Collections.synchronizedMap(new WeakHashMap<>());
+    /** PLC cabinets one ME network (one patch cabinet's sub-network) can run. */
+    public static final int MAX_PLC = 4;
 
     public final ItemStackHandler slots = new ItemStackHandler(SLOTS) {
         @Override
@@ -93,45 +92,35 @@ public class SectionBlockEntity extends BlockEntity {
 
     public List<List<String>> nativeMethods() { return natMethods; }
 
-    /** A peripheral the cabinet reads: a probe's machine, or another cabinet's program. */
-    private record Native(String name, String type, BlockPos probe, Direction face, SectionBlockEntity plc) {}
+    /** A peripheral the cabinet reads: the machine a network adapter faces, or another cabinet's program. */
+    private record Native(String name, String type, @Nullable NetworkAdapterPart adapter, @Nullable SectionBlockEntity plc) {}
 
     private static String cleanType(String t) {
         String c = t.replaceAll("^[a-z_0-9]+:", "").replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "");
         return c.isEmpty() ? "device" : c;
     }
 
-    /** Every second: lists what the probes face and the other PLCs, runs the bindings aimed at them (in: read into the tag, out: write on change). */
-    private void nativeBindings(List<BlockPos> probes, BusNetwork.Reach reach) {
+    /** Every second: lists what the adapters face and the other PLCs, runs the bindings aimed at them (in: read into the tag, out: write on change). */
+    private void nativeBindings(List<NetworkAdapterPart> adapters, List<SectionBlockEntity> heads) {
         if (level == null || level.getGameTime() % 20 != 0) return;
         var acc = com.jambonbeurre78.automation.io.Peripherals.ACCESS;
         java.util.Map<String, Native> per = new java.util.LinkedHashMap<>();
-        // probes: type from the ComputerCraft peripheral (or the block), numbered by position
+        // adapters: type from the ComputerCraft peripheral (or the block), numbered by position
         java.util.Map<String, Integer> count = new java.util.HashMap<>();
-        List<BlockPos> sorted = new ArrayList<>(probes);
-        java.util.Collections.sort(sorted);
-        for (BlockPos pp : sorted) {
-            BlockState ps = level.getBlockState(pp);
-            if (!(ps.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock)) continue;
-            Direction f = ps.getValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING);
-            BlockPos target = pp.relative(f);
+        for (NetworkAdapterPart a : adapters) {
+            BlockPos target = a.target();
             if (!level.hasChunkAt(target)) continue;
-            String type = acc == null ? null : acc.type(level, target, f.getOpposite());
+            String type = acc == null ? null : acc.type(level, target, a.faceOfTarget());
             if (type == null) type = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(target).getBlock()).getPath();
             type = cleanType(type);
             int n = count.merge(type, 1, Integer::sum) - 1;
-            per.put(type + "_" + n, new Native(type + "_" + n, type, pp, f, null));
+            per.put(type + "_" + n, new Native(type + "_" + n, type, a, null));
         }
-        // the other PLCs on the bus (Ethernet/IP style): each one is a peripheral
-        java.util.TreeSet<BlockPos> heads = new java.util.TreeSet<>();
-        for (BlockPos l : reach.sections) {
-            if (!level.hasChunkAt(l)) continue;
-            var h = SectionBlockEntity.headOf(level, l);
-            if (h != null && !h.getBlockPos().equals(worldPosition)) heads.add(h.getBlockPos());
-        }
+        // the other PLCs on the network (Ethernet/IP style): each one is a peripheral
         int k = 0;
-        for (BlockPos hp : heads) {
-            if (level.getBlockEntity(hp) instanceof SectionBlockEntity h) per.put("plc_" + k, new Native("plc_" + k, "nx_plc", null, null, h));
+        for (SectionBlockEntity h : heads) {
+            if (h == this) continue;
+            per.put("plc_" + k, new Native("plc_" + k, "nx_plc", null, h));
             k++;
         }
         natPeripherals.clear();
@@ -147,7 +136,7 @@ public class SectionBlockEntity extends BlockEntity {
                     if (area == com.jambonbeurre78.automation.plc.Operand.M || area == com.jambonbeurre78.automation.plc.Operand.MW) ms.add("write." + e.getValue()[0]);
                 }
             } else if (acc != null) {
-                ms.addAll(acc.methods(level, nv.probe.relative(nv.face), nv.face.getOpposite()));
+                ms.addAll(acc.methods(level, nv.adapter.target(), nv.adapter.faceOfTarget()));
             }
             natPeripherals.add(new String[]{nv.name, nv.type});
             natMethods.add(ms.size() > MAX_CC_METHODS ? ms.subList(0, MAX_CC_METHODS) : ms);
@@ -156,12 +145,8 @@ public class SectionBlockEntity extends BlockEntity {
         for (String[] b : plc.binds) {
             Native nv = per.get(b[0]);
             if (nv == null && b[0].matches("probe\\d+")) {
-                // old names: probeN = the Nth probe
                 int idx = Integer.parseInt(b[0].substring(5));
-                if (idx < sorted.size()) {
-                    BlockState ps = level.getBlockState(sorted.get(idx));
-                    if (ps.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock) nv = new Native(b[0], "", sorted.get(idx), ps.getValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING), null);
-                }
+                if (idx < adapters.size()) nv = new Native(b[0], "", adapters.get(idx), null);
             }
             if (nv == null) continue;
             Integer op = com.jambonbeurre78.automation.station.ProjectFile.address(b[3]);
@@ -184,12 +169,12 @@ public class SectionBlockEntity extends BlockEntity {
         }
     }
 
-    /** Calls a method of a native peripheral: a probe's machine through the ComputerCraft API, or "read.Tag" / "write.Tag" / "isRunning" / "getFault" on another PLC. */
+    /** Calls a method of a native peripheral: a machine through the ComputerCraft API, or "read.Tag" / "write.Tag" / "isRunning" / "getFault" on another PLC. */
     private Object call(Native nv, com.jambonbeurre78.automation.io.Peripherals.Access acc, String method, Object arg) {
         if (nv.plc == null) {
             if (acc == null) return null;
-            BlockPos t = nv.probe.relative(nv.face);
-            return arg == null ? acc.call(level, t, nv.face.getOpposite(), method) : acc.call(level, t, nv.face.getOpposite(), method, arg);
+            BlockPos t = nv.adapter.target();
+            return arg == null ? acc.call(level, t, nv.adapter.faceOfTarget(), method) : acc.call(level, t, nv.adapter.faceOfTarget(), method, arg);
         }
         Plc r = nv.plc.plc;
         switch (method) {
@@ -214,7 +199,8 @@ public class SectionBlockEntity extends BlockEntity {
 
     /** Game ticks since the bridge last reported (-1: never). */
     public long ccAge() { return ccSeen < 0 || level == null ? -1 : level.getGameTime() - ccSeen; }
-    public static final int CAPACITY = 20000;
+    /** Strong current goes into the cabinet from outside (any energy cable): the buffer feeds the rack and every network adapter. */
+    public static final int CAPACITY = 2_000_000;
     private int energy, usage;
     /** Energy in from the field cables or straight into a section (cables and sections forward to the head). */
     public final IEnergyStorage energyIn = new IEnergyStorage() {
@@ -234,7 +220,6 @@ public class SectionBlockEntity extends BlockEntity {
         @Override public boolean canExtract() { return false; }
         @Override public boolean canReceive() { return true; }
     };
-    private final List<BlockPos> modules = new ArrayList<>();
     private final float[] driveActual = new float[8];
     private int viewers, closeDelay = -1, syncTimer, lastSig = -1, sectionCount = 1;
     private Hardware.Fault fault = Hardware.Fault.NO_PSU;
@@ -245,7 +230,7 @@ public class SectionBlockEntity extends BlockEntity {
     private boolean firstTick = true;
 
     public SectionBlockEntity(BlockPos pos, BlockState state) {
-        super(Automation.SECTION_BE.get(), pos, state);
+        super(Automation.SECTION_BE.get(), pos, state, "cabinet");
     }
 
     // ---- cabinet layout
@@ -322,48 +307,16 @@ public class SectionBlockEntity extends BlockEntity {
 
     public int sectionCount() { return sectionCount; }
 
-    // ---- loaded sections, for the modules looking for a cabinet
     @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) LOADED.computeIfAbsent(level, l -> Collections.synchronizedSet(new java.util.HashSet<>())).add(worldPosition);
+    protected java.util.Set<Direction> exposedSides() {
+        return java.util.EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
     }
 
-    @Override
-    public void setRemoved() {
-        super.setRemoved();
-        unregister();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        unregister();
-    }
-
-    private void unregister() {
-        if (level == null) return;
-        Set<BlockPos> s = LOADED.get(level);
-        if (s != null) s.remove(worldPosition);
-    }
-
-    /** The head of the loaded cabinet closest to pos within the link radius, or null. Never loads a chunk. */
-    @Nullable
-    public static SectionBlockEntity nearestHead(Level level, BlockPos pos) {
-        Set<BlockPos> s = LOADED.get(level);
-        if (s == null) return null;
-        BlockPos best = null;
-        double bd = Double.MAX_VALUE;
-        synchronized (s) {
-            for (BlockPos p : s) {
-                double d = p.distSqr(pos);
-                if (d <= LINK_RADIUS * LINK_RADIUS && d < bd && level.hasChunkAt(p)) {
-                    best = p;
-                    bd = d;
-                }
-            }
-        }
-        return best == null ? null : headOf(level, best);
+    /** Takes energy for a network adapter (PoE), keeping what the cabinet itself needs. */
+    public int drawPoe(int want) {
+        int take = Math.min(want, Math.max(0, energy - usage * 2));
+        if (take > 0) energy -= take;
+        return Math.max(0, take);
     }
 
     // ---- the controller
@@ -373,24 +326,32 @@ public class SectionBlockEntity extends BlockEntity {
         sectionCount = secs.size();
         // doors close a little after the last screen, so switching screens does not flap them
         if (closeDelay > 0 && --closeDelay == 0 && viewers == 0) CabinetSectionBlock.setOpen(level, secs, false);
-        // what the field cables reach: devices (I/O, drives, modems) and energy sources
-        BusNetwork.Reach reach = BusNetwork.reach(level, secs);
-        modules.clear();
-        modules.addAll(reach.devices);
         List<ItemStack> rack = rack();
         Hardware hw = new Hardware(rack);
-        // power: pull from the sources on the cables, then draw what the rack and the running drives need
-        for (var src : reach.sources) {
-            if (energy >= CAPACITY) break;
-            IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, src.getKey(), src.getValue());
-            if (e != null) energy += e.extractEnergy(CAPACITY - energy, false);
+        // the ME network the cabinet is on: devices clipped on its cables, the other PLCs, the rules of the network
+        var grid = grid();
+        List<AutoPart> parts = new ArrayList<>();
+        List<SectionBlockEntity> heads = new ArrayList<>();
+        boolean controlled = false;
+        if (grid != null) {
+            // AE2 indexes machines by their exact class
+            for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, AnalogPart.class, MotorTerminalPart.class, NetworkAdapterPart.class, StockPart.class))
+                parts.addAll(grid.getMachines(c));
+            for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) heads.add(h);
+            heads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
+            controlled = grid.getPathingService().getControllerState() != ControllerState.NO_CONTROLLER;
         }
+        parts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
+        int rank = heads.indexOf(this);
+        // PoE: the first cabinet hands energy on to the machines through the network adapters
+        if (rank == 0) for (AutoPart q : parts) if (q instanceof NetworkAdapterPart a) a.powerTarget(this);
         int need = hw.draw * Hardware.FE_PER_AMP;
         for (int k = 0; k < 8; k++) need += Math.round(Math.abs(driveActual[k]) / 256f * Hardware.DRIVE_FE);
         boolean powered = hw.supply > 0 && energy >= need;
         if (powered) energy -= need;
         usage = powered ? need : 0;
-        fault = hw.fault != Hardware.Fault.NONE ? hw.fault : powered ? Hardware.Fault.NONE : Hardware.Fault.NO_POWER;
+        fault = hw.fault != Hardware.Fault.NONE ? hw.fault : controlled ? Hardware.Fault.ON_CONTROLLER : rank >= MAX_PLC ? Hardware.Fault.TOO_MANY
+                : powered ? Hardware.Fault.NONE : Hardware.Fault.NO_POWER;
         // the program lives on the CPU: load it when the CPU changes
         ItemStack cpu = hw.cpuSlot >= 0 ? rack.get(hw.cpuSlot) : ItemStack.EMPTY;
         if (cpu != lastCpu) {
@@ -410,62 +371,39 @@ public class SectionBlockEntity extends BlockEntity {
             plc.running = true;
         }
 
+        boolean stockDone = false;
         boolean[] inputs = new boolean[32];
-        List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>(), analogIns = new ArrayList<>(), analogOuts = new ArrayList<>();
-        List<BlockPos> probes = new ArrayList<>();
-        for (var it = modules.iterator(); it.hasNext(); ) {
-            BlockPos p = it.next();
-            if (!level.hasChunkAt(p)) continue;
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof MotorTerminalBlock) {
-                motors.add(p);
-                continue;
-            }
-            if (s.getBlock() instanceof com.jambonbeurre78.automation.io.AnalogBlock ab) {
-                (ab.output ? analogOuts : analogIns).add(p);
-                continue;
-            }
-            if (s.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock) probes.add(p.immutable());
-            if (s.getBlock() instanceof com.jambonbeurre78.automation.net.bus.BusDevice && level.getBlockEntity(p) instanceof com.jambonbeurre78.automation.io.WordSource ws) {
-                // ME coupler, probes: numeric words from the devices on the bus into %MW
-                float[] w = ws.words();
-                for (int i = 0; i < w.length && ws.base() + i < plc.mw.length; i++) plc.mw[ws.base() + i] = w[i];
-                continue;
-            }
-            // modems, engineering stations: on the bus, no I/O
-            if (!(s.getBlock() instanceof IoBlock io)) continue;
-            int ch = s.getValue(IoBlock.CHANNEL);
-            if (io.output) {
-                outputs.add(p);
-            } else {
-                // a channel without its DI card reads nothing
-                boolean sig = fault == Hardware.Fault.NONE && ch < hw.inputs && level.hasNeighborSignal(p);
-                inputs[ch] |= sig;
-                if (s.getValue(IoBlock.LIT) != sig) level.setBlock(p, s.setValue(IoBlock.LIT, sig), Block.UPDATE_CLIENTS);
-            }
-        }
-        // analog inputs: the strongest redstone signal around each module, only on channels a card provides
+        List<DigitalPart> dOuts = new ArrayList<>();
+        List<AnalogPart> aOuts = new ArrayList<>();
+        List<MotorTerminalPart> terms = new ArrayList<>();
+        List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
-        for (BlockPos p : analogIns) {
-            BlockState s = level.getBlockState(p);
-            int ch = s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL);
-            if (fault == Hardware.Fault.NONE && ch < hw.analogIn) plc.iw[ch] = Math.max(plc.iw[ch], level.getBestNeighborSignal(p));
+        for (AutoPart q : parts) {
+            if (q instanceof DigitalPart d) {
+                if (d.output) dOuts.add(d);
+                else if (fault == Hardware.Fault.NONE && d.channel() < hw.inputs && d.signal()) inputs[d.channel()] = true;
+            } else if (q instanceof AnalogPart a) {
+                if (a.output) aOuts.add(a);
+                else if (fault == Hardware.Fault.NONE && a.channel() < hw.analogIn) plc.iw[a.channel()] = Math.max(plc.iw[a.channel()], a.strength());
+            } else if (q instanceof MotorTerminalPart t) terms.add(t);
+            else if (q instanceof NetworkAdapterPart a) adapters.add(a);
+            else if (q instanceof StockPart st && !stockDone) {
+                // stock of the ME network behind the patch cabinet, into %MW8..
+                stockDone = true;
+                float[] w = st.words();
+                for (int i = 0; i < w.length; i++) plc.mw[8 + i] = w[i];
+            }
         }
-        nativeBindings(probes, reach);
+        // the first adapters also give energy / fluid / item levels as words: %MW16.. (4 words each)
+        for (int i = 0; i < adapters.size() && i < 4; i++) {
+            float[] w = adapters.get(i).words();
+            for (int j = 0; j < 4; j++) plc.mw[16 + 4 * i + j] = w[j];
+        }
+        nativeBindings(adapters, heads);
         boolean[] out = plc.scan(inputs);
-        for (BlockPos p : analogOuts) {
-            BlockState s = level.getBlockState(p);
-            int ch = s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL);
-            int power = ch < hw.analogOut && fault == Hardware.Fault.NONE ? Math.max(0, Math.min(15, Math.round(plc.qw[ch]))) : 0;
-            if (s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.POWER) != power)
-                level.setBlock(p, s.setValue(com.jambonbeurre78.automation.io.AnalogBlock.POWER, power), Block.UPDATE_ALL);
-        }
-        for (BlockPos p : outputs) {
-            BlockState s = level.getBlockState(p);
-            int ch = s.getValue(IoBlock.CHANNEL);
-            boolean on = ch < hw.outputs && out[ch];
-            if (s.getValue(IoBlock.LIT) != on) level.setBlock(p, s.setValue(IoBlock.LIT, on), Block.UPDATE_ALL);
-        }
+        for (AnalogPart a : aOuts)
+            a.setPower(a.channel() < hw.analogOut && fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
+        for (DigitalPart d : dOuts) d.setOutput(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);
         // drives: ramp towards speed 1 or 2 while their run bit is on
         for (int k = 0; k < 8; k++) {
             float target = 0;
@@ -484,17 +422,12 @@ public class SectionBlockEntity extends BlockEntity {
             plc.driveRunning[k] = Math.abs(a) >= 0.5f;
         }
         boolean createTick = level.getGameTime() % 20 == 0;
-        for (BlockPos p : motors) {
-            BlockState s = level.getBlockState(p);
-            int ch = s.getValue(MotorTerminalBlock.CHANNEL);
-            int rpm = plc.driveSpeed[ch];
-            int power = MotorTerminalBlock.drivesCreate(level, p) ? 0 : Math.min(15, Math.round(Math.abs(rpm) * 15f / 256f));
-            if (s.getValue(MotorTerminalBlock.POWER) != power) level.setBlock(p, s.setValue(MotorTerminalBlock.POWER, power), Block.UPDATE_ALL);
+        for (MotorTerminalPart t : terms) {
+            int rpm = plc.driveSpeed[t.channel()];
             // Create: the speed follows the ramp, sent once a second (Create breaks shafts that change speed too often)
-            if (createTick || (rpm == 0) != (lastSent(p) == 0)) {
-                MotorTerminalBlock.driveNeighbours(level, p, rpm);
-                sent.put(p.immutable(), rpm);
-            }
+            boolean send = createTick || (rpm == 0) != (sent.getOrDefault(t, 0) == 0);
+            if (send) sent.put(t, rpm);
+            t.drive(rpm, send);
         }
         // sync: every 2 ticks while someone watches, at once when an output changes, else once a second
         int sig = 0;
@@ -509,11 +442,7 @@ public class SectionBlockEntity extends BlockEntity {
         }
     }
 
-    private final Map<BlockPos, Integer> sent = new java.util.HashMap<>();
-
-    private int lastSent(BlockPos p) {
-        return sent.getOrDefault(p, 0);
-    }
+    private final Map<MotorTerminalPart, Integer> sent = new WeakHashMap<>();
 
     /** Applies a program edit: the program goes back onto the CPU module. */
     public void programChanged() {
