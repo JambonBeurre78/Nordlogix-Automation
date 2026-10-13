@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
  * cabinet): the cabinet then sees the ME stock of up to 8 items as %MW8..%MW15. Sneak + right click with an item: watch it
  * (the next free word); sneak + empty hand: forget them all; right click: list the stocks.
  */
-public class MeCouplerBlock extends HorizontalDirectionalBlock implements EntityBlock, BusDevice {
+public class MeCouplerBlock extends HorizontalDirectionalBlock implements EntityBlock, com.jambonbeurre78.automation.net.bus.BusUplink {
     private static final VoxelShape N = Block.box(4, 4, 0, 12, 12, 16), S = Block.box(4, 4, 0, 12, 12, 16),
             E = Block.box(0, 4, 4, 16, 12, 12);
 

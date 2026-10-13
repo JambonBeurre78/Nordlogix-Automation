@@ -127,6 +127,40 @@ def me_coupler(b):
         b("c", name, [x, y, 0], [x + 1, y + 1, 1], col)
 
 
+def patch_unit(b, k, y, kind):
+    """one rack unit 14 x 4 px: 'patch' = ports with copper contacts, 'switch' = ports + LEDs, 'fibre' = fibre tray."""
+    b("rack", "u%d" % k, [1, y, 1], [15, y + 4, 10], "stM")
+    b("rack", "uf%d" % k, [1, y, 0], [15, y + 4, 1], "stD")
+    b("rack", "ut%d" % k, [1, y + 3, -1], [15, y + 4, 0], "st")
+    b("rack", "ub%d" % k, [1, y, -1], [15, y + 1, 0], "st")
+    if kind == "fibre":
+        for i in range(3):
+            b("rack", "fb%d_%d" % (k, i), [3 + i * 4, y + 1, -1], [5 + i * 4, y + 3, 0], "cu")
+        return
+    for i in range(6):
+        b("rack", "h%d_%d" % (k, i), [2 + i * 2, y + 1, 0], [3 + i * 2, y + 2, 1], "stK")
+        if kind == "switch":
+            b("rack", "l%d_%d" % (k, i), [2 + i * 2, y + 2, -1], [3 + i * 2, y + 3, 0], "da" if i % 3 else "cuL")
+        else:
+            b("rack", "c%d_%d" % (k, i), [2 + i * 2, y + 2, 0], [3 + i * 2, y + 3, 1], "cu")
+
+
+def patch_cabinet(b):
+    """Patch cabinet (armoire de brassage), 1 x 2 blocks: steel frame, fibre tray, patch panels and switches in relief, patch
+    leads in the colours of the buses (power, data, redstone, peripherals)."""
+    b("cab", "plinth", [0, 0, 1], [16, 2, 16], "stK")
+    b("cab", "back", [0, 2, 15], [16, 31, 16], "stM")
+    b("cab", "roof", [0, 31, 0], [16, 32, 16], "stD")
+    b("cab", "side_l", [15, 2, 1], [16, 31, 15], "stM")
+    b("cab", "side_r", [0, 2, 1], [1, 31, 15], "stM")
+    b("cab", "rail_l", [14, 2, 1], [15, 31, 2], "stD")
+    b("cab", "rail_r", [1, 2, 1], [2, 31, 2], "stD")
+    for k, (kind, y) in enumerate((("fibre", 26), ("patch", 21), ("switch", 16), ("patch", 11), ("switch", 6))):
+        patch_unit(b, k, y, kind)
+    for k, (col, x, y0, y1) in enumerate((("rs2", 3, 13, 22), ("pe", 7, 13, 22), ("da", 11, 8, 17), ("pw", 5, 8, 17))):
+        b("lead", "l%d" % k, [x, y0, -2], [x + 1, y1, -1], col)
+
+
 def probe(b):
     """Data probe, reading towards north (z = 0): a steel body with a recessed lens and a copper contact at the front, a stripe and
     three status LEDs on top, a bus plug at the back."""
@@ -300,6 +334,7 @@ if __name__ == "__main__":
         export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
     export("io", "me_coupler", me_coupler, (1, 1, 1))
     export("io", "probe", probe, (1, 1, 1))
+    export("section", "patch", patch_cabinet, (1, 2, 1))
     for lit in (False, True):
         export("io", "io_motor_%s" % ("on" if lit else "off"), lambda b, l=lit: io_module(b, None, l), (1, 1, 1))
     for output in (False, True):

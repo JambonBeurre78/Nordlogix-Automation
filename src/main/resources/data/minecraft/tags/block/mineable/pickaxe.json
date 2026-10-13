@@ -8,6 +8,7 @@
   "mcautomation:analog_input_module",
   "mcautomation:analog_output_module",
   "mcautomation:data_probe",
+  "mcautomation:patch_cabinet",
   {
    "id": "mcautomation:me_coupler",
    "required": false

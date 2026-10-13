@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,half=lower": {
+   "model": "mcautomation:block/section/patch_0_0"
+  },
+  "facing=north,half=upper": {
+   "model": "mcautomation:block/section/patch_0_1"
+  },
+  "facing=east,half=lower": {
+   "model": "mcautomation:block/section/patch_0_0",
+   "y": 90
+  },
+  "facing=east,half=upper": {
+   "model": "mcautomation:block/section/patch_0_1",
+   "y": 90
+  },
+  "facing=south,half=lower": {
+   "model": "mcautomation:block/section/patch_0_0",
+   "y": 180
+  },
+  "facing=south,half=upper": {
+   "model": "mcautomation:block/section/patch_0_1",
+   "y": 180
+  },
+  "facing=west,half=lower": {
+   "model": "mcautomation:block/section/patch_0_0",
+   "y": 270
+  },
+  "facing=west,half=upper": {
+   "model": "mcautomation:block/section/patch_0_1",
+   "y": 270
+  }
+ }
+}

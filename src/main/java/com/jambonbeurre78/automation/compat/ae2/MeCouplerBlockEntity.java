@@ -74,6 +74,23 @@ public class MeCouplerBlockEntity extends BlockEntity implements IInWorldGridNod
         return dir == back() ? node.getNode() : null;
     }
 
+    // ---- the ME grid seen by the automation bus
+    public boolean online() {
+        return node.isReady() && node.isOnline() && node.getGrid() != null;
+    }
+
+    /** Whether an ME controller is on the grid: then the bus only crosses it through a patch cabinet. */
+    public boolean hasController() {
+        var grid = node.getGrid();
+        return grid != null && grid.getPathingService().getControllerState() != appeng.api.networking.pathing.ControllerState.NO_CONTROLLER;
+    }
+
+    /** Every network adapter on the same grid. */
+    public java.util.Set<MeCouplerBlockEntity> gridAdapters() {
+        var grid = node.getGrid();
+        return grid == null ? java.util.Set.of() : grid.getMachines(MeCouplerBlockEntity.class);
+    }
+
     // ---- watched items
     /** Index of the word the item is watched on, -1 if there is no room. */
     public int watch(Item item) {

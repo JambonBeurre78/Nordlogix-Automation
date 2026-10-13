@@ -113,10 +113,13 @@ public final class BusNetwork {
                         r.devices.add(q.immutable());
                     }
                 }
-        // wireless: data only
+        // wireless and over the ME network: data only
+        boolean patchStart = hasPatch(level, seen, r.devices);
+        bridge(level, r.devices, patchStart, seen, todo);
         while (!todo.isEmpty()) {
             BusNetwork n = todo.poll();
             r.devices.addAll(n.devices);
+            bridge(level, n.devices, hasPatch(level, java.util.List.of(n), java.util.List.of()), seen, todo);
             for (BlockPos m : n.modems)
                 for (BlockPos other : ModemBlock.partners(level, m)) {
                     for (BusNetwork on : ModemBlock.networksOf(level, other))
@@ -134,6 +137,7 @@ public final class BusNetwork {
         Set<BlockPos> lowers = new HashSet<>();
         Set<BusNetwork> seen = new HashSet<>();
         ArrayDeque<BusNetwork> todo = new ArrayDeque<>();
+        java.util.List<BlockPos> loose = new ArrayList<>();
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);
             if (!level.hasChunkAt(q)) continue;
@@ -143,11 +147,15 @@ public final class BusNetwork {
                 if (seen.add(n)) todo.add(n);
             } else if (st.getBlock() instanceof CabinetSectionBlock) {
                 lowers.add(CabinetSectionBlock.lower(q, st));
+            } else if (isDevice(st.getBlock())) {
+                loose.add(q.immutable());
             }
         }
+        bridge(level, loose, hasPatch(level, seen, loose), seen, todo);
         while (!todo.isEmpty()) {
             BusNetwork n = todo.poll();
             lowers.addAll(n.sections);
+            bridge(level, n.devices, hasPatch(level, java.util.List.of(n), java.util.List.of()), seen, todo);
             for (BlockPos m : n.modems)
                 for (BlockPos other : ModemBlock.partners(level, m))
                     for (BusNetwork on : ModemBlock.networksOf(level, other))
@@ -160,6 +168,47 @@ public final class BusNetwork {
             if (h != null) heads.add(h.getBlockPos());
         }
         return new ArrayList<>(heads);
+    }
+
+
+    /** Whether a patch cabinet is part of these networks (or touches the given extra devices). */
+    public static boolean hasPatch(Level level, java.util.Collection<BusNetwork> nets, java.util.Collection<BlockPos> extra) {
+        for (BusNetwork n : nets) for (BlockPos d : n.devices) if (level.getBlockState(d).getBlock() instanceof PatchCabinetBlock) return true;
+        for (BlockPos d : extra) if (level.getBlockState(d).getBlock() instanceof PatchCabinetBlock) return true;
+        return false;
+    }
+
+    /** The networks and the loose devices touching a block (what a device sees around it). */
+    private static BusNetwork networkAround(Level level, BlockPos pos, java.util.List<BlockPos> looseDevices, java.util.List<BusNetwork> nets) {
+        for (Direction d : Direction.values()) {
+            BlockPos q = pos.relative(d);
+            if (!level.hasChunkAt(q)) continue;
+            Block b = level.getBlockState(q).getBlock();
+            if (b instanceof FieldCableBlock) {
+                BusNetwork n = of(level, q);
+                if (!nets.contains(n)) nets.add(n);
+            } else if (isDevice(b)) looseDevices.add(q.immutable());
+        }
+        return null;
+    }
+
+    /**
+     * Network adapters among `adapters` carry the bus over the other network: the networks around the partner adapters that
+     * may carry it too (see {@link Uplinks}) are added to `todo`.
+     */
+    private static void bridge(Level level, java.util.Collection<BlockPos> adapters, boolean patchHere, Set<BusNetwork> seen, ArrayDeque<BusNetwork> todo) {
+        var acc = Uplinks.ACCESS;
+        if (acc == null) return;
+        for (BlockPos a : adapters) {
+            if (!(level.getBlockState(a).getBlock() instanceof BusUplink) || !acc.allowed(level, a, patchHere)) continue;
+            for (BlockPos p : acc.partners(level, a)) {
+                java.util.List<BlockPos> loose = new ArrayList<>();
+                java.util.List<BusNetwork> nets = new ArrayList<>();
+                networkAround(level, p, loose, nets);
+                if (!acc.allowed(level, p, hasPatch(level, nets, loose))) continue;
+                for (BusNetwork on : nets) if (seen.add(on)) todo.add(on);
+            }
+        }
     }
 
     /** What a cabinet reaches through its cables. */

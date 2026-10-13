@@ -72,4 +72,63 @@ final class Ae2TestBody {
         h.assertTrue(node.isOnline(), "ME bay not powered by the V16 grid");
         h.assertTrue(coupler.describe().getString().contains("%MW8"), "coupler watches nothing");
     }
+
+    private static void fc(ServerLevel level, BlockPos p) {
+        level.setBlock(p, com.jambonbeurre78.automation.Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private static void connect(ServerLevel level, BlockPos p) {
+        var st = level.getBlockState(p);
+        if (st.getBlock() instanceof com.jambonbeurre78.automation.net.bus.FieldCableBlock c) level.setBlock(p, c.connect(st, level, p), Block.UPDATE_ALL);
+    }
+
+    private static void patch(ServerLevel level, BlockPos p) {
+        var b = com.jambonbeurre78.automation.Automation.PATCH_CABINET.get();
+        level.setBlock(p, b.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(p.above(), b.defaultBlockState().setValue(com.jambonbeurre78.automation.net.bus.PatchCabinetBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+    }
+
+    /**
+     * Two field networks carried over one ME grid by two network adapters: free without a controller; with a controller on the
+     * grid the bus only crosses through a patch cabinet on each side.
+     */
+    static void bridge(GameTestHelper h, java.util.function.Function<BlockPos, SectionBlockEntity> cabinet,
+                       java.util.function.BiConsumer<BlockPos, ModuleKind[]> mount) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet.apply(o);
+        mount.accept(o, new ModuleKind[]{ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8});
+        BlockPos row = o.south();
+        for (int x = 0; x <= 3; x++) fc(level, row.east(x));
+        for (int x = 8; x <= 11; x++) fc(level, row.east(x));
+        Block cell = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2:creative_energy_cell"));
+        BlockPos mid = row.east(6);
+        level.setBlock(row.east(5), cell.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(mid, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2:drive")).defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(row.east(4), Ae2Compat.COUPLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        level.setBlock(row.east(7), Ae2Compat.COUPLER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+        BlockPos in = row.east(9).south();
+        level.setBlock(in, com.jambonbeurre78.automation.Automation.INPUT.get().defaultBlockState()
+                .setValue(com.jambonbeurre78.automation.io.IoBlock.CHANNEL, 5), Block.UPDATE_ALL);
+        level.setBlock(in.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        for (int x = 0; x <= 3; x++) connect(level, row.east(x));
+        for (int x = 8; x <= 11; x++) connect(level, row.east(x));
+        h.runAtTickTime(3, () -> {
+            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(60, () -> h.assertTrue(cab.plc.in[5], "no controller: the bus should cross the ME grid freely"));
+        h.runAtTickTime(70, () -> level.setBlock(mid, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("ae2:controller")).defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(140, () -> h.assertFalse(cab.plc.in[5], "controller on the grid, no patch cabinet: the bus must not cross"));
+        h.runAtTickTime(150, () -> {
+            patch(level, row.east(1).south());
+            patch(level, row.east(10).south());
+        });
+        h.runAtTickTime(190, () -> {
+            h.assertTrue(cab.plc.in[5], "controller + patch cabinets on both sides: the bus crosses");
+            h.succeed();
+        });
+    }
 }

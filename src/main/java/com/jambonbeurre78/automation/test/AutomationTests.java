@@ -668,6 +668,16 @@ public final class AutomationTests {
         });
     }
 
+    /** Network adapters carry the automation bus over an AE2 grid; with an ME controller it needs a patch cabinet on each side. */
+    @GameTest(template = "empty", timeoutTicks = 230)
+    public static void meBridgeNeedsPatchCabinet(GameTestHelper h) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("ae2")) {
+            h.succeed();
+            return;
+        }
+        Ae2TestBody.bridge(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {

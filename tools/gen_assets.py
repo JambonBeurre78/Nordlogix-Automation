@@ -100,6 +100,21 @@ for kind, name in (("input", "analog_input_module"), ("output", "analog_output_m
     write(os.path.join(A, "blockstates", name + ".json"), v and {"variants": v})
     write(os.path.join(A, "models", "item", name + ".json"), {"parent": "%s:block/io/io_%s_off_0_0" % (M, kind)})
 
+# patch cabinet (1 x 2)
+v = {}
+for f, r in ROT.items():
+    for half, cell in (("lower", "0_0"), ("upper", "0_1")):
+        m = {"model": M + ":block/section/patch_" + cell}
+        if r:
+            m["y"] = r
+        v["facing=%s,half=%s" % (f, half)] = m
+write(os.path.join(A, "blockstates", "patch_cabinet.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "patch_cabinet.json"), {"parent": M + ":block/section/patch_0_0"})
+write(os.path.join(D, "loot_table", "blocks", "patch_cabinet.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":patch_cabinet"}],
+                                         "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":patch_cabinet",
+                                                         "properties": {"half": "lower"}}]}]})
+
 # data probe: faces any of the 6 directions, 4 channels
 v = {}
 XROT = {"up": 270, "down": 90}
@@ -171,7 +186,7 @@ write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem", M + ":analog_input_module", M + ":analog_output_module", M + ":data_probe",
+      {"values": [M + ":cabinet_section", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":wireless_modem", M + ":analog_input_module", M + ":analog_output_module", M + ":data_probe", M + ":patch_cabinet",
                 {"id": M + ":me_coupler", "required": False}]})
 
 
@@ -197,6 +212,7 @@ shaped("analog_output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X"
 shaped("module_ai4", ["ICI", "RQR"], {"I": "minecraft:iron_ingot", "C": "minecraft:comparator", "R": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
 shaped("module_aq4", ["IRI", "CQC"], {"I": "minecraft:iron_ingot", "R": "minecraft:repeater", "C": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
 shaped("data_probe", ["IGI", "CRC"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass_pane", "C": "minecraft:comparator", "R": "minecraft:copper_ingot"}, 2)
+shaped("patch_cabinet", ["IFI", "CSC", "IFI"], {"I": "minecraft:iron_ingot", "F": "minecraft:iron_bars", "C": "minecraft:copper_ingot", "S": "minecraft:comparator"})
 shaped("field_cable", ["WWW", "RCG", "WWW"], {"W": "minecraft:black_wool", "R": "minecraft:redstone", "C": "minecraft:copper_ingot",
                                                "G": "minecraft:gold_nugget"}, 8)
 shaped("wireless_modem", [" A ", "IEI", "IRI"], {"A": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "E": "minecraft:ender_pearl",

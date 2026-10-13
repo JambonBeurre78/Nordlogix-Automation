@@ -34,6 +34,20 @@ public final class Ae2Compat {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         modBus.addListener(Ae2Compat::capabilities);
+        com.jambonbeurre78.automation.net.bus.Uplinks.ACCESS = new com.jambonbeurre78.automation.net.bus.Uplinks.Access() {
+            @Override
+            public java.util.List<net.minecraft.core.BlockPos> partners(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos adapter) {
+                java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>();
+                if (!(level.getBlockEntity(adapter) instanceof MeCouplerBlockEntity be) || !be.online()) return out;
+                for (var other : be.gridAdapters()) if (!other.getBlockPos().equals(adapter) && other.getLevel() == level) out.add(other.getBlockPos());
+                return out;
+            }
+
+            @Override
+            public boolean allowed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos adapter, boolean patchInScope) {
+                return level.getBlockEntity(adapter) instanceof MeCouplerBlockEntity be && be.online() && (!be.hasController() || patchInScope);
+            }
+        };
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
