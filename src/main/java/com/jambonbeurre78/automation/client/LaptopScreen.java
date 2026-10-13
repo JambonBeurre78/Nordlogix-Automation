@@ -986,7 +986,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (mk == ModuleKind.AQ4) qa = "%QW" + 4 * aq + "-" + (4 * aq++ + 3);
             rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, ARTICLE[kind - 1]});
         }
-        int nd = dv, reserve = nd > 0 ? 12 + 11 * Math.min(nd, 4) : 0;
+        int nd = dv, reserve = nd > 0 ? 22 + 11 * Math.min(nd, 4) : 0;
         int shown = (PANE_Y1 - y - 2 - reserve) / 9;
         devScroll = Math.max(0, Math.min(devScroll, rows.size() - shown));
         int ylim = PANE_Y1 - 9 - reserve;
@@ -1007,12 +1007,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y += 12;
         int[] drv = b.online.getIntArray("Drv");
         String[] names = {tr("nx.mcautomation.drive.speed1"), tr("nx.mcautomation.drive.speed2"), tr("nx.mcautomation.drive.ramp")};
+        for (int j = 0; j < 3; j++) small(g, names[j], x0 + 22 + j * 62, y, 0xFF7A8792, false);
+        y += 10;
         for (int k = 0; k < n && k * 3 + 2 < drv.length; k++) {
             small(g, "%D" + k, x0, y + 1, TEXT, false);
             for (int j = 0; j < 3; j++) {
                 final int kk = k, jj = j, cur = drv[k * 3 + j];
                 int fx = x0 + 22 + j * 62;
-                small(g, names[j], fx, y - 7, 0xFF7A8792, false);
                 String txt = j == 2 ? secs(cur) : cur + " rpm";
                 int lim = j == 2 ? 600 : 256, lo = j == 2 ? 0 : -256, unit = j == 2 ? 10 : 8;
                 field(g, fx, y, 58, txt, TEXT, false,
