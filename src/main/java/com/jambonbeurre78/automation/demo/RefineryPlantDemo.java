@@ -47,15 +47,34 @@ public final class RefineryPlantDemo {
     private static final String[] NAMES = {"crude pump", "separator", "vacuum pump", "coker", "FCC blower", "gasoline pump", "diesel pump"};
     private static final int[][] WHERE = {{23, -3}, {29, -9}, {75, -9}, {66, -32}, {52, -32}, {20, -55}, {44, -55}};
 
+    /** Where the build got to (shown if it fails). */
+    private static String stage = "";
+
+
     static List<String> build(ServerLevel level, BlockPos p) {
+        stage = "start";
+        try {
+            return buildInner(level, p);
+        } catch (Throwable t) {
+            org.slf4j.LoggerFactory.getLogger("mcautomation").error("refinery_plant failed at stage {}", stage, t);
+            return List.of("ERREUR /mca demo refinery_plant a l'etape \"" + stage + "\" : " + t, "Envoie-moi cette ligne (et logs/latest.log si tu peux).");
+        }
+    }
+
+    private static List<String> buildInner(ServerLevel level, BlockPos p) {
         if (!ModList.get().isLoaded("mekanismdieselgenerators") || !ModList.get().isLoaded("create") || !ModList.get().isLoaded("mekanism"))
             return List.of("Cette demo demande Mekanism Diesel Generators, Create et Mekanism.");
+        stage = "refinery (mdg demo refinery_full)";
         // 1. the refinery itself
-        var server = level.getServer();
-        var src = new CommandSourceStack(CommandSource.NULL, Vec3.atBottomCenterOf(p), Vec2.ZERO, level, 4, "demo", Component.literal("demo"), server, null);
-        server.getCommands().performPrefixedCommand(src, "mdg demo refinery_full");
+        // straight into MDG's builder (a nested /mdg command would only be queued and run after this one returns, wiping the control room)
+        try {
+            Class.forName("com.jambonbeurre78.mdg.compat.create.RefineryFullDemo").getMethod("build", ServerLevel.class, BlockPos.class).invoke(null, level, p);
+        } catch (ReflectiveOperationException e) {
+            return List.of("MDG : impossible de lancer la raffinerie complete (" + e + "). Il faut une version de Mekanism Diesel Generators avec /mdg demo refinery_full.");
+        }
         int px = p.getX(), y = p.getY(), pz = p.getZ();
 
+        stage = "scan motors";
         // 2. the motors with a speed setting, matched to the units
         List<BlockPos> scroll = new ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(px - 4, y - 7, pz - 82, px + 104, y + 24, pz + 2))
@@ -70,6 +89,7 @@ public final class RefineryPlantDemo {
         for (Pair pr : pairs)
             if (pr.d < 16 && motor[pr.unit] == null && used.add(pr.m)) motor[pr.unit] = pr.m;
 
+        stage = "control room + power spur";
         // 3. the control room, right next to the player (south-west corner of the plant): cabinet row at z = zEnd - 1,
         //    field cable row at zEnd, a Mekanism cable of the V16 grid brought to its west end
         Block cable = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(CABLE));
@@ -119,6 +139,7 @@ public final class RefineryPlantDemo {
         }
         level.setBlock(s.at(10, 0, 2), Automation.MODEM.get().defaultBlockState().setValue(ModemBlock.FREQUENCY, FREQUENCY), Block.UPDATE_ALL);
 
+        stage = "field bus routing";
         // 5. the field bus runs through the whole plant: a terminal beside each motor, a data probe on the tanks, every one joined
         //    to the control room's cable row by a field cable path (a wireless modem pair only when no path exists)
         Router router = new Router(level, px - 6, y - 8, pz - 86, px + 108, y + 26, pz + 14);
@@ -197,6 +218,7 @@ public final class RefineryPlantDemo {
         lastCables = router.placed.size();
         lastProbes = probes;
 
+        stage = "ME bay";
         // ME bay (AE2): coupler on the cabinet head, powered from the V16 grid, watching the coker's coke and the Claus sulfur
         boolean me = false;
         if (powered && ModList.get().isLoaded("ae2")) {
@@ -204,6 +226,7 @@ public final class RefineryPlantDemo {
             me = true;
         }
 
+        stage = "program and drives";
         // 6. the program and the drives
         try {
             String text = new String(RefineryPlantDemo.class.getResourceAsStream("/mcautomation_ai/examples/refinery_plant.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
@@ -226,7 +249,7 @@ public final class RefineryPlantDemo {
         head.plc.running = true;
         head.sync();
         List<String> out = new ArrayList<>();
-        out.add("SALLE DE COMMANDE : juste au SUD de toi (a 5-6 blocs, a partir de ta position), les 2 armoires + leviers + lampes. La raffinerie est au nord-est.");
+        out.add("SALLE DE COMMANDE : armoire en X=" + lastHead.getX() + " Y=" + lastHead.getY() + " Z=" + lastHead.getZ() + " (a 5-6 blocs au sud de ta position de depart), 2 armoires + leviers + lampes + PC. Raffinerie au nord-est. /tp pour y aller.");
         out.add(powered ? "L'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative : attends que les V16 demarrent."
                 : "ATTENTION : pas de passage libre pour le cable Mekanism, j'ai mis une alimentation creative en secours.");
         out.add("BUS DE COMMUNICATION + ALIM : " + lastCables + " cables de terrain poses dans toute la raffinerie, " + found + " bornes moteur (D0..D6 : " + String.join(", ", NAMES) + ") et " + lastProbes + " sondes de donnees sur les bacs. PC portable a cote de l'armoire : clic droit dessus = NX Studio.");
