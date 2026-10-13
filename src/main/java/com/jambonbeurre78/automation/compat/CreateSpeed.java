@@ -10,6 +10,15 @@ import net.minecraft.world.level.Level;
 public final class CreateSpeed {
     private CreateSpeed() {}
 
+    /** Whether a block around has a speed setting. */
+    public static boolean hasTarget(Level level, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            BlockPos n = pos.relative(d);
+            if (level.hasChunkAt(n) && BlockEntityBehaviour.get(level, n, ScrollValueBehaviour.TYPE) != null) return true;
+        }
+        return false;
+    }
+
     public static void set(Level level, BlockPos pos, int rpm) {
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);

@@ -93,7 +93,8 @@ public class FieldCableBlock extends Block {
         return a.getBlock() instanceof FieldCableBlock && b.getBlock() instanceof FieldCableBlock && a.getValue(COLOR).joins(b.getValue(COLOR));
     }
 
-    private BlockState connect(BlockState s, LevelAccessor level, BlockPos pos) {
+    /** The state with the arms the surroundings call for. */
+    public BlockState connect(BlockState s, LevelAccessor level, BlockPos pos) {
         for (Direction d : Direction.values()) s = s.setValue(SIDES.get(d), joins(level, pos, d, s.getValue(COLOR)));
         return shaped(s);
     }

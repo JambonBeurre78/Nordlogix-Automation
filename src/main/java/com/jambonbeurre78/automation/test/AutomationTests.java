@@ -429,4 +429,42 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    /** /mca demo traffic_light: the program runs at once, and the lamps follow it once the start lever is thrown. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void demoTrafficLight(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
+        var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "traffic_light");
+        h.assertTrue(lines != null, "unknown demo");
+        BlockPos o = player.offset(0, 0, -7);
+        var head = (SectionBlockEntity) level.getBlockEntity(o);
+        h.runAtTickTime(3, () -> {
+            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "demo not running: " + head.fault());
+            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(12, () -> {
+            h.assertTrue(level.getBlockState(o.offset(5, 0, 3)).getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT), "green lamp off");
+            h.succeed();
+        });
+    }
+
+    /** /mca demo conveyor: I0 starts drive D0, which ramps up. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void demoConveyor(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
+        h.assertTrue(com.jambonbeurre78.automation.demo.Demos.build(level, player, "conveyor") != null, "unknown demo");
+        BlockPos o = player.offset(0, 0, -7);
+        var head = (SectionBlockEntity) level.getBlockEntity(o);
+        h.runAtTickTime(3, () -> level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL));
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(head.plc.driveSpeed[0] > 0, "D0 did not start: " + head.plc.driveSpeed[0] + " fault " + head.fault());
+            h.succeed();
+        });
+    }
 }

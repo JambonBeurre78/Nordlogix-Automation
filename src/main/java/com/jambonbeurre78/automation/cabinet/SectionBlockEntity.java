@@ -309,7 +309,7 @@ public class SectionBlockEntity extends BlockEntity {
             BlockState s = level.getBlockState(p);
             int ch = s.getValue(MotorTerminalBlock.CHANNEL);
             int rpm = plc.driveSpeed[ch];
-            int power = Math.min(15, Math.round(Math.abs(rpm) * 15f / 256f));
+            int power = MotorTerminalBlock.drivesCreate(level, p) ? 0 : Math.min(15, Math.round(Math.abs(rpm) * 15f / 256f));
             if (s.getValue(MotorTerminalBlock.POWER) != power) level.setBlock(p, s.setValue(MotorTerminalBlock.POWER, power), Block.UPDATE_ALL);
             // Create: the speed follows the ramp, sent once a second (Create breaks shafts that change speed too often)
             if (createTick || (rpm == 0) != (lastSent(p) == 0)) {

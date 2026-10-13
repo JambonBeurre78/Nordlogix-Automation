@@ -86,6 +86,11 @@ public class MotorTerminalBlock extends HorizontalDirectionalBlock {
         return state.getValue(POWER);
     }
 
+    /** Whether a Create machine with a speed setting touches the terminal (then it gets no redstone signal: motors treat it as a stop). */
+    public static boolean drivesCreate(Level level, BlockPos pos) {
+        return ModList.get().isLoaded("create") && com.jambonbeurre78.automation.compat.CreateSpeed.hasTarget(level, pos);
+    }
+
     /** Sets the speed of the Create machines around (speed controllers, motors with a speed setting). */
     public static void driveNeighbours(Level level, BlockPos pos, int rpm) {
         if (ModList.get().isLoaded("create")) com.jambonbeurre78.automation.compat.CreateSpeed.set(level, pos, rpm);

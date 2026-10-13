@@ -59,8 +59,8 @@ public final class Automation {
             () -> new FieldCableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.8f).sound(SoundType.WOOL).noOcclusion(), true));
     public static final DeferredBlock<ModemBlock> MODEM = BLOCKS.register("wireless_modem", () -> new ModemBlock(steel()));
     /** Creative only: endless energy for the field cables, to test without an energy mod. */
-    public static final DeferredBlock<net.minecraft.world.level.block.Block> POWER_FEED = BLOCKS.register("creative_power_feed",
-            () -> new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f)));
+    public static final DeferredBlock<com.jambonbeurre78.automation.power.PowerFeedBlock> POWER_FEED = BLOCKS.register("creative_power_feed",
+            () -> new com.jambonbeurre78.automation.power.PowerFeedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f)));
 
     public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
             () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
@@ -94,6 +94,8 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModemBlock.ModemBlockEntity>> MODEM_BE =
             BLOCK_ENTITIES.register("wireless_modem", () -> BlockEntityType.Builder.of(ModemBlock.ModemBlockEntity::new, MODEM.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.power.PowerFeedBlock.Entity>> POWER_FEED_BE =
+            BLOCK_ENTITIES.register("creative_power_feed", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.power.PowerFeedBlock.Entity::new, POWER_FEED.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.station.LaptopBlockEntity>> LAPTOP_BE =
             BLOCK_ENTITIES.register("laptop", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.station.LaptopBlockEntity::new, LAPTOP.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.station.LaptopMenu>> LAPTOP_MENU =
@@ -129,6 +131,8 @@ public final class Automation {
         TABS.register(modBus);
         modBus.addListener(Automation::registerPayloads);
         modBus.addListener(Automation::registerCapabilities);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
+                com.jambonbeurre78.automation.command.AutomationCommands.register(e.getDispatcher()));
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {

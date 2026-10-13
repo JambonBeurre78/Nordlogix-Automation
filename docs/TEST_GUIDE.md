@@ -1,7 +1,19 @@
-# Minecraft Automation 0.5.2-proto : guide de test / test guide
+# Minecraft Automation 0.5.3-proto : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 **Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
+
+## Installations toutes faites : `/mca demo <nom>` (op / creatif)
+
+Pose une installation complete (armoire garnie, cable alimente par une alimentation creative, modules, leviers, programme charge et en RUN) **au nord de toi** : regarde vers le nord. Efface la zone (17 x 7 blocs), a faire sur un terrain plat.
+
+| Demo | Ce que c'est |
+|---|---|
+| `traffic_light` | Feu tricolore : leve I0 = marche, vert 5 s / orange 2 s / rouge 5 s sur 3 lampes |
+| `conveyor` | Convoyeur : I0 marche, I1 arret, I2 grande vitesse, borne moteur D0 sur un moteur Create (ou signal redstone sans Create) |
+| `mdg_motors` | 3 petits moteurs de Mekanism Diesel Generators (1, 2, 3 blocs) sur D0, D1, D2 : 64 / 128 / 192 tr/min, grande vitesse 128 / 192 / 256 (demande MDG + Create) |
+
+Avec un moteur MDG a cote d'une borne moteur, la borne regle sa vitesse et **n'envoie plus de redstone** (un moteur MDG s'arrete au moindre signal redstone, comme un embrayage). L'alimentation creative donne maintenant aussi du FE aux blocs voisins (moteurs...).
 
 ## FR : monter une armoire en 5 minutes
 

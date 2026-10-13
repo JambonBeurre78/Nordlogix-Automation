@@ -60,6 +60,10 @@ dependencies {
     // ./gradlew runClient -Pcreate=true to test with it
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+    // Mekanism Diesel Generators (optional, to test the demos with its motors): -Pmdg=/path/to/mekanismdieselgenerators.jar
+    if (project.hasProperty('mdg')) {
+        localRuntime files(project.property('mdg'))
+    }
     if (project.findProperty('create') == 'true') {
         localRuntime("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     }

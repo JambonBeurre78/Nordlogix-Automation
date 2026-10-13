@@ -58,6 +58,17 @@ public final class Plc {
     private final boolean[] lastPower = new boolean[RUNGS];
     public long scans;
 
+    /** Program building from code (demos, tests): contacts of one row as kind, operand, kind, operand... */
+    public static void cellRow(Plc p, int rung, int row, int... ko) {
+        for (int i = 0; i + 1 < ko.length; i += 2) p.contacts[rung][row * COLS + i / 2] = cell(ko[i], ko[i + 1]);
+    }
+
+    public static void cellOut(Plc p, int rung, int type, int op, int preset) {
+        p.outType[rung] = type;
+        p.outOp[rung] = op;
+        p.preset[rung] = preset;
+    }
+
     public static int kind(int cell) { return cell >>> 16; }
 
     public static int op(int cell) { return cell & 0xffff; }
