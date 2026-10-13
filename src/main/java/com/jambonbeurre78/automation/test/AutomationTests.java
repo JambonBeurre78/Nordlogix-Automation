@@ -598,4 +598,38 @@ public final class AutomationTests {
         h.assertTrue(p.blocks.size() == 11, "OB1 + 10 blocks, got " + p.blocks.size());
         h.succeed();
     }
+
+    /** On a grid with an ME controller the cabinet must sit behind a patch cabinet (uplink on its back, sub-network on its front). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void controllerNeedsPatchCabinet(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 2));
+        level.setBlock(o.above(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("ae2:controller")).defaultBlockState(), Block.UPDATE_ALL);
+        meCable(level, o.above().east());
+        meCable(level, o.above().east(2));
+        var pc = Automation.PATCH_CABINET.get();
+        // facing east: the front (sub-network) is towards the cabinet, the back (uplink) towards the controller
+        level.setBlock(o.east(3), pc.defaultBlockState().setValue(com.jambonbeurre78.automation.net.bus.PatchCabinetBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
+        level.setBlock(o.east(3).above(), pc.defaultBlockState().setValue(com.jambonbeurre78.automation.net.bus.PatchCabinetBlock.FACING, Direction.EAST)
+                .setValue(com.jambonbeurre78.automation.net.bus.PatchCabinetBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        SectionBlockEntity cab = cabinet(level, o.east(4), 1);
+        mount(level, o.east(4), ModuleKind.PSU, ModuleKind.CPU);
+        // a second cabinet wired to the controller grid directly
+        SectionBlockEntity bad = cabinet(level, o.offset(0, 0, 6), 1);
+        mount(level, o.offset(0, 0, 6), ModuleKind.PSU, ModuleKind.CPU);
+        for (int z = 1; z <= 5; z++) meCable(level, o.above().south(z));
+        meCable(level, o.south(5));
+        h.runAtTickTime(3, () -> {
+            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            bad.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            cab.programChanged();
+            bad.programChanged();
+        });
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(cab.fault() == Hardware.Fault.NONE, "behind the patch cabinet the cabinet must be fine: " + cab.fault()
+                    + " grid " + (cab.grid() == null ? "none" : cab.grid().size()));
+            h.assertTrue(bad.fault() == Hardware.Fault.ON_CONTROLLER, "a cabinet straight on the controller grid: " + bad.fault() + " grid " + (bad.grid() == null ? "none" : bad.grid().size()));
+            h.succeed();
+        });
+    }
 }

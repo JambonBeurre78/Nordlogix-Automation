@@ -210,7 +210,7 @@
   "nx.mcautomation.help.cc": "The cabinet is a ComputerCraft peripheral (nx_plc). A computer running plc_bridge reads and writes the peripherals you bind here (Mekanism machines, MDG engines, anything) into %MW words and %M bits.",
   "info.mcautomation.no_free_word": "No free %MW word left for a new binding.",
   "nx.mcautomation.tip.value_write": "Wheel: write a value into the controller (shift: 10, ctrl: 0.1)",
-  "item.mcautomation.network_adapter": "Network Adapter",
+  "item.mcautomation.network_adapter": "Network Coupler",
   "item.mcautomation.digital_input": "Digital Input",
   "item.mcautomation.digital_output": "Digital Output",
   "item.mcautomation.stock_reader": "ME Stock Reader",

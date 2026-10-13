@@ -23,10 +23,18 @@ def front(name, col, kind):
     d.rectangle([0, 0, 15, 15], outline=(20, 22, 26, 255))
     d.rectangle([2, 2, 13, 13], fill=(30, 33, 40, 255))
     if kind == "rj45":
-        d.rectangle([4, 5, 11, 11], fill=(15, 15, 18, 255))
-        for x in range(5, 11, 2):
-            d.rectangle([x, 8, x, 11], fill=(210, 190, 90, 255))
-        d.rectangle([5, 3, 10, 4], fill=col)
+        # steel frame, dark recess, four coloured cubes round a copper core (the coupler look)
+        d.rectangle([0, 0, 15, 15], fill=(150, 154, 158, 255))
+        d.rectangle([0, 0, 15, 0], fill=(205, 210, 214, 255))
+        d.rectangle([0, 15, 15, 15], fill=(98, 102, 106, 255))
+        d.rectangle([2, 2, 13, 13], fill=(70, 73, 78, 255))
+        d.rectangle([3, 3, 12, 12], fill=(54, 56, 60, 255))
+        for (x, y, c) in ((3, 3, (60, 190, 100)), (10, 3, (214, 150, 70)), (3, 10, (70, 120, 210)), (10, 10, (190, 50, 40))):
+            d.rectangle([x, y, x + 2, y + 2], fill=c + (255,))
+            d.rectangle([x, y, x + 2, y], fill=tuple(min(255, v + 40) for v in c) + (255,))
+        d.rectangle([6, 6, 9, 9], fill=(184, 112, 60, 255))
+        d.rectangle([6, 6, 9, 6], fill=(225, 160, 100, 255))
+        d.rectangle([6, 9, 9, 9], fill=(120, 70, 36, 255))
     elif kind in ("in", "out"):
         d.rectangle([3, 3, 12, 12], fill=tuple(c // 3 for c in col) + (255,))
         for i in range(4):

@@ -29,10 +29,21 @@ public class PatchCabinetBlockEntity extends GridBlockEntity {
         return getBlockState().getValue(PatchCabinetBlock.HALF) == DoubleBlockHalf.UPPER;
     }
 
+    /**
+     * The lower half is the automation sub-network: its front, its sides and its bottom take cables. The upper half is the ME
+     * uplink: its back and its top only. So a cable's side decides which network it joins, never both.
+     */
     @Override
     protected Set<Direction> exposedSides() {
-        EnumSet<Direction> s = EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
-        s.add(upper() ? Direction.UP : Direction.DOWN);
+        Direction front = getBlockState().getValue(PatchCabinetBlock.FACING), back = front.getOpposite();
+        EnumSet<Direction> s = EnumSet.noneOf(Direction.class);
+        if (upper()) {
+            s.add(back);
+            s.add(Direction.UP);
+        } else {
+            for (Direction d : Direction.Plane.HORIZONTAL) if (d != back) s.add(d);
+            s.add(Direction.DOWN);
+        }
         return s;
     }
 
