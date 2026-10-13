@@ -7,7 +7,7 @@
   "dense_u": "mcautomation:block/cable/dense_u",
   "dense_v": "mcautomation:block/cable/dense_v",
   "hub": "mcautomation:block/cable/hub_thin",
-  "ribbon": "mcautomation:block/cable/ribbon",
+  "band": "mcautomation:block/cable/band",
   "particle": "mcautomation:block/cable/thin_u"
  },
  "elements": [

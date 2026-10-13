@@ -7,7 +7,7 @@
   "dense_u": "mcautomation:block/cable/dense_u",
   "dense_v": "mcautomation:block/cable/dense_v",
   "hub": "mcautomation:block/cable/hub_dense",
-  "ribbon": "mcautomation:block/cable/ribbon",
+  "band": "mcautomation:block/cable/band",
   "particle": "mcautomation:block/cable/dense_u"
  },
  "elements": [
@@ -67,203 +67,98 @@
    }
   },
   {
-   "name": "collar",
+   "name": "band_up",
    "from": [
-    3,
-    3,
-    6
-   ],
-   "to": [
-    13,
-    13,
-    10
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      3,
-      6,
-      13,
-      10
-     ],
-     "texture": "#dense_u",
-     "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      3,
-      6,
-      13,
-      10
-     ],
-     "texture": "#dense_u",
-     "tintindex": 0
-    },
-    "east": {
-     "uv": [
-      6,
-      3,
-      10,
-      13
-     ],
-     "texture": "#dense_v",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      6,
-      3,
-      10,
-      13
-     ],
-     "texture": "#dense_v",
-     "tintindex": 0
-    },
-    "north": {
-     "uv": [
-      3,
-      3,
-      13,
-      13
-     ],
-     "texture": "#hub",
-     "tintindex": 0
-    },
-    "south": {
-     "uv": [
-      3,
-      3,
-      13,
-      13
-     ],
-     "texture": "#hub",
-     "tintindex": 0
-    }
-   }
-  },
-  {
-   "name": "lights",
-   "from": [
-    5,
+    6.5,
     12,
     3
    ],
    "to": [
-    11,
-    12.25,
-    6
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      3,
-      16,
-      6
-     ],
-     "texture": "#ribbon"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
-    }
-   }
-  },
-  {
-   "name": "lights",
-   "from": [
-    5,
-    12,
-    10
-   ],
-   "to": [
-    11,
-    12.25,
+    9.5,
+    12.01,
     13
    ],
    "faces": {
     "up": {
      "uv": [
-      0,
-      10,
-      16,
+      6.5,
+      3,
+      9.5,
       13
      ],
-     "texture": "#ribbon"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
+     "texture": "#band"
     }
    }
   },
   {
-   "name": "lights",
+   "name": "band_down",
    "from": [
-    5,
-    13,
-    6
+    6.5,
+    3.99,
+    3
    ],
    "to": [
-    11,
-    13.25,
-    10
+    9.5,
+    4,
+    13
    ],
    "faces": {
-    "up": {
+    "down": {
      "uv": [
-      0,
-      6,
-      16,
-      10
+      6.5,
+      3,
+      9.5,
+      13
      ],
-     "texture": "#ribbon"
-    },
+     "texture": "#band"
+    }
+   }
+  },
+  {
+   "name": "band_east",
+   "from": [
+    12,
+    6.5,
+    3
+   ],
+   "to": [
+    12.01,
+    9.5,
+    13
+   ],
+   "faces": {
     "east": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      3,
+      6.5,
+      13,
+      9.5
      ],
-     "texture": "#ribbon"
-    },
+     "texture": "#band"
+    }
+   }
+  },
+  {
+   "name": "band_west",
+   "from": [
+    3.99,
+    6.5,
+    3
+   ],
+   "to": [
+    4,
+    9.5,
+    13
+   ],
+   "faces": {
     "west": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      3,
+      6.5,
+      13,
+      9.5
      ],
-     "texture": "#ribbon"
+     "texture": "#band"
     }
    }
   }

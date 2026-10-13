@@ -1,6 +1,6 @@
-# Field cables in the AE2 spirit (own art, inspired by its covered / dense / smart cables: straight runs are
-# plain tubes, hubs only at corners and tees): a thin and a dense cable, neutral or in the 16 dye colours (tinted jacket, so one
-# set of models and textures serves every colour), a small power / bus / I/O ribbon along each arm.
+# Field cables in the spirit of AE2 covered cables (own art: whole-colour sleeve, straight runs are plain tubes,
+# hubs only at corners, tees and ends): a thin and a dense cable, neutral or in the 16 dye colours (tinted jacket, so one
+# set of models and textures serves every colour).
 # Called by tools/gen_assets.py; can also run alone. ASCII only.
 import os, json
 from PIL import Image
@@ -37,50 +37,27 @@ def tex(name, fn):
 
 
 def textures():
-    # covered cable: coloured edges, a light band along the middle of every face, a faint wrap
-    def covered(along, across):
+    # covered cable (AE2 "covered" spirit): the whole sleeve takes the colour, only a soft round shading and a faint
+    # wrap texture; no stripe, no lights
+    def covered(along, across, half):
         d = abs(across - 7.5)
-        v = 255 if d < 1 else 222 if d < 2 else 168
-        if d >= 2 and (along + across) % 4 == 0:
-            v -= 12
-        return v
-    tex("thin_u", lambda x, y: covered(y, x))
-    tex("thin_v", lambda x, y: covered(x, y))
-    # dense cable: coloured ridges with dark grooves between them, a binding ring every 8 px
-    ridge = [196, 240, 38, 228, 228, 38, 240, 196]
-    def dense(along, across):
-        i = int(across) - 4
-        v = ridge[i] if 0 <= i < 8 else 196
-        if along % 8 == 0 and v > 60:
-            v = 150
-        return v
-    tex("dense_u", lambda x, y: dense(y, x))
-    tex("dense_v", lambda x, y: dense(x, y))
-    # thin hub: a node with a bevelled frame and a connector socket in the middle of each face
-    def hub_thin(x, y):
+        return 242 - 60 * (d / (half + 0.5)) ** 2
+    tex("thin_u", lambda x, y: covered(y, x, 3))
+    tex("thin_v", lambda x, y: covered(x, y, 3))
+    # dense covered cable: the same plain sleeve, just thicker
+    tex("dense_u", lambda x, y: covered(y, x, 4))
+    tex("dense_v", lambda x, y: covered(x, y, 4))
+    # grey middle band laid on every face of the sleeve (not tinted), like the AE2 covered cable
+    tex("band", lambda x, y: 168 + (10 if (x + y) % 5 == 0 else 0) + (12 if x in (7, 8) else 0))
+    # hubs: coloured cubes with a darker rim and a slightly raised middle
+    def hub(x, y, a):
         d = max(abs(x - 7.5), abs(y - 7.5))
-        if d > 3: return 150
-        if d > 2: return 245
-        if d > 1: return 205
-        return 70 if (x + y) % 2 else 250
-    # dense hub: concentric squares around a dark socket
-    def hub_dense(x, y):
-        d = max(abs(x - 7.5), abs(y - 7.5))
-        return [80, 250, 205, 160, 240, 140][min(5, int(d))]
-    tex("hub_thin", hub_thin)
-    tex("hub_dense", hub_dense)
-    td = os.path.join(A, "textures", "block", "cable")
-    # smart strip: dark band with small lights, red = power, green = bus, orange = I/O
-    im = Image.new("RGBA", (16, 16))
-    lanes = {(3, 4): (235, 60, 60), (7, 8): (70, 225, 110), (11, 12): (250, 175, 50)}
-    for y in range(16):
-        for x in range(16):
-            col = (30, 32, 36)
-            for (x0, x1), c in lanes.items():
-                if x0 <= x <= x1 and (y + x0) % 4 != 0:
-                    col = c
-            im.putpixel((x, y), col + (255,))
-    im.save(os.path.join(td, "ribbon.png"))
+        half = 7.5 - a
+        if d > half - 1: return 165
+        if d > half - 2: return 238
+        return 214
+    tex("hub_thin", lambda x, y: hub(x, y, 4))
+    tex("hub_dense", lambda x, y: hub(x, y, 3))
 
 
 def face(t, uv, tint=True):
@@ -100,6 +77,16 @@ def tube(name, lo, hi, z0, z1, kind, ends=()):
     return {"name": name, "from": [lo, lo, z0], "to": [hi, hi, z1], "faces": faces}
 
 
+def band(lo, hi, z0, z1, w=1):
+    """Grey middle band on the four long faces of a tube along z (plates 0.01 px proud, not tinted)."""
+    m0, m1, e = 8 - w, 8 + w, 0.01
+    g = lambda f, uv: {f: face("#band", uv, tint=False)}
+    return [{"name": "band_up", "from": [m0, hi, z0], "to": [m1, hi + e, z1], "faces": g("up", [m0, z0, m1, z1])},
+            {"name": "band_down", "from": [m0, lo - e, z0], "to": [m1, lo, z1], "faces": g("down", [m0, z0, m1, z1])},
+            {"name": "band_east", "from": [hi, m0, z0], "to": [hi + e, m1, z1], "faces": g("east", [z0, 16 - m1, z1, 16 - m0])},
+            {"name": "band_west", "from": [lo - e, m0, z0], "to": [lo, m1, z1], "faces": g("west", [z0, 16 - m1, z1, 16 - m0])}]
+
+
 def ribbon(lo, hi, top, z0, z1):
     return {"name": "lights", "from": [lo, top, z0], "to": [hi, top + 0.25, z1],
             "faces": {"up": face("#ribbon", [0, z0, 16, z1], tint=False),
@@ -113,9 +100,9 @@ def models(dense):
     block = "field_cable_dense" if dense else "field_cable"
     textures_ = {"thin_u": M + ":block/cable/thin_u", "thin_v": M + ":block/cable/thin_v",
                  "dense_u": M + ":block/cable/dense_u", "dense_v": M + ":block/cable/dense_v",
-                 "hub": M + ":block/cable/hub_" + kind, "ribbon": M + ":block/cable/ribbon",
+                 "hub": M + ":block/cable/hub_" + kind, "band": M + ":block/cable/band",
                  "particle": M + ":block/cable/%s_u" % kind}
-    rl, rh = lo + 1, hi - 1
+    bw = 1.5 if dense else 1
 
     def model(path, els, extra=None):
         m = {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": textures_, "elements": els}
@@ -127,16 +114,10 @@ def models(dense):
            "faces": {f: face("#hub", [h, h, 16 - h, 16 - h]) for f in ("north", "south", "east", "west", "up", "down")}}
     model("block/cable/%s_hub" % kind, [hub])
     # arm from the block edge to the hub, pointing north; its outer end is a connector when it meets a device
-    model("block/cable/%s_arm" % kind, [tube("arm", lo, hi, 0, h, kind), ribbon(rl, rh, hi, 0, h)])
+    model("block/cable/%s_arm" % kind, [tube("arm", lo, hi, 0, h, kind)] + band(lo, hi, 0, h, bw))
     # the middle of a straight run, along z
-    cl, ch = lo - 1, hi + 1
-    collar = {"name": "collar", "from": [cl, cl, 6], "to": [ch, ch, 10],
-              "faces": {"up": face("#%s_u" % kind, [cl, 6, ch, 10]), "down": face("#%s_u" % kind, [cl, 6, ch, 10]),
-                        "east": face("#%s_v" % kind, [6, 16 - ch, 10, 16 - cl]), "west": face("#%s_v" % kind, [6, 16 - ch, 10, 16 - cl]),
-                        "north": face("#hub", [cl, 16 - ch, ch, 16 - cl]), "south": face("#hub", [cl, 16 - ch, ch, 16 - cl])}}
-    model("block/cable/%s_mid" % kind, [tube("mid", lo, hi, h, 16 - h, kind), collar,
-                                         ribbon(rl, rh, hi, h, 6), ribbon(rl, rh, hi, 10, 16 - h), ribbon(rl, rh, ch, 6, 10)])
-    model("item/" + block, [tube("tube", lo, hi, h, 16 - h, kind), ribbon(rl, rh, hi, h, 16 - h),
+    model("block/cable/%s_mid" % kind, [tube("mid", lo, hi, h, 16 - h, kind)] + band(lo, hi, h, 16 - h, bw))
+    model("item/" + block, [tube("tube", lo, hi, h, 16 - h, kind)] + band(lo, hi, h, 16 - h, bw) + [
                              dict(hub, name="end0", **{"from": [h, h, 0], "to": [16 - h, 16 - h, h]}),
                              dict(hub, name="end1", **{"from": [h, h, 16 - h], "to": [16 - h, 16 - h, 16]})],
           {"display": {"gui": {"rotation": [30, 45, 0], "scale": [0.9, 0.9, 0.9]},
