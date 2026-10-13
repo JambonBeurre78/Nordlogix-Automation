@@ -2,171 +2,89 @@
  "parent": "minecraft:block/block",
  "ambientocclusion": false,
  "textures": {
-  "jacket": "mcautomation:block/cable/jacket",
-  "dense": "mcautomation:block/cable/jacket_dense",
-  "end": "mcautomation:block/cable/end",
+  "thin_u": "mcautomation:block/cable/thin_u",
+  "thin_v": "mcautomation:block/cable/thin_v",
+  "dense_u": "mcautomation:block/cable/dense_u",
+  "dense_v": "mcautomation:block/cable/dense_v",
+  "hub": "mcautomation:block/cable/hub_thin",
   "ribbon": "mcautomation:block/cable/ribbon",
-  "particle": "mcautomation:block/cable/jacket"
+  "particle": "mcautomation:block/cable/thin_u"
  },
  "elements": [
   {
-   "name": "core",
+   "name": "tube",
    "from": [
     5,
     5,
-    5
+    4
    ],
    "to": [
     11,
     11,
-    11
+    12
    ],
    "faces": {
-    "north": {
-     "uv": [
-      5,
-      5,
-      11,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "south": {
-     "uv": [
-      5,
-      5,
-      11,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "east": {
-     "uv": [
-      5,
-      5,
-      11,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      5,
-      5,
-      11,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
     "up": {
      "uv": [
       5,
-      5,
+      4,
       11,
-      11
+      12
      ],
-     "texture": "#jacket",
+     "texture": "#thin_u",
      "tintindex": 0
     },
     "down": {
      "uv": [
       5,
-      5,
+      4,
       11,
-      11
+      12
      ],
-     "texture": "#jacket",
+     "texture": "#thin_u",
      "tintindex": 0
-    }
-   }
-  },
-  {
-   "name": "arm",
-   "from": [
-    5,
-    5,
-    0
-   ],
-   "to": [
-    11,
-    11,
-    5
-   ],
-   "faces": {
+    },
     "east": {
      "uv": [
-      0,
+      4,
       5,
-      5,
+      12,
       11
      ],
-     "texture": "#jacket",
+     "texture": "#thin_v",
      "tintindex": 0
     },
     "west": {
      "uv": [
-      0,
+      4,
       5,
-      5,
+      12,
       11
      ],
-     "texture": "#jacket",
+     "texture": "#thin_v",
      "tintindex": 0
-    },
-    "up": {
-     "uv": [
-      5,
-      0,
-      11,
-      5
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      5,
-      0,
-      11,
-      5
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#end"
     }
    }
   },
   {
-   "name": "ribbon",
+   "name": "lights",
    "from": [
     6,
     11,
-    0
+    4
    ],
    "to": [
     10,
     11.25,
-    5
+    12
    ],
    "faces": {
     "up": {
      "uv": [
       0,
-      0,
+      4,
       16,
-      5.0
+      12
      ],
      "texture": "#ribbon"
     },
@@ -191,108 +109,152 @@
    }
   },
   {
-   "name": "arm",
+   "name": "end0",
    "from": [
-    5,
-    5,
-    11
+    4,
+    4,
+    0
    ],
    "to": [
-    11,
-    11,
-    16
+    12,
+    12,
+    4
    ],
    "faces": {
-    "east": {
+    "north": {
      "uv": [
-      11,
-      5,
-      16,
-      11
+      4,
+      4,
+      12,
+      12
      ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      11,
-      5,
-      16,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "up": {
-     "uv": [
-      5,
-      11,
-      11,
-      16
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      5,
-      11,
-      11,
-      16
-     ],
-     "texture": "#jacket",
+     "texture": "#hub",
      "tintindex": 0
     },
     "south": {
      "uv": [
-      0,
-      0,
-      16,
-      16
+      4,
+      4,
+      12,
+      12
      ],
-     "texture": "#end"
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
     }
    }
   },
   {
-   "name": "ribbon",
+   "name": "end1",
    "from": [
-    6,
-    11,
-    11
+    4,
+    4,
+    12
    ],
    "to": [
-    10,
-    11.25,
+    12,
+    12,
     16
    ],
    "faces": {
-    "up": {
+    "north": {
      "uv": [
-      0,
-      0,
-      16,
-      5.0
+      4,
+      4,
+      12,
+      12
      ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
     },
     "east": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      4,
+      4,
+      12,
+      12
      ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
     },
     "west": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      4,
+      4,
+      12,
+      12
      ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#hub",
+     "tintindex": 0
     }
    }
   }
@@ -305,9 +267,16 @@
     0
    ],
    "scale": [
-    0.8,
-    0.8,
-    0.8
+    0.9,
+    0.9,
+    0.9
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    90,
+    0
    ]
   }
  }

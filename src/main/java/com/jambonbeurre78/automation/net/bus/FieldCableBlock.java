@@ -41,16 +41,17 @@ import java.util.Map;
 public class FieldCableBlock extends Block {
     public static final Map<Direction, BooleanProperty> SIDES = PipeBlock.PROPERTY_BY_DIRECTION;
     public static final EnumProperty<CableColor> COLOR = EnumProperty.create("color", CableColor.class);
+    public static final EnumProperty<CableShape> SHAPE = EnumProperty.create("shape", CableShape.class);
     public final boolean dense;
     private final VoxelShape[] shapes = new VoxelShape[64];
 
     public FieldCableBlock(Properties p, boolean dense) {
         super(p);
         this.dense = dense;
-        BlockState s = stateDefinition.any().setValue(COLOR, CableColor.NONE);
+        BlockState s = stateDefinition.any().setValue(COLOR, CableColor.NONE).setValue(SHAPE, CableShape.JUNCTION);
         for (BooleanProperty b : SIDES.values()) s = s.setValue(b, false);
         registerDefaultState(s);
-        int a = dense ? 3 : 5, z = 16 - a, arm = dense ? 4 : 5, armz = 16 - arm;
+        int a = dense ? 3 : 4, z = 16 - a, arm = dense ? 4 : 5, armz = 16 - arm;
         VoxelShape core = Block.box(a, a, a, z, z, z);
         Map<Direction, VoxelShape> arms = new EnumMap<>(Direction.class);
         arms.put(Direction.NORTH, Block.box(arm, arm, 0, armz, armz, a));
@@ -74,7 +75,7 @@ public class FieldCableBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         SIDES.values().forEach(b::add);
-        b.add(COLOR);
+        b.add(COLOR, SHAPE);
     }
 
     /** Whether a cable of that colour joins the block on that side. */
@@ -94,7 +95,20 @@ public class FieldCableBlock extends Block {
 
     private BlockState connect(BlockState s, LevelAccessor level, BlockPos pos) {
         for (Direction d : Direction.values()) s = s.setValue(SIDES.get(d), joins(level, pos, d, s.getValue(COLOR)));
-        return s;
+        return shaped(s);
+    }
+
+    /** A straight run (exactly two opposite arms) is drawn as a plain tube; anything else gets the junction hub. */
+    private static BlockState shaped(BlockState s) {
+        int n = 0;
+        for (Direction d : Direction.values()) if (s.getValue(SIDES.get(d))) n++;
+        CableShape shape = CableShape.JUNCTION;
+        if (n == 2)
+            for (Direction.Axis a : Direction.Axis.values())
+                if (s.getValue(SIDES.get(Direction.fromAxisAndDirection(a, Direction.AxisDirection.POSITIVE)))
+                        && s.getValue(SIDES.get(Direction.fromAxisAndDirection(a, Direction.AxisDirection.NEGATIVE))))
+                    shape = a == Direction.Axis.X ? CableShape.X : a == Direction.Axis.Y ? CableShape.Y : CableShape.Z;
+        return s.setValue(SHAPE, shape);
     }
 
     @Override
@@ -109,7 +123,7 @@ public class FieldCableBlock extends Block {
     @Override
     protected BlockState updateShape(BlockState s, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
         if (level instanceof Level l) BusNetwork.invalidate(l);
-        return s.setValue(SIDES.get(dir), joins(level, pos, dir, s.getValue(COLOR)));
+        return shaped(s.setValue(SIDES.get(dir), joins(level, pos, dir, s.getValue(COLOR))));
     }
 
     @Override

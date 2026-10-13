@@ -1,8 +1,37 @@
 {
  "multipart": [
   {
+   "when": {
+    "shape": "junction"
+   },
    "apply": {
-    "model": "mcautomation:block/cable/dense_core"
+    "model": "mcautomation:block/cable/dense_hub"
+   }
+  },
+  {
+   "when": {
+    "shape": "z"
+   },
+   "apply": {
+    "model": "mcautomation:block/cable/dense_mid"
+   }
+  },
+  {
+   "when": {
+    "shape": "x"
+   },
+   "apply": {
+    "model": "mcautomation:block/cable/dense_mid",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "shape": "y"
+   },
+   "apply": {
+    "model": "mcautomation:block/cable/dense_mid",
+    "x": 90
    }
   },
   {

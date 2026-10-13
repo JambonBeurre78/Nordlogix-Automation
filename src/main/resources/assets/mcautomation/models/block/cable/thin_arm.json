@@ -2,11 +2,13 @@
  "parent": "minecraft:block/block",
  "ambientocclusion": false,
  "textures": {
-  "jacket": "mcautomation:block/cable/jacket",
-  "dense": "mcautomation:block/cable/jacket_dense",
-  "end": "mcautomation:block/cable/end",
+  "thin_u": "mcautomation:block/cable/thin_u",
+  "thin_v": "mcautomation:block/cable/thin_v",
+  "dense_u": "mcautomation:block/cable/dense_u",
+  "dense_v": "mcautomation:block/cable/dense_v",
+  "hub": "mcautomation:block/cable/hub_thin",
   "ribbon": "mcautomation:block/cable/ribbon",
-  "particle": "mcautomation:block/cable/jacket"
+  "particle": "mcautomation:block/cable/thin_u"
  },
  "elements": [
   {
@@ -19,37 +21,17 @@
    "to": [
     11,
     11,
-    5
+    4
    ],
    "faces": {
-    "east": {
-     "uv": [
-      0,
-      5,
-      5,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      0,
-      5,
-      5,
-      11
-     ],
-     "texture": "#jacket",
-     "tintindex": 0
-    },
     "up": {
      "uv": [
       5,
       0,
       11,
-      5
+      4
      ],
-     "texture": "#jacket",
+     "texture": "#thin_u",
      "tintindex": 0
     },
     "down": {
@@ -57,24 +39,35 @@
       5,
       0,
       11,
-      5
+      4
      ],
-     "texture": "#jacket",
+     "texture": "#thin_u",
      "tintindex": 0
     },
-    "north": {
+    "east": {
      "uv": [
       0,
-      0,
-      16,
-      16
+      5,
+      4,
+      11
      ],
-     "texture": "#end"
+     "texture": "#thin_v",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0,
+      5,
+      4,
+      11
+     ],
+     "texture": "#thin_v",
+     "tintindex": 0
     }
    }
   },
   {
-   "name": "ribbon",
+   "name": "lights",
    "from": [
     6,
     11,
@@ -83,7 +76,7 @@
    "to": [
     10,
     11.25,
-    5
+    4
    ],
    "faces": {
     "up": {
@@ -91,7 +84,7 @@
       0,
       0,
       16,
-      5.0
+      4
      ],
      "texture": "#ribbon"
     },

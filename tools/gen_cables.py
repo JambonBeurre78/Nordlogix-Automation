@@ -1,4 +1,5 @@
-# Field cables in the AE2 spirit: a thin and a dense cable, neutral or in the 16 dye colours (tinted jacket, so one
+# Field cables in the AE2 spirit (own art, inspired by its covered / dense / smart cables: straight runs are
+# plain tubes, hubs only at corners and tees): a thin and a dense cable, neutral or in the 16 dye colours (tinted jacket, so one
 # set of models and textures serves every colour), a small power / bus / I/O ribbon along each arm.
 # Called by tools/gen_assets.py; can also run alone. ASCII only.
 import os, json
@@ -18,106 +19,135 @@ def write(path, obj):
         json.dump(obj, f, indent=1)
 
 
-def textures():
+def shade(across, half):
+    """Round-tube shading: light along the middle line, darker towards the edges (across = distance from 7.5)."""
+    t = min(1.0, abs(across) / (half + 0.5))
+    return 1.0 - 0.38 * t * t
+
+
+def tex(name, fn):
     td = os.path.join(A, "textures", "block", "cable")
     os.makedirs(td, exist_ok=True)
-    # thin jacket: braided cover (diagonal weave), light grey to take the tint
     im = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
-            w = (x + y) % 4
-            v = [236, 214, 196, 214][w]
-            if (x - y) % 8 == 0:
-                v -= 18
+            v = max(0, min(255, int(fn(x, y))))
             im.putpixel((x, y), (v, v, v, 255))
-    im.save(os.path.join(td, "jacket.png"))
-    # dense jacket: a bundle of conductors under a braid (ridges along the cable) with binding rings
+    im.save(os.path.join(td, name + ".png"))
+
+
+def textures():
+    # covered cable: coloured edges, a light band along the middle of every face, a faint wrap
+    def covered(along, across):
+        d = abs(across - 7.5)
+        v = 255 if d < 1 else 222 if d < 2 else 168
+        if d >= 2 and (along + across) % 4 == 0:
+            v -= 12
+        return v
+    tex("thin_u", lambda x, y: covered(y, x))
+    tex("thin_v", lambda x, y: covered(x, y))
+    # dense cable: coloured ridges with dark grooves between them, a binding ring every 8 px
+    ridge = [196, 240, 38, 228, 228, 38, 240, 196]
+    def dense(along, across):
+        i = int(across) - 4
+        v = ridge[i] if 0 <= i < 8 else 196
+        if along % 8 == 0 and v > 60:
+            v = 150
+        return v
+    tex("dense_u", lambda x, y: dense(y, x))
+    tex("dense_v", lambda x, y: dense(x, y))
+    # thin hub: a node with a bevelled frame and a connector socket in the middle of each face
+    def hub_thin(x, y):
+        d = max(abs(x - 7.5), abs(y - 7.5))
+        if d > 3: return 150
+        if d > 2: return 245
+        if d > 1: return 205
+        return 70 if (x + y) % 2 else 250
+    # dense hub: concentric squares around a dark socket
+    def hub_dense(x, y):
+        d = max(abs(x - 7.5), abs(y - 7.5))
+        return [80, 250, 205, 160, 240, 140][min(5, int(d))]
+    tex("hub_thin", hub_thin)
+    tex("hub_dense", hub_dense)
+    td = os.path.join(A, "textures", "block", "cable")
+    # smart strip: dark band with small lights, red = power, green = bus, orange = I/O
     im = Image.new("RGBA", (16, 16))
+    lanes = {(3, 4): (235, 60, 60), (7, 8): (70, 225, 110), (11, 12): (250, 175, 50)}
     for y in range(16):
         for x in range(16):
-            ridge = [200, 232, 240, 214][x % 4]
-            if (x + y) % 6 == 0:
-                ridge -= 14
-            if y % 8 == 0:
-                ridge = 160
-            im.putpixel((x, y), (ridge, ridge, ridge, 255))
-    im.save(os.path.join(td, "jacket_dense.png"))
-    # end cap: ring and the three conductors (not tinted except the ring area, drawn grey)
-    im = Image.new("RGBA", (16, 16), (60, 64, 70, 255))
-    for y in range(16):
-        for x in range(16):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            if d > 6.5:
-                im.putpixel((x, y), (40, 42, 46, 255))
-    for i, col in enumerate(((200, 40, 40), (40, 170, 70), (235, 140, 30))):
-        for y in range(6, 10):
-            for x in range(3 + i * 4, 5 + i * 4):
-                im.putpixel((x, y), col + (255,))
-    im.save(os.path.join(td, "end.png"))
-    # ribbon: power (red), bus (green), I/O (orange) stripes, with a dark edge
-    im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            col = (196, 36, 36) if x < 5 else (36, 160, 70) if x < 11 else (230, 140, 30)
-            if x in (0, 15):
-                col = (40, 42, 46)
-            shade = 1.0 if y % 4 else 0.82
-            im.putpixel((x, y), tuple(int(c * shade) for c in col) + (255,))
+            col = (30, 32, 36)
+            for (x0, x1), c in lanes.items():
+                if x0 <= x <= x1 and (y + x0) % 4 != 0:
+                    col = c
+            im.putpixel((x, y), col + (255,))
     im.save(os.path.join(td, "ribbon.png"))
 
 
-def face(tex, uv, tint=True):
-    f = {"uv": uv, "texture": tex}
+def face(t, uv, tint=True):
+    f = {"uv": [round(v, 3) for v in uv], "texture": t}
     if tint:
         f["tintindex"] = 0
     return f
 
 
-def box(name, a, b, tex, faces, tint=True, uvs=None):
-    """An element from a to b with the listed faces; uv follows the face rectangle."""
-    def uv(f):
-        x0, y0, z0 = a
-        x1, y1, z1 = b
-        if f in ("north", "south"):
-            return [x0, 16 - y1, x1, 16 - y0]
-        if f in ("east", "west"):
-            return [z0, 16 - y1, z1, 16 - y0]
-        return [x0, z0, x1, z1]
-    return {"name": name, "from": list(a), "to": list(b),
-            "faces": {f: face(tex, (uvs or {}).get(f, uv(f)), tint) for f in faces}}
+def tube(name, lo, hi, z0, z1, kind, ends=()):
+    """A tube along z from z0 to z1, square section lo..hi: top / bottom take the texture shaded across u, the sides
+    the one shaded across v; ends listed in `ends` get the connector cap."""
+    faces = {"up": face("#%s_u" % kind, [lo, z0, hi, z1]), "down": face("#%s_u" % kind, [lo, z0, hi, z1]),
+             "east": face("#%s_v" % kind, [z0, 16 - hi, z1, 16 - lo]), "west": face("#%s_v" % kind, [z0, 16 - hi, z1, 16 - lo])}
+    for e in ends:
+        faces[e] = face("#end", [0, 0, 16, 16], tint=False)
+    return {"name": name, "from": [lo, lo, z0], "to": [hi, hi, z1], "faces": faces}
+
+
+def ribbon(lo, hi, top, z0, z1):
+    return {"name": "lights", "from": [lo, top, z0], "to": [hi, top + 0.25, z1],
+            "faces": {"up": face("#ribbon", [0, z0, 16, z1], tint=False),
+                      "east": face("#ribbon", [0, 0, 16, 1], tint=False), "west": face("#ribbon", [0, 0, 16, 1], tint=False)}}
 
 
 def models(dense):
-    a = 3 if dense else 5
-    arm = 4 if dense else 5
-    jt = "#dense" if dense else "#jacket"
-    name = "dense" if dense else "thin"
-    tex = {"jacket": M + ":block/cable/jacket", "dense": M + ":block/cable/jacket_dense", "end": M + ":block/cable/end",
-           "ribbon": M + ":block/cable/ribbon", "particle": M + ":block/cable/jacket" + ("_dense" if dense else "")}
-    core = [box("core", (a, a, a), (16 - a, 16 - a, 16 - a), jt, ["north", "south", "east", "west", "up", "down"])]
-    write(os.path.join(A, "models", "block", "cable", name + "_core.json"),
-          {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": tex, "elements": core})
-
-    def arm_els(south=False):
-        z0, z1 = (0, a) if not south else (16 - a, 16)
-        r0, r1 = (arm + 1, 16 - arm - 1)
-        els = [box("arm", (arm, arm, z0), (16 - arm, 16 - arm, z1), jt, ["east", "west", "up", "down"]),
-               box("ribbon", (r0, 16 - arm, z0), (r1, 16 - arm + 0.25, z1), "#ribbon", ["up", "east", "west"], tint=False,
-                   uvs={"up": [0, 0, 16, 16 * (z1 - z0) / 16.0], "east": [0, 0, 16, 1], "west": [0, 0, 16, 1]})]
-        # the cut end only shows at the block edge (against a device), a ring with the three conductors
-        els[0]["faces"]["south" if south else "north"] = {"uv": [0, 0, 16, 16], "texture": "#end"}
-        return els
-    write(os.path.join(A, "models", "block", "cable", name + "_arm.json"),
-          {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": tex, "elements": arm_els()})
-    item = {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": tex,
-            "elements": core + arm_els() + arm_els(True),
-            "display": {"gui": {"rotation": [30, 45, 0], "scale": [0.8, 0.8, 0.8]}}}
+    kind = "dense" if dense else "thin"
+    lo, hi = (4, 12) if dense else (5, 11)
+    h = 3 if dense else 4
     block = "field_cable_dense" if dense else "field_cable"
-    write(os.path.join(A, "models", "item", block + ".json"), item)
+    textures_ = {"thin_u": M + ":block/cable/thin_u", "thin_v": M + ":block/cable/thin_v",
+                 "dense_u": M + ":block/cable/dense_u", "dense_v": M + ":block/cable/dense_v",
+                 "hub": M + ":block/cable/hub_" + kind, "ribbon": M + ":block/cable/ribbon",
+                 "particle": M + ":block/cable/%s_u" % kind}
+    rl, rh = lo + 1, hi - 1
+
+    def model(path, els, extra=None):
+        m = {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": textures_, "elements": els}
+        if extra:
+            m.update(extra)
+        write(os.path.join(A, "models", path + ".json"), m)
+
+    hub = {"name": "hub", "from": [h, h, h], "to": [16 - h] * 3,
+           "faces": {f: face("#hub", [h, h, 16 - h, 16 - h]) for f in ("north", "south", "east", "west", "up", "down")}}
+    model("block/cable/%s_hub" % kind, [hub])
+    # arm from the block edge to the hub, pointing north; its outer end is a connector when it meets a device
+    model("block/cable/%s_arm" % kind, [tube("arm", lo, hi, 0, h, kind), ribbon(rl, rh, hi, 0, h)])
+    # the middle of a straight run, along z
+    cl, ch = lo - 1, hi + 1
+    collar = {"name": "collar", "from": [cl, cl, 6], "to": [ch, ch, 10],
+              "faces": {"up": face("#%s_u" % kind, [cl, 6, ch, 10]), "down": face("#%s_u" % kind, [cl, 6, ch, 10]),
+                        "east": face("#%s_v" % kind, [6, 16 - ch, 10, 16 - cl]), "west": face("#%s_v" % kind, [6, 16 - ch, 10, 16 - cl]),
+                        "north": face("#hub", [cl, 16 - ch, ch, 16 - cl]), "south": face("#hub", [cl, 16 - ch, ch, 16 - cl])}}
+    model("block/cable/%s_mid" % kind, [tube("mid", lo, hi, h, 16 - h, kind), collar,
+                                         ribbon(rl, rh, hi, h, 6), ribbon(rl, rh, hi, 10, 16 - h), ribbon(rl, rh, ch, 6, 10)])
+    model("item/" + block, [tube("tube", lo, hi, h, 16 - h, kind), ribbon(rl, rh, hi, h, 16 - h),
+                             dict(hub, name="end0", **{"from": [h, h, 0], "to": [16 - h, 16 - h, h]}),
+                             dict(hub, name="end1", **{"from": [h, h, 16 - h], "to": [16 - h, 16 - h, 16]})],
+          {"display": {"gui": {"rotation": [30, 45, 0], "scale": [0.9, 0.9, 0.9]},
+                       "fixed": {"rotation": [0, 90, 0]}}})
     rot = {"north": {}, "south": {"y": 180}, "east": {"y": 90}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
-    parts = [{"apply": {"model": "%s:block/cable/%s_core" % (M, name)}}]
+    parts = [{"when": {"shape": "junction"}, "apply": {"model": "%s:block/cable/%s_hub" % (M, kind)}},
+             {"when": {"shape": "z"}, "apply": {"model": "%s:block/cable/%s_mid" % (M, kind)}},
+             {"when": {"shape": "x"}, "apply": {"model": "%s:block/cable/%s_mid" % (M, kind), "y": 90}},
+             {"when": {"shape": "y"}, "apply": {"model": "%s:block/cable/%s_mid" % (M, kind), "x": 90}}]
     for d, r in rot.items():
-        parts.append({"when": {d: "true"}, "apply": dict({"model": "%s:block/cable/%s_arm" % (M, name)}, **r)})
+        parts.append({"when": {d: "true"}, "apply": dict({"model": "%s:block/cable/%s_arm" % (M, kind)}, **r)})
     write(os.path.join(A, "blockstates", block + ".json"), {"multipart": parts})
     # loot keeps the colour
     write(os.path.join(D, "loot_table", "blocks", block + ".json"), {

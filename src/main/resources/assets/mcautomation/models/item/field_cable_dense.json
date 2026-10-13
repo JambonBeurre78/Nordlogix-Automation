@@ -2,24 +2,123 @@
  "parent": "minecraft:block/block",
  "ambientocclusion": false,
  "textures": {
-  "jacket": "mcautomation:block/cable/jacket",
-  "dense": "mcautomation:block/cable/jacket_dense",
-  "end": "mcautomation:block/cable/end",
+  "thin_u": "mcautomation:block/cable/thin_u",
+  "thin_v": "mcautomation:block/cable/thin_v",
+  "dense_u": "mcautomation:block/cable/dense_u",
+  "dense_v": "mcautomation:block/cable/dense_v",
+  "hub": "mcautomation:block/cable/hub_dense",
   "ribbon": "mcautomation:block/cable/ribbon",
-  "particle": "mcautomation:block/cable/jacket_dense"
+  "particle": "mcautomation:block/cable/dense_u"
  },
  "elements": [
   {
-   "name": "core",
+   "name": "tube",
+   "from": [
+    4,
+    4,
+    3
+   ],
+   "to": [
+    12,
+    12,
+    13
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      4,
+      3,
+      12,
+      13
+     ],
+     "texture": "#dense_u",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      4,
+      3,
+      12,
+      13
+     ],
+     "texture": "#dense_u",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      3,
+      4,
+      13,
+      12
+     ],
+     "texture": "#dense_v",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      3,
+      4,
+      13,
+      12
+     ],
+     "texture": "#dense_v",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "name": "lights",
+   "from": [
+    5,
+    12,
+    3
+   ],
+   "to": [
+    11,
+    12.25,
+    13
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      3,
+      16,
+      13
+     ],
+     "texture": "#ribbon"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#ribbon"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      1
+     ],
+     "texture": "#ribbon"
+    }
+   }
+  },
+  {
+   "name": "end0",
    "from": [
     3,
     3,
-    3
+    0
    ],
    "to": [
     13,
     13,
-    13
+    3
    ],
    "faces": {
     "north": {
@@ -29,7 +128,7 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "south": {
@@ -39,7 +138,7 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "east": {
@@ -49,7 +148,7 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "west": {
@@ -59,7 +158,7 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "up": {
@@ -69,7 +168,7 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "down": {
@@ -79,220 +178,83 @@
       13,
       13
      ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     }
    }
   },
   {
-   "name": "arm",
+   "name": "end1",
    "from": [
-    4,
-    4,
-    0
+    3,
+    3,
+    13
    ],
    "to": [
-    12,
-    12,
-    3
+    13,
+    13,
+    16
    ],
    "faces": {
-    "east": {
-     "uv": [
-      0,
-      4,
-      3,
-      12
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      0,
-      4,
-      3,
-      12
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "up": {
-     "uv": [
-      4,
-      0,
-      12,
-      3
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      4,
-      0,
-      12,
-      3
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
     "north": {
      "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#end"
-    }
-   }
-  },
-  {
-   "name": "ribbon",
-   "from": [
-    5,
-    12,
-    0
-   ],
-   "to": [
-    11,
-    12.25,
-    3
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      3.0
-     ],
-     "texture": "#ribbon"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      1
-     ],
-     "texture": "#ribbon"
-    }
-   }
-  },
-  {
-   "name": "arm",
-   "from": [
-    4,
-    4,
-    13
-   ],
-   "to": [
-    12,
-    12,
-    16
-   ],
-   "faces": {
-    "east": {
-     "uv": [
+      3,
+      3,
       13,
-      4,
-      16,
-      12
+      13
      ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "west": {
-     "uv": [
-      13,
-      4,
-      16,
-      12
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "up": {
-     "uv": [
-      4,
-      13,
-      12,
-      16
-     ],
-     "texture": "#dense",
-     "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      4,
-      13,
-      12,
-      16
-     ],
-     "texture": "#dense",
+     "texture": "#hub",
      "tintindex": 0
     },
     "south": {
      "uv": [
-      0,
-      0,
-      16,
-      16
+      3,
+      3,
+      13,
+      13
      ],
-     "texture": "#end"
-    }
-   }
-  },
-  {
-   "name": "ribbon",
-   "from": [
-    5,
-    12,
-    13
-   ],
-   "to": [
-    11,
-    12.25,
-    16
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      3.0
-     ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
     },
     "east": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      3,
+      3,
+      13,
+      13
      ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
     },
     "west": {
      "uv": [
-      0,
-      0,
-      16,
-      1
+      3,
+      3,
+      13,
+      13
      ],
-     "texture": "#ribbon"
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#hub",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#hub",
+     "tintindex": 0
     }
    }
   }
@@ -305,9 +267,16 @@
     0
    ],
    "scale": [
-    0.8,
-    0.8,
-    0.8
+    0.9,
+    0.9,
+    0.9
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    90,
+    0
    ]
   }
  }

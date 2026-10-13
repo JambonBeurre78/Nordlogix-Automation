@@ -1,4 +1,4 @@
-# Minecraft Automation 0.5.0-proto : guide de test / test guide
+# Minecraft Automation 0.5.1-proto : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 **Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
