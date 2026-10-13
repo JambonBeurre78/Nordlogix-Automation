@@ -493,6 +493,24 @@ public class LaptopBlockEntity extends BlockEntity {
         }
     }
 
+    /** A project opened from the player's programs folder: replaces the laptop's project (not downloaded to the controller). */
+    public void loadProjectText(String txt) {
+        Plc np;
+        try {
+            np = ProjectFile.read(txt);
+        } catch (ProjectFile.Problems e) {
+            message(true, "info.mcautomation.open_failed", e.list.isEmpty() ? "?" : e.list.get(0));
+            sync();
+            return;
+        }
+        project.copyProgramFrom(np);
+        fileDirty = true;
+        Compiler.Result r = Compiler.check(project);
+        message(r.errors > 0, "info.mcautomation.opened", r.errors, r.warnings);
+        setChanged();
+        sync();
+    }
+
     private void reload(java.nio.file.Path dir, String txt) throws java.io.IOException {
         Plc np;
         try {

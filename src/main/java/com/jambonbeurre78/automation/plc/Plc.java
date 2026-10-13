@@ -16,23 +16,104 @@ public final class Plc {
     /** Contact kinds. */
     public static final int EMPTY = 0, NO = 1, NC = 2;
     /** Output instructions. */
-    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7;
-    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES"};
+    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8;
+    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL"};
 
     // ---- program
+    /**
+     * Program blocks: blocks.get(0) is the main block (OB1), the others are function blocks (FC) it calls with a CALL
+     * output. The arrays below are the ACTIVE block's (the one shown / edited: {@link #select(int)}); a scan always runs
+     * OB1 and swaps them while it runs a called block. Memory (bits, words, timers, counters) is shared by all blocks.
+     */
+    public static final int MAX_BLOCKS = 9, MAX_CALL_DEPTH = 6;
+
+    /** One block of the program: its networks. */
+    public static final class Block {
+        public String name;
+        public final int[][] contacts = new int[RUNGS][2 * COLS];
+        public final int[] outType = new int[RUNGS], outOp = new int[RUNGS], preset = new int[RUNGS], gates = new int[RUNGS];
+        public final String[] titles = new String[RUNGS];
+        public final boolean[] lastPower = new boolean[RUNGS];
+
+        public Block(String name) {
+            this.name = name;
+            java.util.Arrays.fill(titles, "");
+        }
+
+        public boolean empty() {
+            for (int r = 0; r < RUNGS; r++) {
+                if (outType[r] != NONE || !titles[r].isEmpty()) return false;
+                for (int c : contacts[r]) if (c != 0) return false;
+            }
+            return true;
+        }
+    }
+
+    public final java.util.List<Block> blocks = new java.util.ArrayList<>();
+    public int active;
     /** [rung][row * COLS + col] = kind << 16 | operand. */
-    public final int[][] contacts = new int[RUNGS][2 * COLS];
-    public final int[] outType = new int[RUNGS];
-    public final int[] outOp = new int[RUNGS];
+    public int[][] contacts;
+    public int[] outType, outOp;
     /** Timer preset in ticks, counter preset in counts. */
-    public final int[] preset = new int[RUNGS];
+    public int[] preset;
     /**
      * Network language and gates: bit 0 = FBD, bits 1-2 = gate of row A, bits 3-4 = gate of row B, bits 5-6 = gate
      * joining both rows (each AND, OR or XOR). A LAD network is always AND, AND, OR (two series rows in parallel).
      */
-    public final int[] gates = new int[RUNGS];
+    public int[] gates;
     /** Network titles. */
-    public final String[] titles = new String[RUNGS];
+    public String[] titles;
+    private boolean[] lastPower;
+
+    {
+        blocks.add(new Block("Main"));
+        select(0);
+    }
+
+    /** Makes block i the active one (the arrays above). */
+    public void select(int i) {
+        if (i < 0 || i >= blocks.size()) i = 0;
+        active = i;
+        Block bl = blocks.get(i);
+        contacts = bl.contacts;
+        outType = bl.outType;
+        outOp = bl.outOp;
+        preset = bl.preset;
+        gates = bl.gates;
+        titles = bl.titles;
+        lastPower = bl.lastPower;
+    }
+
+    /** Adds a function block "FCn"; returns its index or -1 when full. */
+    public int addBlock() {
+        if (blocks.size() >= MAX_BLOCKS) return -1;
+        int n = 1;
+        outer:
+        while (true) {
+            for (Block b : blocks) if (b.name.equals("FC" + n)) { n++; continue outer; }
+            break;
+        }
+        blocks.add(new Block("FC" + n));
+        return blocks.size() - 1;
+    }
+
+    /** Deletes function block i (not the main block): calls to it are cleared, calls to the later ones follow their renumbering. */
+    public void removeBlock(int i) {
+        if (i <= 0 || i >= blocks.size()) return;
+        blocks.remove(i);
+        for (Block b : blocks)
+            for (int r = 0; r < RUNGS; r++)
+                if (b.outType[r] == CALL) {
+                    if (b.outOp[r] == i) { b.outType[r] = NONE; b.outOp[r] = 0; }
+                    else if (b.outOp[r] > i) b.outOp[r]--;
+                }
+        select(Math.min(active, blocks.size() - 1));
+    }
+
+    public String blockName(int i) {
+        return i >= 0 && i < blocks.size() ? blocks.get(i).name : "?";
+    }
+
     /** Symbol table: operand to {name, comment}. Sorted by address. */
     public final java.util.TreeMap<Integer, String[]> tags = new java.util.TreeMap<>();
     public static final int AND = 0, OR = 1, XOR = 2;
@@ -62,7 +143,6 @@ public final class Plc {
     public final java.util.List<String[]> binds = new java.util.ArrayList<>();   // {peripheral, method, dir ("in"/"out"), tag op as text}
 
     {
-        java.util.Arrays.fill(titles, "");
         java.util.Arrays.fill(cmpB, -1);
         java.util.Arrays.fill(calcA, -1);
         java.util.Arrays.fill(calcB, -1);
@@ -83,7 +163,6 @@ public final class Plc {
     /** Drives: run and speed 2 commands (coils D / S), running feedback (contact D), actual speed in rpm. */
     public final boolean[] driveRun = new boolean[8], driveFast = new boolean[8], driveRunning = new boolean[8];
     public final int[] driveSpeed = new int[8];
-    private final boolean[] lastPower = new boolean[RUNGS];
     public long scans;
 
     /** Program building from code (demos, tests): contacts of one row as kind, operand, kind, operand... */
@@ -282,6 +361,15 @@ public final class Plc {
         }
         scans++;
         solveNumbers();
+        int keep = active;
+        select(0);
+        solveBlock(0);
+        select(keep);
+        return out;
+    }
+
+    /** Solves the networks of the active block, top to bottom; a CALL output runs another block. */
+    private void solveBlock(int depth) {
         for (int r = 0; r < RUNGS; r++) {
             if (outType[r] == NONE) continue;
             boolean p = rungPower(r);
@@ -325,11 +413,19 @@ public final class Plc {
                         counterDone[i] = false;
                     }
                 }
+                case CALL -> {
+                    int callee = op;
+                    if (p && depth < MAX_CALL_DEPTH && callee > 0 && callee < blocks.size() && callee != active) {
+                        int saved = active;
+                        select(callee);
+                        solveBlock(depth + 1);
+                        select(saved);
+                    }
+                }
                 default -> { }
             }
             lastPower[r] = p;
         }
-        return out;
     }
 
     /** STOP: outputs off, memory kept (like a real CPU going to STOP), timers reset. */
@@ -343,6 +439,9 @@ public final class Plc {
     }
 
     public void clearProgram() {
+        while (blocks.size() > 1) blocks.remove(blocks.size() - 1);
+        select(0);
+        blocks.get(0).name = "Main";
         for (int[] r : contacts) java.util.Arrays.fill(r, 0);
         java.util.Arrays.fill(outType, 0);
         java.util.Arrays.fill(outOp, 0);
@@ -363,14 +462,41 @@ public final class Plc {
     }
 
     // ---- NBT
-    public void saveProgram(CompoundTag t) {
+    private static void saveBlock(Block b, CompoundTag t) {
         int[] flat = new int[RUNGS * 2 * COLS];
-        for (int r = 0; r < RUNGS; r++) System.arraycopy(contacts[r], 0, flat, r * 2 * COLS, 2 * COLS);
+        for (int r = 0; r < RUNGS; r++) System.arraycopy(b.contacts[r], 0, flat, r * 2 * COLS, 2 * COLS);
         t.putIntArray("Contacts", flat);
-        t.putIntArray("OutType", outType.clone());
-        t.putIntArray("OutOp", outOp.clone());
-        t.putIntArray("Preset", preset.clone());
-        t.putIntArray("Gates", gates.clone());
+        t.putIntArray("OutType", b.outType.clone());
+        t.putIntArray("OutOp", b.outOp.clone());
+        t.putIntArray("Preset", b.preset.clone());
+        t.putIntArray("Gates", b.gates.clone());
+        net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
+        for (String x : b.titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
+        t.put("Titles", ti);
+    }
+
+    private static void loadBlock(Block b, CompoundTag t) {
+        int[] flat = t.getIntArray("Contacts");
+        for (int r = 0; r < RUNGS; r++)
+            for (int c = 0; c < 2 * COLS; c++) b.contacts[r][c] = r * 2 * COLS + c < flat.length ? flat[r * 2 * COLS + c] : 0;
+        copy(t.getIntArray("OutType"), b.outType);
+        copy(t.getIntArray("OutOp"), b.outOp);
+        copy(t.getIntArray("Preset"), b.preset);
+        copy(t.getIntArray("Gates"), b.gates);
+        net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
+        for (int r = 0; r < RUNGS; r++) b.titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
+    }
+
+    public void saveProgram(CompoundTag t) {
+        saveBlock(blocks.get(0), t);
+        net.minecraft.nbt.ListTag fcs = new net.minecraft.nbt.ListTag();
+        for (int i = 1; i < blocks.size(); i++) {
+            CompoundTag c = new CompoundTag();
+            c.putString("Name", blocks.get(i).name);
+            saveBlock(blocks.get(i), c);
+            fcs.add(c);
+        }
+        if (!fcs.isEmpty()) t.put("Blocks", fcs);
         t.putIntArray("CmpOp", cmpOp.clone());
         t.putIntArray("CmpA", cmpA.clone());
         t.putIntArray("CmpB", cmpB.clone());
@@ -392,9 +518,6 @@ public final class Plc {
             bl.add(c);
         }
         t.put("Binds", bl);
-        net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
-        for (String x : titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
-        t.put("Titles", ti);
         net.minecraft.nbt.ListTag tg = new net.minecraft.nbt.ListTag();
         for (var e : tags.entrySet()) {
             CompoundTag c = new CompoundTag();
@@ -418,23 +541,26 @@ public final class Plc {
         CompoundTag t = programTag();
         t.remove("Titles");
         t.remove("Tags");
+        for (var e : t.getList("Blocks", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) e).remove("Titles");
         return t;
     }
 
     /** Gives every operand of the program a default symbol. */
     public void autoTagAll() {
-        for (int r = 0; r < RUNGS; r++) {
-            for (int c : contacts[r]) if (kind(c) != EMPTY) autoTag(op(c));
-            if (outType[r] != NONE) autoTag(outOp[r]);
-        }
+        for (Block b : blocks)
+            for (int r = 0; r < RUNGS; r++) {
+                for (int c : b.contacts[r]) if (kind(c) != EMPTY) autoTag(op(c));
+                if (b.outType[r] != NONE && b.outType[r] != CALL) autoTag(b.outOp[r]);
+            }
     }
 
     /** Whether the program uses the operand. */
     public boolean uses(int op) {
-        for (int r = 0; r < RUNGS; r++) {
-            for (int c : contacts[r]) if (kind(c) != EMPTY && op(c) == op) return true;
-            if (outType[r] != NONE && outOp[r] == op) return true;
-        }
+        for (Block b : blocks)
+            for (int r = 0; r < RUNGS; r++) {
+                for (int c : b.contacts[r]) if (kind(c) != EMPTY && op(c) == op) return true;
+                if (b.outType[r] != NONE && b.outType[r] != CALL && b.outOp[r] == op) return true;
+            }
         return false;
     }
 
@@ -480,13 +606,16 @@ public final class Plc {
     }
 
     public void loadProgram(CompoundTag t) {
-        int[] flat = t.getIntArray("Contacts");
-        for (int r = 0; r < RUNGS; r++)
-            for (int c = 0; c < 2 * COLS; c++) contacts[r][c] = r * 2 * COLS + c < flat.length ? flat[r * 2 * COLS + c] : 0;
-        copy(t.getIntArray("OutType"), outType);
-        copy(t.getIntArray("OutOp"), outOp);
-        copy(t.getIntArray("Preset"), preset);
-        copy(t.getIntArray("Gates"), gates);
+        int keep = active;
+        while (blocks.size() > 1) blocks.remove(blocks.size() - 1);
+        loadBlock(blocks.get(0), t);
+        net.minecraft.nbt.ListTag fcs = t.getList("Blocks", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < fcs.size() && blocks.size() < MAX_BLOCKS; i++) {
+            Block b = new Block(clean(fcs.getCompound(i).getString("Name")).isEmpty() ? "FC" + (i + 1) : clean(fcs.getCompound(i).getString("Name")));
+            loadBlock(b, fcs.getCompound(i));
+            blocks.add(b);
+        }
+        select(Math.min(keep, blocks.size() - 1));
         copy(t.getIntArray("CmpOp"), cmpOp);
         copyOr(t.getIntArray("CmpA"), cmpA, 0);
         copyOr(t.getIntArray("CmpB"), cmpB, -1);
@@ -507,8 +636,6 @@ public final class Plc {
             CompoundTag c = bl.getCompound(i);
             binds.add(new String[]{clean(c.getString("P")), clean(c.getString("M")), c.getString("D").equals("out") ? "out" : "in", c.getString("T")});
         }
-        net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
-        for (int r = 0; r < RUNGS; r++) titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
         tags.clear();
         net.minecraft.nbt.ListTag tg = t.getList("Tags", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < tg.size() && tags.size() < MAX_TAGS; i++) {

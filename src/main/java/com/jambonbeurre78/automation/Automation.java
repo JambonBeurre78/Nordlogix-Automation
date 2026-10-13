@@ -135,7 +135,7 @@ public final class Automation {
                 out.accept(PROBE_ITEM.get());
                 out.accept(PATCH_CABINET_ITEM.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.io.Peripherals.ACCESS = new com.jambonbeurre78.automation.compat.cc.NativePeripherals();
-        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
+        out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());
             }).build());
@@ -146,7 +146,7 @@ public final class Automation {
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
         TABS.register(modBus);
-        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) com.jambonbeurre78.automation.compat.ae2.Ae2Compat.init(modBus);
+        com.jambonbeurre78.automation.compat.ae2.Ae2Compat.init(modBus);
         modBus.addListener(Automation::registerPayloads);
         modBus.addListener(Automation::registerCapabilities);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
@@ -156,6 +156,8 @@ public final class Automation {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         var r = event.registrar("1");
         r.playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
+                com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopPayload.TYPE, com.jambonbeurre78.automation.station.LaptopPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopPayload::handle);
     }

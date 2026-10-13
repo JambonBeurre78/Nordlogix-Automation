@@ -59,8 +59,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     /** Selection: network and cell (0..11 contacts, 12 output), or a tag (selTag >= 0). */
     private int selNet = -1, selCell = -1, selTag = -1;
     private int scroll, tagScroll, devScroll, valScroll, ccScroll, methScroll;
+    // programs saved on this computer (not in the world): <game dir>/mcautomation/programs/*.json
+    private String saveName = "", saveMsg = "";
+    private boolean saveErr;
+    private int fileScroll, selFile = -1;
+    private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -283,6 +288,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         x = button(g, x, 13, tr("nx.mcautomation.compile"), true, false, () -> send(LaptopBlockEntity.COMPILE, 0, 0, 0));
         x = button(g, x, 13, tr("nx.mcautomation.download"), dev, false, () -> send(LaptopBlockEntity.DOWNLOAD, 0, 0, 0));
         x = button(g, x, 13, tr("nx.mcautomation.upload"), dev, false, () -> send(LaptopBlockEntity.UPLOAD, 0, 0, 0));
+        x = button(g, x, 13, tr("nx.mcautomation.save"), true, false, () -> saveProject(saveName.isEmpty() ? "project" : saveName));
         x += 4;
         x = button(g, x, 13, tr(online ? "nx.mcautomation.go_offline" : "nx.mcautomation.go_online"), dev, online, () -> {
             online = !online;
@@ -378,6 +384,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (target >= 0) hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> {
             commitEdit();
             view = target;
+            if (target == V_FILES) refreshPrograms();
         }, null, null);
         return y + 10;
     }
@@ -1335,6 +1342,44 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         button(g, x, y, tr(auto ? "nx.mcautomation.files.auto_on" : "nx.mcautomation.files.auto_off"), true, auto,
                 () -> send(LaptopBlockEntity.AUTO_DOWNLOAD, 0, 0, auto ? 0 : 1));
         y += 17;
+        // programs saved on this computer
+        fill(g, EX0 + 1, y, EX1 - 1, y + 10, HEAD);
+        text(g, tr("nx.mcautomation.programs"), x0, y + 1, TEXT);
+        y += 12;
+        small(g, fit(programsDir().toString(), EX1 - x0 - 8), x0, y, GREY, false);
+        y += 9;
+        int listH = 5 * 10;
+        fill(g, x0 - 2, y, EX1 - 6, y + listH, WHITE);
+        frame(g, x0 - 2, y, EX1 - 6, y + listH, 0xFFC9D1D9);
+        fileScroll = Math.max(0, Math.min(fileScroll, Math.max(0, programs.size() - 5)));
+        hit(x0 - 2, y, EX1 - 6, y + listH, null, d -> fileScroll -= d, null);
+        for (int i = 0; i < 5 && fileScroll + i < programs.size(); i++) {
+            int idx = fileScroll + i;
+            String n = programs.get(idx);
+            int ry = y + i * 10;
+            if (idx == selFile) fill(g, x0 - 1, ry + 1, EX1 - 7, ry + 10, SEL);
+            else if (hover(x0 - 1, ry + 1, EX1 - 7, ry + 10)) fill(g, x0 - 1, ry + 1, EX1 - 7, ry + 10, 0xFFE8F1FA);
+            small(g, n + (n.equals(saveName) ? "  *" : ""), x0 + 2, ry + 3, TEXT, false);
+            hit(x0 - 1, ry + 1, EX1 - 7, ry + 10, k -> selFile = idx, null, List.of(Component.translatable("nx.mcautomation.tip.program_file")));
+        }
+        if (programs.isEmpty()) small(g, tr("nx.mcautomation.no_programs"), x0 + 2, y + 3, GREY, false);
+        y += listH + 4;
+        if (editKind == E_SAVENAME) {
+            drawEditField(g, x0, y, x0 + 110);
+            x = x0 + 114;
+        } else x = x0;
+        if (editKind != E_SAVENAME) {
+            x = button(g, x, y, tr("nx.mcautomation.save"), true, false, () -> saveProject(saveName.isEmpty() ? "project" : saveName));
+            x = button(g, x, y, tr("nx.mcautomation.save_as"), true, false, () -> startEdit(E_SAVENAME, 0, saveName));
+            boolean sel = selFile >= 0 && selFile < programs.size();
+            x = button(g, x, y, tr("nx.mcautomation.open"), sel, false, () -> openProject(programs.get(selFile)));
+            button(g, x, y, tr("nx.mcautomation.delete"), sel, false, () -> deleteProject(programs.get(selFile)));
+        }
+        y += 14;
+        if (!saveMsg.isEmpty()) {
+            small(g, fit(saveMsg, EX1 - x0 - 8), x0, y, saveErr ? RED : TRUE_C, false);
+            y += 9;
+        }
         for (var line : font.split(Component.translatable("nx.mcautomation.files.how"), (int) ((EX1 - x0 - 8) / 0.75f))) {
             if (y > PANE_Y1 - 8) break;
             g.pose().pushPose();
@@ -1528,6 +1573,83 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     // ---- text editing
+    // ---- programs folder on this computer
+    private java.nio.file.Path programsDir() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("mcautomation").resolve("programs");
+    }
+
+    private void refreshPrograms() {
+        List<String> out = new ArrayList<>();
+        try {
+            java.nio.file.Path d = programsDir();
+            if (java.nio.file.Files.isDirectory(d)) try (var st = java.nio.file.Files.list(d)) {
+                st.filter(q -> q.getFileName().toString().endsWith(".json")).sorted().forEach(q -> {
+                    String n = q.getFileName().toString();
+                    out.add(n.substring(0, n.length() - 5));
+                });
+            }
+        } catch (java.io.IOException e) {
+            saveMsg = e.getMessage();
+            saveErr = true;
+        }
+        programs = out;
+    }
+
+    private static String safeName(String n) {
+        String c = n.replaceAll("[^A-Za-z0-9_ -]", "_").trim();
+        return c.isEmpty() ? "project" : c;
+    }
+
+    private void saveProject(String name) {
+        LaptopBlockEntity b = be();
+        if (b == null) return;
+        String n = safeName(name);
+        try {
+            java.nio.file.Path d = programsDir();
+            java.nio.file.Files.createDirectories(d);
+            java.nio.file.Files.writeString(d.resolve(n + ".json"), com.jambonbeurre78.automation.station.ProjectFile.write(b.project), java.nio.charset.StandardCharsets.UTF_8);
+            saveName = n;
+            saveMsg = Component.translatable("nx.mcautomation.saved", n + ".json").getString();
+            saveErr = false;
+        } catch (java.io.IOException e) {
+            saveMsg = e.getMessage();
+            saveErr = true;
+        }
+        refreshPrograms();
+    }
+
+    private void openProject(String name) {
+        try {
+            String txt = java.nio.file.Files.readString(programsDir().resolve(name + ".json"), java.nio.charset.StandardCharsets.UTF_8);
+            if (txt.length() > com.jambonbeurre78.automation.station.LaptopProjectPayload.MAX) {
+                saveMsg = tr("nx.mcautomation.too_big");
+                saveErr = true;
+                return;
+            }
+            PacketDistributor.sendToServer(new com.jambonbeurre78.automation.station.LaptopProjectPayload(menu.pos, txt));
+            saveName = name;
+            saveMsg = Component.translatable("nx.mcautomation.opened_file", name + ".json").getString();
+            saveErr = false;
+        } catch (java.io.IOException e) {
+            saveMsg = e.getMessage();
+            saveErr = true;
+        }
+    }
+
+    private void deleteProject(String name) {
+        try {
+            java.nio.file.Files.deleteIfExists(programsDir().resolve(name + ".json"));
+            if (name.equals(saveName)) saveName = "";
+            selFile = -1;
+            saveMsg = Component.translatable("nx.mcautomation.deleted", name + ".json").getString();
+            saveErr = false;
+        } catch (java.io.IOException e) {
+            saveMsg = e.getMessage();
+            saveErr = true;
+        }
+        refreshPrograms();
+    }
+
     private void startEdit(int kind, int index, String current) {
         commitEdit();
         editKind = kind;
@@ -1538,6 +1660,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     private void commitEdit() {
         if (editKind == 0) return;
+        if (editKind == E_SAVENAME) {
+            editKind = 0;
+            saveProject(edit.toString());
+            return;
+        }
         int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME : LaptopBlockEntity.TAG_COMMENT;
         send(action, editIndex, 0, 0, edit.toString());
         editKind = 0;
@@ -1566,6 +1693,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) edit.setLength(edit.length() - 1);
             else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) commitEdit();
             else if (key == GLFW.GLFW_KEY_ESCAPE) editKind = 0;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_S && Screen.hasControlDown()) {
+            saveProject(saveName.isEmpty() ? "project" : saveName);
             return true;
         }
         if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {

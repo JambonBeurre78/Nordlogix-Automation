@@ -83,11 +83,10 @@ dependencies {
         localRuntime files(project.property('mdg'))
     }
     // Applied Energistics 2 (optional): the ME coupler. -Pae2=true runs the dev game with it (and GuideME, which it needs)
-    compileOnly "appeng:appliedenergistics2:${ae2_version}:api"
-    if (project.findProperty('ae2') == 'true') {
-        localRuntime("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
-        localRuntime("curse.maven:guideme-1173950:7127444") { transitive = false }
-    }
+    // AE2 is required now: the whole automation bus is the ME network. The full jar is needed to extend AEBasePart.
+    compileOnly "appeng:appliedenergistics2:${ae2_version}"
+    localRuntime("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
+    localRuntime("curse.maven:guideme-1173950:7127444") { transitive = false }
     // Mekanism (optional runtime, for the MDG refinery demo): -Pmekanism=true
     if (project.findProperty('mekanism') == 'true') {
         localRuntime("mekanism:Mekanism:${mekanism_version}") { transitive = false }

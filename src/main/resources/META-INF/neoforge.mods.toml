@@ -7,7 +7,7 @@ modId="mcautomation"
 version="${file.jarVersion}"
 displayName="Minecraft Automation (prototype)"
 authors="JambonBeurre78"
-description='''Industrial PLC cabinets for Minecraft: Nordlogix and Redwell controllers, ladder programming, redstone I/O. Prototype.'''
+description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, redstone and analog I/O, the whole bus runs on the AE2 (ME) network. Prototype.'''
 
 [[dependencies.mcautomation]]
     modId="neoforge"
@@ -21,4 +21,11 @@ description='''Industrial PLC cabinets for Minecraft: Nordlogix and Redwell cont
     type="required"
     versionRange="[1.21.1]"
     ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="ae2"
+    type="required"
+    versionRange="[19.0.0,)"
+    ordering="AFTER"
     side="BOTH"

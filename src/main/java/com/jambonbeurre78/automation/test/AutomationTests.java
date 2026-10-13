@@ -716,6 +716,26 @@ public final class AutomationTests {
         });
     }
 
+    /** A project opened from the player's programs folder replaces the laptop's project. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void laptopOpensProjectText(GameTestHelper h) throws Exception {
+        ServerLevel level = h.getLevel();
+        BlockPos lp = h.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        var src = new com.jambonbeurre78.automation.plc.Plc();
+        src.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.NO, com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 3));
+        src.outType[0] = com.jambonbeurre78.automation.plc.Plc.COIL;
+        src.outOp[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 2);
+        src.autoTagAll();
+        lap.loadProjectText(com.jambonbeurre78.automation.station.ProjectFile.write(src));
+        h.assertTrue(lap.project.outType[0] == com.jambonbeurre78.automation.plc.Plc.COIL
+                && lap.project.outOp[0] == com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 2), "project not opened");
+        lap.loadProjectText("{ not json");
+        h.assertTrue(lap.project.outType[0] == com.jambonbeurre78.automation.plc.Plc.COIL, "a bad file must keep the current project");
+        h.succeed();
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {
