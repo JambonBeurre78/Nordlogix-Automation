@@ -102,7 +102,7 @@ def module(b, kind):
 
 EXTRA_PAL = {"fluix": (122, 74, 176), "stL": (226, 229, 232), "st": (190, 194, 198), "stM": (150, 154, 160), "stD": (96, 100, 106),
              "stK": (52, 56, 62), "cu": (214, 130, 70), "cuL": (248, 184, 126), "pw": (232, 156, 80), "da": (80, 214, 118),
-             "rs2": (218, 48, 38), "pe": (78, 140, 236)}
+             "rs2": (218, 48, 38), "pe": (78, 140, 236), "lcd": (24, 44, 34), "lcdg": (110, 240, 150)}
 TX.PALS["mekanism"].update(EXTRA_PAL)
 for _k, _v in EXTRA_PAL.items():
     TX.COL.setdefault(_k, _v)
@@ -125,6 +125,25 @@ def me_coupler(b):
     b("c", "core_hi", [7, 8, 0], [8, 9, 1], "cuL")
     for name, (x, y), col in (("pw", (5, 10), "pw"), ("da", (10, 10), "da"), ("rs", (5, 5), "rs2"), ("pe", (10, 5), "pe")):
         b("c", name, [x, y, 0], [x + 1, y + 1, 1], col)
+
+
+def probe(b):
+    """Data probe, reading towards north (z = 0): a steel body with a recessed lens and a copper contact at the front, a stripe and
+    three status LEDs on top, a bus plug at the back."""
+    b("p", "plug", [6, 6, 10], [10, 10, 16], "stM")
+    b("p", "plug_band", [5, 5, 12], [11, 11, 13], "stD")
+    b("p", "body", [4, 4, 3], [12, 12, 10], "st")
+    b("p", "shade", [4, 4, 3], [12, 5, 10], "stM")
+    b("p", "head", [4, 4, 1], [12, 12, 3], "stD")
+    b("p", "rim_t", [4, 11, 0], [12, 12, 1], "st")
+    b("p", "rim_b", [4, 4, 0], [12, 5, 1], "st")
+    b("p", "rim_l", [4, 5, 0], [5, 11, 1], "st")
+    b("p", "rim_r", [11, 5, 0], [12, 11, 1], "st")
+    b("p", "lens", [6, 6, 0], [10, 10, 1], "lcd")
+    b("p", "lens_bar", [7, 7, 0], [9, 8, 1], "lcdg")
+    b("p", "tip", [7, 9, 0], [8, 10, 1], "cu")
+    for i, col in enumerate(("da", "pw", "pe")):
+        b("p", "led%d" % i, [5 + 3 * i, 12, 5], [6 + 3 * i, 13, 7], col)
 
 
 def cable_core(b):
@@ -280,6 +299,7 @@ if __name__ == "__main__":
     for kind in MODULE_LOOK:
         export("module", "module_" + kind, lambda b, k=kind: module(b, k), (1, 1, 1))
     export("io", "me_coupler", me_coupler, (1, 1, 1))
+    export("io", "probe", probe, (1, 1, 1))
     for lit in (False, True):
         export("io", "io_motor_%s" % ("on" if lit else "off"), lambda b, l=lit: io_module(b, None, l), (1, 1, 1))
     for output in (False, True):

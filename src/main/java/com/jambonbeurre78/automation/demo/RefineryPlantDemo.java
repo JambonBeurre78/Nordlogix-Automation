@@ -39,6 +39,7 @@ public final class RefineryPlantDemo {
     public static BlockPos lastHead;
     public static final BlockPos[] lastMotors = new BlockPos[7];
     public static BlockPos lastTap;
+    public static int lastCables, lastProbes;
     public static String lastInfo = "";
     private static final int FREQUENCY = 3;
     private static final String CABLE = "mekanism:elite_universal_cable";
@@ -118,28 +119,83 @@ public final class RefineryPlantDemo {
         }
         level.setBlock(s.at(10, 0, 2), Automation.MODEM.get().defaultBlockState().setValue(ModemBlock.FREQUENCY, FREQUENCY), Block.UPDATE_ALL);
 
-        // 5. a terminal, a field cable and a modem beside each motor
-        List<BlockPos> cables = new ArrayList<>();
-        int found = 0;
+        // 5. the field bus runs through the whole plant: a terminal beside each motor, a data probe on the tanks, every one joined
+        //    to the control room's cable row by a field cable path (a wireless modem pair only when no path exists)
+        Router router = new Router(level, px - 6, y - 8, pz - 86, px + 108, y + 26, pz + 14);
+        for (int x = 0; x <= 22; x++) router.net.add(s.at(x, 0, 1));
+        int found = 0, wired = 0;
         for (int k = 0; k < NAMES.length; k++) {
             BlockPos m = motor[k];
             if (m == null) continue;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockPos t = m.relative(d), c = m.relative(d, 2), md = m.relative(d, 3);
-                if (!replaceable(level.getBlockState(t)) || !replaceable(level.getBlockState(c)) || !replaceable(level.getBlockState(md))) continue;
-                level.setBlock(t, Automation.MOTOR_TERMINAL.get().defaultBlockState().setValue(MotorTerminalBlock.CHANNEL, k).setValue(MotorTerminalBlock.FACING, d.getOpposite()), Block.UPDATE_ALL);
-                level.setBlock(c, Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
-                cables.add(c);
-                level.setBlock(md, Automation.MODEM.get().defaultBlockState().setValue(ModemBlock.FACING, d).setValue(ModemBlock.FREQUENCY, FREQUENCY), Block.UPDATE_ALL);
-                found++;
-                break;
+            BlockPos t = null;
+            Direction td = Direction.NORTH;
+            for (Direction d : Direction.values()) {
+                BlockPos c = m.relative(d);
+                if (router.free(c) && (d.getAxis() != Direction.Axis.Y || t == null)) {
+                    t = c;
+                    td = d;
+                    if (d.getAxis() != Direction.Axis.Y) break;
+                }
+            }
+            if (t == null) continue;
+            level.setBlock(t, Automation.MOTOR_TERMINAL.get().defaultBlockState().setValue(MotorTerminalBlock.CHANNEL, k)
+                    .setValue(MotorTerminalBlock.FACING, td.getAxis() == Direction.Axis.Y ? Direction.SOUTH : td.getOpposite()), Block.UPDATE_ALL);
+            router.reserved.add(t);
+            found++;
+            if (router.connect(t)) wired++;
+            else {
+                // no path: a local cable stub and a modem on the cabinet's frequency
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos c = t.relative(d), md = c.relative(d);
+                    if (!router.free(c) || !router.free(md)) continue;
+                    level.setBlock(c, Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
+                    router.placed.add(c);
+                    level.setBlock(md, Automation.MODEM.get().defaultBlockState().setValue(ModemBlock.FACING, d).setValue(ModemBlock.FREQUENCY, FREQUENCY), Block.UPDATE_ALL);
+                    router.reserved.add(c);
+                    router.reserved.add(md);
+                    break;
+                }
             }
         }
+        if (found > wired) level.setBlock(s.at(10, 0, 2), Automation.MODEM.get().defaultBlockState().setValue(ModemBlock.FREQUENCY, FREQUENCY), Block.UPDATE_ALL);
+        // data probes on the product tanks: diesel, gasoline, kerosene, heavy fuel (nearest fluid port of each to where the demo puts it)
+        int[][] tanksAt = {{37, -60}, {19, -60}, {1, -60}, {10, -60}};
+        int probes = 0;
+        for (int ch = 0; ch < tanksAt.length; ch++) {
+            BlockPos best = null;
+            Direction bestSide = null;
+            double bd = 1e9;
+            for (BlockPos q : BlockPos.betweenClosed(px + tanksAt[ch][0] - 6, y, pz + tanksAt[ch][1] - 6, px + tanksAt[ch][0] + 6, y + 6, pz + tanksAt[ch][1] + 6)) {
+                if (!level.getBlockState(q).hasBlockEntity()) continue;
+                for (Direction d : Direction.values()) {
+                    if (!router.free(q.relative(d))) continue;
+                    var fh = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d);
+                    if (fh == null || fh.getTanks() == 0 || fh.getTankCapacity(0) < 50000) continue;
+                    double dist = q.distSqr(new BlockPos(px + tanksAt[ch][0], q.getY(), pz + tanksAt[ch][1]));
+                    if (dist < bd) {
+                        bd = dist;
+                        best = q.immutable();
+                        bestSide = d;
+                    }
+                }
+            }
+            if (best == null) continue;
+            BlockPos pp = best.relative(bestSide);
+            level.setBlock(pp, Automation.PROBE.get().defaultBlockState()
+                    .setValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING, bestSide.getOpposite())
+                    .setValue(com.jambonbeurre78.automation.io.ProbeBlock.CHANNEL, ch), Block.UPDATE_ALL);
+            router.reserved.add(pp);
+            probes++;
+            router.connect(pp);
+        }
+        level.setBlock(s.at(18, 0, 2), Automation.LAPTOP.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         s.connectCables();
-        for (BlockPos c : cables) {
+        for (BlockPos c : router.placed) {
             BlockState st = level.getBlockState(c);
             if (st.getBlock() instanceof FieldCableBlock fc) level.setBlock(c, fc.connect(st, level, c), Block.UPDATE_ALL);
         }
+        lastCables = router.placed.size();
+        lastProbes = probes;
 
         // ME bay (AE2): coupler on the cabinet head, powered from the V16 grid, watching the coker's coke and the Claus sulfur
         boolean me = false;
@@ -173,10 +229,66 @@ public final class RefineryPlantDemo {
         out.add("SALLE DE COMMANDE : juste au SUD de toi (a 5-6 blocs, a partir de ta position), les 2 armoires + leviers + lampes. La raffinerie est au nord-est.");
         out.add(powered ? "L'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative : attends que les V16 demarrent."
                 : "ATTENTION : pas de passage libre pour le cable Mekanism, j'ai mis une alimentation creative en secours.");
-        out.add(found + " moteurs relies par bornes + modems (D0..D6) : " + String.join(", ", NAMES) + ".");
+        out.add("BUS DE COMMUNICATION + ALIM : " + lastCables + " cables de terrain poses dans toute la raffinerie, " + found + " bornes moteur (D0..D6 : " + String.join(", ", NAMES) + ") et " + lastProbes + " sondes de donnees sur les bacs. PC portable a cote de l'armoire : clic droit dessus = NX Studio.");
         if (me) out.add("Baie ME derriere l'armoire (AE2) : coupleur + acceptation d'energie sur le reseau des V16 + tiroir avec une cellule 4k. %MW8 = stock de coke, %MW9 = stock de soufre ; le coker s'arrete si le coke depasse 1000. Amene coke / soufre dans l'ME (bus d'import sur les coffres).");
         out.add("Leviers I0 = marche, I1 = arret, I2 = arret d'urgence. Sequence : pompe brut, separateur (+3 s), puis le reste (+8 s). Lampe rouge Q0 = alarme, verte Q1 = tout tourne.");
         return out;
+    }
+
+    /** Lays field cables through free cells (air or plain ground) to join a device to the bus. */
+    private static final class Router {
+        final ServerLevel level;
+        final int x0, y0, z0, x1, y1, z1;
+        final java.util.Set<BlockPos> net = new java.util.HashSet<>(), reserved = new java.util.HashSet<>();
+        final List<BlockPos> placed = new ArrayList<>();
+
+        Router(ServerLevel level, int x0, int y0, int z0, int x1, int y1, int z1) {
+            this.level = level;
+            this.x0 = x0; this.y0 = y0; this.z0 = z0; this.x1 = x1; this.y1 = y1; this.z1 = z1;
+        }
+
+        boolean free(BlockPos q) {
+            return q.getX() >= x0 && q.getX() <= x1 && q.getY() >= y0 && q.getY() <= y1 && q.getZ() >= z0 && q.getZ() <= z1
+                    && !reserved.contains(q) && !net.contains(q) && replaceable(level.getBlockState(q));
+        }
+
+        /** Joins the device at d to the bus: breadth first through free cells to one touching the bus, then the cables. */
+        boolean connect(BlockPos d) {
+            for (Direction dir : Direction.values()) if (net.contains(d.relative(dir))) return true;
+            java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+            java.util.Map<BlockPos, BlockPos> from = new java.util.HashMap<>();
+            for (Direction dir : Direction.values()) {
+                BlockPos q = d.relative(dir);
+                if (free(q)) {
+                    from.put(q, d);
+                    todo.add(q);
+                }
+            }
+            BlockPos goal = null;
+            while (!todo.isEmpty() && from.size() < 600_000) {
+                BlockPos q = todo.poll();
+                boolean touches = false;
+                for (Direction dir : Direction.values()) if (net.contains(q.relative(dir))) { touches = true; break; }
+                if (touches) {
+                    goal = q;
+                    break;
+                }
+                for (Direction dir : Direction.values()) {
+                    BlockPos n = q.relative(dir);
+                    if (!from.containsKey(n) && free(n)) {
+                        from.put(n, q);
+                        todo.add(n);
+                    }
+                }
+            }
+            if (goal == null) return false;
+            for (BlockPos q = goal; !q.equals(d); q = from.get(q)) {
+                level.setBlock(q, Automation.FIELD_CABLE.get().defaultBlockState(), Block.UPDATE_ALL);
+                net.add(q);
+                placed.add(q);
+            }
+            return true;
+        }
     }
 
     /** Air or plain natural ground (never a machine, a pipe or a cable). */

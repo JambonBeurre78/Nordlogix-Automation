@@ -24,9 +24,10 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
 - Counters `%C0` .. `%C7`: the contact `%Cn` is true when the count reached the preset.
 - Drives `%D0` .. `%D7`: as an output, run command of variable speed drive n; as a contact, "drive n is turning".
 - Drive speed select `%S0` .. `%S7`: output true = speed 2 (fast) instead of speed 1.
-- Numeric words (real numbers): `%MW0` .. `%MW15` memory words (also written from outside: this file, ComputerCraft),
+- Numeric words (real numbers): `%MW0` .. `%MW31` memory words (also written from outside: this file, ComputerCraft),
   `%IW0` .. `%IW7` analog inputs and `%QW0` .. `%QW7` analog outputs (hardware, not available yet).
 - `%MW8` .. `%MW15` are also written every scan by an ME coupler (Applied Energistics 2) on the field bus: the ME stock of the up to 8 items it watches.
+- `%MW16` .. `%MW31` are written every scan by data probes on the bus (probe n: `%MW(16+4n)` energy %, `+1` fluid mB, `+2` fluid %, `+3` item count of the machine it faces).
 - Comparison result bits `%X0` .. `%X15`: read only, usable as contacts everywhere (see "compares").
 - The program is scanned once per game tick (20 per second): inputs are read, networks 1..12 are solved top to
   bottom (each sees what the networks above just wrote), outputs are written.

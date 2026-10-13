@@ -579,6 +579,8 @@ public final class AutomationTests {
         });
         h.runAtTickTime(2600, () -> {
             if (net.neoforged.fml.ModList.get().isLoaded("ae2")) Ae2TestBody.plantBay(h, o);
+            h.assertTrue(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables > 20, "field bus cables: " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables);
+            h.assertTrue(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes >= 1, "data probes: " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes);
             h.assertTrue(head.plc.driveRun[0] && head.plc.driveRun[1] && head.plc.driveRun[2], "drives D0-D2 not commanded");
             BlockPos crude = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[0];
             h.assertTrue(crude != null, "crude pump motor not found");
@@ -604,6 +606,28 @@ public final class AutomationTests {
             return;
         }
         Ae2TestBody.run(h, p -> cabinet(h.getLevel(), p, 1), (p, kinds) -> mount(h.getLevel(), p, kinds));
+    }
+
+    /** Data probe: reads the items of a chest it faces and gives them to the cabinet without any computer: %MW19 = item count. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void dataProbeReadsMachine(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        level.setBlock(o.west(2), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        ((net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(o.west(2))).setItem(0, new ItemStack(net.minecraft.world.item.Items.COAL, 5));
+        level.setBlock(o.west(), Automation.PROBE.get().defaultBlockState()
+                .setValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        h.runAtTickTime(3, () -> {
+            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(cab.plc.mw[19] == 5, "%MW19 = " + cab.plc.mw[19]);
+            h.succeed();
+        });
     }
 
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */

@@ -98,6 +98,10 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModemBlock.ModemBlockEntity>> MODEM_BE =
             BLOCK_ENTITIES.register("wireless_modem", () -> BlockEntityType.Builder.of(ModemBlock.ModemBlockEntity::new, MODEM.get()).build(null));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.ProbeBlock> PROBE = BLOCKS.register("data_probe", () -> new com.jambonbeurre78.automation.io.ProbeBlock(steel().noOcclusion()));
+    public static final DeferredItem<BlockItem> PROBE_ITEM = ITEMS.registerSimpleBlockItem(PROBE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.io.ProbeBlockEntity>> PROBE_BE =
+            BLOCK_ENTITIES.register("data_probe", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.io.ProbeBlockEntity::new, PROBE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.power.PowerFeedBlock.Entity>> POWER_FEED_BE =
             BLOCK_ENTITIES.register("creative_power_feed", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.power.PowerFeedBlock.Entity::new, POWER_FEED.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.station.LaptopBlockEntity>> LAPTOP_BE =
@@ -125,6 +129,7 @@ public final class Automation {
                     for (var c : com.jambonbeurre78.automation.net.bus.CableColor.values())
                         out.accept(com.jambonbeurre78.automation.net.bus.CableItem.of(item, c));
                 out.accept(MODEM_ITEM.get());
+                out.accept(PROBE_ITEM.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("ae2")) out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());

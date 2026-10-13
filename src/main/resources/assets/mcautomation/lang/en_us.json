@@ -16,6 +16,8 @@
   "message.mcautomation.me_coupler.online": "ME coupler: online",
   "message.mcautomation.me_coupler.offline": "ME coupler: not on a powered ME network",
   "message.mcautomation.me_coupler.none": "Nothing watched: sneak + right click with an item",
+  "block.mcautomation.data_probe": "Data Probe",
+  "message.mcautomation.probe.reads": "Data probe (words from %%MW%s) reads: %s",
   "block.mcautomation.motor_terminal": "Motor Terminal Box",
   "item.mcautomation.module_psu": "Nordlogix PS 10A Power Supply",
   "item.mcautomation.module_cpu": "Nordlogix NX-1200 CPU",

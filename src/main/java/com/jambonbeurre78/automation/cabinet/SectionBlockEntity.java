@@ -288,7 +288,6 @@ public class SectionBlockEntity extends BlockEntity {
 
         boolean[] inputs = new boolean[32];
         List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>(), analogIns = new ArrayList<>(), analogOuts = new ArrayList<>();
-        boolean wordsDone = false;
         for (var it = modules.iterator(); it.hasNext(); ) {
             BlockPos p = it.next();
             if (!level.hasChunkAt(p)) continue;
@@ -302,13 +301,9 @@ public class SectionBlockEntity extends BlockEntity {
                 continue;
             }
             if (s.getBlock() instanceof com.jambonbeurre78.automation.net.bus.BusDevice && level.getBlockEntity(p) instanceof com.jambonbeurre78.automation.io.WordSource ws) {
-                // e.g. the ME coupler: stock counts into %MW8.. (the first source in position order wins)
-                if (!wordsDone) {
-                    float[] w = ws.words();
-                    for (int i = 0; i < w.length && com.jambonbeurre78.automation.io.WordSource.FIRST_WORD + i < plc.mw.length; i++)
-                        plc.mw[com.jambonbeurre78.automation.io.WordSource.FIRST_WORD + i] = w[i];
-                    wordsDone = true;
-                }
+                // ME coupler, probes: numeric words from the devices on the bus into %MW
+                float[] w = ws.words();
+                for (int i = 0; i < w.length && ws.base() + i < plc.mw.length; i++) plc.mw[ws.base() + i] = w[i];
                 continue;
             }
             // modems, engineering stations: on the bus, no I/O

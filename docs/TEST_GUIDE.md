@@ -125,3 +125,9 @@ in `%MW8`..`%MW15` of the cabinet (first watched item = `%MW8`, 8 items max); sn
 In `/mca demo refinery_plant` with AE2 there is an ME bay behind the cabinet: coupler + energy acceptor (powered by the V16 grid) + drive with a
 4k cell, watching petroleum coke (`%MW8`) and sulfur (`%MW9`); the coker stops while the coke stock is above 1000 (compare `%X0`).
 Dev run: `./gradlew runClient -Pae2=true` (GuideME is added automatically).
+
+## Data probe (0.9.0): machine data without ComputerCraft
+Put a **Data Probe** against any machine or tank (it reads the energy, fluid and item capabilities of the block it faces) and plug it on the
+field cable: probe n (channel 0..3, right click to change) gives the cabinet `%MW(16+4n)` energy %, `%MW(17+4n)` fluid mB, `%MW(18+4n)` fluid %,
+`%MW(19+4n)` item count. Right click also prints the values. `%MW` now has 32 words. `/mca demo refinery_plant` runs a field cable bus through
+the whole refinery (terminals on the W22 motors, probes on the product tanks), with a laptop next to the cabinet.
