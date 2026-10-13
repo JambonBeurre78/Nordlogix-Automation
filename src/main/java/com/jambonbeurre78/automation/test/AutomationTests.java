@@ -518,6 +518,35 @@ public final class AutomationTests {
         });
     }
 
+    /** /mca demo refinery: the start-up sequence brings up pump, separator, furnace and column one after the other; ESD drops all. */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void demoRefinerySequence(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
+        h.assertTrue(com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery") != null, "unknown demo");
+        BlockPos o = player.offset(0, 0, -7);
+        var head = (SectionBlockEntity) level.getBlockEntity(o);
+        h.runAtTickTime(3, () -> {
+            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "demo not running: " + head.fault());
+            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(head.plc.driveRun[0] && !head.plc.out[0], "pump on, furnace still off");
+        });
+        h.runAtTickTime(520, () -> {
+            h.assertTrue(head.plc.out[0] && head.plc.out[1] && head.plc.out[3], "sequence incomplete: Q " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.out, 4)));
+            level.setBlock(o.offset(7, 0, 3), Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(550, () -> {
+            h.assertTrue(!head.plc.out[1] && head.plc.out[2], "ESD should drop the column and raise the alarm: Q " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.out, 4)) + " I " + java.util.Arrays.toString(java.util.Arrays.copyOf(head.plc.in, 4)));
+            h.succeed();
+        });
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {

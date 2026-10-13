@@ -103,3 +103,9 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
 - Rack cards **AI4** (`%IW0-3`) and **AQ4** (`%QW0-3`), values 0-15.
 - Field devices: **Analog Input Module** (reads the redstone strength around it, e.g. a comparator) and **Analog Output Module** (emits `%QWn` as redstone strength).
 - Try: a MOVE calculation `%QW0 = %IW0` in the Values page, a lever/comparator next to the input, a lamp next to the output.
+
+## Refinery start-up program (0.6.4)
+`/mca demo refinery` builds a cabinet (4 drives, 4 levers, 4 lamps) and loads `mcautomation_ai/examples/refinery_startup.json`
+(also usable as a project file for any laptop): I0 start, I1 stop, I2 emergency shutdown, I3 product tank full. Sequence: crude pump D0,
+separator D1 (+3 s), furnace Q0 and air cooler D2 (+5 s), column Q1 and vacuum pump D3 (+8 s); Q3 = all running, Q2 = alarm.
+With MDG + Create the drives are MDG small motors; wire D0..D3 / Q0..Q1 to your own refinery.

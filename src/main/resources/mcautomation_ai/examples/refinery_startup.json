@@ -1,0 +1,38 @@
+{
+  "format": "nx-studio-1",
+  "tags": [
+    {"name": "Start_PB", "address": "%I0.0", "comment": "green button: start the line"},
+    {"name": "Stop_PB", "address": "%I0.1", "comment": "red button: sequenced stop"},
+    {"name": "ESD", "address": "%I0.2", "comment": "emergency shutdown, pulled = trip"},
+    {"name": "Product_Tank_Full", "address": "%I0.3", "comment": "high level of the product tank"},
+    {"name": "Line_Run", "address": "%M0.0", "comment": "master run, self-held"},
+    {"name": "Crude_Pump", "address": "%D0", "comment": "shaft pump on the crude line"},
+    {"name": "Separator", "address": "%D1", "comment": "desalter bowl"},
+    {"name": "Air_Cooler", "address": "%D2"},
+    {"name": "Vacuum_Pump", "address": "%D3"},
+    {"name": "Furnace", "address": "%Q0.0", "comment": "FE unit: power switch"},
+    {"name": "Column", "address": "%Q0.1", "comment": "FE unit: distillation column"},
+    {"name": "Alarm", "address": "%Q0.2"},
+    {"name": "All_Running", "address": "%Q0.3"},
+    {"name": "T_Crude_Primed", "address": "%T0", "comment": "3 s of crude flow before the separator"},
+    {"name": "T_Hot_Section", "address": "%T1", "comment": "separator up to speed: furnace and cooler"},
+    {"name": "T_Column", "address": "%T2", "comment": "furnace hot: column and vacuum pump"}
+  ],
+  "networks": [
+    {"n": 1, "title": "Line start / stop, trips on ESD or full tank",
+     "a": ["Start_PB", "/Stop_PB", "/ESD", "/Product_Tank_Full"],
+     "b": ["Line_Run", "/Stop_PB", "/ESD", "/Product_Tank_Full"],
+     "out": {"op": "COIL", "operand": "Line_Run"}},
+    {"n": 2, "title": "Crude pump first", "a": ["Line_Run"], "out": "Crude_Pump"},
+    {"n": 3, "title": "Crude primed", "a": ["Line_Run"], "out": {"op": "TON", "operand": "T_Crude_Primed", "preset": "3s"}},
+    {"n": 4, "title": "Separator", "a": ["T_Crude_Primed"], "out": "Separator"},
+    {"n": 5, "title": "Separator up to speed", "a": ["T_Crude_Primed"], "out": {"op": "TON", "operand": "T_Hot_Section", "preset": "5s"}},
+    {"n": 6, "title": "Furnace", "a": ["T_Hot_Section"], "out": "Furnace"},
+    {"n": 7, "title": "Air cooler", "a": ["T_Hot_Section"], "out": "Air_Cooler"},
+    {"n": 8, "title": "Furnace hot", "a": ["T_Hot_Section"], "out": {"op": "TON", "operand": "T_Column", "preset": "8s"}},
+    {"n": 9, "title": "Distillation column", "a": ["T_Column"], "out": "Column"},
+    {"n": 10, "title": "Vacuum pump", "a": ["T_Column"], "out": "Vacuum_Pump"},
+    {"n": 11, "title": "Alarm", "a": ["ESD"], "b": ["Product_Tank_Full"], "out": "Alarm"},
+    {"n": 12, "title": "Everything running", "a": ["Vacuum_Pump", "Column", "Air_Cooler"], "out": "All_Running"}
+  ]
+}

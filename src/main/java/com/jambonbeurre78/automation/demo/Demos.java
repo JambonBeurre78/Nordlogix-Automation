@@ -34,7 +34,7 @@ import java.util.List;
 public final class Demos {
     private Demos() {}
 
-    public static final List<String> NAMES = List.of("traffic_light", "conveyor", "mdg_motors");
+    public static final List<String> NAMES = List.of("traffic_light", "conveyor", "mdg_motors", "refinery");
 
     private static final class Site {
         final ServerLevel level;
@@ -128,6 +128,7 @@ public final class Demos {
             case "traffic_light" -> trafficLight(s);
             case "conveyor" -> conveyor(s);
             case "mdg_motors" -> mdgMotors(s);
+            case "refinery" -> refinery(s);
             default -> null;
         };
     }
@@ -246,6 +247,60 @@ public final class Demos {
         head.sync();
         return List.of("3 petits moteurs MDG (1, 2 et 3 blocs) pilotes par les variateurs D0, D1, D2 via des bornes moteur.",
                 "Leves I0 = marche, I1 = arret, I2 = grande vitesse. Vitesses 1 : 64 / 128 / 192 tr/min, vitesse 2 : 128 / 192 / 256 (a regler dans le programme de l'armoire).");
+    }
+
+    /** Refinery start-up sequence (resources/mcautomation_ai/examples/refinery_startup.json): 4 drives, 2 FE units, alarm. */
+    private static List<String> refinery(Site s) {
+        boolean mdg = ModList.get().isLoaded("mekanismdieselgenerators") && ModList.get().isLoaded("create");
+        s.clear(-3, 24, 0, 8);
+        SectionBlockEntity head = s.cabinet(2);
+        s.mount(0, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        s.mount(1, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.PSU);
+        s.cable(-1, 22);
+        // I0 start, I1 stop, I2 ESD, I3 product tank full
+        for (int i = 0; i < 4; i++) {
+            s.io(3 + 2 * i, 2, false, i);
+            s.lever(3 + 2 * i, 3);
+        }
+        // Q0 furnace, Q1 column, Q2 alarm, Q3 all running
+        Block[] wool = {Blocks.ORANGE_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.RED_WOOL, Blocks.LIME_WOOL};
+        for (int i = 0; i < 4; i++) {
+            s.io(13 + 2 * i, 2, true, i);
+            s.put(13 + 2 * i, 0, 3, Blocks.REDSTONE_LAMP);
+            s.put(13 + 2 * i, 1, 3, wool[i]);
+        }
+        // drives: terminal at z = 5, small motor behind it (MDG + Create) or a lamp
+        int[] len = {3, 2, 2, 1};
+        for (int k = 0; k < 4; k++) {
+            int x = 3 + 4 * k;
+            s.terminal(x, 5, k);
+            if (mdg) {
+                placeSmallMotor(s, x, 6, len[k]);
+                s.put(x, 0, 7, Automation.POWER_FEED.get());
+                placeBlock(s, x + 1, 6, "create:shaft", "axis", "x");
+            } else s.put(x, 0, 6, Blocks.REDSTONE_LAMP);
+        }
+        s.connectCables();
+        try {
+            String text = new String(Demos.class.getResourceAsStream("/mcautomation_ai/examples/refinery_startup.json").readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            head.plc.loadProgram(com.jambonbeurre78.automation.station.ProjectFile.read(text).programTag());
+        } catch (Exception e) {
+            return List.of("Demo raffinerie : programme illisible (" + e.getMessage() + ").");
+        }
+        for (int k = 0; k < 4; k++) {
+            ItemStack vfd = ((SectionBlockEntity) s.level.getBlockEntity(s.at(1, 0, 0))).slots.getStackInSlot(k);
+            Hardware.setDriveParam(vfd, Hardware.SPEED1, 256);
+            Hardware.setDriveParam(vfd, Hardware.SPEED2, 256);
+            Hardware.setDriveParam(vfd, Hardware.RAMP, 100);
+        }
+        head.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+        head.programChanged();
+        head.plc.running = true;
+        head.sync();
+        return List.of("Raffinerie, sequence de demarrage : leviers I0 = marche, I1 = arret, I2 = arret d'urgence, I3 = bac plein.",
+                "Pompe brut D0, puis separateur D1 (+3 s), four Q0 et refroidisseur D2 (+5 s), colonne Q1 et pompe a vide D3 (+8 s) ; Q3 = tout tourne, Q2 = alarme.",
+                "Le programme est dans le jar (mcautomation_ai/examples/refinery_startup.json) : branche D0..D3 sur les moteurs de ta raffinerie MDG, Q0/Q1 sur ses interrupteurs.");
     }
 
     private static void placeSmallMotor(Site s, int x, int z, int length) {
