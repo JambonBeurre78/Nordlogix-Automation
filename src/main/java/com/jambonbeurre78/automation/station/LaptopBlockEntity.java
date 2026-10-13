@@ -573,15 +573,19 @@ public class LaptopBlockEntity extends BlockEntity {
         t.putString("FileMsg", fileMsg);
         SectionBlockEntity hh = head();
         if (hh != null) {
-            t.putLong("CcAge", hh.ccAge());
+            t.putLong("CcAge", hh.nativePeripherals().isEmpty() ? hh.ccAge() : 0);
             ListTag per = new ListTag();
-            for (int i = 0; i < hh.ccPeripherals().size(); i++) {
+            java.util.List<String[]> names = new java.util.ArrayList<>(hh.ccPeripherals());
+            java.util.List<java.util.List<String>> meths = new java.util.ArrayList<>(hh.ccMethods());
+            names.addAll(hh.nativePeripherals());
+            meths.addAll(hh.nativeMethods());
+            for (int i = 0; i < names.size(); i++) {
                 CompoundTag c = new CompoundTag();
-                c.putString("N", hh.ccPeripherals().get(i)[0]);
-                c.putString("T", hh.ccPeripherals().get(i)[1]);
+                c.putString("N", names.get(i)[0]);
+                c.putString("T", names.get(i)[1]);
                 if (i == ccSel) {
                     ListTag ms = new ListTag();
-                    for (String m : hh.ccMethods().get(i)) ms.add(StringTag.valueOf(m));
+                    for (String m : meths.get(i)) ms.add(StringTag.valueOf(m));
                     c.put("M", ms);
                 }
                 per.add(c);

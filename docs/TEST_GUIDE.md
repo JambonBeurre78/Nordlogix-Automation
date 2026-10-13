@@ -131,3 +131,10 @@ Put a **Data Probe** against any machine or tank (it reads the energy, fluid and
 field cable: probe n (channel 0..3, right click to change) gives the cabinet `%MW(16+4n)` energy %, `%MW(17+4n)` fluid mB, `%MW(18+4n)` fluid %,
 `%MW(19+4n)` item count. Right click also prints the values. `%MW` now has 32 words. `/mca demo refinery_plant` runs a field cable bus through
 the whole refinery (terminals on the W22 motors, probes on the product tanks), with a laptop next to the cabinet.
+
+## Peripheral data without a computer (0.10.0)
+With ComputerCraft installed (only the mod, no computer), a **Data Probe** reads the full ComputerCraft peripheral API of the block it faces:
+Mekanism machines (digital miner, induction matrix, energy cubes...), MDG engines, any mod that exposes peripherals. In NX Studio, page
+"ComputerCraft peripherals": the probes appear as `probe0`..`probe3` with their methods; bind one (`getEnergyFilledPercentage` -> a `%MW` tag,
+`setAutoEject` <- a tag...). Bindings run natively every second. In `project.json`: `{"peripheral": "probe0", "method": "getEnergy", "tag": "Battery", "dir": "in"}`;
+a dotted method digs in a table result (`getTanks.cold.amount`). Probes also keep giving the generic energy / fluid / item words (`%MW16`..).

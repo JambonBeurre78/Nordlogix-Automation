@@ -130,7 +130,8 @@ public final class Automation {
                         out.accept(com.jambonbeurre78.automation.net.bus.CableItem.of(item, c));
                 out.accept(MODEM_ITEM.get());
                 out.accept(PROBE_ITEM.get());
-                if (net.neoforged.fml.ModList.get().isLoaded("ae2")) out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
+                if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.io.Peripherals.ACCESS = new com.jambonbeurre78.automation.compat.cc.NativePeripherals();
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2")) out.accept(com.jambonbeurre78.automation.compat.ae2.Ae2Compat.COUPLER_ITEM.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(POWER_FEED_ITEM.get());
             }).build());

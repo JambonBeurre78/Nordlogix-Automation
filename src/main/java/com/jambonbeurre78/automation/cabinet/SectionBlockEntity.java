@@ -84,6 +84,62 @@ public class SectionBlockEntity extends BlockEntity {
         ccSeen = level == null ? 0 : level.getGameTime();
     }
 
+    // ---- peripherals read natively through data probes (no computer): name "probeN", N = the probe's channel
+    private final List<String[]> natPeripherals = new ArrayList<>();
+    private final List<List<String>> natMethods = new ArrayList<>();
+    private final java.util.Map<String, Object> natLast = new java.util.HashMap<>();
+
+    public List<String[]> nativePeripherals() { return natPeripherals; }
+
+    public List<List<String>> nativeMethods() { return natMethods; }
+
+    /** Every second: lists the peripherals the probes face, runs the bindings aimed at them (in: read into the tag, out: write on change). */
+    private void nativeBindings(java.util.Map<Integer, BlockPos> probes) {
+        var acc = com.jambonbeurre78.automation.io.Peripherals.ACCESS;
+        if (acc == null || level == null || level.getGameTime() % 20 != 0) return;
+        natPeripherals.clear();
+        natMethods.clear();
+        for (var e : probes.entrySet()) {
+            BlockState ps = level.getBlockState(e.getValue());
+            if (!(ps.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock)) continue;
+            Direction f = ps.getValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING);
+            BlockPos target = e.getValue().relative(f);
+            String type = acc.type(level, target, f.getOpposite());
+            if (type == null) continue;
+            natPeripherals.add(new String[]{"probe" + e.getKey(), type});
+            List<String> ms = acc.methods(level, target, f.getOpposite());
+            natMethods.add(ms.size() > MAX_CC_METHODS ? ms.subList(0, MAX_CC_METHODS) : ms);
+        }
+        if (!plc.running) return;
+        for (String[] b : plc.binds) {
+            if (!b[0].startsWith("probe")) continue;
+            int ch;
+            try { ch = Integer.parseInt(b[0].substring(5)); } catch (NumberFormatException ex) { continue; }
+            BlockPos pp = probes.get(ch);
+            if (pp == null) continue;
+            BlockState ps = level.getBlockState(pp);
+            if (!(ps.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock)) continue;
+            Direction f = ps.getValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING);
+            Integer op = com.jambonbeurre78.automation.station.ProjectFile.address(b[3]);
+            if (op == null || !com.jambonbeurre78.automation.plc.Operand.valid(op)) continue;
+            if (b[2].equals("in")) {
+                Object v = acc.call(level, pp.relative(f), f.getOpposite(), b[1]);
+                if (v == null) continue;
+                double num = v instanceof Number n ? n.doubleValue() : v instanceof Boolean bo ? (bo ? 1 : 0) : Double.NaN;
+                if (com.jambonbeurre78.automation.plc.Operand.area(op) == com.jambonbeurre78.automation.plc.Operand.M) plc.mem[com.jambonbeurre78.automation.plc.Operand.index(op)] = num != 0 && !Double.isNaN(num);
+                else if (com.jambonbeurre78.automation.plc.Operand.numeric(op) && !Double.isNaN(num)) plc.setValue(op, (float) num);
+            } else {
+                Object now = com.jambonbeurre78.automation.plc.Operand.area(op) == com.jambonbeurre78.automation.plc.Operand.M ? (Object) plc.bit(op)
+                        : (Object) (double) plc.value(op);
+                String key = b[0] + "/" + b[1];
+                if (!now.equals(natLast.get(key))) {
+                    natLast.put(key, now);
+                    acc.call(level, pp.relative(f), f.getOpposite(), b[1], now);
+                }
+            }
+        }
+    }
+
     public List<String[]> ccPeripherals() { return ccPeripherals; }
 
     public List<List<String>> ccMethods() { return ccMethods; }
@@ -288,6 +344,7 @@ public class SectionBlockEntity extends BlockEntity {
 
         boolean[] inputs = new boolean[32];
         List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>(), analogIns = new ArrayList<>(), analogOuts = new ArrayList<>();
+        java.util.Map<Integer, BlockPos> probes = new java.util.TreeMap<>();
         for (var it = modules.iterator(); it.hasNext(); ) {
             BlockPos p = it.next();
             if (!level.hasChunkAt(p)) continue;
@@ -300,6 +357,7 @@ public class SectionBlockEntity extends BlockEntity {
                 (ab.output ? analogOuts : analogIns).add(p);
                 continue;
             }
+            if (s.getBlock() instanceof com.jambonbeurre78.automation.io.ProbeBlock) probes.put(s.getValue(com.jambonbeurre78.automation.io.ProbeBlock.CHANNEL), p.immutable());
             if (s.getBlock() instanceof com.jambonbeurre78.automation.net.bus.BusDevice && level.getBlockEntity(p) instanceof com.jambonbeurre78.automation.io.WordSource ws) {
                 // ME coupler, probes: numeric words from the devices on the bus into %MW
                 float[] w = ws.words();
@@ -325,6 +383,7 @@ public class SectionBlockEntity extends BlockEntity {
             int ch = s.getValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL);
             if (fault == Hardware.Fault.NONE && ch < hw.analogIn) plc.iw[ch] = Math.max(plc.iw[ch], level.getBestNeighborSignal(p));
         }
+        nativeBindings(probes);
         boolean[] out = plc.scan(inputs);
         for (BlockPos p : analogOuts) {
             BlockState s = level.getBlockState(p);

@@ -630,6 +630,44 @@ public final class AutomationTests {
         });
     }
 
+    /** Native peripheral reading (needs CC + Mekanism, no computer): a probe on a Mekanism energy cube gives its fill level to a tag. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void probeReadsMekanismPeripheral(GameTestHelper h) {
+        var ml = net.neoforged.fml.ModList.get();
+        if (!ml.isLoaded("computercraft") || !ml.isLoaded("mekanism")) {
+            h.succeed();
+            return;
+        }
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        BlockPos cube = o.west(2);
+        level.setBlock(cube, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("mekanism:basic_energy_cube")).defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(o.west(), Automation.PROBE.get().defaultBlockState().setValue(com.jambonbeurre78.automation.io.ProbeBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        h.runAtTickTime(3, () -> {
+            int got = 0;
+            for (Direction d : Direction.values()) {
+                var e = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, cube, d);
+                if (e != null && got == 0) got = e.receiveEnergy(e.getMaxEnergyStored() / 4, false);
+            }
+            
+            cab.plc.binds.add(new String[]{"probe0", "getMaxEnergy", "in", "%MW0"});
+            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(60, () -> {
+            h.assertTrue(cab.nativePeripherals().size() == 1, "peripherals seen: " + cab.nativePeripherals().size());
+            h.assertTrue(cab.nativeMethods().get(0).contains("getEnergyFilledPercentage"), "methods " + cab.nativeMethods().get(0));
+            
+            Object raw = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getEnergyFilledPercentage");
+            Object raw2 = com.jambonbeurre78.automation.io.Peripherals.ACCESS.call(level, cube, Direction.EAST, "getMaxEnergy");
+            h.assertTrue(cab.plc.mw[0] > 0, "%MW0 = " + cab.plc.mw[0] + " "+ " raw " + raw + " max " + raw2 + " " + (raw == null ? "" : raw.getClass()));
+            h.succeed();
+        });
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {
