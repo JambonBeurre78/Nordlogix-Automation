@@ -69,48 +69,38 @@ public final class RefineryPlantDemo {
         for (Pair pr : pairs)
             if (pr.d < 16 && motor[pr.unit] == null && used.add(pr.m)) motor[pr.unit] = pr.m;
 
-        // 3. power: a Mekanism cable of the V16 grid, run south to the control room
+        // 3. the control room, right next to the player (south-west corner of the plant): cabinet row at z = zEnd - 1,
+        //    field cable row at zEnd, a Mekanism cable of the V16 grid brought to its west end
         Block cable = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(CABLE));
+        int zEnd = pz + 6, cx = px - 4;
+        Demos.Site s = new Demos.Site(level, new BlockPos(cx + 1, y, zEnd - 1));
+        s.clear(0, 24, -1, 4);
+        for (int x = -1; x <= 24; x++) for (int z = -1; z <= 5; z++) level.setBlock(s.at(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        boolean powered = false;
         List<BlockPos> grid = new ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(px - 4, y - 7, pz - 82, px + 104, y + 3, pz + 2))
             if (level.getBlockState(q).is(cable)) grid.add(q.immutable());
-        if (grid.isEmpty()) return List.of("Raffinerie posee, mais aucun cable Mekanism trouve : pas de salle de commande.");
-        int zEnd = pz + 6;
-        BlockPos tap = null;
-        List<BlockPos> spur = null;
-        grid.sort(Comparator.comparingInt((BlockPos q) -> -q.getZ()).thenComparingInt(q -> Math.abs(q.getX() - px - 50)));
+        grid.sort(Comparator.comparingInt((BlockPos q) -> -q.getZ()).thenComparingInt(q -> Math.abs(q.getX() - cx)));
+        int zRow = zEnd + 4;
         for (BlockPos c : grid) {
-            if (c.getZ() >= zEnd) continue;
+            // south along the cable's column, west / east along z = zRow, then up / down and north to the cabinet's west end
             List<BlockPos> line = new ArrayList<>();
-            boolean ok = true;
-            for (int z = c.getZ() + 1; z <= zEnd && ok; z++) {
-                BlockPos q = new BlockPos(c.getX(), c.getY(), z);
-                ok = replaceable(level.getBlockState(q));
-                line.add(q);
-            }
-            for (int yy = c.getY(); yy != y && ok; yy += Integer.signum(y - c.getY())) {
-                BlockPos q = new BlockPos(c.getX(), yy + Integer.signum(y - c.getY()), zEnd);
-                ok = replaceable(level.getBlockState(q));
-                line.add(q);
-            }
-            if (ok) {
-                tap = c;
-                spur = line;
-                break;
-            }
+            for (int z = c.getZ() + 1; z <= zRow; z++) line.add(new BlockPos(c.getX(), c.getY(), z));
+            for (int x = c.getX(); x != cx; x += Integer.signum(cx - c.getX())) line.add(new BlockPos(x + Integer.signum(cx - c.getX()), c.getY(), zRow));
+            for (int yy = c.getY(); yy != y; yy += Integer.signum(y - c.getY())) line.add(new BlockPos(cx, yy + Integer.signum(y - c.getY()), zRow));
+            for (int z = zRow - 1; z >= zEnd; z--) line.add(new BlockPos(cx, y, z));
+            if (c.getZ() >= zRow || !line.stream().allMatch(q -> replaceable(level.getBlockState(q)))) continue;
+            for (BlockPos q : line) level.setBlock(q, cable.defaultBlockState(), Block.UPDATE_ALL);
+            lastTap = c;
+            lastInfo = "tap " + c.toShortString() + " spur " + line.size() + " grid " + grid.size();
+            powered = true;
+            break;
         }
-        if (spur == null) return List.of("Raffinerie posee, mais pas de passage libre pour le cable d'alimentation de la salle de commande.");
-        for (BlockPos q : spur) level.setBlock(q, cable.defaultBlockState(), Block.UPDATE_ALL);
-        lastTap = tap;
-        int cx = tap.getX();
-        lastInfo = "tap " + tap.toShortString() + " spur " + spur.size() + " end " + spur.get(spur.size() - 1).toShortString() + " floor y " + y + " grid " + grid.size();
-
-        // 4. the control room: cabinet row at z = zEnd - 1, field cable row at zEnd, starting against the spur end
-        Demos.Site s = new Demos.Site(level, new BlockPos(cx + 1, y, zEnd - 1));
-        s.clear(0, 24, -1, 4);
-        for (int x = 0; x <= 24; x++) for (int z = -1; z <= 4; z++) level.setBlock(s.at(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        // the clear above removed nothing of the spur: rebuild its end
-        level.setBlock(s.at(-1, 0, 1), cable.defaultBlockState(), Block.UPDATE_ALL);
+        if (!powered) {
+            lastTap = new BlockPos(cx, y, zEnd);
+            lastInfo = "no free path, grid " + grid.size();
+            level.setBlock(s.at(-1, 0, 1), Automation.POWER_FEED.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
         SectionBlockEntity head = s.cabinet(2);
         lastHead = s.at(0, 0, 0);
         System.arraycopy(motor, 0, lastMotors, 0, motor.length);
@@ -173,14 +163,18 @@ public final class RefineryPlantDemo {
         head.plc.running = true;
         head.sync();
         List<String> out = new ArrayList<>();
-        out.add("Raffinerie complete (V16 au gazole) + salle de commande au sud-ouest : l'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative.");
+        out.add("SALLE DE COMMANDE : juste au SUD de toi (a 5-6 blocs, a partir de ta position), les 2 armoires + leviers + lampes. La raffinerie est au nord-est.");
+        out.add(powered ? "L'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative : attends que les V16 demarrent."
+                : "ATTENTION : pas de passage libre pour le cable Mekanism, j'ai mis une alimentation creative en secours.");
         out.add(found + " moteurs relies par bornes + modems (D0..D6) : " + String.join(", ", NAMES) + ".");
         out.add("Leviers I0 = marche, I1 = arret, I2 = arret d'urgence. Sequence : pompe brut, separateur (+3 s), puis le reste (+8 s). Lampe rouge Q0 = alarme, verte Q1 = tout tourne.");
         return out;
     }
 
+    /** Air or plain natural ground (never a machine, a pipe or a cable). */
     private static boolean replaceable(BlockState s) {
-        return s.isAir() || s.is(Blocks.SAND) || s.is(Blocks.SANDSTONE) || s.is(Blocks.STONE) || s.is(Blocks.SMOOTH_STONE) || s.is(Blocks.DIRT)
-                || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.GRAVEL) || s.is(Blocks.DEEPSLATE) || s.is(Blocks.COBBLESTONE);
+        if (s.isAir()) return true;
+        return !s.hasBlockEntity() && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace())
+                && s.getFluidState().isEmpty() && s.getBlock().defaultDestroyTime() >= 0 && s.getBlock().defaultDestroyTime() <= 3.5f;
     }
 }

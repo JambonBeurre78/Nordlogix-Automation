@@ -42,7 +42,7 @@ public final class AutomationCommands {
                                         s.sendFailure(Component.literal("Demos : " + String.join(", ", Demos.NAMES)));
                                         return 0;
                                     }
-                                    s.sendSuccess(() -> Component.literal("Installation posee au nord de toi (regarde vers le nord)."), false);
+                                    if (!name.equals("refinery_plant")) s.sendSuccess(() -> Component.literal("Installation posee au nord de toi (regarde vers le nord)."), false);
                                     for (String l : lines) s.sendSuccess(() -> Component.literal(l), false);
                                     return 1;
                                 }))

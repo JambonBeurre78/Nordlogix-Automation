@@ -568,9 +568,10 @@ public final class AutomationTests {
         var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery_plant");
         h.assertTrue(lines != null && lines.size() >= 3, "demo said: " + lines);
         BlockPos o = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastHead;
+        h.assertTrue(level.getBlockState(o).getBlock() == Automation.SECTION.get(), "no cabinet at " + o);
         var head = (SectionBlockEntity) level.getBlockEntity(o);
         h.runAtTickTime(1700, () -> {
-            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "plant cabinet: " + head.fault() + " energy " + head.energy() + " | " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo + " | head " + o.toShortString() + " west " + level.getBlockState(o.west()) + " cable@tap " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap) + " cable@end " + capInfo(level, o.west().south()) + " fieldcable " + level.getBlockState(o.south()).getBlock());
+            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "plant cabinet: " + head.fault() + " energy " + head.energy() + " | " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo + " | head " + o.toShortString() + " west " + level.getBlockState(o.west()) + " cable@tap " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap) + " cable@end " + capInfo(level, o.west().south()) + " first " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap.south()) + " first2 " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap.south(2)) + " fieldcable " + level.getBlockState(o.south()).getBlock());
             h.assertTrue(head.energy() > 0, "no power from the V16 grid");
             level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
