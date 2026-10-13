@@ -109,3 +109,11 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
 (also usable as a project file for any laptop): I0 start, I1 stop, I2 emergency shutdown, I3 product tank full. Sequence: crude pump D0,
 separator D1 (+3 s), furnace Q0 and air cooler D2 (+5 s), column Q1 and vacuum pump D3 (+8 s); Q3 = all running, Q2 = alarm.
 With MDG + Create the drives are MDG small motors; wire D0..D3 / Q0..Q1 to your own refinery.
+
+## Refinery plant demo (0.7.0)
+`/mca demo refinery_plant` (needs MDG, Create and Mekanism): builds the whole MDG refinery (`/mdg demo refinery_full`: 15 units, piped,
+powered by two V16) and, south of it, a control room. The cabinet is powered by the V16 grid through a Mekanism cable (no creative power feed:
+wait for the V16s to start, the cabinet restarts in RUN by itself once the power is back). Seven W22 motors (crude pump, separator, vacuum
+pump, coker, FCC blower, gasoline pump, diesel pump) each get a motor terminal + a field cable + a wireless modem (frequency 3, range 128).
+Levers: I0 start, I1 stop, I2 emergency shutdown. Program: `mcautomation_ai/examples/refinery_plant.json`.
+Dev run: `./gradlew runClient -Pcreate=true -Pmekanism=true -Pmdg=<mdg jar>`.

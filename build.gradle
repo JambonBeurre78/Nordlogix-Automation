@@ -54,6 +54,10 @@ repositories {
         filter { includeGroup 'com.simibubi.create'; includeGroup 'net.createmod.ponder'; includeGroup 'dev.engine-room.flywheel' }
     }
     exclusiveContent {
+        forRepository { maven { url = 'https://modmaven.dev/' } }
+        filter { includeGroup 'mekanism' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.squiddev.cc' } }
         filter { includeGroup 'cc.tweaked' }
     }
@@ -73,6 +77,10 @@ dependencies {
     // Mekanism Diesel Generators (optional, to test the demos with its motors): -Pmdg=/path/to/mekanismdieselgenerators.jar
     if (project.hasProperty('mdg')) {
         localRuntime files(project.property('mdg'))
+    }
+    // Mekanism (optional runtime, for the MDG refinery demo): -Pmekanism=true
+    if (project.findProperty('mekanism') == 'true') {
+        localRuntime("mekanism:Mekanism:${mekanism_version}") { transitive = false }
     }
     if (project.findProperty('create') == 'true') {
         localRuntime("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }

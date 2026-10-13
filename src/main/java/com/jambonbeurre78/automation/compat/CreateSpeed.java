@@ -27,4 +27,15 @@ public final class CreateSpeed {
             if (v != null && v.getValue() != rpm) v.setValue(rpm);
         }
     }
+
+    /** Whether the block at pos has a speed setting itself (a Create motor, a speed controller). */
+    public static boolean hasScroll(Level level, BlockPos pos) {
+        return BlockEntityBehaviour.get(level, pos, ScrollValueBehaviour.TYPE) != null;
+    }
+
+    /** The speed setting of the block at pos (0 if none). */
+    public static int value(Level level, BlockPos pos) {
+        ScrollValueBehaviour v = BlockEntityBehaviour.get(level, pos, ScrollValueBehaviour.TYPE);
+        return v == null ? 0 : v.getValue();
+    }
 }

@@ -1,0 +1,36 @@
+{
+  "format": "nx-studio-1",
+  "tags": [
+    {"name": "Start_PB", "address": "%I0.0", "comment": "start the plant"},
+    {"name": "Stop_PB", "address": "%I0.1", "comment": "stop the plant"},
+    {"name": "ESD", "address": "%I0.2", "comment": "emergency shutdown, pulled = trip"},
+    {"name": "Plant_Run", "address": "%M0.0", "comment": "master run, self-held"},
+    {"name": "Crude_Pump", "address": "%D0", "comment": "W22 on the crude shaft pump"},
+    {"name": "Separator", "address": "%D1", "comment": "W22 under the desalter"},
+    {"name": "Vacuum_Pump", "address": "%D2"},
+    {"name": "Coker", "address": "%D3", "comment": "coker derricks"},
+    {"name": "FCC_Blower", "address": "%D4"},
+    {"name": "Gasoline_Pump", "address": "%D5"},
+    {"name": "Diesel_Pump", "address": "%D6", "comment": "feeds the V16 day tank"},
+    {"name": "Alarm", "address": "%Q0.0"},
+    {"name": "All_Running", "address": "%Q0.1"},
+    {"name": "T_Separator", "address": "%T0", "comment": "crude primed: separator may start"},
+    {"name": "T_Downstream", "address": "%T1", "comment": "separator at speed: the rest may start"}
+  ],
+  "networks": [
+    {"n": 1, "title": "Plant start / stop (ESD trips)",
+     "a": ["Start_PB", "/Stop_PB", "/ESD"], "b": ["Plant_Run", "/Stop_PB", "/ESD"],
+     "out": {"op": "COIL", "operand": "Plant_Run"}},
+    {"n": 2, "title": "Crude pump first", "a": ["Plant_Run"], "out": "Crude_Pump"},
+    {"n": 3, "title": "Crude primed", "a": ["Plant_Run"], "out": {"op": "TON", "operand": "T_Separator", "preset": "3s"}},
+    {"n": 4, "title": "Separator", "a": ["T_Separator"], "out": "Separator"},
+    {"n": 5, "title": "Separator at speed", "a": ["T_Separator"], "out": {"op": "TON", "operand": "T_Downstream", "preset": "8s"}},
+    {"n": 6, "title": "Vacuum pump", "a": ["T_Downstream"], "out": "Vacuum_Pump"},
+    {"n": 7, "title": "Coker", "a": ["T_Downstream"], "out": "Coker"},
+    {"n": 8, "title": "FCC blower", "a": ["T_Downstream"], "out": "FCC_Blower"},
+    {"n": 9, "title": "Gasoline transfer pump", "a": ["T_Downstream"], "out": "Gasoline_Pump"},
+    {"n": 10, "title": "Diesel pump to the V16 day tank", "a": ["Plant_Run"], "out": "Diesel_Pump"},
+    {"n": 11, "title": "Alarm", "a": ["ESD"], "out": "Alarm"},
+    {"n": 12, "title": "Everything turning", "a": ["Crude_Pump", "Separator", "Vacuum_Pump", "Diesel_Pump"], "out": "All_Running"}
+  ]
+}

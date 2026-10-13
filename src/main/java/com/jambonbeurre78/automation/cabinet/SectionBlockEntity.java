@@ -116,6 +116,8 @@ public class SectionBlockEntity extends BlockEntity {
     private Hardware.Fault fault = Hardware.Fault.NO_PSU;
     @Nullable
     private ItemStack lastCpu;
+    /** Was in RUN when the power failed: goes back to RUN when it returns (like a PLC set to restart after a power loss). */
+    private boolean resumeAfterPower;
     private boolean firstTick = true;
 
     public SectionBlockEntity(BlockPos pos, BlockState state) {
@@ -276,7 +278,13 @@ public class SectionBlockEntity extends BlockEntity {
                 plc.running = run;
             }
         }
-        if (fault != Hardware.Fault.NONE && plc.running) plc.stop();
+        if (fault != Hardware.Fault.NONE && plc.running) {
+            resumeAfterPower = fault == Hardware.Fault.NO_POWER;
+            plc.stop();
+        } else if (fault == Hardware.Fault.NONE && resumeAfterPower) {
+            resumeAfterPower = false;
+            plc.running = true;
+        }
 
         boolean[] inputs = new boolean[32];
         List<BlockPos> outputs = new ArrayList<>(), motors = new ArrayList<>(), analogIns = new ArrayList<>(), analogOuts = new ArrayList<>();

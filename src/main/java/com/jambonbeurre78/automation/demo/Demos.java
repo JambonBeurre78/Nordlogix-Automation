@@ -34,9 +34,9 @@ import java.util.List;
 public final class Demos {
     private Demos() {}
 
-    public static final List<String> NAMES = List.of("traffic_light", "conveyor", "mdg_motors", "refinery");
+    public static final List<String> NAMES = List.of("traffic_light", "conveyor", "mdg_motors", "refinery", "refinery_plant");
 
-    private static final class Site {
+    static final class Site {
         final ServerLevel level;
         final BlockPos o;
         final List<BlockPos> cables = new ArrayList<>();
@@ -129,6 +129,7 @@ public final class Demos {
             case "conveyor" -> conveyor(s);
             case "mdg_motors" -> mdgMotors(s);
             case "refinery" -> refinery(s);
+            case "refinery_plant" -> RefineryPlantDemo.build(level, player);
             default -> null;
         };
     }

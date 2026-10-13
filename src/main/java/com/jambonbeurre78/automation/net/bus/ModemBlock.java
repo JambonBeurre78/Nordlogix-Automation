@@ -34,7 +34,7 @@ import java.util.WeakHashMap;
  * frequency (sneak: previous).
  */
 public class ModemBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
-    public static final int RANGE = 64;
+    public static final int RANGE = 128;
     public static final IntegerProperty FREQUENCY = IntegerProperty.create("frequency", 0, 15);
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 10, 13);
     private static final Map<Level, Set<BlockPos>> LOADED = Collections.synchronizedMap(new WeakHashMap<>());

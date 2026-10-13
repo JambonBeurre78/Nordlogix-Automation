@@ -547,6 +547,53 @@ public final class AutomationTests {
         });
     }
 
+    private static String capInfo(ServerLevel level, BlockPos p) {
+        var e = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, p, null);
+        return level.getBlockState(p).getBlock() + ":" + (e == null ? "nocap" : e.getEnergyStored() + "/" + e.getMaxEnergyStored());
+    }
+
+    /** /mca demo refinery_plant (needs MDG + Create + Mekanism): the cabinet is powered by the V16 grid and starts the W22 motors in sequence. */
+    @GameTest(template = "empty", timeoutTicks = 3200)
+    public static void demoRefineryPlant(GameTestHelper h) {
+        var ml = net.neoforged.fml.ModList.get();
+        if (!ml.isLoaded("mekanismdieselgenerators") || !ml.isLoaded("create") || !ml.isLoaded("mekanism")) {
+            h.succeed();
+            return;
+        }
+        ServerLevel level = h.getLevel();
+        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
+        // the plant is 110 x 85 blocks: keep it all loaded so that it runs
+        for (int cx = (player.getX() - 8) >> 4; cx <= (player.getX() + 112) >> 4; cx++)
+            for (int cz = (player.getZ() - 96) >> 4; cz <= (player.getZ() + 16) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery_plant");
+        h.assertTrue(lines != null && lines.size() >= 3, "demo said: " + lines);
+        BlockPos o = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastHead;
+        var head = (SectionBlockEntity) level.getBlockEntity(o);
+        h.runAtTickTime(1700, () -> {
+            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "plant cabinet: " + head.fault() + " energy " + head.energy() + " | " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo + " | head " + o.toShortString() + " west " + level.getBlockState(o.west()) + " cable@tap " + capInfo(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastTap) + " cable@end " + capInfo(level, o.west().south()) + " fieldcable " + level.getBlockState(o.south()).getBlock());
+            h.assertTrue(head.energy() > 0, "no power from the V16 grid");
+            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(2600, () -> {
+            h.assertTrue(head.plc.driveRun[0] && head.plc.driveRun[1] && head.plc.driveRun[2], "drives D0-D2 not commanded");
+            BlockPos crude = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[0];
+            h.assertTrue(crude != null, "crude pump motor not found");
+            StringBuilder motors = new StringBuilder();
+            for (int k = 0; k < 7; k++) {
+                BlockPos m = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[k];
+                motors.append(k).append('=').append(m == null ? "missing" : String.valueOf(com.jambonbeurre78.automation.compat.CreateSpeed.value(level, m))).append(' ');
+            }
+            h.assertTrue(java.util.Arrays.stream(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors).allMatch(java.util.Objects::nonNull), "motors not all found: " + motors);
+            h.assertTrue(com.jambonbeurre78.automation.compat.CreateSpeed.value(level, crude) > 0
+                    && com.jambonbeurre78.automation.compat.CreateSpeed.value(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastMotors[1]) > 0,
+                    "motor speed settings: " + motors);
+            h.assertTrue(head.plc.driveSpeed[0] > 0, "crude pump drive speed " + head.plc.driveSpeed[0] + " energy " + head.energy());
+            h.succeed();
+        });
+    }
+
     /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void numericCore(GameTestHelper h) throws Exception {
