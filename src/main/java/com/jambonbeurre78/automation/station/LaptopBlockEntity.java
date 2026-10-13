@@ -41,7 +41,7 @@ import java.util.List;
  */
 public class LaptopBlockEntity extends BlockEntity {
     public final Plc project = new Plc();
-    private int target;
+    private int target, ccSel = -1;
     private final List<BlockPos> stations = new ArrayList<>();
     private int viewers, timer;
     // last message of the Info tab
@@ -139,7 +139,8 @@ public class LaptopBlockEntity extends BlockEntity {
     // ---- actions from the engineering tool
     public static final int CONTACT = 0, OUTPUT = 1, PRESET = 2, GATE = 3, LANG = 4, TITLE = 5, TAG_NAME = 6, TAG_COMMENT = 7,
             TAG_ADD = 8, TAG_DEL = 9, TAG_ADDR = 10, CLEAR_NET = 11, NEW_PROJECT = 12, TARGET = 13, DOWNLOAD = 14, UPLOAD = 15,
-            RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21;
+            RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
+            CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -277,6 +278,73 @@ public class LaptopBlockEntity extends BlockEntity {
                 syncFiles();
             }
             case AUTO_DOWNLOAD -> autoDownload = c != 0;
+            case CC_SELECT -> ccSel = a;
+            case CMP -> {
+                if (a < 0 || a >= Plc.CMPS || b < 0 || b > Plc.NE || (c != 0 && !Operand.numeric(c))) return;
+                float[] bv = new float[1];
+                int bop = src(text, bv);
+                if (bop == -2) return;
+                p.cmpOp[a] = b;
+                p.cmpA[a] = c;
+                p.cmpB[a] = bop;
+                p.cmpBVal[a] = bv[0];
+                if (b != Plc.CMP_NONE) p.autoTag(Operand.of(Operand.X, a));
+            }
+            case CALC -> calc(a, b, c, text);
+            case BIND_ADD -> {
+                int sep = text.indexOf('|');
+                if (sep <= 0 || p.binds.size() >= Plc.MAX_BINDS) return;
+                String per = Plc.clean(text.substring(0, sep)), met = Plc.clean(text.substring(sep + 1));
+                if (per.isEmpty() || met.isEmpty()) return;
+                boolean out = met.matches("(?i)(set|start|stop|toggle|enable|disable|activate|turn|push|write|apply|open|close|reset).*");
+                int word = -1;
+                for (int i = 0; i < Operand.SIZE[Operand.MW] && word < 0; i++) {
+                    int op = Operand.of(Operand.MW, i);
+                    boolean used = false;
+                    for (String[] x : p.binds) used |= x[3].equals(Operand.address(op));
+                    if (!used && !p.tags.containsKey(op)) word = op;
+                }
+                if (word < 0) {
+                    message(true, "info.mcautomation.no_free_word");
+                    break;
+                }
+                String base = (per.replaceAll("^[a-z_]+:", "").replaceAll("[^A-Za-z0-9]+", "_") + "_" + met.replaceAll("[^A-Za-z0-9]+", "_"));
+                base = base.replaceAll("^_+", "");
+                if (base.isEmpty() || !Character.isLetter(base.charAt(0))) base = "P_" + base;
+                String name = Plc.clean(base.length() > Plc.MAX_TEXT ? base.substring(base.length() - Plc.MAX_TEXT) : base).replace(' ', '_');
+                if (name.isEmpty() || !Character.isLetter(name.charAt(0))) name = "P_" + name;
+                String uniq = name;
+                for (int n = 2; p.findTag(uniq) != null; n++) uniq = Plc.clean(name.substring(0, Math.min(name.length(), Plc.MAX_TEXT - 3)) + "_" + n);
+                p.tags.put(word, new String[]{uniq, per + " / " + met});
+                p.binds.add(new String[]{per, met, out ? "out" : "in", Operand.address(word)});
+            }
+            case BIND_DEL -> {
+                if (a < 0 || a >= p.binds.size()) return;
+                p.binds.remove(a);
+            }
+            case BIND_DIR -> {
+                if (a < 0 || a >= p.binds.size()) return;
+                String[] bd = p.binds.get(a);
+                bd[2] = bd[2].equals("in") ? "out" : "in";
+            }
+            case BIND_TAG -> {
+                if (a < 0 || a >= p.binds.size() || !Operand.valid(c) || !(Operand.numeric(c) || Operand.area(c) == Operand.M)) return;
+                p.binds.get(a)[3] = Operand.address(c);
+                p.autoTag(c);
+            }
+            case VALUE_WRITE -> {
+                SectionBlockEntity h = head();
+                if (h == null || !Operand.valid(a)) return;
+                try {
+                    float v = Float.parseFloat(text.trim());
+                    if (Operand.area(a) == Operand.MW) h.plc.mw[Operand.index(a)] = v;
+                    else if (Operand.area(a) == Operand.M) h.plc.mem[Operand.index(a)] = v != 0;
+                    else return;
+                    h.sync();
+                } catch (NumberFormatException e) {
+                    return;
+                }
+            }
             case MODIFY -> {
                 SectionBlockEntity h = head();
                 if (h == null || Operand.area(a) != Operand.M || !Operand.valid(a)) return;
@@ -288,6 +356,77 @@ public class LaptopBlockEntity extends BlockEntity {
         }
         setChanged();
         sync();
+    }
+
+    /** "r<operand>" / "c<constant>" / "-" into (operand or -1, constant); -2 when it cannot be read. */
+    private static int src(String t, float[] val) {
+        if (t == null || t.isEmpty()) return -2;
+        try {
+            if (t.charAt(0) == 'r') {
+                int op = Integer.parseInt(t.substring(1));
+                return Operand.numeric(op) ? op : -2;
+            }
+            if (t.charAt(0) == 'c') {
+                float v = Float.parseFloat(t.substring(1));
+                if (!Float.isFinite(v)) return -2;
+                val[0] = Math.max(-1e7f, Math.min(1e7f, v));
+                return -1;
+            }
+        } catch (NumberFormatException e) {
+            return -2;
+        }
+        return -2;
+    }
+
+    /** CALC k: op in b, destination in c, text = "A=<src>;B=<src>;E=<bit operand or ->;P=a,b,c,d". */
+    private void calc(int k, int op, int dst, String text) {
+        Plc p = project;
+        if (k < 0 || k >= Plc.CALCS || op < 0 || op > Plc.SCALE) return;
+        if (op == Plc.CALC_NONE) {
+            p.calcOp[k] = 0;
+            return;
+        }
+        if (!Operand.numeric(dst) || Operand.area(dst) == Operand.IW) return;
+        float[] av = new float[1], bv = new float[1];
+        int aop = -2, bop = -1, en = -1;
+        float[] pv = new float[4];
+        for (String part : text.split(";")) {
+            if (part.length() < 3) continue;
+            String key = part.substring(0, 2), val = part.substring(2);
+            switch (key) {
+                case "A=" -> aop = src(val, av);
+                case "B=" -> bop = src(val, bv);
+                case "E=" -> {
+                    try {
+                        en = val.equals("-") ? -1 : Integer.parseInt(val);
+                    } catch (NumberFormatException e) {
+                        return;
+                    }
+                    if (en >= 0 && !Operand.valid(en)) return;
+                }
+                case "P=" -> {
+                    String[] q = val.split(",");
+                    for (int i = 0; i < 4 && i < q.length; i++) {
+                        try {
+                            pv[i] = Float.parseFloat(q[i]);
+                        } catch (NumberFormatException e) {
+                            return;
+                        }
+                    }
+                }
+                default -> { }
+            }
+        }
+        if (aop == -2) return;
+        p.calcOp[k] = op;
+        p.calcDst[k] = dst;
+        p.calcA[k] = aop;
+        p.calcAVal[k] = av[0];
+        p.calcB[k] = bop == -2 ? -1 : bop;
+        p.calcBVal[k] = bv[0];
+        p.calcEn[k] = en;
+        System.arraycopy(pv, 0, p.calcP[k], 0, 4);
+        p.autoTag(dst);
     }
 
     private void report(Compiler.Result r) {
@@ -418,6 +557,23 @@ public class LaptopBlockEntity extends BlockEntity {
         t.putInt("Id", id);
         t.putBoolean("AutoDl", autoDownload);
         t.putString("FileMsg", fileMsg);
+        SectionBlockEntity hh = head();
+        if (hh != null) {
+            t.putLong("CcAge", hh.ccAge());
+            ListTag per = new ListTag();
+            for (int i = 0; i < hh.ccPeripherals().size(); i++) {
+                CompoundTag c = new CompoundTag();
+                c.putString("N", hh.ccPeripherals().get(i)[0]);
+                c.putString("T", hh.ccPeripherals().get(i)[1]);
+                if (i == ccSel) {
+                    ListTag ms = new ListTag();
+                    for (String m : hh.ccMethods().get(i)) ms.add(StringTag.valueOf(m));
+                    c.put("M", ms);
+                }
+                per.add(c);
+            }
+            t.put("Cc", per);
+        }
         t.putBoolean("FileErr", fileError);
         SectionBlockEntity h = head();
         if (h == null) return t;

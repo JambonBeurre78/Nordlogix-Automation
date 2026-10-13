@@ -10,8 +10,11 @@ public final class Operand {
 
     /** D = drive run command (contact: drive running), S = drive speed 2 select. */
     public static final int I = 0, Q = 1, M = 2, T = 3, C = 4, D = 5, S = 6;
-    public static final String[] AREA = {"I", "Q", "M", "T", "C", "D", "S"};
-    public static final int[] SIZE = {32, 32, 32, 16, 8, 8, 8};
+    /** Numeric (real) words: MW = memory words (also written from outside: ComputerCraft, files), IW = analog inputs,
+     *  QW = analog outputs; X = results of the comparisons (bits, read only). */
+    public static final int MW = 7, IW = 8, QW = 9, X = 10;
+    public static final String[] AREA = {"I", "Q", "M", "T", "C", "D", "S", "MW", "IW", "QW", "X"};
+    public static final int[] SIZE = {32, 32, 32, 16, 8, 8, 8, 16, 8, 8, 16};
     /** Every operand in display order, used to cycle through them in the editor. */
     public static final int[] ALL;
 
@@ -47,8 +50,14 @@ public final class Operand {
     }
 
     /** The data type shown in the tag table. */
+    public static boolean numeric(int op) {
+        int a = area(op);
+        return a == MW || a == IW || a == QW;
+    }
+
     public static String type(int op) {
         return switch (area(op)) {
+            case MW, IW, QW -> "Real";
             case T -> "IEC_TIMER";
             case C -> "IEC_COUNTER";
             default -> "Bool";

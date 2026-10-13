@@ -467,4 +467,80 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    /** Numeric words: a calculation feeds a comparison that drives a coil; everything survives the file and the CPU. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void numericCore(GameTestHelper h) throws Exception {
+        var P = com.jambonbeurre78.automation.plc.Plc.class;
+        var p = new com.jambonbeurre78.automation.plc.Plc();
+        int mw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
+        int mw1 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 1);
+        int x0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.X, 0);
+        int q0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
+        // MW1 = SCALE(MW0, 0..15 -> 0..100); X0 = MW1 > 50; Q0 = X0
+        p.calcOp[0] = com.jambonbeurre78.automation.plc.Plc.SCALE;
+        p.calcDst[0] = mw1;
+        p.calcA[0] = mw0;
+        p.calcP[0][0] = 0; p.calcP[0][1] = 15; p.calcP[0][2] = 0; p.calcP[0][3] = 100;
+        p.cmpOp[0] = com.jambonbeurre78.automation.plc.Plc.GT;
+        p.cmpA[0] = mw1;
+        p.cmpB[0] = -1;
+        p.cmpBVal[0] = 50;
+        com.jambonbeurre78.automation.plc.Plc.cellRow(p, 0, 0, com.jambonbeurre78.automation.plc.Plc.NO, x0);
+        com.jambonbeurre78.automation.plc.Plc.cellOut(p, 0, com.jambonbeurre78.automation.plc.Plc.COIL, q0, 0);
+        p.running = true;
+        p.mw[0] = 6;
+        boolean[] in = new boolean[32];
+        h.assertTrue(!p.scan(in)[0] && Math.abs(p.mw[1] - 40) < 0.01f, "6 -> " + p.mw[1]);
+        p.mw[0] = 12;
+        h.assertTrue(p.scan(in)[0] && p.x[0] && Math.abs(p.mw[1] - 80) < 0.01f, "12 -> " + p.mw[1]);
+        // file round trip, with a binding
+        p.autoTagAll();
+        p.tags.put(mw0, new String[]{"Level", ""});
+        p.binds.add(new String[]{"mekanism:digital_miner_0", "getEnergy", "in", "%MW0"});
+        String txt = com.jambonbeurre78.automation.station.ProjectFile.write(p);
+        var back = com.jambonbeurre78.automation.station.ProjectFile.read(txt);
+        h.assertTrue(back.codeTag().equals(p.codeTag()) && back.binds.size() == 1, "round trip differs:\n" + txt);
+        // an error names its place
+        try {
+            com.jambonbeurre78.automation.station.ProjectFile.read("{\"compares\": [{\"a\": \"%Q0.0\", \"op\": \"<\", \"b\": 3}], \"calcs\": [{\"dst\": \"%IW0\", \"op\": \"MOVE\", \"a\": 1}]}");
+            h.fail("a broken file was accepted");
+        } catch (com.jambonbeurre78.automation.station.ProjectFile.Problems e) {
+            h.assertTrue(e.list.size() == 2 && e.list.get(0).startsWith("compares[0].a") && e.list.get(1).startsWith("calcs[0].dst"), "problems: " + e.list);
+        }
+        h.succeed();
+    }
+
+    /** The laptop sets up comparisons, calculations and bindings from its actions. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void laptopNumericActions(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos lp = h.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        var L = com.jambonbeurre78.automation.station.LaptopBlockEntity.class;
+        int mw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
+        lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.BIND_ADD, 0, 0, 0, "mekanism:digital_miner_0|getEnergy");
+        lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.BIND_ADD, 0, 0, 0, "mekanism:digital_miner_0|setAutoEject");
+        h.assertTrue(lap.project.binds.size() == 2 && lap.project.binds.get(0)[2].equals("in") && lap.project.binds.get(1)[2].equals("out"),
+                "directions: " + lap.project.binds.stream().map(x -> x[1] + ":" + x[2]).toList());
+        h.assertTrue(lap.project.tagName(mw0).endsWith("getEnergy"), "tag " + lap.project.tagName(mw0));
+        lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CMP, 2, com.jambonbeurre78.automation.plc.Plc.LT, mw0, "c1000");
+        h.assertTrue(lap.project.cmpOp[2] == com.jambonbeurre78.automation.plc.Plc.LT && lap.project.cmpB[2] == -1 && lap.project.cmpBVal[2] == 1000f, "cmp");
+        lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CALC, 0, com.jambonbeurre78.automation.plc.Plc.ADD,
+                com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 5), "A=r" + mw0 + ";B=c10;E=-;P=0,0,0,0");
+        h.assertTrue(lap.project.calcOp[0] == com.jambonbeurre78.automation.plc.Plc.ADD && lap.project.calcA[0] == mw0 && lap.project.calcBVal[0] == 10f, "calc");
+        // an analog hardware input cannot be a destination
+        lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CALC, 1, com.jambonbeurre78.automation.plc.Plc.MOVE,
+                com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.IW, 0), "A=c1;B=-;E=-;P=0,0,0,0");
+        h.assertTrue(lap.project.calcOp[1] == 0, "wrote into an input word");
+        h.succeed();
+    }
+
+    /** With ComputerCraft: the cabinet peripheral reads and writes tags, hands out its bindings, takes the bridge report. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void ccPeripheral(GameTestHelper h) {
+        if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) CcTestBody.run(h);
+        h.succeed();
+    }
 }

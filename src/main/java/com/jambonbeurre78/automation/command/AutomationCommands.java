@@ -13,6 +13,24 @@ public final class AutomationCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("mca").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("bridge")
+                        .then(Commands.argument("computer", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                                .executes(c -> {
+                                    int id = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "computer");
+                                    var s = c.getSource();
+                                    try {
+                                        java.nio.file.Path dir = s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                                                .resolve("computercraft").resolve("computer").resolve(String.valueOf(id));
+                                        java.nio.file.Files.createDirectories(dir);
+                                        com.jambonbeurre78.automation.station.ProjectFiles.copyResource("plc_bridge.lua", dir.resolve("startup.lua"));
+                                    } catch (java.io.IOException e) {
+                                        s.sendFailure(Component.literal("Impossible d'ecrire le script : " + e.getMessage()));
+                                        return 0;
+                                    }
+                                    s.sendSuccess(() -> Component.literal("plc_bridge installe comme startup.lua sur l'ordinateur " + id
+                                            + " : redemarre-le (Ctrl+R dans son terminal)."), true);
+                                    return 1;
+                                })))
                 .then(Commands.literal("demo")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Demos.NAMES, b))

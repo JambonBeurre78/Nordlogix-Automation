@@ -70,6 +70,26 @@ public class SectionBlockEntity extends BlockEntity {
 
     // ---- head only
     public final Plc plc = new Plc();
+    public static final int MAX_CC_PERIPHERALS = 48, MAX_CC_METHODS = 96;
+    /** What the ComputerCraft bridge last reported seeing: {name, type} and the methods of each. Not saved. */
+    private final List<String[]> ccPeripherals = new ArrayList<>();
+    private final List<List<String>> ccMethods = new ArrayList<>();
+    private long ccSeen = -1;
+
+    public void setCcPeripherals(List<String[]> list, List<List<String>> methods) {
+        ccPeripherals.clear();
+        ccPeripherals.addAll(list);
+        ccMethods.clear();
+        ccMethods.addAll(methods);
+        ccSeen = level == null ? 0 : level.getGameTime();
+    }
+
+    public List<String[]> ccPeripherals() { return ccPeripherals; }
+
+    public List<List<String>> ccMethods() { return ccMethods; }
+
+    /** Game ticks since the bridge last reported (-1: never). */
+    public long ccAge() { return ccSeen < 0 || level == null ? -1 : level.getGameTime() - ccSeen; }
     public static final int CAPACITY = 20000;
     private int energy, usage;
     /** Energy in from the field cables or straight into a section (cables and sections forward to the head). */

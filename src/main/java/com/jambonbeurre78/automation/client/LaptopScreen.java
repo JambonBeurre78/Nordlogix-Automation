@@ -41,12 +41,15 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12;
     private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X"};
-    private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S};
+    private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.X};
+    private static final int[] NUM_AREAS = {Operand.MW, Operand.IW, Operand.QW};
+    private static final int[] DST_AREAS = {Operand.MW, Operand.QW};
+    private static final int[] BIT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.X};
     private static final int[] COIL_AREAS = {Operand.Q, Operand.M, Operand.D, Operand.S};
 
     private float s = 1;
@@ -55,7 +58,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private boolean online, monitor;
     /** Selection: network and cell (0..11 contacts, 12 output), or a tag (selTag >= 0). */
     private int selNet = -1, selCell = -1, selTag = -1;
-    private int scroll, tagScroll, devScroll;
+    private int scroll, tagScroll, devScroll, valScroll, ccScroll, methScroll;
     // text editing
     private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3;
     private int editKind, editIndex;
@@ -91,7 +94,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         ox = Math.round((width - W * s) / 2);
         oy = Math.round((height - H * s) / 2);
         // panels: tree | editor | palette, properties and info under the editor, status bar at the bottom
-        TREE_X1 = W >= 640 ? 150 : 118;
+        TREE_X1 = W >= 560 ? 150 : 118;
         EX0 = TREE_X1 + 2;
         PAL_X1 = W - 2;
         PAL_X0 = W - (W >= 640 ? 126 : 106);
@@ -321,6 +324,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 3, "Main [OB1]", V_MAIN, 0, b);
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
+        y = treeItem(g, y, 3, tr("nx.mcautomation.values") + " [" + countValues(b.project) + "]", V_VALUES, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.cc") + " [" + b.project.binds.size() + "]", V_CC, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -384,6 +389,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_DIAG -> tr("nx.mcautomation.diagnostics");
             case V_TAGS -> tr("nx.mcautomation.tags") + " > " + tr("nx.mcautomation.tag_table");
             case V_FILES -> tr("nx.mcautomation.files");
+            case V_VALUES -> tr("nx.mcautomation.values");
+            case V_CC -> tr("nx.mcautomation.cc");
             default -> tr("nx.mcautomation.blocks") + " > Main [OB1]";
         };
         panel(g, EX0, PANE_Y0, EX1, PANE_Y1, fitBig(tr("nx.mcautomation.project") + " > " + plcName(b) + " > " + crumb, EX1 - EX0 - 8));
@@ -392,6 +399,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_DIAG -> drawDiag(g, b);
             case V_TAGS -> drawTags(g, b);
             case V_FILES -> drawFiles(g, b);
+            case V_VALUES -> drawValues(g, b);
+            case V_CC -> drawCc(g, b);
             default -> drawMain(g, b);
         }
     }
@@ -863,6 +872,15 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 } else if (Operand.area(op) == Operand.C) {
                     v = live.counter[Math.min(idx, 7)] + "/" + live.counterPv[Math.min(idx, 7)];
                     col = live.bit(op) ? TRUE_C : TEXT;
+                } else if (Operand.numeric(op)) {
+                    v = num(live.value(op));
+                    col = 0xFF8A4B00;
+                    if (Operand.area(op) == Operand.MW) {
+                        float cur = live.value(op);
+                        hit(x + TAG_COL[3], ry - 1, x + TAG_COL[4], ry + 9, null,
+                                d -> send(LaptopBlockEntity.VALUE_WRITE, op, 0, 0, String.valueOf(cur + d * step(false))),
+                                List.of(Component.translatable("nx.mcautomation.tip.value_write")));
+                    }
                 } else {
                     v = live.bit(op) ? "TRUE" : "FALSE";
                     col = live.bit(op) ? TRUE_C : FALSE_C;
@@ -886,13 +904,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (ry < PANE_Y1 - 10) {
             small(g, tr("nx.mcautomation.add_tag"), x + 2, ry + 1, GREY, false);
             int bx = x + 4 + smallWidth(tr("nx.mcautomation.add_tag")) + 4;
-            for (int a : new int[]{Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C}) {
-                fill(g, bx, ry - 1, bx + 12, ry + 8, 0xFFE8EEF4);
-                frame(g, bx, ry - 1, bx + 12, ry + 8, 0xFFB5BEC8);
-                small(g, Operand.AREA[a], bx + 6, ry + 1, TEXT, true);
+            for (int a : new int[]{Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.MW}) {
+                fill(g, bx, ry - 1, bx + 14, ry + 8, 0xFFE8EEF4);
+                frame(g, bx, ry - 1, bx + 14, ry + 8, 0xFFB5BEC8);
+                small(g, Operand.AREA[a], bx + 7, ry + 1, TEXT, true);
                 final int area = a;
-                hit(bx, ry - 1, bx + 12, ry + 8, k -> send(LaptopBlockEntity.TAG_ADD, area, 0, 0), null, null);
-                bx += 14;
+                hit(bx, ry - 1, bx + 14, ry + 8, k -> send(LaptopBlockEntity.TAG_ADD, area, 0, 0), null, null);
+                bx += 16;
             }
         }
     }
@@ -982,6 +1000,271 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             g.drawString(font, line, EX0 + 8, yy, GREY, false);
             yy += 10;
         }
+    }
+
+    // ---- numeric values: comparisons and calculations
+    private static int countValues(Plc p) {
+        int n = 0;
+        for (int k = 0; k < Plc.CMPS; k++) if (p.cmpOp[k] != 0) n++;
+        for (int k = 0; k < Plc.CALCS; k++) if (p.calcOp[k] != 0) n++;
+        return n;
+    }
+
+    /** A small clickable value box. */
+    private void field(GuiGraphics g, int x, int y, int w, String text, int col, boolean empty, IntConsumer click, IntConsumer wheel, List<Component> tip) {
+        boolean h = hover(x, y - 1, x + w, y + 9);
+        fill(g, x, y - 1, x + w, y + 9, empty ? 0xFFF4F6F8 : h ? 0xFFE3EEF9 : 0xFFF9FBFD);
+        frame(g, x, y - 1, x + w, y + 9, empty ? 0xFFDDE3E8 : 0xFFB5BEC8);
+        small(g, fit(text, w - 3), x + 2, y + 1, empty ? 0xFFA7B0B8 : col, false);
+        hit(x, y - 1, x + w, y + 9, click, wheel, tip);
+    }
+
+    private static float step(boolean fine) {
+        return Screen.hasControlDown() ? 0.1f : Screen.hasShiftDown() ? 10f : 1f;
+    }
+
+    private static String num(float v) {
+        return Math.abs(v - Math.round(v)) < 0.005f ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.2f", v);
+    }
+
+    /** Text sent for a source: "r<operand>" or "c<constant>". */
+    private static String srcText(int op, float val) {
+        return op >= 0 ? "r" + op : "c" + val;
+    }
+
+    private String srcLabel(Plc p, int op, float val) {
+        return op >= 0 ? addr(p, op) : num(val);
+    }
+
+    /** One source cell (operand or constant): click = switch kind, wheel = value / index, right click = area. */
+    private void srcField(GuiGraphics g, int x, int y, int w, Plc p, int op, float val, java.util.function.BiConsumer<Integer, Float> set, Plc live) {
+        String label = srcLabel(p, op, val);
+        boolean mon = live != null;
+        int col = op >= 0 ? (mon ? 0xFF108838 : TEXT) : 0xFF8A4B00;
+        field(g, x, y, w, label, col, false, k -> {
+            if (k == 1 && op >= 0) set.accept(Operand.stepArea(op, 1, NUM_AREAS), 0f);
+            else if (op >= 0) set.accept(-1, 0f);
+            else set.accept(Operand.of(Operand.MW, 0), 0f);
+        }, d -> {
+            if (op >= 0) {
+                int o = op;
+                for (int n = 0; n < (Screen.hasShiftDown() ? 4 : 1); n++) o = Operand.stepIndex(o, -d);
+                set.accept(o, 0f);
+            } else set.accept(-1, Math.max(-1e6f, Math.min(1e6f, val + d * step(false))));
+        }, List.of(Component.translatable(op >= 0 ? "nx.mcautomation.tip.src_ref" : "nx.mcautomation.tip.src_const")));
+    }
+
+    private void drawValues(GuiGraphics g, LaptopBlockEntity b) {
+        Plc p = b.project;
+        Plc lv = monitor && online && live != null ? live : null;
+        int x0 = EX0 + 4, y = PANE_Y0 + 14;
+        hit(EX0 + 1, PANE_Y0 + 11, EX1 - 1, PANE_Y1 - 1, null, d -> valScroll = Math.max(0, valScroll - d), null);
+        List<Runnable> rows = new ArrayList<>();
+        int[] yy = new int[1];
+        int usedC = -1, usedK = -1;
+        for (int k = 0; k < Plc.CMPS; k++) if (p.cmpOp[k] != 0) usedC = k;
+        for (int k = 0; k < Plc.CALCS; k++) if (p.calcOp[k] != 0) usedK = k;
+        rows.add(() -> small(g, tr("nx.mcautomation.cmp.title"), x0, yy[0] + 2, 0xFF2B4A5E, false));
+        for (int k = 0; k <= Math.min(Plc.CMPS - 1, usedC + 1); k++) {
+            final int kk = k;
+            rows.add(() -> cmpRow(g, b, p, lv, kk, x0, yy[0]));
+        }
+        rows.add(() -> small(g, tr("nx.mcautomation.calc.title"), x0, yy[0] + 4, 0xFF2B4A5E, false));
+        for (int k = 0; k <= Math.min(Plc.CALCS - 1, usedK + 1); k++) {
+            final int kk = k;
+            rows.add(() -> calcRow(g, b, p, lv, kk, x0, yy[0]));
+        }
+        valScroll = Math.min(valScroll, Math.max(0, rows.size() - 4));
+        yy[0] = y;
+        for (int i = valScroll; i < rows.size() && yy[0] < PANE_Y1 - 10; i++) {
+            rows.get(i).run();
+            yy[0] += i == valScroll || rows.get(i) == null ? 11 : 11;
+        }
+    }
+
+    private void cmpRow(GuiGraphics g, LaptopBlockEntity b, Plc p, Plc lv, int k, int x, int y) {
+        int xo = Operand.of(Operand.X, k);
+        boolean used = p.cmpOp[k] != 0;
+        String nm = p.tagName(xo);
+        small(g, nm.isEmpty() ? "%X" + k : nm, x, y + 1, used ? TEXT : 0xFF9AA4AE, false);
+        int fx = x + 66;
+        // A
+        field(g, fx, y, 46, used ? addr(p, p.cmpA[k]) : "A", lv != null ? 0xFF108838 : TEXT, !used, kc -> {
+            int a = used ? p.cmpA[k] : Operand.of(Operand.MW, 0);
+            if (kc == 1 && used) a = Operand.stepArea(a, 1, NUM_AREAS);
+            sendCmp(k, used ? p.cmpOp[k] : Plc.GT, a, p.cmpB[k], p.cmpBVal[k]);
+        }, d -> {
+            if (!used) return;
+            int a = p.cmpA[k];
+            for (int n = 0; n < (Screen.hasShiftDown() ? 4 : 1); n++) a = Operand.stepIndex(a, -d);
+            sendCmp(k, p.cmpOp[k], a, p.cmpB[k], p.cmpBVal[k]);
+        }, List.of(Component.translatable("nx.mcautomation.tip.src_ref")));
+        // operator
+        field(g, fx + 48, y, 22, used ? Plc.CMP_NAME[p.cmpOp[k]] : "?", INK, !used, kc -> {
+            if (!used) return;
+            int o = Math.floorMod(p.cmpOp[k] - 1 + (kc == 1 ? -1 : 1), Plc.NE) + 1;
+            sendCmp(k, o, p.cmpA[k], p.cmpB[k], p.cmpBVal[k]);
+        }, null, List.of(Component.translatable("nx.mcautomation.tip.cmp_op")));
+        if (used)
+            srcField(g, fx + 72, y, 46, p, p.cmpB[k], p.cmpBVal[k], (op, v) -> sendCmp(k, p.cmpOp[k], p.cmpA[k], op, v), lv);
+        else field(g, fx + 72, y, 46, "B", INK, true, null, null, null);
+        if (used) {
+            // clear
+            field(g, fx + 120, y, 9, "x", RED, false, kc -> sendCmp(k, 0, p.cmpA[k], p.cmpB[k], p.cmpBVal[k]), null, List.of(Component.translatable("nx.mcautomation.tip.clear")));
+            if (lv != null) {
+                boolean r = lv.x[k];
+                small(g, num(lv.value(p.cmpA[k])) + (p.cmpB[k] >= 0 ? " / " + num(lv.value(p.cmpB[k])) : ""), fx + 134, y + 1, GREY, false);
+                int px = Math.min(EX1 - 36, fx + 200);
+                fill(g, px, y, px + 30, y + 9, r ? 0xFFD8F3DE : 0xFFE7EEF8);
+                small(g, r ? "TRUE" : "FALSE", px + 15, y + 1, r ? TRUE_C : FALSE_C, true);
+            }
+        }
+    }
+
+    private void sendCmp(int k, int kind, int a, int bop, float bval) {
+        send(LaptopBlockEntity.CMP, k, kind, a, srcText(bop, bval));
+    }
+
+    private void calcRow(GuiGraphics g, LaptopBlockEntity b, Plc p, Plc lv, int k, int x, int y) {
+        boolean used = p.calcOp[k] != 0;
+        small(g, "#" + (k + 1), x, y + 1, used ? TEXT : 0xFF9AA4AE, false);
+        int fx = x + 16;
+        // enable
+        int en = p.calcEn[k];
+        field(g, fx, y, 34, used ? (en < 0 ? tr("nx.mcautomation.calc.always") : addr(p, en)) : "EN", INK, !used, kc -> {
+            if (!used) return;
+            sendCalc(k, p, p.calcOp[k], p.calcDst[k], p.calcA[k], p.calcAVal[k], p.calcB[k], p.calcBVal[k], en < 0 ? Operand.of(Operand.M, 0) : -1, p.calcP[k]);
+        }, d -> {
+            if (!used) return;
+            int e = en;
+            if (e < 0) e = d > 0 ? Operand.of(Operand.I, 0) : -1;
+            else {
+                int pos = e;
+                e = Operand.step(pos, -d, BIT_AREAS);
+                if (d < 0 && Operand.area(pos) == Operand.I && Operand.index(pos) == 0) e = -1;
+            }
+            sendCalc(k, p, p.calcOp[k], p.calcDst[k], p.calcA[k], p.calcAVal[k], p.calcB[k], p.calcBVal[k], e, p.calcP[k]);
+        }, List.of(Component.translatable("nx.mcautomation.tip.calc_en")));
+        // destination
+        field(g, fx + 36, y, 38, used ? addr(p, p.calcDst[k]) : "dst", lv != null ? 0xFF108838 : TEXT, !used, kc -> {
+            int dst = used ? p.calcDst[k] : Operand.of(Operand.MW, 0);
+            if (kc == 1 && used) dst = Operand.stepArea(dst, 1, DST_AREAS);
+            sendCalc(k, p, used ? p.calcOp[k] : Plc.MOVE, dst, used ? p.calcA[k] : -1, used ? p.calcAVal[k] : 0, p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]);
+        }, d -> {
+            if (!used) return;
+            int dst = p.calcDst[k];
+            for (int n = 0; n < (Screen.hasShiftDown() ? 4 : 1); n++) dst = Operand.stepIndex(dst, -d);
+            sendCalc(k, p, p.calcOp[k], dst, p.calcA[k], p.calcAVal[k], p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]);
+        }, List.of(Component.translatable("nx.mcautomation.tip.src_ref")));
+        small(g, "=", fx + 76, y + 1, GREY, false);
+        field(g, fx + 82, y, 34, used ? Plc.CALC_NAME[p.calcOp[k]] : "op", INK, !used, kc -> {
+            if (!used) return;
+            int o = Math.floorMod(p.calcOp[k] - 1 + (kc == 1 ? -1 : 1), Plc.SCALE) + 1;
+            sendCalc(k, p, o, p.calcDst[k], p.calcA[k], p.calcAVal[k], p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]);
+        }, null, List.of(Component.translatable("nx.mcautomation.tip.calc_op")));
+        if (!used) return;
+        int ax = fx + 118;
+        srcField(g, ax, y, 40, p, p.calcA[k], p.calcAVal[k], (op, v) -> sendCalc(k, p, p.calcOp[k], p.calcDst[k], op, v, p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]), lv);
+        int bx = ax + 42;
+        if (p.calcOp[k] == Plc.SCALE) {
+            for (int j = 0; j < 4; j++) {
+                final int jj = j;
+                field(g, bx + j * 24, y, 23, num(p.calcP[k][j]), 0xFF8A4B00, false, null, d -> {
+                    float[] q = p.calcP[k].clone();
+                    q[jj] += d * step(false);
+                    sendCalc(k, p, p.calcOp[k], p.calcDst[k], p.calcA[k], p.calcAVal[k], p.calcB[k], p.calcBVal[k], p.calcEn[k], q);
+                }, List.of(Component.translatable("nx.mcautomation.tip.scale")));
+            }
+            bx += 98;
+        } else if (p.calcOp[k] != Plc.MOVE) {
+            srcField(g, bx, y, 40, p, p.calcB[k], p.calcBVal[k], (op, v) -> sendCalc(k, p, p.calcOp[k], p.calcDst[k], p.calcA[k], p.calcAVal[k], op, v, p.calcEn[k], p.calcP[k]), lv);
+            bx += 42;
+        }
+        field(g, bx, y, 9, "x", RED, false, kc -> send(LaptopBlockEntity.CALC, k, 0, p.calcDst[k], "A=c0"), null, List.of(Component.translatable("nx.mcautomation.tip.clear")));
+        if (lv != null) small(g, "= " + num(lv.value(p.calcDst[k])), bx + 14, y + 1, TRUE_C, false);
+    }
+
+    private void sendCalc(int k, Plc p, int op, int dst, int a, float av, int bsrc, float bv, int en, float[] q) {
+        String t = "A=" + srcText(a, av) + ";B=" + srcText(bsrc, bv) + ";E=" + (en < 0 ? "-" : String.valueOf(en))
+                + ";P=" + q[0] + "," + q[1] + "," + q[2] + "," + q[3];
+        send(LaptopBlockEntity.CALC, k, op, dst, t);
+    }
+
+    // ---- ComputerCraft peripherals and bindings
+    private void drawCc(GuiGraphics g, LaptopBlockEntity b) {
+        Plc p = b.project;
+        int x0 = EX0 + 4, y = PANE_Y0 + 14;
+        long age = b.online.contains("CcAge") ? b.online.getLong("CcAge") : -1;
+        boolean alive = age >= 0 && age < 200;
+        fill(g, x0, y, x0 + 6, y + 6, alive ? TRUE_C : 0xFF9AA4AE);
+        small(g, alive ? Component.translatable("nx.mcautomation.cc.alive", age / 20).getString() : tr(hasDevice(b) ? "nx.mcautomation.cc.none" : "nx.mcautomation.no_device_short"), x0 + 9, y, alive ? TRUE_C : GREY, false);
+        y += 10;
+        var list = b.online.getList("Cc", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        int half = (EX1 - EX0) * 44 / 100;
+        int split = EX0 + half;
+        // peripherals
+        fill(g, x0, y, split - 2, y + 9, 0xFFF4F6F8);
+        small(g, tr("nx.mcautomation.cc.peripherals") + " (" + list.size() + ")", x0 + 2, y + 2, 0xFF4A5560, false);
+        int listY = y + 11, rowsMax = Math.max(1, (PANE_Y1 - listY - 6 - 52) / 10);
+        hit(x0, listY, split - 2, PANE_Y1 - 56, null, d -> ccScroll = Math.max(0, Math.min(Math.max(0, list.size() - rowsMax), ccScroll - d)), null);
+        int sel = Math.max(0, list.size()) > 0 ? selectedCc(b, list) : -1;
+        for (int i = ccScroll; i < list.size() && i < ccScroll + rowsMax; i++) {
+            var c = list.getCompound(i);
+            int ry = listY + (i - ccScroll) * 10;
+            if (i == sel) fill(g, x0, ry - 1, split - 2, ry + 9, SEL);
+            else if (hover(x0, ry - 1, split - 2, ry + 9)) fill(g, x0, ry - 1, split - 2, ry + 9, 0xFFE8F1FA);
+            small(g, fit(c.getString("N"), half - 14), x0 + 2, ry + 1, TEXT, false);
+            final int idx = i;
+            hit(x0, ry - 1, split - 2, ry + 9, k -> {
+                methScroll = 0;
+                send(LaptopBlockEntity.CC_SELECT, idx, 0, 0);
+            }, null, List.of(Component.literal(c.getString("N") + "  (" + c.getString("T") + ")")));
+        }
+        // methods of the selected one
+        int mx = split + 2;
+        fill(g, mx, y, EX1 - 4, y + 9, 0xFFF4F6F8);
+        String title = sel >= 0 ? list.getCompound(sel).getString("N") + " (" + list.getCompound(sel).getString("T") + ")" : tr("nx.mcautomation.cc.methods");
+        small(g, fit(title, EX1 - mx - 10), mx + 2, y + 2, 0xFF4A5560, false);
+        if (sel >= 0) {
+            var ms = list.getCompound(sel).getList("M", net.minecraft.nbt.Tag.TAG_STRING);
+            hit(mx, listY, EX1 - 4, PANE_Y1 - 56, null, d -> methScroll = Math.max(0, Math.min(Math.max(0, ms.size() - rowsMax), methScroll - d)), null);
+            if (ms.isEmpty()) small(g, tr("nx.mcautomation.cc.loading"), mx + 2, listY + 2, GREY, false);
+            String per = list.getCompound(sel).getString("N");
+            for (int i = methScroll; i < ms.size() && i < methScroll + rowsMax; i++) {
+                int ry = listY + (i - methScroll) * 10;
+                String m = ms.getString(i);
+                if (hover(mx, ry - 1, EX1 - 4, ry + 9)) fill(g, mx, ry - 1, EX1 - 4, ry + 9, 0xFFE8F1FA);
+                small(g, fit(m, EX1 - mx - 30), mx + 2, ry + 1, TEXT, false);
+                small(g, "+", EX1 - 12, ry + 1, TRUE_C, true);
+                hit(mx, ry - 1, EX1 - 4, ry + 9, k -> send(LaptopBlockEntity.BIND_ADD, 0, 0, 0, per + "|" + m),
+                        null, List.of(Component.translatable("nx.mcautomation.tip.bind_add")));
+            }
+        }
+        // bindings
+        int by = PANE_Y1 - 52;
+        fill(g, x0, by, EX1 - 4, by + 9, 0xFFE4E9EE);
+        small(g, tr("nx.mcautomation.cc.bindings") + " (" + p.binds.size() + "/" + Plc.MAX_BINDS + ")", x0 + 2, by + 2, TEXT, false);
+        Plc lv = monitor && online && live != null ? live : null;
+        for (int i = 0; i < p.binds.size() && i < 4; i++) {
+            String[] bd = p.binds.get(i);
+            int ry = by + 11 + i * 10;
+            final int idx = i;
+            field(g, x0, ry, 22, bd[2].equals("in") ? "IN" : "OUT", bd[2].equals("in") ? 0xFF1F6FB5 : 0xFFB05A00, false,
+                    k -> send(LaptopBlockEntity.BIND_DIR, idx, 0, 0), null, List.of(Component.translatable("nx.mcautomation.tip.bind_dir")));
+            Integer op = com.jambonbeurre78.automation.station.ProjectFile.address(bd[3]);
+            String tag = op == null ? bd[3] : addr(p, op);
+            small(g, fit(bd[0] + " . " + bd[1], (EX1 - EX0) * 52 / 100), x0 + 26, ry + 1, TEXT, false);
+            small(g, "->", x0 + 26 + (EX1 - EX0) * 52 / 100 + 2, ry + 1, GREY, false);
+            small(g, fit(tag, 60), x0 + 26 + (EX1 - EX0) * 52 / 100 + 14, ry + 1, 0xFF8A4B00, false);
+            if (lv != null && op != null)
+                small(g, Operand.numeric(op) ? num(lv.value(op)) : (lv.bit(op) ? "TRUE" : "FALSE"), EX1 - 50, ry + 1, TRUE_C, false);
+            field(g, EX1 - 16, ry, 9, "x", RED, false, k -> send(LaptopBlockEntity.BIND_DEL, idx, 0, 0), null, List.of(Component.translatable("nx.mcautomation.tip.clear")));
+        }
+    }
+
+    private int selectedCc(LaptopBlockEntity b, net.minecraft.nbt.ListTag list) {
+        for (int i = 0; i < list.size(); i++) if (list.getCompound(i).contains("M")) return i;
+        return -1;
     }
 
     // ---- project files, for an editor or an AI assistant
@@ -1111,7 +1394,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 y += 16;
             }
         } else {
-            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : view == V_FILES ? "nx.mcautomation.help.files" : "nx.mcautomation.help.diag"), 130)) {
+            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : view == V_FILES ? "nx.mcautomation.help.files" : view == V_VALUES ? "nx.mcautomation.help.values" : view == V_CC ? "nx.mcautomation.help.cc" : "nx.mcautomation.help.diag"), 130)) {
                 if (y > PANE_Y1 - 8) break;
                 g.pose().pushPose();
                 g.pose().translate(PAL_X0 + 4, y, 0);

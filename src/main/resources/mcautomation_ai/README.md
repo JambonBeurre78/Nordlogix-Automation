@@ -24,6 +24,9 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
 - Counters `%C0` .. `%C7`: the contact `%Cn` is true when the count reached the preset.
 - Drives `%D0` .. `%D7`: as an output, run command of variable speed drive n; as a contact, "drive n is turning".
 - Drive speed select `%S0` .. `%S7`: output true = speed 2 (fast) instead of speed 1.
+- Numeric words (real numbers): `%MW0` .. `%MW15` memory words (also written from outside: this file, ComputerCraft),
+  `%IW0` .. `%IW7` analog inputs and `%QW0` .. `%QW7` analog outputs (hardware, not available yet).
+- Comparison result bits `%X0` .. `%X15`: read only, usable as contacts everywhere (see "compares").
 - The program is scanned once per game tick (20 per second): inputs are read, networks 1..12 are solved top to
   bottom (each sees what the networks above just wrote), outputs are written.
 
@@ -76,8 +79,28 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
   - `TOF`: off-delay timer, same.
   - `CTU`: counts the rising edges of the result, operand `%Cn`, `preset` = count (whole number).
   - `RES`: resets counter `%Cn` while the result is true.
+- `compares` (optional): `{"n": 0, "a": "Level", "op": "<", "b": 1000}` sets the bit `%X0` to (a op b) every cycle. `a` is a numeric
+  word (tag or `%MW3`), `b` a numeric word or a number, `op` one of `>` `<` `>=` `<=` `==` `<>`. Give `%X0` a tag
+  (`{"name": "Low_Level", "address": "%X0"}`) and use it as a contact.
+- `calcs` (optional, up to 8, run every cycle before the comparisons): `{"dst": "Setpoint", "op": "ADD", "a": "Level", "b": 10,
+  "enable": "Running"}`. `op`: `MOVE` (a only), `ADD`, `SUB`, `MUL`, `DIV` (division by 0 gives 0), `MIN`, `MAX`, or
+  `SCALE` with `"scale": [inLow, inHigh, outLow, outHigh]` (a clamped to the input range, then mapped to the output range).
+  `dst` is a `%MW` or `%QW` word. `enable` (optional) is a bit: the calculation only runs while it is true.
+- `bindings` (optional, up to 16): `{"peripheral": "mekanism:digital_miner_0", "method": "getEnergy", "tag": "Miner_Energy", "dir": "in"}`.
+  A ComputerCraft computer running `plc_bridge.lua` (next to this file) relays them: `in` reads the peripheral method every second
+  into the tag (a `%MW` word for numbers, a `%M` bit for booleans), `out` calls the method with the tag value when it changes.
+  `peripheral` is the name the computer sees (`peripheral.getNames()`). NX Studio lists the peripherals and their methods
+  (page "ComputerCraft peripherals") and `status.json` shows the values.
 - A network with nothing in it can be left out. The order of keys does not matter. The game rewrites this file in
   its own layout when the player edits the program in the laptop.
+
+## ComputerCraft bridge
+
+The cabinet is a ComputerCraft peripheral of type `nx_plc` (every section). From Lua: `getMode()`, `setRun(bool)`, `getFault()`,
+`getTags()`, `readTag(name)`, `writeTag(name, value)` (only `%M` bits and `%MW` words), `getBindings()`, `publishPeripherals(list)`.
+To read any machine: put a computer against a cabinet section (or reach one through a wired modem network that also reaches the
+machines), copy `plc_bridge.lua` to it as `startup.lua` (or in game, as an op: `/mca bridge <computer id>`), restart it, then bind
+methods in NX Studio or in the `bindings` list above.
 
 ## Tips for an assistant writing programs
 

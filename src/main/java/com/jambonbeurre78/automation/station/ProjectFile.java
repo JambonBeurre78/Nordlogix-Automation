@@ -25,7 +25,7 @@ public final class ProjectFile {
     public static final String FORMAT = "nx-studio-1";
     private static final String[] OUT = {"", "COIL", "SET", "RESET", "TON", "TOF", "CTU", "RES"};
     private static final String[] GATE = {"AND", "OR", "XOR"};
-    private static final Pattern ADDR = Pattern.compile("%?([IQMTCDS])(\\d+)(?:\\.(\\d+))?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ADDR = Pattern.compile("%?(MW|IW|QW|[IQMTCDSX])(\\d+)(?:\\.(\\d+))?", Pattern.CASE_INSENSITIVE);
 
     // ---- write
     public static String write(Plc p) {
@@ -74,6 +74,45 @@ public final class ProjectFile {
             nets.add(n);
         }
         root.add("networks", nets);
+        JsonArray cmps = new JsonArray();
+        for (int k = 0; k < Plc.CMPS; k++) {
+            if (p.cmpOp[k] == Plc.CMP_NONE) continue;
+            JsonObject c = new JsonObject();
+            c.addProperty("n", k);
+            c.addProperty("a", symbol(p, p.cmpA[k]));
+            c.addProperty("op", Plc.CMP_NAME[p.cmpOp[k]]);
+            if (p.cmpB[k] >= 0) c.addProperty("b", symbol(p, p.cmpB[k])); else c.addProperty("b", p.cmpBVal[k]);
+            cmps.add(c);
+        }
+        if (!cmps.isEmpty()) root.add("compares", cmps);
+        JsonArray calcs = new JsonArray();
+        for (int k = 0; k < Plc.CALCS; k++) {
+            if (p.calcOp[k] == Plc.CALC_NONE) continue;
+            JsonObject c = new JsonObject();
+            c.addProperty("dst", symbol(p, p.calcDst[k]));
+            c.addProperty("op", Plc.CALC_NAME[p.calcOp[k]]);
+            if (p.calcA[k] >= 0) c.addProperty("a", symbol(p, p.calcA[k])); else c.addProperty("a", p.calcAVal[k]);
+            if (p.calcOp[k] == Plc.SCALE) {
+                JsonArray q = new JsonArray();
+                for (float f : p.calcP[k]) q.add(f);
+                c.add("scale", q);
+            } else if (p.calcB[k] >= 0) c.addProperty("b", symbol(p, p.calcB[k]));
+            else c.addProperty("b", p.calcBVal[k]);
+            if (p.calcEn[k] >= 0) c.addProperty("enable", symbol(p, p.calcEn[k]));
+            calcs.add(c);
+        }
+        if (!calcs.isEmpty()) root.add("calcs", calcs);
+        JsonArray binds = new JsonArray();
+        for (String[] b : p.binds) {
+            JsonObject o = new JsonObject();
+            o.addProperty("peripheral", b[0]);
+            o.addProperty("method", b[1]);
+            Integer op = address(b[3]);
+            o.addProperty("tag", op == null ? b[3] : symbol(p, op));
+            o.addProperty("dir", b[2]);
+            binds.add(o);
+        }
+        if (!binds.isEmpty()) root.add("bindings", binds);
         return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root) + "\n";
     }
 
@@ -196,8 +235,102 @@ public final class ProjectFile {
             }
             if (n.has("out")) readOut(p, r, n.get("out"), path + ".out", err);
         }
+        readNumbers(p, root, err);
         if (!err.isEmpty()) throw new Problems(err);
         return p;
+    }
+
+    /** A numeric source: a number (constant) or a tag / address; returns {operand or -1, constant}. */
+    private static float[] numberSource(Plc p, JsonElement e, String path, List<String> err, boolean needNumeric) {
+        if (e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) return new float[]{-1, e.getAsFloat()};
+        Integer op = e == null ? null : operand(p, str(e).trim());
+        if (op == null) {
+            err.add(path + ": a number, or a tag / address of a numeric word (%MW0, %IW0, %QW0): '" + str(e) + "'");
+            return null;
+        }
+        if (needNumeric && !Operand.numeric(op)) {
+            err.add(path + ": '" + str(e) + "' is not a numeric word");
+            return null;
+        }
+        return new float[]{op, 0};
+    }
+
+    private static void readNumbers(Plc p, JsonObject root, List<String> err) {
+        if (root.has("compares")) {
+            JsonArray a = arr(root.get("compares"), "compares", err);
+            int next = 0;
+            for (int i = 0; a != null && i < a.size(); i++) {
+                String path = "compares[" + i + "]";
+                if (!a.get(i).isJsonObject()) { err.add(path + ": expected an object"); continue; }
+                JsonObject c = a.get(i).getAsJsonObject();
+                int k = c.has("n") ? intOf(c.get("n"), -1) : next++;
+                if (k < 0 || k >= Plc.CMPS) { err.add(path + ".n: 0 to " + (Plc.CMPS - 1) + " (result bit %X" + "n)"); continue; }
+                String sym = str(c.get("op")).trim();
+                int kind = java.util.Arrays.asList(Plc.CMP_NAME).indexOf(sym);
+                if (sym.equals("!=")) kind = Plc.NE;
+                if (sym.equals("=")) kind = Plc.EQ;
+                if (kind <= 0) { err.add(path + ".op: one of > < >= <= == <>"); continue; }
+                float[] av = numberSource(p, c.get("a"), path + ".a", err, true);
+                float[] bv = numberSource(p, c.get("b"), path + ".b", err, false);
+                if (av == null || bv == null) continue;
+                if (av[0] < 0) { err.add(path + ".a: must be a numeric word, not a constant"); continue; }
+                p.cmpOp[k] = kind;
+                p.cmpA[k] = (int) av[0];
+                p.cmpB[k] = (int) bv[0];
+                p.cmpBVal[k] = bv[1];
+            }
+        }
+        if (root.has("calcs")) {
+            JsonArray a = arr(root.get("calcs"), "calcs", err);
+            for (int i = 0; a != null && i < a.size(); i++) {
+                String path = "calcs[" + i + "]";
+                if (i >= Plc.CALCS) { err.add(path + ": more than " + Plc.CALCS + " calculations"); break; }
+                if (!a.get(i).isJsonObject()) { err.add(path + ": expected an object"); continue; }
+                JsonObject c = a.get(i).getAsJsonObject();
+                Integer dst = operand(p, str(c.get("dst")).trim());
+                if (dst == null || !Operand.numeric(dst) || Operand.area(dst) == Operand.IW) { err.add(path + ".dst: a %MW or %QW word"); continue; }
+                int op = java.util.Arrays.asList(Plc.CALC_NAME).indexOf(str(c.get("op")).trim().toUpperCase(Locale.ROOT));
+                if (op <= 0) { err.add(path + ".op: MOVE, ADD, SUB, MUL, DIV, MIN, MAX or SCALE"); continue; }
+                float[] av = numberSource(p, c.get("a"), path + ".a", err, false);
+                if (av == null) continue;
+                p.calcOp[i] = op;
+                p.calcDst[i] = dst;
+                p.calcA[i] = (int) av[0];
+                p.calcAVal[i] = av[1];
+                if (op == Plc.SCALE) {
+                    JsonArray q = c.has("scale") ? arr(c.get("scale"), path + ".scale", err) : null;
+                    if (q == null || q.size() != 4) { err.add(path + ".scale: [inLow, inHigh, outLow, outHigh]"); p.calcOp[i] = 0; continue; }
+                    for (int j = 0; j < 4; j++) p.calcP[i][j] = q.get(j).getAsFloat();
+                } else if (op != Plc.MOVE) {
+                    float[] bv = numberSource(p, c.get("b"), path + ".b", err, false);
+                    if (bv == null) { p.calcOp[i] = 0; continue; }
+                    p.calcB[i] = (int) bv[0];
+                    p.calcBVal[i] = bv[1];
+                }
+                if (c.has("enable")) {
+                    Integer en = operand(p, str(c.get("enable")).trim());
+                    if (en == null) err.add(path + ".enable: unknown bit '" + str(c.get("enable")) + "'");
+                    else p.calcEn[i] = en;
+                }
+            }
+        }
+        if (root.has("bindings")) {
+            JsonArray a = arr(root.get("bindings"), "bindings", err);
+            for (int i = 0; a != null && i < a.size(); i++) {
+                String path = "bindings[" + i + "]";
+                if (p.binds.size() >= Plc.MAX_BINDS) { err.add(path + ": more than " + Plc.MAX_BINDS + " bindings"); break; }
+                if (!a.get(i).isJsonObject()) { err.add(path + ": expected an object"); continue; }
+                JsonObject b = a.get(i).getAsJsonObject();
+                String per = Plc.clean(str(b.get("peripheral"))), met = Plc.clean(str(b.get("method")));
+                String dir = str(b.get("dir")).isEmpty() ? "in" : str(b.get("dir")).toLowerCase(Locale.ROOT);
+                Integer op = operand(p, str(b.get("tag")).trim());
+                if (per.isEmpty() || met.isEmpty()) { err.add(path + ": \"peripheral\" and \"method\" are needed"); continue; }
+                if (!dir.equals("in") && !dir.equals("out")) { err.add(path + ".dir: in or out"); continue; }
+                if (op == null || !(Operand.numeric(op) || Operand.area(op) == Operand.M)) { err.add(path + ".tag: a %MW word (numbers) or %M bit (booleans)"); continue; }
+                if (dir.equals("in") && Operand.area(op) == Operand.IW) { err.add(path + ".tag: IW words are analog hardware inputs"); continue; }
+                p.binds.add(new String[]{per, met, dir, Operand.address(op)});
+            }
+        }
     }
 
     private static void readOut(Plc p, int r, JsonElement e, String path, List<String> err) {
@@ -251,10 +384,10 @@ public final class ProjectFile {
         if (s == null) return null;
         Matcher m = ADDR.matcher(s.trim());
         if (!m.matches()) return null;
-        int area = "IQMTCDS".indexOf(Character.toUpperCase(m.group(1).charAt(0)));
+        int area = java.util.Arrays.asList(Operand.AREA).indexOf(m.group(1).toUpperCase(Locale.ROOT));
         int a = Integer.parseInt(m.group(2));
         int idx;
-        if (area <= Operand.M) {
+        if (area >= 0 && area <= Operand.M) {
             if (m.group(3) == null) return null;
             int bit = Integer.parseInt(m.group(3));
             if (bit > 7) return null;
@@ -263,6 +396,7 @@ public final class ProjectFile {
             if (m.group(3) != null) return null;
             idx = a;
         }
+        if (area < 0) return null;
         int op = Operand.of(area, idx);
         return idx < Operand.SIZE[area] ? op : null;
     }

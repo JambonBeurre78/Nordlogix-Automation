@@ -39,12 +39,40 @@ public final class Plc {
     public static final String[] GATE_NAME = {"&", ">=1", "X"};
     public static final int MAX_TEXT = 24, MAX_TAGS = 256;
 
+
+
+    /**
+     * Comparisons: result bit X[k] = A op B (A a numeric operand, B a numeric operand or a constant). Evaluated every scan
+     * after the calculations, so any contact can use %X0..%X15.
+     */
+    public static final int CMPS = 16, CALCS = 8;
+    public static final int CMP_NONE = 0, GT = 1, LT = 2, GE = 3, LE = 4, EQ = 5, NE = 6;
+    public static final String[] CMP_NAME = {"", ">", "<", ">=", "<=", "==", "<>"};
+    public final int[] cmpOp = new int[CMPS], cmpA = new int[CMPS], cmpB = new int[CMPS];
+    public final float[] cmpBVal = new float[CMPS];
+    /** Calculations: dst = A op B, optionally only while bit `calcEn` is true (-1: always). */
+    public static final int CALC_NONE = 0, MOVE = 1, ADD = 2, SUB = 3, MUL = 4, DIV = 5, MIN = 6, MAX = 7, SCALE = 8;
+    public static final String[] CALC_NAME = {"", "MOVE", "ADD", "SUB", "MUL", "DIV", "MIN", "MAX", "SCALE"};
+    public final int[] calcOp = new int[CALCS], calcDst = new int[CALCS], calcA = new int[CALCS], calcB = new int[CALCS], calcEn = new int[CALCS];
+    public final float[] calcAVal = new float[CALCS], calcBVal = new float[CALCS];
+    /** SCALE: A from [p0, p1] to [p2, p3]. */
+    public final float[][] calcP = new float[CALCS][4];
+    /** ComputerCraft bindings: a value of a peripheral read into (IN) or written from (OUT) a tag, relayed by a bridge computer. */
+    public static final int MAX_BINDS = 16;
+    public final java.util.List<String[]> binds = new java.util.ArrayList<>();   // {peripheral, method, dir ("in"/"out"), tag op as text}
+
     {
         java.util.Arrays.fill(titles, "");
+        java.util.Arrays.fill(cmpB, -1);
+        java.util.Arrays.fill(calcA, -1);
+        java.util.Arrays.fill(calcB, -1);
+        java.util.Arrays.fill(calcEn, -1);
     }
 
     // ---- memory
     public boolean running;
+    public final float[] mw = new float[16], iw = new float[8], qw = new float[8];
+    public final boolean[] x = new boolean[CMPS];
     public final boolean[] in = new boolean[32], out = new boolean[32], mem = new boolean[32];
     public final int[] timerEt = new int[16];
     public final boolean[] timerDone = new boolean[16];
@@ -85,8 +113,74 @@ public final class Plc {
             case Operand.C -> counterDone[i];
             case Operand.D -> driveRunning[i];
             case Operand.S -> driveFast[i];
+            case Operand.X -> x[i];
             default -> false;
         };
+    }
+
+    /** Value of a numeric operand (0 for anything else). */
+    public float value(int op) {
+        int i = Operand.index(op);
+        return switch (Operand.area(op)) {
+            case Operand.MW -> mw[i];
+            case Operand.IW -> iw[i];
+            case Operand.QW -> qw[i];
+            default -> 0f;
+        };
+    }
+
+    public void setValue(int op, float v) {
+        int i = Operand.index(op);
+        switch (Operand.area(op)) {
+            case Operand.MW -> mw[i] = v;
+            case Operand.QW -> qw[i] = v;
+            default -> { }
+        }
+    }
+
+    private float operandOrConst(int op, float c) {
+        return op >= 0 && Operand.numeric(op) ? value(op) : c;
+    }
+
+    /** One pass of the calculations, then of the comparisons (values read after the writes of this scan). */
+    private void solveNumbers() {
+        for (int k = 0; k < CALCS; k++) {
+            int o = calcOp[k];
+            if (o == CALC_NONE || !Operand.numeric(calcDst[k]) || Operand.area(calcDst[k]) == Operand.IW) continue;
+            if (calcEn[k] >= 0 && Operand.valid(calcEn[k]) && !bit(calcEn[k])) continue;
+            float a = operandOrConst(calcA[k], calcAVal[k]), b = operandOrConst(calcB[k], calcBVal[k]), r;
+            switch (o) {
+                case MOVE -> r = a;
+                case ADD -> r = a + b;
+                case SUB -> r = a - b;
+                case MUL -> r = a * b;
+                case DIV -> r = b == 0 ? 0 : a / b;
+                case MIN -> r = Math.min(a, b);
+                case MAX -> r = Math.max(a, b);
+                case SCALE -> {
+                    float[] q = calcP[k];
+                    r = q[1] == q[0] ? q[2] : q[2] + (Math.max(Math.min(a, Math.max(q[0], q[1])), Math.min(q[0], q[1])) - q[0]) / (q[1] - q[0]) * (q[3] - q[2]);
+                }
+                default -> r = 0;
+            }
+            setValue(calcDst[k], Float.isFinite(r) ? r : 0);
+        }
+        for (int k = 0; k < CMPS; k++) {
+            if (cmpOp[k] == CMP_NONE || !Operand.numeric(cmpA[k])) {
+                x[k] = false;
+                continue;
+            }
+            float a = value(cmpA[k]), b = operandOrConst(cmpB[k], cmpBVal[k]);
+            x[k] = switch (cmpOp[k]) {
+                case GT -> a > b;
+                case LT -> a < b;
+                case GE -> a >= b;
+                case LE -> a <= b;
+                case EQ -> Math.abs(a - b) < 1e-6f;
+                case NE -> Math.abs(a - b) >= 1e-6f;
+                default -> false;
+            };
+        }
     }
 
     private void setBit(int op, boolean v) {
@@ -187,6 +281,7 @@ public final class Plc {
             return out;
         }
         scans++;
+        solveNumbers();
         for (int r = 0; r < RUNGS; r++) {
             if (outType[r] == NONE) continue;
             boolean p = rungPower(r);
@@ -252,6 +347,12 @@ public final class Plc {
         java.util.Arrays.fill(outType, 0);
         java.util.Arrays.fill(outOp, 0);
         java.util.Arrays.fill(preset, 0);
+        java.util.Arrays.fill(cmpOp, 0); java.util.Arrays.fill(cmpA, 0); java.util.Arrays.fill(cmpB, -1); java.util.Arrays.fill(cmpBVal, 0);
+        java.util.Arrays.fill(calcOp, 0); java.util.Arrays.fill(calcDst, 0); java.util.Arrays.fill(calcA, -1); java.util.Arrays.fill(calcB, -1);
+        java.util.Arrays.fill(calcEn, -1); java.util.Arrays.fill(calcAVal, 0); java.util.Arrays.fill(calcBVal, 0);
+        for (float[] q : calcP) java.util.Arrays.fill(q, 0);
+        binds.clear();
+        java.util.Arrays.fill(mw, 0); java.util.Arrays.fill(x, false);
         java.util.Arrays.fill(gates, 0);
         java.util.Arrays.fill(titles, "");
         tags.clear();
@@ -270,6 +371,27 @@ public final class Plc {
         t.putIntArray("OutOp", outOp.clone());
         t.putIntArray("Preset", preset.clone());
         t.putIntArray("Gates", gates.clone());
+        t.putIntArray("CmpOp", cmpOp.clone());
+        t.putIntArray("CmpA", cmpA.clone());
+        t.putIntArray("CmpB", cmpB.clone());
+        t.putIntArray("CmpBV", bits(cmpBVal));
+        t.putIntArray("CalcOp", calcOp.clone());
+        t.putIntArray("CalcDst", calcDst.clone());
+        t.putIntArray("CalcA", calcA.clone());
+        t.putIntArray("CalcB", calcB.clone());
+        t.putIntArray("CalcEn", calcEn.clone());
+        t.putIntArray("CalcAV", bits(calcAVal));
+        t.putIntArray("CalcBV", bits(calcBVal));
+        float[] pf = new float[CALCS * 4];
+        for (int k = 0; k < CALCS; k++) System.arraycopy(calcP[k], 0, pf, k * 4, 4);
+        t.putIntArray("CalcP", bits(pf));
+        net.minecraft.nbt.ListTag bl = new net.minecraft.nbt.ListTag();
+        for (String[] b : binds) {
+            CompoundTag c = new CompoundTag();
+            c.putString("P", b[0]); c.putString("M", b[1]); c.putString("D", b[2]); c.putString("T", b[3]);
+            bl.add(c);
+        }
+        t.put("Binds", bl);
         net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
         for (String x : titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
         t.put("Titles", ti);
@@ -365,6 +487,26 @@ public final class Plc {
         copy(t.getIntArray("OutOp"), outOp);
         copy(t.getIntArray("Preset"), preset);
         copy(t.getIntArray("Gates"), gates);
+        copy(t.getIntArray("CmpOp"), cmpOp);
+        copyOr(t.getIntArray("CmpA"), cmpA, 0);
+        copyOr(t.getIntArray("CmpB"), cmpB, -1);
+        floats(t.getIntArray("CmpBV"), cmpBVal);
+        copy(t.getIntArray("CalcOp"), calcOp);
+        copy(t.getIntArray("CalcDst"), calcDst);
+        copyOr(t.getIntArray("CalcA"), calcA, -1);
+        copyOr(t.getIntArray("CalcB"), calcB, -1);
+        copyOr(t.getIntArray("CalcEn"), calcEn, -1);
+        floats(t.getIntArray("CalcAV"), calcAVal);
+        floats(t.getIntArray("CalcBV"), calcBVal);
+        float[] pf = new float[CALCS * 4];
+        floats(t.getIntArray("CalcP"), pf);
+        for (int k = 0; k < CALCS; k++) System.arraycopy(pf, k * 4, calcP[k], 0, 4);
+        binds.clear();
+        net.minecraft.nbt.ListTag bl = t.getList("Binds", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < bl.size() && binds.size() < MAX_BINDS; i++) {
+            CompoundTag c = bl.getCompound(i);
+            binds.add(new String[]{clean(c.getString("P")), clean(c.getString("M")), c.getString("D").equals("out") ? "out" : "in", c.getString("T")});
+        }
         net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
         for (int r = 0; r < RUNGS; r++) titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
         tags.clear();
@@ -389,6 +531,10 @@ public final class Plc {
         t.putIntArray("Cv", counter.clone());
         t.putIntArray("Pv", counterPv.clone());
         t.putLong("Scans", scans);
+        t.putIntArray("Mw", bits(mw));
+        t.putIntArray("Iw", bits(iw));
+        t.putIntArray("Qw", bits(qw));
+        t.putInt("X", pack(x));
     }
 
     public void loadState(CompoundTag t) {
@@ -409,6 +555,24 @@ public final class Plc {
         copy(t.getIntArray("Cv"), counter);
         copy(t.getIntArray("Pv"), counterPv);
         scans = t.getLong("Scans");
+        floats(t.getIntArray("Mw"), mw);
+        floats(t.getIntArray("Iw"), iw);
+        floats(t.getIntArray("Qw"), qw);
+        unpack(t.getInt("X"), x);
+    }
+
+    private static int[] bits(float[] f) {
+        int[] o = new int[f.length];
+        for (int i = 0; i < f.length; i++) o[i] = Float.floatToIntBits(f[i]);
+        return o;
+    }
+
+    private static void floats(int[] src, float[] dst) {
+        for (int i = 0; i < dst.length; i++) dst[i] = i < src.length ? Float.intBitsToFloat(src[i]) : 0f;
+    }
+
+    private static void copyOr(int[] src, int[] dst, int def) {
+        for (int i = 0; i < dst.length; i++) dst[i] = i < src.length ? src[i] : def;
     }
 
     private static int pack(boolean[] b) {

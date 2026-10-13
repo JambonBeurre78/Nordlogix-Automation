@@ -42,15 +42,20 @@ public final class ProjectFiles {
 
     public static void ensure(Path dir) throws IOException {
         Files.createDirectories(dir);
-        Path readme = dir.resolve("README.md");
-        String doc = readme();
-        if (doc != null && (!Files.exists(readme) || !Files.readString(readme).equals(doc)))
-            Files.writeString(readme, doc, StandardCharsets.UTF_8);
+        copyResource("README.md", dir.resolve("README.md"));
+        copyResource("plc_bridge.lua", dir.resolve("plc_bridge.lua"));
+    }
+
+    /** Writes a bundled file into a folder when it is missing or outdated. */
+    public static void copyResource(String name, Path target) throws IOException {
+        String doc = resource(name);
+        if (doc != null && (!Files.exists(target) || !Files.readString(target).equals(doc)))
+            Files.writeString(target, doc, StandardCharsets.UTF_8);
     }
 
     @Nullable
-    private static String readme() {
-        try (InputStream in = ProjectFiles.class.getResourceAsStream("/mcautomation_ai/README.md")) {
+    public static String resource(String name) {
+        try (InputStream in = ProjectFiles.class.getResourceAsStream("/mcautomation_ai/" + name)) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             return null;
@@ -101,9 +106,11 @@ public final class ProjectFiles {
                     t.addProperty("q", p.bit(op));
                     t.addProperty("cv", p.counter[i]);
                     tags.add(e.getValue()[0], t);
-                } else tags.addProperty(e.getValue()[0], p.bit(op));
+                } else if (Operand.numeric(op)) tags.addProperty(e.getValue()[0], Math.round(p.value(op) * 1000) / 1000.0);
+                else tags.addProperty(e.getValue()[0], p.bit(op));
             }
             o.add("tags", tags);
+            o.addProperty("ccBridgeSecondsAgo", head.ccAge() < 0 ? -1 : head.ccAge() / 20);
             o.addProperty("I", bits(p.in));
             o.addProperty("Q", bits(p.out));
             o.addProperty("M", bits(p.mem));

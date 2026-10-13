@@ -178,6 +178,7 @@ public final class Automation {
             @Override public boolean canReceive() { return true; }
         }, FIELD_CABLE.get(), FIELD_CABLE_DENSE.get());
         event.registerBlock(energy, (level, pos, state, be, side) -> ENDLESS, POWER_FEED.get());
+        if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.compat.cc.PlcCompat.register(event);
     }
 
     public static ResourceLocation id(String path) {
