@@ -44,8 +44,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
-            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12;
-    private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X"};
+            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15;
+    private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X",
+            "-|P|-", "-|N|-", "TP"};
     private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.X};
     private static final int[] NUM_AREAS = {Operand.MW, Operand.IW, Operand.QW};
     private static final int[] DST_AREAS = {Operand.MW, Operand.QW};
@@ -329,7 +330,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.blocks"), -1, -1, b);
         for (int i = 0; i < b.project.blocks.size(); i++) {
             final int bi = i;
-            String nm = (i == 0 ? "Main [OB1] " : b.project.blocks.get(i).name + " [FC" + i + "]");
+            String nm = (i == 0 ? "Main [OB1] " : b.project.blocks.get(i).name + " [FC" + i + (b.project.blocks.get(i).st != null ? " ST]" : "]"));
             boolean cur = b.project.active == i && view == V_MAIN;
             int yy = y;
             y = treeItem(g, y, 3, (cur ? "> " : "") + (i == 0 ? "Main [OB1]" : nm), V_MAIN, 0, b);
@@ -344,6 +345,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int yy = y;
             y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_block"), -1, -1, b);
             hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 0, 0, 0); view = V_MAIN; }, null, null);
+            int ys = y;
+            y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_st"), -1, -1, b);
+            hit(TREE_X0 + 2, ys - 1, TREE_X1 - 2, ys + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 1, 0, 0); view = V_MAIN; },
+                    null, List.of(Component.translatable("nx.mcautomation.tip.add_st")));
         }
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
@@ -417,7 +422,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_VALUES -> tr("nx.mcautomation.values");
             case V_CC -> tr("nx.mcautomation.cc");
             case V_SCADA -> tr("nx.mcautomation.scada");
-            default -> tr("nx.mcautomation.blocks") + " > Main [OB1]";
+            default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
+                    + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
         panel(g, EX0, PANE_Y0, EX1, PANE_Y1, fitBig(tr("nx.mcautomation.project") + " > " + plcName(b) + " > " + crumb, EX1 - EX0 - 8));
         switch (view) {
@@ -485,6 +491,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private void drawMain(GuiGraphics g, LaptopBlockEntity b) {
+        if (stBlock(b) != null) {
+            drawSt(g, b);
+            return;
+        }
         Plc p = shown(b);
         // block header
         fill(g, EX0 + 1, PANE_Y0 + 11, EX1 - 1, NET_Y0 - 1, 0xFFF4F6F8);
@@ -610,6 +620,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     fill(g, sx + 10, ry - 4, sx + 11, ry + 5, INK);
                     fill(g, sx + 19, ry - 4, sx + 20, ry + 5, INK);
                     if (k == Plc.NC) for (int d = 0; d < 7; d++) fill(g, sx + 12 + d, ry + 3 - d, sx + 13 + d, ry + 4 - d, INK);
+                    if (k == Plc.POS || k == Plc.NEG) small(g, k == Plc.POS ? "P" : "N", sx + 15, ry - 2, INK, true);
                     int op = Plc.op(cell);
                     small(g, fit(addr(p, op), CELL_W - 2), sx + 15, ry - 12, mon && p.bit(op) ? TRUE_C : TEXT, true);
                     pw = pw && p.closed(cell);
@@ -667,7 +678,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             small(g, Plc.OUT_NAME[t], bx + bw / 2, y - 6, INK, true);
             small(g, fit(t == Plc.CALL ? p.blockName(op) : addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
             int i = Operand.index(op);
-            if (t == Plc.TON || t == Plc.TOF) {
+            if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "IN", bx + 2, y + 1, GREY, false);
                 small(g, "PT " + secs(p.preset[r]), bx + 2, y + 8, TEXT, false);
                 if (mon) small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), bx + 2, y + 15, TRUE_C, false);
@@ -798,8 +809,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (k != Plc.EMPTY) send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(k, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, CONTACT_AREAS)));
             return;
         }
-        if (tool == T_NO || tool == T_NC) {
-            send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(tool == T_NO ? Plc.NO : Plc.NC, op));
+        if (tool == T_NO || tool == T_NC || tool == T_POS || tool == T_NEG) {
+            send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(tool == T_NO ? Plc.NO : tool == T_NC ? Plc.NC : tool == T_POS ? Plc.POS : Plc.NEG, op));
             selNet = r;
             selCell = idx;
             return;
@@ -828,10 +839,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (t != Plc.NONE) send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, areasFor(t))));
             return;
         }
-        if (tool >= T_COIL && tool <= T_CRES) {
-            int nt = tool - 2;
+        if (tool >= T_COIL && tool <= T_CRES || tool == T_TP) {
+            int nt = tool == T_TP ? Plc.TP : tool - 2;
             send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, defaultOp(p, r, nt)));
-            if ((nt == Plc.TON || nt == Plc.TOF) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 40);
+            if ((nt == Plc.TON || nt == Plc.TOF || nt == Plc.TP) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 40);
             if (nt == Plc.CTU && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 5);
         }
         selNet = r;
@@ -840,14 +851,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private static int[] areasFor(int t) {
-        return t == Plc.TON || t == Plc.TOF ? new int[]{Operand.T} : t == Plc.CTU || t == Plc.CRES ? new int[]{Operand.C} : COIL_AREAS;
+        return t == Plc.TON || t == Plc.TOF || t == Plc.TP ? new int[]{Operand.T} : t == Plc.CTU || t == Plc.CRES ? new int[]{Operand.C} : COIL_AREAS;
     }
 
     private static int defaultOp(Plc p, int r, int t) {
         int op = p.outOp[r], a = Operand.area(op);
         int[] areas = areasFor(t);
         for (int x : areas) if (x == a && p.outType[r] != Plc.NONE) return op;
-        if (t == Plc.TON || t == Plc.TOF || t == Plc.CTU) {
+        if (t == Plc.TON || t == Plc.TOF || t == Plc.TP || t == Plc.CTU) {
             int area = areas[0];
             for (int i = 0; i < Operand.SIZE[area]; i++) {
                 boolean used = false;
@@ -1482,10 +1493,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private void drawPalette(GuiGraphics g, LaptopBlockEntity b) {
         panel(g, PAL_X0, PANE_Y0, PAL_X1, PANE_Y1, tr(view == V_MAIN ? "nx.mcautomation.instructions" : view == V_DEVICE ? "nx.mcautomation.catalog" : "nx.mcautomation.help"));
         int y = PANE_Y0 + 14;
-        if (view == V_MAIN) {
-            y = palGroup(g, y, "nx.mcautomation.pal.bit", T_NO, T_NC, T_COIL, T_SET, T_RESET);
+        if (view == V_MAIN && stBlock(b) != null) {
+            drawStPalette(g, y);
+        } else if (view == V_MAIN) {
+            y = palGroup(g, y, "nx.mcautomation.pal.bit", T_NO, T_NC, T_POS, T_NEG, T_COIL, T_SET, T_RESET);
             y = palGroup(g, y, "nx.mcautomation.pal.fbd", T_AND, T_OR, T_XOR);
-            y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF);
+            y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF, T_TP);
             y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CRES);
             y += 2;
             for (var line : font.split(Component.translatable(tool == T_NONE ? "nx.mcautomation.pal.hint" : "nx.mcautomation.pal.hint_tool"), 130)) {
@@ -1607,6 +1620,135 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         text(g, v, W - 4 - font.width(v), sb + 1, GREY);
     }
 
+    // ---- Structured Text blocks (SCL)
+    private final StEditor st = new StEditor();
+    private int stBlockShown = -1;
+    private long stSent;
+    @Nullable private com.jambonbeurre78.automation.iec.StProgram stCheck, stLive;
+    private CompoundTag stLiveState;
+
+    @Nullable
+    private Plc.Block stBlock(LaptopBlockEntity b) {
+        Plc.Block bl = b.project.blocks.get(Math.max(0, Math.min(b.project.active, b.project.blocks.size() - 1)));
+        return bl.st != null ? bl : null;
+    }
+
+    private boolean stEditing() {
+        LaptopBlockEntity b = be();
+        return b != null && view == V_MAIN && stBlock(b) != null && st.focused;
+    }
+
+    /** Sends the edited text to the server (at most twice a second while typing, or now). */
+    private void flushSt(boolean now) {
+        LaptopBlockEntity b = be();
+        if (b == null || !st.dirty || stBlockShown <= 0) return;
+        if (!now && System.currentTimeMillis() - stSent < 500) return;
+        String t = st.text();
+        if (t.length() > Plc.MAX_ST) t = t.substring(0, Plc.MAX_ST);
+        send(LaptopBlockEntity.ST_SET, stBlockShown, 0, 0, t);
+        if (stBlockShown < b.project.blocks.size()) b.project.blocks.get(stBlockShown).st = t;   // shown at once, the server confirms
+        stSent = System.currentTimeMillis();
+        st.dirty = false;
+    }
+
+    private void drawSt(GuiGraphics g, LaptopBlockEntity b) {
+        Plc.Block bl = stBlock(b);
+        if (bl == null) return;
+        if (stBlockShown != b.project.active) {
+            flushSt(true);
+            stBlockShown = b.project.active;
+            st.setText(bl.st);
+            st.dirty = false;
+            stCheck = null;
+        } else if (!st.dirty && !st.focused && !bl.st.equals(st.text())) st.setText(bl.st);   // changed elsewhere (file, upload)
+        flushSt(false);
+        String src = st.text();
+        if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge());
+        // live values: the online block compiled here with the online state, while monitoring the same program
+        java.util.Map<String, String> liveMap = null;
+        String fault = null;
+        if (monitoring() && live != null) {
+            int bi = live.blockIndex(bl.name);
+            Plc.Block lb = bi >= 0 ? live.blocks.get(bi) : null;
+            if (lb != null && lb.st != null) {
+                if (stLive == null || !stLive.source.equals(lb.st)) stLive = com.jambonbeurre78.automation.iec.StProgram.compile(lb.st, live.stBridge());
+                CompoundTag stt = b.online.getCompound("State");
+                java.util.Map<String, Double> m = new java.util.HashMap<>();
+                for (var e : stt.getList("BlockState", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    CompoundTag c = (CompoundTag) e;
+                    if (!c.getString("Block").equals(bl.name)) continue;
+                    CompoundTag v = c.getCompound("Vars");
+                    for (String k : v.getAllKeys()) m.put(k, v.getDouble(k));
+                    if (c.contains("Fault")) fault = c.getString("Fault");
+                }
+                stLive.loadState(m);
+                liveMap = new java.util.HashMap<>();
+                for (var v : stLive.vars()) liveMap.put(v.name.toUpperCase(java.util.Locale.ROOT), v.type.show(stLive.get(v.name)));
+                for (var in : stLive.instances()) {
+                    if (in.hidden) continue;
+                    String n = in.name.toUpperCase(java.util.Locale.ROOT);
+                    liveMap.put(n, in.fb.def.out()[0] + "=" + in.fb.def.outT()[0].show(in.fb.out[0]));
+                    for (int i = 0; i < in.fb.out.length; i++) liveMap.put(n + "." + in.fb.def.out()[i].toUpperCase(java.util.Locale.ROOT), in.fb.def.outT()[i].show(in.fb.out[i]));
+                    for (int i = 0; i < in.fb.in.length; i++) liveMap.put(n + "." + in.fb.def.in()[i].toUpperCase(java.util.Locale.ROOT), in.fb.def.inT()[i].show(in.fb.in[i]));
+                }
+            }
+        }
+        // header: status of the text
+        fill(g, EX0 + 1, PANE_Y0 + 11, EX1 - 1, NET_Y0 - 1, 0xFFF4F6F8);
+        List<com.jambonbeurre78.automation.iec.StError> errs = new ArrayList<>(stCheck.errors());
+        String head;
+        int hc;
+        if (fault != null) {
+            head = "FAULT: " + fault;
+            hc = RED;
+        } else if (!errs.isEmpty()) {
+            head = errs.size() + " error(s) - " + errs.get(0);
+            hc = RED;
+        } else {
+            head = "No error  -  " + stCheck.vars().size() + " variables, " + stCheck.instances().size() + " blocks  -  line " + st.caretLine();
+            hc = monitoring() ? TRUE_C : GREY;
+        }
+        if (monitor && online && live != null && !equal) {
+            head = tr("nx.mcautomation.differ");
+            hc = ORANGE;
+        }
+        small(g, fit(head, EX1 - EX0 - 10), EX0 + 4, PANE_Y0 + 14, hc, false);
+        int ex0 = EX0 + 2, ey0 = NET_Y0, ex1 = EX1 - 2, ey1 = PANE_Y1 - 2;
+        st.draw(g, font, ex0, ey0, ex1, ey1, errs, liveMap, mxl, myl);
+        hit(ex0, ey0, ex1, ey1, k -> st.click(font, mxl, myl, Screen.hasShiftDown()), d -> st.scroll(d), null);
+    }
+
+    /** Snippets for the ST palette: label, text inserted at the caret. */
+    private static final String[][][] ST_SNIPPETS = {
+            {{"IF", "IF cond THEN\n  \nEND_IF"}, {"IF ELSE", "IF cond THEN\n  \nELSIF cond2 THEN\n  \nELSE\n  \nEND_IF"},
+                    {"CASE", "CASE step OF\n  0: ;\n  1..3: ;\nELSE\n  ;\nEND_CASE"}, {"FOR", "FOR i := 1 TO 10 DO\n  \nEND_FOR"},
+                    {"WHILE", "WHILE cond DO\n  \nEND_WHILE"}, {"REPEAT", "REPEAT\n  \nUNTIL cond END_REPEAT"}, {"VAR", "VAR\n  x : INT;\nEND_VAR"}},
+            {{"TON", "t1(IN := , PT := T#5s);"}, {"TOF", "t2(IN := , PT := T#5s);"}, {"TP", "t3(IN := , PT := T#1s);"},
+                    {"CTU", "c1(CU := , R := , PV := 10);"}, {"CTD", "c2(CD := , LD := , PV := 10);"}, {"CTUD", "c3(CU := , CD := , R := , LD := , PV := 10);"},
+                    {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"}},
+            {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD", " MOD "}, {"ABS SQRT", "ABS()"}, {"MIN MAX", "MAX(a, b)"},
+                    {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
+                    {"INT_TO_REAL", "INT_TO_REAL()"}, {"REAL_TO_INT", "REAL_TO_INT()"}, {"BOOL_TO_INT", "BOOL_TO_INT()"}}};
+    private static final String[] ST_GROUPS = {"Statements", "Blocks (VAR x : TON;)", "Operators / functions"};
+
+    private void drawStPalette(GuiGraphics g, int y) {
+        for (int gi = 0; gi < ST_SNIPPETS.length; gi++) {
+            small(g, "▾ " + ST_GROUPS[gi], PAL_X0 + 4, y, 0xFF4A5560, false);
+            y += 8;
+            for (String[] sn : ST_SNIPPETS[gi]) {
+                if (y > PANE_Y1 - 8) return;
+                if (hover(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7)) fill(g, PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7, 0xFFE8F1FA);
+                small(g, sn[0], PAL_X0 + 8, y, gi == 1 ? 0xFF00838F : gi == 0 ? 0xFF1F4FB5 : 0xFF8E24AA, false);
+                hit(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7, k -> {
+                    st.focused = true;
+                    st.insert(sn[1]);
+                }, null, List.of(Component.literal(sn[1].replace("\n", " / "))));
+                y += 7;
+            }
+            y += 2;
+        }
+    }
+
     // ---- text editing
     // ---- programs folder on this computer
     private java.nio.file.Path programsDir() {
@@ -1715,6 +1857,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (stEditing() && st.charTyped(c)) return true;
         if (editKind != 0) {
             if (c >= 32 && c != 127 && c != '"' && edit.length() < Plc.MAX_TEXT) edit.append(c);
             return true;
@@ -1724,6 +1867,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (stEditing() && key != GLFW.GLFW_KEY_ESCAPE && st.keyPressed(key)) return true;
+        if (stEditing() && key == GLFW.GLFW_KEY_ESCAPE) {
+            st.focused = false;
+            return true;
+        }
         if (editKind != 0) {
             if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) edit.setLength(edit.length() - 1);
             else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) commitEdit();
@@ -1764,6 +1912,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             }
         }
         commitEdit();
+        st.focused = false;
         if (button == 1) tool = T_NONE;
         return true;
     }
@@ -1785,6 +1934,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public void onClose() {
+        flushSt(true);
         commitEdit();
         super.onClose();
     }

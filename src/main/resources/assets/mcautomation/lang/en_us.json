@@ -228,5 +228,11 @@
   "nx.mcautomation.add_block": "Add function block",
   "info.mcautomation.too_many_blocks": "At most %s function blocks",
   "block.mcautomation.hmi_panel": "HMI Operator Panel",
-  "nx.mcautomation.scada": "SCADA"
+  "nx.mcautomation.scada": "SCADA",
+  "nx.mcautomation.add_st": "Add ST block (SCL)",
+  "nx.mcautomation.tip.add_st": "A block written in Structured Text (IEC 61131-3): IF, CASE, FOR, timers, counters, edges...",
+  "nx.mcautomation.tool.13": "Rising edge",
+  "nx.mcautomation.tool.14": "Falling edge",
+  "nx.mcautomation.tool.15": "Pulse",
+  "info.mcautomation.compile.st": "ST %s"
 }

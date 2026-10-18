@@ -49,7 +49,8 @@ public final class ProjectFile {
                 p.select(i);
                 JsonObject o = new JsonObject();
                 o.addProperty("name", p.blocks.get(i).name);
-                o.add("networks", writeNets(p));
+                if (p.blocks.get(i).st != null) o.addProperty("st", p.blocks.get(i).st);
+                else o.add("networks", writeNets(p));
                 bl.add(o);
             }
             root.add("blocks", bl);
@@ -116,14 +117,15 @@ public final class ProjectFile {
                 for (int c = 0; c < Plc.COLS; c++) {
                     int cell = p.contacts[r][row * Plc.COLS + c];
                     if (Plc.kind(cell) == Plc.EMPTY) continue;
-                    a.add((Plc.kind(cell) == Plc.NC ? "/" : "") + symbol(p, Plc.op(cell)));
+                    int k = Plc.kind(cell);
+                    a.add((k == Plc.NC ? "/" : k == Plc.POS ? "P:" : k == Plc.NEG ? "N:" : "") + symbol(p, Plc.op(cell)));
                 }
                 if (!a.isEmpty() || row == 0) n.add(row == 0 ? "a" : "b", a);
             }
             if (p.outType[r] != Plc.NONE) {
                 JsonObject o = new JsonObject();
                 int t = p.outType[r];
-                o.addProperty("op", t == Plc.CALL ? "CALL" : OUT[t]);
+                o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : OUT[t]);
                 o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
                 if (t == Plc.TON || t == Plc.TOF) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
                 if (t == Plc.CTU) o.addProperty("preset", p.preset[r]);
@@ -207,7 +209,16 @@ public final class ProjectFile {
                 int idx = p.blockIndex(Plc.clean(str(bl.get(i).getAsJsonObject().get("name"))).replace(' ', '_'));
                 if (idx <= 0) continue;
                 p.select(idx);
-                readNets(p, arr(bl.get(i).getAsJsonObject().get("networks"), "blocks[" + i + "].networks", err), "blocks[" + i + "].networks", err);
+                JsonObject bo = bl.get(i).getAsJsonObject();
+                if (bo.has("st")) {
+                    String src = str(bo.get("st"));
+                    if (src.length() > Plc.MAX_ST) err.add("blocks[" + i + "].st: at most " + Plc.MAX_ST + " characters");
+                    p.blocks.get(idx).st = Plc.cleanSt(src);
+                    var c = com.jambonbeurre78.automation.iec.StProgram.compile(p.blocks.get(idx).st, p.stBridge());
+                    for (var e : c.errors()) err.add("blocks[" + i + "].st " + e);
+                    continue;
+                }
+                readNets(p, arr(bo.get("networks"), "blocks[" + i + "].networks", err), "blocks[" + i + "].networks", err);
             }
         }
         p.select(0);
@@ -272,6 +283,8 @@ public final class ProjectFile {
                 if (a.size() > Plc.COLS) err.add(path + "." + key + ": at most " + Plc.COLS + " contacts per row");
                 for (int c = 0; c < Math.min(a.size(), Plc.COLS); c++) {
                     String s = str(a.get(c)).trim();
+                    int edge = s.toUpperCase(Locale.ROOT).startsWith("P:") ? Plc.POS : s.toUpperCase(Locale.ROOT).startsWith("N:") ? Plc.NEG : 0;
+                    if (edge != 0) s = s.substring(2).trim();
                     boolean neg = s.startsWith("/") || s.startsWith("!") || s.toUpperCase(Locale.ROOT).startsWith("NOT ");
                     if (neg) s = s.toUpperCase(Locale.ROOT).startsWith("NOT ") ? s.substring(4).trim() : s.substring(1).trim();
                     Integer op = operand(p, s);
@@ -279,7 +292,7 @@ public final class ProjectFile {
                         err.add(path + "." + key + "[" + c + "]: unknown tag or address '" + s + "'");
                         continue;
                     }
-                    p.contacts[r][row * Plc.COLS + c] = Plc.cell(neg ? Plc.NC : Plc.NO, op);
+                    p.contacts[r][row * Plc.COLS + c] = Plc.cell(edge != 0 ? edge : neg ? Plc.NC : Plc.NO, op);
                 }
             }
             if (n.has("out")) readOut(p, r, n.get("out"), path + ".out", err);
@@ -398,6 +411,7 @@ public final class ProjectFile {
             case "RESET", "R" -> Plc.RESET;
             case "TON" -> Plc.TON;
             case "TOF" -> Plc.TOF;
+            case "TP" -> Plc.TP;
             case "CTU" -> Plc.CTU;
             case "RES", "CRES", "CTU_RESET" -> Plc.CRES;
             case "CALL" -> Plc.CALL;

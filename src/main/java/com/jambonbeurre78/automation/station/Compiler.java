@@ -33,6 +33,12 @@ public final class Compiler {
         int keep = p.active;
         for (int i = 0; i < p.blocks.size(); i++) {
             p.select(i);
+            Plc.Block b = p.blocks.get(i);
+            if (b.st != null) {
+                var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, p.stBridge());
+                for (var e : c.errors()) res.error(e.line - 1, "info.mcautomation.compile.st", b.name + ": " + e.getMessage());
+                continue;
+            }
             checkBlock(p, res);
         }
         p.select(keep);
@@ -50,7 +56,7 @@ public final class Compiler {
             if (t == Plc.CALL) continue;
             if (!used) res.warning(r, "info.mcautomation.compile.no_input", Plc.OUT_NAME[t]);
             switch (t) {
-                case Plc.TON, Plc.TOF -> {
+                case Plc.TON, Plc.TOF, Plc.TP -> {
                     if (a != Operand.T) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %T");
                     else if (p.preset[r] <= 0) res.warning(r, "info.mcautomation.compile.preset", Plc.OUT_NAME[t]);
                 }
@@ -66,7 +72,7 @@ public final class Compiler {
         // the same timer or counter driven by two networks
         for (int r = 0; r < Plc.RUNGS; r++)
             for (int s = r + 1; s < Plc.RUNGS; s++)
-                if (p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
+                if ((p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU || p.outType[r] == Plc.TP) && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
                     res.warning(s, "info.mcautomation.compile.twice", Operand.address(p.outOp[s]));
     }
 }

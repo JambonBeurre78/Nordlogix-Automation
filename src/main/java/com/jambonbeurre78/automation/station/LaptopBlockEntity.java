@@ -156,7 +156,8 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             TAG_ADD = 8, TAG_DEL = 9, TAG_ADDR = 10, CLEAR_NET = 11, NEW_PROJECT = 12, TARGET = 13, DOWNLOAD = 14, UPLOAD = 15,
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
-            BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35;
+            BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
+            ST_SET = 36;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -170,12 +171,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         switch (action) {
             case CONTACT -> {
                 int k = Plc.kind(c), op = Plc.op(c);
-                if (!rungOk || b < 0 || b >= 2 * Plc.COLS || k > Plc.NC || (k != Plc.EMPTY && !Operand.valid(op))) return;
+                if (!rungOk || b < 0 || b >= 2 * Plc.COLS || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
                 p.contacts[a][b] = k == Plc.EMPTY ? 0 : c;
             }
             case OUTPUT -> {
                 int t = Plc.kind(c), op = Plc.op(c);
-                if (!rungOk || t > Plc.CRES || !Operand.valid(op)) return;
+                if (!rungOk || t > Plc.CRES && t != Plc.TP || !Operand.valid(op)) return;
                 p.outType[a] = t;
                 p.outOp[a] = op;
             }
@@ -324,7 +325,13 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             case BLOCK_ADD -> {
                 int i = p.addBlock();
                 if (i < 0) message(true, "info.mcautomation.too_many_blocks", Plc.MAX_BLOCKS - 1);
-                else p.select(i);
+                else {
+                    if (a == 1) p.blocks.get(i).st = Plc.ST_TEMPLATE;
+                    p.select(i);
+                }
+            }
+            case ST_SET -> {
+                if (a > 0 && a < p.blocks.size() && p.blocks.get(a).st != null && text.length() <= Plc.MAX_ST) p.blocks.get(a).st = Plc.cleanSt(text);
             }
             case BLOCK_DEL -> {
                 if (a > 0 && a < p.blocks.size()) p.removeBlock(a);

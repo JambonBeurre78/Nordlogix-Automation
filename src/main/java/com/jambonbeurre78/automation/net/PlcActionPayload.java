@@ -40,12 +40,12 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
             switch (m.action) {
                 case CONTACT -> {
                     int k = Plc.kind(m.value), op = Plc.op(m.value);
-                    if (!rungOk || m.index < 0 || m.index >= 2 * Plc.COLS || k > Plc.NC || (k != Plc.EMPTY && !Operand.valid(op))) return;
+                    if (!rungOk || m.index < 0 || m.index >= 2 * Plc.COLS || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
                     p.contacts[m.rung][m.index] = k == Plc.EMPTY ? 0 : m.value;
                 }
                 case OUTPUT -> {
                     int t = Plc.kind(m.value), op = Plc.op(m.value);
-                    if (!rungOk || t > Plc.CRES || !Operand.valid(op)) return;
+                    if (!rungOk || t > Plc.CRES && t != Plc.TP || !Operand.valid(op)) return;
                     p.outType[m.rung] = t;
                     p.outOp[m.rung] = op;
                 }

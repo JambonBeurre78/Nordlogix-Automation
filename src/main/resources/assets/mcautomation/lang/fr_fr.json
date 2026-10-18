@@ -228,5 +228,11 @@
   "nx.mcautomation.add_block": "Ajouter un bloc fonction",
   "info.mcautomation.too_many_blocks": "%s blocs fonction au maximum",
   "block.mcautomation.hmi_panel": "Pupitre opérateur (HMI)",
-  "nx.mcautomation.scada": "SCADA"
+  "nx.mcautomation.scada": "SCADA",
+  "nx.mcautomation.add_st": "Ajouter un bloc ST (SCL)",
+  "nx.mcautomation.tip.add_st": "Un bloc écrit en texte structuré (IEC 61131-3) : IF, CASE, FOR, temporisations, compteurs, fronts...",
+  "nx.mcautomation.tool.13": "Front montant",
+  "nx.mcautomation.tool.14": "Front descendant",
+  "nx.mcautomation.tool.15": "Impulsion",
+  "info.mcautomation.compile.st": "ST %s"
 }

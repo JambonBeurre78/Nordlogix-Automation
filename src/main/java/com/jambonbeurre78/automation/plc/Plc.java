@@ -550,6 +550,8 @@ public final class Plc {
         return out;
     }
 
+    public com.jambonbeurre78.automation.iec.IoBridge stBridge() { return new StBridge(); }
+
     /** The PLC as seen from Structured Text: absolute addresses and tags. */
     final class StBridge implements com.jambonbeurre78.automation.iec.IoBridge {
         @Override
@@ -801,6 +803,12 @@ public final class Plc {
 
     public void loadProgram(CompoundTag t) {
         int keep = active;
+        // variables of ST blocks live on through a new download of the program (by block and variable name)
+        java.util.Map<String, java.util.Map<String, Double>> stKeep = new java.util.HashMap<>();
+        for (Block b : blocks) {
+            var m = b.compiled != null ? b.compiled.saveState() : b.stState;
+            if (m != null) stKeep.put(b.name, m);
+        }
         while (blocks.size() > 1) blocks.remove(blocks.size() - 1);
         loadBlock(blocks.get(0), t);
         net.minecraft.nbt.ListTag fcs = t.getList("Blocks", net.minecraft.nbt.Tag.TAG_COMPOUND);
@@ -810,6 +818,8 @@ public final class Plc {
             blocks.add(b);
         }
         select(Math.min(keep, blocks.size() - 1));
+        for (Block b : blocks) if (b.st != null) b.stState = stKeep.get(b.name);
+        blocks.get(0).compiled = null;
         copy(t.getIntArray("CmpOp"), cmpOp);
         copyOr(t.getIntArray("CmpA"), cmpA, 0);
         copyOr(t.getIntArray("CmpB"), cmpB, -1);
@@ -869,6 +879,7 @@ public final class Plc {
                 m.forEach(v::putDouble);
                 c.put("Vars", v);
             }
+            if (b.compiled != null && b.compiled.fault() != null) c.putString("Fault", b.compiled.fault().toString());
             if (edge) {
                 int[] e = new int[RUNGS];
                 for (int r = 0; r < RUNGS; r++) e[r] = pack(b.edgeMem[r]);

@@ -15,7 +15,7 @@ public record LaptopPayload(BlockPos pos, int action, int a, int b, int c, Strin
     public static final StreamCodec<ByteBuf, LaptopPayload> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, LaptopPayload::pos, ByteBufCodecs.VAR_INT, LaptopPayload::action,
             ByteBufCodecs.VAR_INT, LaptopPayload::a, ByteBufCodecs.VAR_INT, LaptopPayload::b,
-            ByteBufCodecs.VAR_INT, LaptopPayload::c, ByteBufCodecs.stringUtf8(64), LaptopPayload::text, LaptopPayload::new);
+            ByteBufCodecs.VAR_INT, LaptopPayload::c, ByteBufCodecs.stringUtf8(com.jambonbeurre78.automation.plc.Plc.MAX_ST + 64), LaptopPayload::text, LaptopPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
