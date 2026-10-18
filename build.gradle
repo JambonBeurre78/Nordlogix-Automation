@@ -68,6 +68,9 @@ repositories {
 }
 
 dependencies {
+    // plain unit tests of the PLC engine (no Minecraft): ./gradlew test
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Create (optional): drives set the speed of a Create speed controller / motor next to a motor terminal.
     // ./gradlew runClient -Pcreate=true to test with it
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
@@ -98,4 +101,8 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
