@@ -14,7 +14,7 @@ public final class CreateSpeed {
     public static boolean hasTarget(Level level, BlockPos pos) {
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (level.hasChunkAt(n) && BlockEntityBehaviour.get(level, n, ScrollValueBehaviour.TYPE) != null) return true;
+            if (level.hasChunkAt(n) && (BlockEntityBehaviour.get(level, n, ScrollValueBehaviour.TYPE) != null || MdgMotors.isMotor(level, n))) return true;
         }
         return false;
     }
@@ -24,7 +24,9 @@ public final class CreateSpeed {
             BlockPos n = pos.relative(d);
             if (!level.hasChunkAt(n)) continue;
             ScrollValueBehaviour v = BlockEntityBehaviour.get(level, n, ScrollValueBehaviour.TYPE);
-            if (v != null && v.getValue() != rpm) v.setValue(rpm);
+            if (v != null) {
+                if (v.getValue() != rpm) v.setValue(rpm);
+            } else MdgMotors.set(level, n, rpm);
         }
     }
 
