@@ -41,7 +41,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12;
@@ -349,6 +349,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 3, tr("nx.mcautomation.tag_table") + " [" + b.project.tags.size() + "]", V_TAGS, -1, b);
         y = treeItem(g, y, 3, tr("nx.mcautomation.values") + " [" + countValues(b.project) + "]", V_VALUES, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.cc") + " [" + b.project.binds.size() + "]", V_CC, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.scada"), V_SCADA, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -415,6 +416,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_FILES -> tr("nx.mcautomation.files");
             case V_VALUES -> tr("nx.mcautomation.values");
             case V_CC -> tr("nx.mcautomation.cc");
+            case V_SCADA -> tr("nx.mcautomation.scada");
             default -> tr("nx.mcautomation.blocks") + " > Main [OB1]";
         };
         panel(g, EX0, PANE_Y0, EX1, PANE_Y1, fitBig(tr("nx.mcautomation.project") + " > " + plcName(b) + " > " + crumb, EX1 - EX0 - 8));
@@ -425,7 +427,23 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_FILES -> drawFiles(g, b);
             case V_VALUES -> drawValues(g, b);
             case V_CC -> drawCc(g, b);
+            case V_SCADA -> drawScada(g, b);
             default -> drawMain(g, b);
+        }
+    }
+
+    // ---- SCADA: every PLC of the network, the watched machines, trends and the alarm log (same drawing as the HMI panel)
+    private final ProcessView scadaView = new ProcessView();
+
+    private void drawScada(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 2, y0 = PANE_Y0 + 12;
+        scadaView.draw(g, font, b.online.getCompound("Scada"), x0, y0, EX1 - 2 - x0, PANE_Y1 - 2 - y0, true);
+        for (ProcessView.Button bt : scadaView.buttons) {
+            hit(bt.x0(), bt.y0(), bt.x1(), bt.y1(), k -> {
+                if (bt.op() < 0) scadaView.plcSel = bt.plc();
+                else net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.jambonbeurre78.automation.hmi.HmiPayload(menu.pos, bt.plc(), bt.op(), !bt.on()));
+            }, null, null);
         }
     }
 
@@ -1435,7 +1453,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         text(g, ft, x0, y, fault == Hardware.Fault.NONE ? TEXT : RED);
         y += 13;
         // energy
-        int e = b.online.getInt("Energy"), cap = 20000;
+        int e = b.online.getInt("Energy"), cap = com.jambonbeurre78.automation.cabinet.SectionBlockEntity.CAPACITY;
         small(g, Component.translatable("nx.mcautomation.energy", e, cap, b.online.getInt("Usage")).getString(), x0, y, TEXT, false);
         y += 7;
         fill(g, x0, y, x0 + 160, y + 6, 0xFF3A4148);
@@ -1487,7 +1505,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 y += 16;
             }
         } else {
-            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : view == V_FILES ? "nx.mcautomation.help.files" : view == V_VALUES ? "nx.mcautomation.help.values" : view == V_CC ? "nx.mcautomation.help.cc" : "nx.mcautomation.help.diag"), 130)) {
+            for (var line : font.split(Component.translatable(view == V_TAGS ? "nx.mcautomation.help.tags" : view == V_FILES ? "nx.mcautomation.help.files" : view == V_VALUES ? "nx.mcautomation.help.values" : view == V_CC ? "nx.mcautomation.help.cc" : view == V_SCADA ? "nx.mcautomation.help.scada" : "nx.mcautomation.help.diag"), 130)) {
                 if (y > PANE_Y1 - 8) break;
                 g.pose().pushPose();
                 g.pose().translate(PAL_X0 + 4, y, 0);

@@ -632,4 +632,35 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    /** /mca demo refinery_plant (MDG + Create + Mekanism): the control room runs on the V16 grid, the drives start the W22
+     *  motors, couplers watch the tanks, the HMI panel and the SCADA see the PLC and the machines. */
+    @GameTest(template = "empty", timeoutTicks = 3200)
+    public static void demoRefineryPlant(GameTestHelper h) {
+        var ml = net.neoforged.fml.ModList.get();
+        if (!ml.isLoaded("mekanismdieselgenerators") || !ml.isLoaded("create") || !ml.isLoaded("mekanism")) { h.succeed(); return; }
+        ServerLevel level = h.getLevel();
+        BlockPos player = h.absolutePos(new BlockPos(2, 2, 12));
+        for (int cx = (player.getX() - 8) >> 4; cx <= (player.getX() + 112) >> 4; cx++)
+            for (int cz = (player.getZ() - 96) >> 4; cz <= (player.getZ() + 16) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        var lines = com.jambonbeurre78.automation.demo.Demos.build(level, player, "refinery_plant");
+        h.assertTrue(lines != null && lines.size() >= 3, "demo said: " + lines);
+        BlockPos o = com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastHead;
+        var head = (SectionBlockEntity) level.getBlockEntity(o);
+        h.runAtTickTime(1700, () -> {
+            h.assertTrue(head.plc.running && head.fault() == Hardware.Fault.NONE, "plant cabinet: " + head.fault() + " energy " + head.energy() + " | " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo);
+            level.setBlock(o.offset(3, 0, 3), Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+                    .setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(2600, () -> {
+            h.assertTrue(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes >= 1, "couplers: " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastProbes);
+            h.assertTrue(head.plc.driveRun[0] && head.plc.driveSpeed[0] > 0, "crude pump drive: run " + head.plc.driveRun[0] + " speed " + head.plc.driveSpeed[0]);
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(o.offset(21, 1, 2));
+            h.assertTrue(hmi != null && hmi.grid() != null, "no HMI on the network");
+            var d = com.jambonbeurre78.automation.scada.PlantData.build(hmi.grid(), level, new com.jambonbeurre78.automation.scada.PlantData.History());
+            h.assertTrue(d.getList("Plcs", 10).size() == 1 && d.getList("Units", 10).size() >= 1, "HMI sees " + d.getList("Plcs", 10).size() + " PLC, " + d.getList("Units", 10).size() + " machines; grid " + hmi.grid().size() + " adapters " + hmi.grid().getMachines(com.jambonbeurre78.automation.part.NetworkAdapterPart.class).size() + " cables " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables + " info " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo);
+            h.succeed();
+        });
+    }
 }

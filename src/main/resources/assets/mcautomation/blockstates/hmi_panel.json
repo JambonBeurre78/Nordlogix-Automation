@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "mcautomation:block/hmi_panel"
+  },
+  "facing=east": {
+   "model": "mcautomation:block/hmi_panel",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "mcautomation:block/hmi_panel",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "mcautomation:block/hmi_panel",
+   "y": 270
+  }
+ }
+}

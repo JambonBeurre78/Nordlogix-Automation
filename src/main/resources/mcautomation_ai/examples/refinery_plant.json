@@ -1,45 +1,236 @@
 {
   "format": "nx-studio-1",
   "tags": [
-    {"name": "Start_PB", "address": "%I0.0", "comment": "start the plant"},
-    {"name": "Stop_PB", "address": "%I0.1", "comment": "stop the plant"},
-    {"name": "ESD", "address": "%I0.2", "comment": "emergency shutdown, pulled = trip"},
-    {"name": "Plant_Run", "address": "%M0.0", "comment": "master run, self-held"},
-    {"name": "Crude_Pump", "address": "%D0", "comment": "W22 on the crude shaft pump"},
-    {"name": "Separator", "address": "%D1", "comment": "W22 under the desalter"},
-    {"name": "Vacuum_Pump", "address": "%D2"},
-    {"name": "Coker", "address": "%D3", "comment": "coker derricks"},
-    {"name": "FCC_Blower", "address": "%D4"},
-    {"name": "Gasoline_Pump", "address": "%D5"},
-    {"name": "Diesel_Pump", "address": "%D6", "comment": "feeds the V16 day tank"},
-    {"name": "Alarm", "address": "%Q0.0"},
-    {"name": "All_Running", "address": "%Q0.1"},
-    {"name": "Coke_Stock", "address": "%MW8", "comment": "ME stock of petroleum coke (ME coupler)"},
-    {"name": "Sulfur_Stock", "address": "%MW9", "comment": "ME stock of sulfur (ME coupler)"},
-    {"name": "Coke_Stock_High", "address": "%X0", "comment": "ME stock of coke above 1000: stop the coker"},
-    {"name": "Gasoline_Tank_Fill", "address": "%MW22", "comment": "data probe 1 on the gasoline tank: fluid %"},
-    {"name": "Gasoline_Tank_Full", "address": "%X1", "comment": "gasoline tank above 95 %: stop the gasoline transfer pump"},
-    {"name": "T_Separator", "address": "%T0", "comment": "crude primed: separator may start"},
-    {"name": "T_Downstream", "address": "%T1", "comment": "separator at speed: the rest may start"}
+    {
+      "name": "Start_PB",
+      "address": "%I0.0",
+      "comment": "start the plant"
+    },
+    {
+      "name": "Stop_PB",
+      "address": "%I0.1",
+      "comment": "stop the plant"
+    },
+    {
+      "name": "ESD",
+      "address": "%I0.2",
+      "comment": "emergency shutdown, pulled = trip"
+    },
+    {
+      "name": "Plant_Run",
+      "address": "%M0.0",
+      "comment": "master run, self-held"
+    },
+    {
+      "name": "Crude_Pump",
+      "address": "%D0",
+      "comment": "W22 on the crude shaft pump"
+    },
+    {
+      "name": "Separator",
+      "address": "%D1",
+      "comment": "W22 under the desalter"
+    },
+    {
+      "name": "Vacuum_Pump",
+      "address": "%D2"
+    },
+    {
+      "name": "Coker",
+      "address": "%D3",
+      "comment": "coker derricks"
+    },
+    {
+      "name": "FCC_Blower",
+      "address": "%D4"
+    },
+    {
+      "name": "Gasoline_Pump",
+      "address": "%D5"
+    },
+    {
+      "name": "Diesel_Pump",
+      "address": "%D6",
+      "comment": "feeds the V16 day tank"
+    },
+    {
+      "name": "Alarm",
+      "address": "%Q0.0",
+      "comment": "#alarm plant alarm (ESD or a drive fault)"
+    },
+    {
+      "name": "All_Running",
+      "address": "%Q0.1"
+    },
+    {
+      "name": "Coke_Stock",
+      "address": "%MW8",
+      "comment": "ME stock of petroleum coke (ME coupler)"
+    },
+    {
+      "name": "Sulfur_Stock",
+      "address": "%MW9",
+      "comment": "ME stock of sulfur (ME coupler)"
+    },
+    {
+      "name": "Coke_Stock_High",
+      "address": "%X0",
+      "comment": "#alarm ME stock of coke above 1000: coker stopped"
+    },
+    {
+      "name": "Gasoline_Tank_Fill",
+      "address": "%MW22",
+      "comment": "data probe 1 on the gasoline tank: fluid %"
+    },
+    {
+      "name": "Gasoline_Tank_Full",
+      "address": "%X1",
+      "comment": "#alarm gasoline tank above 95 %: transfer pump stopped"
+    },
+    {
+      "name": "T_Separator",
+      "address": "%T0",
+      "comment": "crude primed: separator may start"
+    },
+    {
+      "name": "T_Downstream",
+      "address": "%T1",
+      "comment": "separator at speed: the rest may start"
+    }
   ],
   "compares": [
-    {"n": 0, "a": "Coke_Stock", "op": ">", "b": 1000},
-    {"n": 1, "a": "Gasoline_Tank_Fill", "op": ">", "b": 95}
+    {
+      "n": 0,
+      "a": "Coke_Stock",
+      "op": ">",
+      "b": 1000
+    },
+    {
+      "n": 1,
+      "a": "Gasoline_Tank_Fill",
+      "op": ">",
+      "b": 95
+    }
   ],
   "networks": [
-    {"n": 1, "title": "Plant start / stop (ESD trips)",
-     "a": ["Start_PB", "/Stop_PB", "/ESD"], "b": ["Plant_Run", "/Stop_PB", "/ESD"],
-     "out": {"op": "COIL", "operand": "Plant_Run"}},
-    {"n": 2, "title": "Crude pump first", "a": ["Plant_Run"], "out": "Crude_Pump"},
-    {"n": 3, "title": "Crude primed", "a": ["Plant_Run"], "out": {"op": "TON", "operand": "T_Separator", "preset": "3s"}},
-    {"n": 4, "title": "Separator", "a": ["T_Separator"], "out": "Separator"},
-    {"n": 5, "title": "Separator at speed", "a": ["T_Separator"], "out": {"op": "TON", "operand": "T_Downstream", "preset": "8s"}},
-    {"n": 6, "title": "Vacuum pump", "a": ["T_Downstream"], "out": "Vacuum_Pump"},
-    {"n": 7, "title": "Coker (stops while the ME coke stock is high)", "a": ["T_Downstream", "/Coke_Stock_High"], "out": "Coker"},
-    {"n": 8, "title": "FCC blower", "a": ["T_Downstream"], "out": "FCC_Blower"},
-    {"n": 9, "title": "Gasoline transfer pump (stops when the gasoline tank is full)", "a": ["T_Downstream", "/Gasoline_Tank_Full"], "out": "Gasoline_Pump"},
-    {"n": 10, "title": "Diesel pump to the V16 day tank", "a": ["Plant_Run"], "out": "Diesel_Pump"},
-    {"n": 11, "title": "Alarm", "a": ["ESD"], "out": "Alarm"},
-    {"n": 12, "title": "Everything turning", "a": ["Crude_Pump", "Separator", "Vacuum_Pump", "Diesel_Pump"], "out": "All_Running"}
+    {
+      "n": 1,
+      "title": "Plant start / stop (ESD trips)",
+      "a": [
+        "Start_PB",
+        "/Stop_PB",
+        "/ESD"
+      ],
+      "b": [
+        "Plant_Run",
+        "/Stop_PB",
+        "/ESD"
+      ],
+      "out": {
+        "op": "COIL",
+        "operand": "Plant_Run"
+      }
+    },
+    {
+      "n": 2,
+      "title": "Crude pump first",
+      "a": [
+        "Plant_Run"
+      ],
+      "out": "Crude_Pump"
+    },
+    {
+      "n": 3,
+      "title": "Crude primed",
+      "a": [
+        "Plant_Run"
+      ],
+      "out": {
+        "op": "TON",
+        "operand": "T_Separator",
+        "preset": "3s"
+      }
+    },
+    {
+      "n": 4,
+      "title": "Separator",
+      "a": [
+        "T_Separator"
+      ],
+      "out": "Separator"
+    },
+    {
+      "n": 5,
+      "title": "Separator at speed",
+      "a": [
+        "T_Separator"
+      ],
+      "out": {
+        "op": "TON",
+        "operand": "T_Downstream",
+        "preset": "8s"
+      }
+    },
+    {
+      "n": 6,
+      "title": "Vacuum pump",
+      "a": [
+        "T_Downstream"
+      ],
+      "out": "Vacuum_Pump"
+    },
+    {
+      "n": 7,
+      "title": "Coker (stops while the ME coke stock is high)",
+      "a": [
+        "T_Downstream",
+        "/Coke_Stock_High"
+      ],
+      "out": "Coker"
+    },
+    {
+      "n": 8,
+      "title": "FCC blower",
+      "a": [
+        "T_Downstream"
+      ],
+      "out": "FCC_Blower"
+    },
+    {
+      "n": 9,
+      "title": "Gasoline transfer pump (stops when the gasoline tank is full)",
+      "a": [
+        "T_Downstream",
+        "/Gasoline_Tank_Full"
+      ],
+      "out": "Gasoline_Pump"
+    },
+    {
+      "n": 10,
+      "title": "Diesel pump to the V16 day tank",
+      "a": [
+        "Plant_Run"
+      ],
+      "out": "Diesel_Pump"
+    },
+    {
+      "n": 11,
+      "title": "Alarm",
+      "a": [
+        "ESD"
+      ],
+      "out": "Alarm"
+    },
+    {
+      "n": 12,
+      "title": "Everything turning",
+      "a": [
+        "Crude_Pump",
+        "Separator",
+        "Vacuum_Pump",
+        "Diesel_Pump"
+      ],
+      "out": "All_Running"
+    }
   ]
 }

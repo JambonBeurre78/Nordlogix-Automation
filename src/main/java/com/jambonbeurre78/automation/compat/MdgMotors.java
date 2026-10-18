@@ -10,7 +10,7 @@ import java.lang.reflect.Method;
 public final class MdgMotors {
     private MdgMotors() {}
 
-    private static Method driveEnd, set, supervise;
+    private static Method driveEnd, set, supervise, supervised;
     private static boolean tried;
 
     private static boolean ready() {
@@ -21,6 +21,7 @@ public final class MdgMotors {
                 driveEnd = c.getMethod("driveEnd", Level.class, BlockPos.class);
                 set = c.getMethod("set", Level.class, BlockPos.class, int.class);
                 supervise = Class.forName("com.jambonbeurre78.mdg.api.PlantControl").getMethod("supervise", Level.class, BlockPos.class, int.class);
+                supervised = Class.forName("com.jambonbeurre78.mdg.api.PlantControl").getMethod("supervised", Level.class, BlockPos.class);
             } catch (ReflectiveOperationException ignored) { }
         }
         return set != null;
@@ -51,5 +52,14 @@ public final class MdgMotors {
         try {
             supervise.invoke(null, level, pos, ticks);
         } catch (ReflectiveOperationException ignored) { }
+    }
+
+    public static boolean supervised(Level level, BlockPos pos) {
+        if (!ready() || supervised == null) return false;
+        try {
+            return (boolean) supervised.invoke(null, level, pos);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
     }
 }

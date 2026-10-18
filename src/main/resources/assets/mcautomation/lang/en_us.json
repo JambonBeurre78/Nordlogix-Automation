@@ -41,7 +41,7 @@
   "screen.mcautomation.template.traffic_light": "Traffic light",
   "screen.mcautomation.template.counter": "Counter",
   "screen.mcautomation.template.conveyor": "Conveyor (D0)",
-  "screen.mcautomation.fault.no_power": "Fault: no power on the cables",
+  "screen.mcautomation.fault.no_power": "Fault: no power (feed the cabinet with FE)",
   "screen.mcautomation.power": "Energy %s / %s FE   using %s FE/t",
   "block.mcautomation.laptop": "Engineering Laptop (Nordlogix Field PG)",
   "screen.mcautomation.fbd_network": "FBD network: open it with the engineering laptop",
@@ -150,8 +150,8 @@
   "nx.mcautomation.portal": "Portal view",
   "nx.mcautomation.status.none": "No device on the bus",
   "nx.mcautomation.status.offline": "Offline",
-  "nx.mcautomation.status.online": "Online with %s via field bus",
-  "nx.mcautomation.status.reachable": "%s reachable via field bus",
+  "nx.mcautomation.status.online": "Online with %s via the ME network",
+  "nx.mcautomation.status.reachable": "%s reachable via the ME network",
   "info.mcautomation.ready": "Ready.",
   "info.mcautomation.no_lad": "Network %s uses gates that cannot be shown in LAD (only &, & then >=1).",
   "info.mcautomation.tag_used": "The name \"%s\" is already used.",
@@ -207,6 +207,7 @@
   "nx.mcautomation.tip.bind_add": "Bind: read this method into a new %MW tag (set / start / stop methods become outputs)",
   "nx.mcautomation.tip.bind_dir": "IN: the value of the method is read into the tag. OUT: the tag is sent to the method",
   "nx.mcautomation.help.values": "Numeric words: %MW (memory, also written from ComputerCraft or the file), %IW (analog inputs), %QW (analog outputs). Comparisons give bits %X0..; calculations run before them every cycle. Constants: wheel; shift = 10, ctrl = 0.1.",
+  "nx.mcautomation.help.scada": "Every PLC on the ME network: machines with their fill and the +40 % bonus while supervised, tags (click a push button), trend of the last minute and the alarm log. Comment a tag with #alarm to log it.",
   "nx.mcautomation.help.cc": "The cabinet is a ComputerCraft peripheral (nx_plc). A computer running plc_bridge reads and writes the peripherals you bind here (Mekanism machines, MDG engines, anything) into %MW words and %M bits.",
   "info.mcautomation.no_free_word": "No free %MW word left for a new binding.",
   "nx.mcautomation.tip.value_write": "Wheel: write a value into the controller (shift: 10, ctrl: 0.1)",
@@ -225,5 +226,7 @@
   "message.mcautomation.stock.none": "Nothing watched: sneak + right click with an item",
   "message.mcautomation.stock.online": "ME stock reader: online",
   "nx.mcautomation.add_block": "Add function block",
-  "info.mcautomation.too_many_blocks": "At most %s function blocks"
+  "info.mcautomation.too_many_blocks": "At most %s function blocks",
+  "block.mcautomation.hmi_panel": "HMI Operator Panel",
+  "nx.mcautomation.scada": "SCADA"
 }

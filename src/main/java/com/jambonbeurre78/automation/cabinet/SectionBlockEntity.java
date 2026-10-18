@@ -211,7 +211,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     public long ccAge() { return ccSeen < 0 || level == null ? -1 : level.getGameTime() - ccSeen; }
     /** Strong current goes into the cabinet from outside (any energy cable): the buffer feeds the rack and every network adapter. */
     public static final int CAPACITY = 2_000_000;
-    private int energy, usage;
+    private int energy, usage, capsFor = -1;
     /** Energy in from the field cables or straight into a section (cables and sections forward to the head). */
     public final IEnergyStorage energyIn = new IEnergyStorage() {
         @Override
@@ -333,6 +333,14 @@ public class SectionBlockEntity extends GridBlockEntity {
     public void serverTick() {
         if (level == null || !isHead()) return;
         List<BlockPos> secs = sections();
+        // cables cache the energy capability: asked during chunk load (head not there yet) or before sections joined, it stayed null
+        if (secs.size() != capsFor) {
+            capsFor = secs.size();
+            for (BlockPos q : secs) {
+                level.invalidateCapabilities(q);
+                level.invalidateCapabilities(q.above());
+            }
+        }
         sectionCount = secs.size();
         // doors close a little after the last screen, so switching screens does not flap them
         if (closeDelay > 0 && --closeDelay == 0 && viewers == 0) CabinetSectionBlock.setOpen(level, secs, false);
@@ -524,6 +532,7 @@ public class SectionBlockEntity extends GridBlockEntity {
 
         tag.putInt("Fault", fault.ordinal());
         tag.putInt("Energy", energy);
+        tag.putBoolean("Resume", resumeAfterPower);
         tag.putInt("Usage", usage);
         tag.putInt("Sections", sectionCount);
     }
@@ -538,6 +547,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         fault = Hardware.Fault.values()[Math.max(0, Math.min(tag.getInt("Fault"), Hardware.Fault.values().length - 1))];
         sectionCount = Math.max(1, tag.getInt("Sections"));
         energy = tag.getInt("Energy");
+        resumeAfterPower = tag.getBoolean("Resume");
         usage = tag.getInt("Usage");
     }
 

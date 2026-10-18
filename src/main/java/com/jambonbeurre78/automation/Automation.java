@@ -58,6 +58,14 @@ public final class Automation {
             BLOCK_ENTITIES.register("module", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.io.ModuleNode::new,
                     INPUT.get(), OUTPUT.get(), ANALOG_IN.get(), ANALOG_OUT.get(), MOTOR_TERMINAL.get()).build(null));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.hmi.HmiPanelBlock> HMI_PANEL = BLOCKS.register("hmi_panel",
+            () -> new com.jambonbeurre78.automation.hmi.HmiPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f).sound(SoundType.METAL).noOcclusion()));
+    public static final DeferredItem<BlockItem> HMI_ITEM = ITEMS.registerSimpleBlockItem(HMI_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity>> HMI_BE =
+            BLOCK_ENTITIES.register("hmi_panel", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity::new, HMI_PANEL.get()).build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.hmi.HmiMenu>> HMI_MENU =
+            MENUS.register("hmi_panel", () -> IMenuTypeExtension.create(com.jambonbeurre78.automation.hmi.HmiMenu::new));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
             () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(1f).sound(SoundType.METAL).noOcclusion()));
@@ -109,6 +117,7 @@ public final class Automation {
                 out.accept(PATCH_CABINET_ITEM.get());
                 for (var part : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.partItems()) out.accept(part.get());
                 out.accept(LAPTOP_ITEM.get());
+                out.accept(HMI_ITEM.get());
             }).build());
 
     public Automation(IEventBus modBus) {
@@ -128,6 +137,7 @@ public final class Automation {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         var r = event.registrar("1");
         r.playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopPayload.TYPE, com.jambonbeurre78.automation.station.LaptopPayload.CODEC,

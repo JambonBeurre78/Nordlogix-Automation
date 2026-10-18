@@ -47,5 +47,6 @@ public final class Ae2Compat {
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.LAPTOP_BE.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.PATCH_BE.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.MODULE_BE.get(), (be, ctx) -> be);
+        event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.HMI_BE.get(), (be, ctx) -> be);
     }
 }

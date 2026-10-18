@@ -23,9 +23,10 @@ import java.util.List;
 public final class Demos {
     private Demos() {}
 
-    public static final List<String> NAMES = List.of("w50_kit");
+    public static final List<String> NAMES = List.of("w50_kit", "refinery_plant");
 
     public static List<String> build(ServerLevel level, BlockPos at, String name) {
+        if (name.equals("refinery_plant")) return RefineryPlantDemo.build(level, at);
         if (!name.equals("w50_kit")) return null;
         BlockPos p = at.north(2);
         level.setBlock(p, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);

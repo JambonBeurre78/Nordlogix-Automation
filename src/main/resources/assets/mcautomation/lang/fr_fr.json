@@ -41,7 +41,7 @@
   "screen.mcautomation.template.traffic_light": "Feu tricolore",
   "screen.mcautomation.template.counter": "Compteur",
   "screen.mcautomation.template.conveyor": "Convoyeur (D0)",
-  "screen.mcautomation.fault.no_power": "Défaut : pas d'énergie sur les câbles",
+  "screen.mcautomation.fault.no_power": "Défaut : pas d'énergie (alimenter l'armoire en FE)",
   "screen.mcautomation.power": "Énergie %s / %s FE   conso %s FE/t",
   "block.mcautomation.laptop": "PC portable d'ingénierie (Nordlogix Field PG)",
   "screen.mcautomation.fbd_network": "Réseau FBD : à ouvrir avec le PC portable",
@@ -150,8 +150,8 @@
   "nx.mcautomation.portal": "Vue du portail",
   "nx.mcautomation.status.none": "Aucun appareil sur le bus",
   "nx.mcautomation.status.offline": "Hors ligne",
-  "nx.mcautomation.status.online": "En ligne avec %s par le bus de terrain",
-  "nx.mcautomation.status.reachable": "%s accessible par le bus de terrain",
+  "nx.mcautomation.status.online": "En ligne avec %s par le réseau ME",
+  "nx.mcautomation.status.reachable": "%s accessible par le réseau ME",
   "info.mcautomation.ready": "Prêt.",
   "info.mcautomation.no_lad": "Le réseau %s utilise des portes impossibles à afficher en CONT/LAD (seulement &, & puis >=1).",
   "info.mcautomation.tag_used": "Le nom \"%s\" est déjà utilisé.",
@@ -207,6 +207,7 @@
   "nx.mcautomation.tip.bind_add": "Lier : lit cette méthode dans un nouveau mot %MW (les méthodes set / start / stop deviennent des sorties)",
   "nx.mcautomation.tip.bind_dir": "IN : la valeur de la méthode est lue dans la variable. OUT : la variable est envoyée à la méthode",
   "nx.mcautomation.help.values": "Mots numériques : %MW (mémoire, aussi écrits depuis ComputerCraft ou le fichier), %IW (entrées analogiques), %QW (sorties analogiques). Les comparaisons donnent des bits %X0.. ; les calculs passent avant elles à chaque cycle. Constantes : molette ; Maj = 10, Ctrl = 0,1.",
+  "nx.mcautomation.help.scada": "Tous les automates du réseau ME : machines avec leur remplissage et le bonus de +40 % quand elles sont supervisées, variables (cliquer un bouton poussoir), courbe de la dernière minute et journal des alarmes. Commenter une variable avec #alarm pour la journaliser.",
   "nx.mcautomation.help.cc": "L'armoire est un périphérique ComputerCraft (nx_plc). Un ordinateur qui lance plc_bridge lit et écrit les périphériques liés ici (machines Mekanism, moteurs MDG, n'importe lesquels) dans des mots %MW et des bits %M.",
   "info.mcautomation.no_free_word": "Plus de mot %MW libre pour une nouvelle liaison.",
   "nx.mcautomation.tip.value_write": "Molette : écrire une valeur dans l'automate (Maj : 10, Ctrl : 0,1)",
@@ -225,5 +226,7 @@
   "message.mcautomation.stock.none": "Rien de surveille : Maj + clic droit avec un objet",
   "message.mcautomation.stock.online": "Lecteur de stock ME : en ligne",
   "nx.mcautomation.add_block": "Ajouter un bloc fonction",
-  "info.mcautomation.too_many_blocks": "%s blocs fonction au maximum"
+  "info.mcautomation.too_many_blocks": "%s blocs fonction au maximum",
+  "block.mcautomation.hmi_panel": "Pupitre opérateur (HMI)",
+  "nx.mcautomation.scada": "SCADA"
 }

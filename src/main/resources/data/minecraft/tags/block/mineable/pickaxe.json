@@ -2,6 +2,7 @@
  "values": [
   "mcautomation:cabinet_section",
   "mcautomation:patch_cabinet",
+  "mcautomation:hmi_panel",
   "mcautomation:input_module",
   "mcautomation:output_module",
   "mcautomation:motor_terminal",

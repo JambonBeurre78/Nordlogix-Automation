@@ -139,7 +139,7 @@ write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module"]})
+      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":hmi_panel", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module"]})
 
 
 def shaped(name, pattern, key, count=1):
@@ -172,3 +172,31 @@ shaped("digital_input", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "mine
 shaped("digital_output", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:redstone_torch", "F": F}, 2)
 shaped("stock_reader", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:observer", "F": F})
 print("assets ok")
+
+# HMI panel: a thin touch screen on a wall (front = facing)
+from PIL import Image, ImageDraw
+img = Image.new("RGBA", (16, 16), (40, 44, 50, 255))
+d = ImageDraw.Draw(img)
+d.rectangle([0, 0, 15, 15], outline=(90, 96, 104, 255))
+d.rectangle([2, 2, 13, 11], fill=(24, 30, 36, 255))
+d.rectangle([3, 3, 12, 3], fill=(74, 163, 224, 255))
+for i, c in enumerate([(61, 190, 90), (224, 160, 48), (61, 190, 90)]):
+    d.rectangle([3, 5 + 2 * i, 3 + 3 + 2 * i, 5 + 2 * i], fill=c + (255,))
+d.rectangle([9, 5, 12, 10], fill=(42, 48, 56, 255))
+d.line([(9, 9), (10, 7), (11, 8), (12, 6)], fill=(74, 163, 224, 255))
+d.rectangle([3, 13, 6, 14], fill=(61, 190, 90, 255))
+d.rectangle([9, 13, 12, 14], fill=(224, 64, 64, 255))
+os.makedirs(os.path.join(A, "textures", "block"), exist_ok=True)
+img.save(os.path.join(A, "textures", "block", "hmi_panel.png"))
+side = {"texture": "#side"}
+write(os.path.join(A, "models", "block", "hmi_panel.json"), {
+    "parent": "minecraft:block/block", "textures": {"front": M + ":block/hmi_panel", "side": "minecraft:block/gray_concrete", "particle": M + ":block/hmi_panel"},
+    "elements": [{"from": [1, 1, 13], "to": [15, 15, 16], "faces": {"north": {"texture": "#front"}, "south": side, "east": side, "west": side, "up": side, "down": side}}]})
+write(os.path.join(A, "blockstates", "hmi_panel.json"),
+      {"variants": {"facing=" + f: ({"model": M + ":block/hmi_panel", "y": r} if r else {"model": M + ":block/hmi_panel"}) for f, r in ROT.items()}})
+write(os.path.join(A, "models", "item", "hmi_panel.json"), {"parent": M + ":block/hmi_panel"})
+write(os.path.join(D, "loot_table", "blocks", "hmi_panel.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":hmi_panel"}],
+                                         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+shaped("hmi_panel", ["IGI", "ISI", "IRI"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass_pane", "S": "minecraft:glowstone_dust", "R": "minecraft:redstone"})
+print("hmi ok")

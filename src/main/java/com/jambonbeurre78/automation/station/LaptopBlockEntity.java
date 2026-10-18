@@ -40,6 +40,7 @@ import java.util.List;
  */
 public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBlockEntity {
     public final Plc project = new Plc();
+    private final com.jambonbeurre78.automation.scada.PlantData.History scadaHistory = new com.jambonbeurre78.automation.scada.PlantData.History();
     private int target, ccSel = -1;
     private final List<BlockPos> stations = new ArrayList<>();
     private int viewers, timer;
@@ -110,6 +111,9 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     }
 
     public void serverTick() {
+        // the SCADA trend and alarm log run all the time, not only while someone looks at the laptop
+        if (level != null && level.getGameTime() % 20 == 0 && grid() != null)
+            com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory);
         if (level != null && (level.getGameTime() + worldPosition.hashCode()) % 40 == 0) syncFiles();
         if (viewers <= 0) return;
         if (timer % 20 == 0) refreshStations();
@@ -642,6 +646,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             t.put("Cc", per);
         }
         t.putBoolean("FileErr", fileError);
+        if (grid() != null && level != null) t.put("Scada", com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory));
         SectionBlockEntity h = head();
         if (h == null) return t;
         t.put("Prog", h.plc.programTag());
