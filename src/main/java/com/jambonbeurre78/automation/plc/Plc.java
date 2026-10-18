@@ -14,10 +14,11 @@ import net.minecraft.nbt.CompoundTag;
 public final class Plc {
     public static final int RUNGS = 30, COLS = 6;
     /** Contact kinds. */
-    public static final int EMPTY = 0, NO = 1, NC = 2;
+    public static final int EMPTY = 0, NO = 1, NC = 2, POS = 3, NEG = 4;
+    public static final String[] CONTACT_NAME = {"", "-| |-", "-|/|-", "-|P|-", "-|N|-"};
     /** Output instructions. */
-    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8;
-    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL"};
+    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8, TP = 9;
+    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL", "TP"};
 
     // ---- program
     /**
@@ -34,6 +35,15 @@ public final class Plc {
         public final int[] outType = new int[RUNGS], outOp = new int[RUNGS], preset = new int[RUNGS], gates = new int[RUNGS];
         public final String[] titles = new String[RUNGS];
         public final boolean[] lastPower = new boolean[RUNGS];
+        /** Edge contacts (P / N): the operand on the previous scan, and this scan's pulse. */
+        public final boolean[][] edgeMem = new boolean[RUNGS][2 * COLS], edgeQ = new boolean[RUNGS][2 * COLS];
+        boolean edgeSeeded;
+        /** Structured Text source: non-null makes this an ST block (its networks are unused). */
+        @javax.annotation.Nullable public String st;
+        /** The compiled program (built on the first call after a change, null until then). */
+        public transient com.jambonbeurre78.automation.iec.StProgram compiled;
+        /** Saved state waiting for the compiled program. */
+        java.util.Map<String, Double> stState;
 
         public Block(String name) {
             this.name = name;
@@ -41,6 +51,7 @@ public final class Plc {
         }
 
         public boolean empty() {
+            if (st != null && !st.isBlank()) return false;
             for (int r = 0; r < RUNGS; r++) {
                 if (outType[r] != NONE || !titles[r].isEmpty()) return false;
                 for (int c : contacts[r]) if (c != 0) return false;
@@ -307,7 +318,26 @@ public final class Plc {
         int k = kind(cell);
         if (k == EMPTY) return true;
         boolean b = bit(op(cell));
-        return k == NO ? b : !b;
+        return k == NC ? !b : b;
+    }
+
+    /** A contact in its place: an edge contact passes only on the scan of the edge. */
+    public boolean closedAt(int rung, int idx) {
+        int cell = contacts[rung][idx], k = kind(cell);
+        return k == POS || k == NEG ? blocks.get(active).edgeQ[rung][idx] : closed(cell);
+    }
+
+    /** Updates the edge contacts of a network (once per scan, before it is solved). */
+    private void edges(int rung) {
+        Block bl = blocks.get(active);
+        for (int i = 0; i < 2 * COLS; i++) {
+            int k = kind(contacts[rung][i]);
+            if (k != POS && k != NEG) continue;
+            boolean now = bit(op(contacts[rung][i]));
+            if (!bl.edgeSeeded) bl.edgeMem[rung][i] = now;   // first scan after loading: no false edge
+            bl.edgeQ[rung][i] = k == POS ? now && !bl.edgeMem[rung][i] : !now && bl.edgeMem[rung][i];
+            bl.edgeMem[rung][i] = now;
+        }
     }
 
     public boolean rowUsed(int rung, int row) {
@@ -318,7 +348,7 @@ public final class Plc {
     /** Power after column `col` of a row (col = -1: the left rail). */
     public boolean powerAfter(int rung, int row, int col) {
         boolean p = true;
-        for (int c = 0; c <= col; c++) p &= closed(contacts[rung][row * COLS + c]);
+        for (int c = 0; c <= col; c++) p &= closedAt(rung, row * COLS + c);
         return p;
     }
 
@@ -351,7 +381,7 @@ public final class Plc {
         for (int c = 0; c < COLS; c++) {
             int cell = contacts[rung][row * COLS + c];
             if (kind(cell) == EMPTY) continue;
-            boolean x = closed(cell);
+            boolean x = closedAt(rung, row * COLS + c);
             v = g == AND ? v && x : g == OR ? v || x : v ^ x;
         }
         return v;
@@ -406,8 +436,14 @@ public final class Plc {
 
     /** Solves the networks of the active block, top to bottom; a CALL output runs another block. */
     private void solveBlock(int depth) {
+        Block me = blocks.get(active);
+        if (me.st != null) {
+            runSt(me);
+            return;
+        }
         for (int r = 0; r < RUNGS; r++) {
             if (outType[r] == NONE) continue;
+            edges(r);
             boolean p = outType[r] == CALL && rungEmpty(r) || rungPower(r);
             int op = outOp[r];
             int i = Operand.index(op);
@@ -436,6 +472,16 @@ public final class Plc {
                         if (++timerEt[i] >= preset[r]) timerDone[i] = false;
                     }
                 }
+                case TP -> {
+                    if (Operand.area(op) != Operand.T) break;
+                    timerPt[i] = preset[r];
+                    if (timerDone[i]) {
+                        if (++timerEt[i] >= preset[r]) timerDone[i] = false;
+                    } else if (p && !lastPower[r]) {
+                        timerDone[i] = preset[r] > 0;
+                        timerEt[i] = 0;
+                    } else if (!p) timerEt[i] = 0;
+                }
                 case CTU -> {
                     if (Operand.area(op) != Operand.C) break;
                     counterPv[i] = preset[r];
@@ -462,6 +508,99 @@ public final class Plc {
             }
             lastPower[r] = p;
         }
+        me.edgeSeeded = true;
+    }
+
+    // ---- Structured Text blocks
+    /** Source of an ST block: the default text of a new one. */
+    public static final String ST_TEMPLATE = """
+            (* Structured Text. Tags and %I0.0 / %Q0.0 / %M0.0 / %MW0 / %IW0 / %QW0 are the PLC's. *)
+            VAR
+              edge : R_TRIG;
+              count : INT;
+            END_VAR
+            edge(CLK := %I0.0);
+            IF edge.Q THEN
+              count := count + 1;
+            END_IF
+            %Q0.0 := count MOD 2 = 1;
+            """;
+    public static final int MAX_ST = 12_000;
+
+    /** Compiles an ST block if needed (keeping its variables by name) and runs one scan of it. */
+    private void runSt(Block b) {
+        StBridge io = new StBridge();
+        if (b.compiled == null || !b.compiled.source.equals(b.st)) {
+            java.util.Map<String, Double> keep = b.compiled != null ? b.compiled.saveState() : b.stState;
+            b.compiled = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, io);
+            if (keep != null) b.compiled.loadState(keep);
+            b.stState = null;
+        }
+        b.compiled.scan(50);
+    }
+
+    /** Compiles every ST block without running it: the errors, for the engineering tool and the download check. */
+    public java.util.List<String> stErrors() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Block b : blocks) {
+            if (b.st == null) continue;
+            var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, new StBridge());
+            for (var e : c.errors()) out.add(b.name + " " + e);
+        }
+        return out;
+    }
+
+    /** The PLC as seen from Structured Text: absolute addresses and tags. */
+    final class StBridge implements com.jambonbeurre78.automation.iec.IoBridge {
+        @Override
+        public Ref address(String a) {
+            int op = parseAddress(a);
+            return op < 0 ? null : ref(op);
+        }
+
+        @Override
+        public Ref tag(String name) {
+            Integer op = findTag(name);
+            return op == null ? null : ref(op);
+        }
+
+        private Ref ref(int op) {
+            boolean num = Operand.numeric(op);
+            int area = Operand.area(op);
+            boolean writable = num ? area != Operand.IW : area == Operand.Q || area == Operand.M || area == Operand.D || area == Operand.S;
+            return new Ref() {
+                @Override public com.jambonbeurre78.automation.iec.Type type() {
+                    return num ? com.jambonbeurre78.automation.iec.Type.REAL : com.jambonbeurre78.automation.iec.Type.BOOL;
+                }
+                @Override public double get() { return num ? value(op) : bit(op) ? 1 : 0; }
+                @Override public boolean writable() { return writable; }
+                @Override public void set(double v) {
+                    if (num) setValue(op, (float) v);
+                    else setBit(op, v != 0);
+                }
+            };
+        }
+    }
+
+    /** "I0.3" (byte.bit) or "I3", "MW2", "T1"... (no %): the operand, -1 when there is none. */
+    public static int parseAddress(String a) {
+        a = a.toUpperCase(java.util.Locale.ROOT);
+        for (int area = Operand.AREA.length - 1; area >= 0; area--) {
+            String n = Operand.AREA[area];
+            if (!a.startsWith(n) || a.length() == n.length()) continue;
+            String rest = a.substring(n.length());
+            if (!rest.matches("\\d+(\\.\\d)?")) continue;
+            int i;
+            if (rest.contains(".")) {
+                if (area > Operand.M) return -1;
+                int dot = rest.indexOf('.');
+                i = Integer.parseInt(rest.substring(0, dot)) * 8 + Integer.parseInt(rest.substring(dot + 1));
+                if (rest.charAt(dot + 1) > '7') return -1;
+            } else i = Integer.parseInt(rest);
+            if (i >= Operand.SIZE[area]) return -1;
+            return Operand.of(area, i);
+        }
+        return -1;
     }
 
     /** STOP: outputs off, memory kept (like a real CPU going to STOP), timers reset. */
@@ -510,6 +649,7 @@ public final class Plc {
         net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
         for (String x : b.titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
         t.put("Titles", ti);
+        if (b.st != null) t.putString("St", b.st);
     }
 
     private static void loadBlock(Block b, CompoundTag t) {
@@ -522,6 +662,18 @@ public final class Plc {
         copy(t.getIntArray("Gates"), b.gates);
         net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
         for (int r = 0; r < RUNGS; r++) b.titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
+        b.st = t.contains("St") ? cleanSt(t.getString("St")) : null;
+    }
+
+    /** ST text as typed, without control characters other than new lines and tabs, at most MAX_ST long. */
+    public static String cleanSt(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (b.length() >= MAX_ST) break;
+            if (c == '\t') b.append("  ");
+            else if (c == '\n' || c >= 32 && c != 127) b.append(c);
+        }
+        return b.toString();
     }
 
     public void saveProgram(CompoundTag t) {
@@ -704,6 +856,27 @@ public final class Plc {
         t.putIntArray("Iw", bits(iw));
         t.putIntArray("Qw", bits(qw));
         t.putInt("X", pack(x));
+        net.minecraft.nbt.ListTag sts = new net.minecraft.nbt.ListTag();
+        for (Block b : blocks) {
+            java.util.Map<String, Double> m = b.compiled != null ? b.compiled.saveState() : b.stState;
+            boolean edge = false;
+            for (int r = 0; r < RUNGS; r++) for (int c = 0; c < 2 * COLS; c++) edge |= kind(b.contacts[r][c]) >= POS;
+            if (m == null && !edge) continue;
+            CompoundTag c = new CompoundTag();
+            c.putString("Block", b.name);
+            if (m != null) {
+                CompoundTag v = new CompoundTag();
+                m.forEach(v::putDouble);
+                c.put("Vars", v);
+            }
+            if (edge) {
+                int[] e = new int[RUNGS];
+                for (int r = 0; r < RUNGS; r++) e[r] = pack(b.edgeMem[r]);
+                c.putIntArray("Edges", e);
+            }
+            sts.add(c);
+        }
+        if (!sts.isEmpty()) t.put("BlockState", sts);
     }
 
     public void loadState(CompoundTag t) {
@@ -728,6 +901,23 @@ public final class Plc {
         floats(t.getIntArray("Iw"), iw);
         floats(t.getIntArray("Qw"), qw);
         unpack(t.getInt("X"), x);
+        net.minecraft.nbt.ListTag sts = t.getList("BlockState", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < sts.size(); i++) {
+            CompoundTag c = sts.getCompound(i);
+            int bi = blockIndex(c.getString("Block"));
+            if (bi < 0) continue;
+            Block b = blocks.get(bi);
+            if (c.contains("Vars")) {
+                java.util.Map<String, Double> m = new java.util.HashMap<>();
+                CompoundTag vt = c.getCompound("Vars");
+                for (String k : vt.getAllKeys()) m.put(k, vt.getDouble(k));
+                if (b.compiled != null) b.compiled.loadState(m);
+                else b.stState = m;
+            }
+            int[] e = c.getIntArray("Edges");
+            for (int r = 0; r < RUNGS && r < e.length; r++) unpack(e[r], b.edgeMem[r]);
+            b.edgeSeeded = false;
+        }
     }
 
     private static int[] bits(float[] f) {

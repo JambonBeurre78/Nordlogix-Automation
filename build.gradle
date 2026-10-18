@@ -40,6 +40,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Minecraft classes on the unit test classpath (the PLC tests use NBT); the engine tests need none of it
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 configurations {
@@ -90,6 +96,8 @@ dependencies {
     compileOnly "appeng:appliedenergistics2:${ae2_version}"
     localRuntime("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
     localRuntime("curse.maven:guideme-1173950:7127444") { transitive = false }
+    testRuntimeOnly("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
+    testRuntimeOnly("curse.maven:guideme-1173950:7127444") { transitive = false }
     // Mekanism (optional runtime, for the MDG refinery demo): -Pmekanism=true
     if (project.findProperty('mekanism') == 'true') {
         localRuntime("mekanism:Mekanism:${mekanism_version}") { transitive = false }
