@@ -234,5 +234,7 @@
   "nx.mcautomation.tool.13": "Rising edge",
   "nx.mcautomation.tool.14": "Falling edge",
   "nx.mcautomation.tool.15": "Pulse",
-  "info.mcautomation.compile.st": "ST %s"
+  "info.mcautomation.compile.st": "ST %s",
+  "message.mcautomation.adapter.named": "Coupler named %s: the programs read it as %s.SIGNAL",
+  "message.mcautomation.adapter.io": "%s: %s"
 }

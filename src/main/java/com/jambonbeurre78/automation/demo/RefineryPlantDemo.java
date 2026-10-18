@@ -40,8 +40,20 @@ public final class RefineryPlantDemo {
     public static String lastInfo = "";
     private static final String CABLE = "mekanism:elite_universal_cable";
     /** The motors the program drives, D0..D6, with where the refinery demo puts them (offset from the player, x / z). */
-    private static final String[] NAMES = {"crude pump", "separator", "vacuum pump", "coker", "FCC blower", "gasoline pump", "diesel pump"};
-    private static final int[][] WHERE = {{23, -3}, {29, -9}, {75, -9}, {66, -32}, {52, -32}, {20, -55}, {44, -55}};
+    /** The motors PLC_1 drives through its VFD modules (hard-wired terminals D0..D3); PLC_2 drives the others over the network. */
+    private static final String[] NAMES = {"crude pump", "separator", "gasoline pump", "diesel pump"};
+    private static final int[][] WHERE = {{23, -3}, {29, -9}, {20, -55}, {44, -55}};
+    /** Names of the machines in the programs, by MDG id. */
+    private static final java.util.Map<String, String> UNIT_NAMES = java.util.Map.ofEntries(
+            java.util.Map.entry("separator", "SEP"), java.util.Map.entry("furnace", "FURNACE"), java.util.Map.entry("column", "COLUMN"),
+            java.util.Map.entry("vacuum_column", "VAC"), java.util.Map.entry("vacuum_pump", "VACPUMP"), java.util.Map.entry("flare", "FLARE"),
+            java.util.Map.entry("coker", "COKER"), java.util.Map.entry("hydrotreater", "HDT"), java.util.Map.entry("reformer", "REFORMER"),
+            java.util.Map.entry("recycle_compressor", "COMP"), java.util.Map.entry("claus", "CLAUS"), java.util.Map.entry("blending", "BLEND"),
+            java.util.Map.entry("fcc", "FCC"), java.util.Map.entry("genset", "GEN"));
+    /** Storage tanks by their place in the tank row (x from the player). */
+    private static final int[] TANK_X = {0, 9, 18, 27, 36};
+    private static final String[] TANK_NAMES = {"T_KERO", "T_HEAVY", "T_GASO", "T_SLUDGE", "T_DIESEL"};
+    public static final java.util.List<String> lastUnits = new java.util.ArrayList<>();
 
     /** Where the build got to (shown if it fails). */
     private static String stage = "";
@@ -117,12 +129,17 @@ public final class RefineryPlantDemo {
             lastTap = new BlockPos(cx, y, zEnd);
             lastInfo = "no free path, grid " + grid.size();
         }
-        SectionBlockEntity head = s.cabinet(2);
+        SectionBlockEntity head = s.cabinet(0, 2);
+        // PLC_2, the conversion units: its own cabinet further along the row, fed by the same Mekanism cable run behind them
+        SectionBlockEntity head2 = s.cabinet(11, 2);
+        for (int x = -1; x <= 12; x++) level.setBlock(s.at(x, 0, -1), cable.defaultBlockState(), Block.UPDATE_ALL);
         if (!powered) head.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
         lastHead = s.at(0, 0, 0);
         System.arraycopy(motor, 0, lastMotors, 0, motor.length);
         s.mount(0, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.VFD);
-        s.mount(1, ModuleKind.PSU, ModuleKind.PSU, ModuleKind.VFD, ModuleKind.VFD, ModuleKind.VFD);
+        s.mount(1, ModuleKind.PSU, ModuleKind.PSU);
+        s.mount(11, ModuleKind.PSU, ModuleKind.CPU);
+        s.mount(12, ModuleKind.PSU);
         for (int x = 0; x <= 22; x++) s.cableAt(s.at(x, 0, 1));
         for (int i = 0; i < 3; i++) {
             s.io(3 + 2 * i, 2, false, i);
@@ -160,38 +177,9 @@ public final class RefineryPlantDemo {
             found++;
             if (router.connect(t)) wired++;
         }
-        // data probes on the product tanks: diesel, gasoline, kerosene, heavy fuel (nearest fluid port of each to where the demo puts it)
-        int[][] tanksAt = {{37, -60}, {19, -60}, {1, -60}, {10, -60}};
-        int probes = 0;
-        for (int ch = 0; ch < tanksAt.length; ch++) {
-            BlockPos best = null;
-            Direction bestSide = null;
-            double bd = 1e9;
-            for (BlockPos q : BlockPos.betweenClosed(px + tanksAt[ch][0] - 6, y, pz + tanksAt[ch][1] - 6, px + tanksAt[ch][0] + 6, y + 6, pz + tanksAt[ch][1] + 6)) {
-                if (!level.getBlockState(q).hasBlockEntity()) continue;
-                for (Direction d : Direction.values()) {
-                    if (!router.free(q.relative(d))) continue;
-                    var fh = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d);
-                    if (fh == null || fh.getTanks() == 0 || fh.getTankCapacity(0) < 50000) continue;
-                    double dist = q.distSqr(new BlockPos(px + tanksAt[ch][0], q.getY(), pz + tanksAt[ch][1]));
-                    if (dist < bd) {
-                        bd = dist;
-                        best = q.immutable();
-                        bestSide = d;
-                    }
-                }
-            }
-            if (best == null) continue;
-            BlockPos pp = best.relative(bestSide);
-            // a network coupler on an ME cable against the tank (its words: %MW16 + 4 x n)
-            meCable(level, pp);
-            var part = appeng.api.parts.PartHelper.setPart(level, pp, bestSide.getOpposite(), null, Ae2Compat.ADAPTER.get());
-            lastInfo += " coupler" + ch + (part == null ? ":none" : ":ok") + (router.connect(pp) ? "+path" : "-nopath");
-            router.net.add(pp);
-            router.placed.add(pp);
-            probes++;
-            router.connect(pp);
-        }
+        // network couplers on every machine of the plant (units, tanks, motors, gensets), named for the programs
+        stage = "couplers";
+        int probes = couplers(level, router, px, y, pz);
         level.setBlock(s.at(18, 0, 2), Automation.LAPTOP.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         // the HMI operator panel on a wall at the east end of the control room
         for (int yy = 0; yy <= 1; yy++) s.put(21, yy, 3, Blocks.POLISHED_ANDESITE);
@@ -204,30 +192,36 @@ public final class RefineryPlantDemo {
         stage = "program and drives";
         // 6. the program and the drives
         try {
-            String text = new String(RefineryPlantDemo.class.getResourceAsStream("/mcautomation_ai/examples/refinery_plant.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            head.plc.loadProgram(com.jambonbeurre78.automation.station.ProjectFile.read(text).programTag());
+            for (int k = 0; k < 2; k++) {
+                String file = k == 0 ? "refinery_plc1_crude.json" : "refinery_plc2_conversion.json";
+                String text = new String(RefineryPlantDemo.class.getResourceAsStream("/mcautomation_ai/examples/" + file).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                (k == 0 ? head : head2).plc.loadProgram(com.jambonbeurre78.automation.station.ProjectFile.read(text).programTag());
+            }
         } catch (Exception e) {
             return List.of("Raffinerie posee, programme illisible (" + e.getMessage() + ").");
         }
-        int[] drive = new int[7];
         for (int sct = 0, k = 0; sct < 2; sct++)
             for (int slot = 0; slot < 8; slot++) {
                 ItemStack st = ((SectionBlockEntity) level.getBlockEntity(s.at(sct, 0, 0))).slots.getStackInSlot(slot);
-                if (st.getItem() instanceof com.jambonbeurre78.automation.cabinet.RackModuleItem m && m.kind == ModuleKind.VFD && k < 7) {
+                if (st.getItem() instanceof com.jambonbeurre78.automation.cabinet.RackModuleItem m && m.kind == ModuleKind.VFD && k < NAMES.length) {
                     Hardware.setDriveParam(st, Hardware.SPEED1, 256);
                     Hardware.setDriveParam(st, Hardware.SPEED2, 256);
                     Hardware.setDriveParam(st, Hardware.RAMP, 100);
                     k++;
                 }
             }
-        head.programChanged();
-        head.plc.running = true;
-        head.sync();
+        for (SectionBlockEntity h : List.of(head, head2)) {
+            h.programChanged();
+            h.plc.running = true;
+            h.sync();
+        }
         List<String> out = new ArrayList<>();
         out.add("SALLE DE COMMANDE : armoire en X=" + lastHead.getX() + " Y=" + lastHead.getY() + " Z=" + lastHead.getZ() + " (a 5-6 blocs au sud de ta position de depart), 2 armoires + leviers + lampes + PC + HMI. Raffinerie au nord-est. /tp pour y aller.");
         out.add(powered ? "L'armoire est alimentee par le reseau des V16 (cable Mekanism), sans alimentation creative : attends que les V16 demarrent."
                 : "ATTENTION : pas de passage libre pour le cable Mekanism : armoire chargee a la main (2 M FE).");
-        out.add("RESEAU ME : " + lastCables + " cables ME poses dans toute la raffinerie, " + found + " bornes moteur (D0..D6 : " + String.join(", ", NAMES) + ") et " + lastProbes + " coupleurs reseau sur les bacs (ils supervisent les machines : +40 %).");
+        out.add("RESEAU ME : " + lastCables + " cables ME, " + found + " bornes moteur sur le PLC_1 (D0..D3 : " + String.join(", ", NAMES) + ") et " + lastProbes
+                + " coupleurs nommes (" + String.join(" ", lastUnits) + ") : chaque machine est une E/S du programme (NOM.SIGNAL en ST).");
+        out.add("PLC_1 (armoire de gauche) : brut, dessaleur, four, colonne, bacs, transferts. PLC_2 (armoire de droite) : conversion (vide, coker, FCC, reformeur, hydrotraitement, Claus, blending). Programmes en ST, a voir dans NX Studio.");
         out.add("HMI : pupitre operateur au bout de la salle (clic droit). SCADA : PC portable a cote de l'armoire, vue SCADA dans l'arbre de NX Studio.");
         if (false) out.add("Baie ME derriere l'armoire (AE2) : coupleur + acceptation d'energie sur le reseau des V16 + tiroir avec une cellule 4k. %MW8 = stock de coke, %MW9 = stock de soufre ; le coker s'arrete si le coke depasse 1000. Amene coke / soufre dans l'ME (bus d'import sur les coffres).");
         out.add("Leviers I0 = marche, I1 = arret, I2 = arret d'urgence. Sequence : pompe brut, separateur (+3 s), puis le reste (+8 s). Lampe rouge Q0 = alarme, verte Q1 = tout tourne.");
@@ -240,6 +234,104 @@ public final class RefineryPlantDemo {
 
     static void meCable(ServerLevel level, BlockPos p) {
         if (appeng.api.parts.PartHelper.getPartHost(level, p) == null) appeng.api.parts.PartHelper.setPart(level, p, null, null, CABLE_ITEM());
+    }
+
+    /**
+     * A named network coupler on every MDG machine: blocks of the same kind that touch make one machine; its coupler goes on
+     * a free cell beside it at ground level, nearest the control room, and the router joins it to the ME network. Tanks are
+     * named by their place in the tank row, motors after the unit they drive (M_SEP...), duplicates _2, _3.
+     */
+    private static int couplers(ServerLevel level, Router router, int px, int y, int pz) {
+        java.util.Map<BlockPos, String> kinds = new java.util.HashMap<>();
+        for (BlockPos q : BlockPos.betweenClosed(px - 4, y - 7, pz - 82, px + 104, y + 24, pz + 2)) {
+            if (level.getBlockState(q).isAir()) continue;
+            String k = com.jambonbeurre78.automation.compat.MdgMachines.kind(level, q);
+            if (k != null) kinds.put(q.immutable(), k);
+        }
+        record Machine(String kind, List<BlockPos> cells) {
+            double cx() { return cells.stream().mapToInt(BlockPos::getX).average().orElse(0); }
+            double cz() { return cells.stream().mapToInt(BlockPos::getZ).average().orElse(0); }
+            int minX() { return cells.stream().mapToInt(BlockPos::getX).min().orElse(0); }
+        }
+        List<Machine> machines = new ArrayList<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (var e : kinds.entrySet()) {
+            if (!seen.add(e.getKey())) continue;
+            List<BlockPos> cells = new ArrayList<>();
+            java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>(List.of(e.getKey()));
+            while (!todo.isEmpty()) {
+                BlockPos c = todo.poll();
+                cells.add(c);
+                for (Direction d : Direction.values()) {
+                    BlockPos n = c.relative(d);
+                    if (e.getValue().equals(kinds.get(n)) && seen.add(n)) todo.add(n);
+                }
+            }
+            machines.add(new Machine(e.getValue(), cells));
+        }
+        machines.sort(Comparator.comparingDouble(Machine::cx).thenComparingDouble(Machine::cz));
+        java.util.Map<Machine, String> names = new java.util.LinkedHashMap<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        java.util.function.Function<String, String> unique = n -> {
+            String u = n;
+            for (int k = 2; used.contains(u); k++) u = n + "_" + k;
+            used.add(u);
+            return u;
+        };
+        for (Machine m : machines) {
+            if (m.kind().contains("motor")) continue;
+            String n;
+            if (m.kind().equals("storage_tank")) {
+                int best = 0;
+                for (int i = 1; i < TANK_X.length; i++) if (Math.abs(m.minX() - px - TANK_X[i]) < Math.abs(m.minX() - px - TANK_X[best])) best = i;
+                n = TANK_NAMES[best];
+            } else n = UNIT_NAMES.getOrDefault(m.kind(), m.kind().toUpperCase(java.util.Locale.ROOT));
+            names.put(m, unique.apply(n));
+        }
+        for (Machine m : machines) {
+            if (!m.kind().contains("motor")) continue;
+            Machine near = null;
+            double bd = 1e9;
+            for (var e : names.entrySet()) {
+                if (e.getKey().kind().equals("storage_tank") || e.getKey().kind().equals("genset")) continue;
+                double d = Math.hypot(e.getKey().cx() - m.cx(), e.getKey().cz() - m.cz());
+                if (d < bd) { bd = d; near = e.getKey(); }
+            }
+            names.put(m, unique.apply(near != null && bd < 14 ? "M_" + names.get(near) : "M_" + m.kind().toUpperCase(java.util.Locale.ROOT)));
+        }
+        lastUnits.clear();
+        int n = 0;
+        for (var e : names.entrySet()) {
+            BlockPos best = null;
+            Direction bestSide = null;
+            double bd = 1e9;
+            for (BlockPos c : e.getKey().cells()) {
+                for (Direction d : Direction.values()) {
+                    BlockPos f = c.relative(d);
+                    if (kinds.containsKey(f) || !router.free(f) || d == Direction.UP) continue;
+                    double score = Math.abs(f.getY() - y) * 50 + Math.hypot(f.getX() - px, f.getZ() - (pz + 6)) + (d == Direction.DOWN ? 500 : 0);
+                    if (score < bd) { bd = score; best = c; bestSide = d; }
+                }
+            }
+            if (best == null) continue;
+            BlockPos pp = best.relative(bestSide);
+            meCable(level, pp);
+            var part = appeng.api.parts.PartHelper.setPart(level, pp, bestSide.getOpposite(), null, Ae2Compat.ADAPTER.get());
+            if (part instanceof com.jambonbeurre78.automation.part.NetworkAdapterPart a) a.setName(e.getValue());
+            router.connect(pp);
+            router.net.add(pp);
+            router.placed.add(pp);
+            lastUnits.add(e.getValue());
+            n++;
+        }
+        return n;
+    }
+
+    /** The machine a named coupler of the demo watches (the cabinet head when there is none). */
+    public static BlockPos unitPos(ServerLevel level, String name) {
+        if (!(level.getBlockEntity(lastHead) instanceof SectionBlockEntity head)) return lastHead;
+        for (var a : head.gridAdapters()) if (a.unitName().equals(name)) return a.target();
+        return lastHead;
     }
 
     /** The control room: blocks placed relative to the cabinet head. */
@@ -260,14 +352,15 @@ public final class RefineryPlantDemo {
                     for (int y = 0; y <= 5; y++) level.setBlock(at(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
-        SectionBlockEntity cabinet(int n) {
-            for (int i = 0; i < n; i++) {
+        SectionBlockEntity cabinet(int x0, int n) {
+            for (int j = 0; j < n; j++) {
+                int i = x0 + j;
                 BlockState st = Automation.SECTION.get().defaultBlockState().setValue(CabinetSectionBlock.FACING, Direction.SOUTH)
-                        .setValue(CabinetSectionBlock.LEFT, i > 0).setValue(CabinetSectionBlock.RIGHT, i < n - 1);
+                        .setValue(CabinetSectionBlock.LEFT, j > 0).setValue(CabinetSectionBlock.RIGHT, j < n - 1);
                 level.setBlock(at(i, 0, 0), st, Block.UPDATE_ALL);
                 level.setBlock(at(i, 1, 0), st.setValue(CabinetSectionBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
             }
-            return (SectionBlockEntity) level.getBlockEntity(at(0, 0, 0));
+            return (SectionBlockEntity) level.getBlockEntity(at(x0, 0, 0));
         }
 
         void mount(int section, ModuleKind... kinds) {

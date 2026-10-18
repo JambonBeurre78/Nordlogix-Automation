@@ -488,7 +488,7 @@ public final class StProgram {
                 }
                 return n.ref.type();
             }
-            Object s = symbols.get(n.name.toUpperCase(Locale.ROOT));
+            Object s = n.tag ? null : symbols.get(n.name.toUpperCase(Locale.ROOT));
             if (s instanceof Var v) {
                 n.slot = v.slot;
                 n.ref = v.at;
@@ -500,7 +500,7 @@ public final class StProgram {
             }
             n.ref = io.tag(n.name);
             if (n.ref != null) return n.ref.type();
-            error(n, "unknown variable " + n.name + " (declare it between VAR and END_VAR, or name a PLC tag)");
+            error(n, n.tag ? "no PLC tag \"" + n.name + "\" (add it to the tag table)" : "unknown variable " + n.name + " (declare it between VAR and END_VAR, or name a PLC tag)");
             return null;
         }
         if (e instanceof Ast.Member m) {

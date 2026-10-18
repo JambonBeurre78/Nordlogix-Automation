@@ -1,0 +1,137 @@
+{
+  "format": "nx-studio-1",
+  "tags": [
+    {
+      "name": "Start_PB",
+      "address": "%I0.0",
+      "comment": "start the crude unit (lever)"
+    },
+    {
+      "name": "Stop_PB",
+      "address": "%I0.1",
+      "comment": "stop the crude unit (lever)"
+    },
+    {
+      "name": "ESD",
+      "address": "%I0.2",
+      "comment": "emergency shutdown lever: on = trip"
+    },
+    {
+      "name": "Plant_Run",
+      "address": "%M0.0",
+      "comment": "#shared crude unit started (PLC_2 reads it)"
+    },
+    {
+      "name": "Unit_Running",
+      "address": "%M0.1",
+      "comment": "#shared crude unit fully running (step 50)"
+    },
+    {
+      "name": "AL_ESD",
+      "address": "%M1.0",
+      "comment": "#alarm Emergency shutdown"
+    },
+    {
+      "name": "AL_NoCrude",
+      "address": "%M1.1",
+      "comment": "#alarm No crude: desalter feed empty for 30 s"
+    },
+    {
+      "name": "AL_TankHH",
+      "address": "%M1.2",
+      "comment": "#alarm Product tank high-high: column stopped"
+    },
+    {
+      "name": "AL_FuelGas",
+      "address": "%M1.3",
+      "comment": "#alarm Furnace fuel gas low"
+    },
+    {
+      "name": "AL_MotorTrip",
+      "address": "%M1.4",
+      "comment": "#alarm Motor heat safety tripped (crude unit)"
+    },
+    {
+      "name": "AL_DayTank",
+      "address": "%M1.5",
+      "comment": "#alarm Diesel day tank low: generators at risk"
+    },
+    {
+      "name": "Alarm",
+      "address": "%Q0.0",
+      "comment": "alarm lamp (any alarm of PLC_1)"
+    },
+    {
+      "name": "All_Running",
+      "address": "%Q0.1",
+      "comment": "green lamp: crude unit running"
+    },
+    {
+      "name": "Crude_Pump",
+      "address": "%D0",
+      "comment": "W22 on the crude shaft pump"
+    },
+    {
+      "name": "Separator",
+      "address": "%D1",
+      "comment": "W22 under the desalter"
+    },
+    {
+      "name": "Gasoline_Pump",
+      "address": "%D2",
+      "comment": "gasoline transfer pump"
+    },
+    {
+      "name": "Diesel_Pump",
+      "address": "%D3",
+      "comment": "diesel pump to the V16 day tank"
+    },
+    {
+      "name": "Step",
+      "address": "%MW0",
+      "comment": "sequence step (0 stopped .. 50 running, 90 stopping)"
+    },
+    {
+      "name": "Crude_Total",
+      "address": "%MW1",
+      "comment": "crude desalted since start, mB"
+    },
+    {
+      "name": "Sep_Rate_SP",
+      "address": "%MW2",
+      "comment": "desalter rate set by the PID, %"
+    },
+    {
+      "name": "Furnace_Rate_SP",
+      "address": "%MW3",
+      "comment": "furnace rate set by the PID, %"
+    },
+    {
+      "name": "Column_Rate_SP",
+      "address": "%MW4",
+      "comment": "column rate (tank levels), %"
+    },
+    {
+      "name": "Residue_Level",
+      "address": "%MW5",
+      "comment": "#shared column residue level, %"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Process control (CRUDE_UNIT, Structured Text)",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "CRUDE_UNIT"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "CRUDE_UNIT",
+      "st": "(* PLC_1 - CRUDE UNIT\n   pumpjacks -> crude pump (D0) -> desalter SEP (D1) -> FURNACE -> atmospheric COLUMN -> product tanks\n   start / stop sequence with step times, level control with PID, interlocks with hysteresis,\n   totals and alarms. Machines are read and driven by name: UNIT.SIGNAL (network couplers). *)\nVAR\n  step : INT;          (* 0 stopped, 10 crude, 20 desalter, 30 furnace, 40 column, 50 running, 90 stopping *)\n  lastStep : INT;\n  stepTime : TIME;\n  sepPid : PID;        (* desalter rate holds the furnace feed level *)\n  furPid : PID;        (* furnace rate holds the column feed level *)\n  tankHH : SR;         (* product tanks high-high: the column stops *)\n  tankMax : REAL;\n  colRate : REAL;\n  crudeLow : TON;\n  dayLow : TON;\nEND_VAR\n\n(* ---- operator: start / stop / emergency shutdown (levers on the desk) ---- *)\n\"Plant_Run\" := (\"Start_PB\" OR \"Plant_Run\") AND NOT \"Stop_PB\" AND NOT \"ESD\";\n\"AL_ESD\" := \"ESD\";\n\n(* ---- step timer ---- *)\nIF step <> lastStep THEN\n  stepTime := T#0ms;\n  lastStep := step;\nELSE\n  stepTime := stepTime + T#50ms;\nEND_IF\n\n(* ---- start / stop sequence ---- *)\nIF \"ESD\" THEN\n  step := 0;\nELSIF NOT \"Plant_Run\" AND step > 0 AND step < 90 THEN\n  step := 90;\nEND_IF\n\nCASE step OF\n  0:  (* stopped *)\n      IF \"Plant_Run\" THEN step := 10; END_IF\n  10: (* the crude pump fills the desalter *)\n      IF SEP.CRUDE_LVL > 20.0 AND stepTime > T#3s THEN step := 20; END_IF\n  20: (* desalter at speed: desalted crude to the furnace *)\n      IF FURNACE.FEED_LVL > 10.0 AND stepTime > T#5s THEN step := 30; END_IF\n  30: (* the furnace heats the crude *)\n      IF COLUMN.FEED_LVL > 10.0 AND stepTime > T#5s THEN step := 40; END_IF\n  40: (* the column draws its cuts *)\n      IF stepTime > T#5s THEN step := 50; END_IF\n  50: ; (* running *)\n  90: (* controlled stop: feed first, the furnace 10 s later, the column empties 20 s *)\n      IF stepTime > T#20s THEN step := 0; END_IF\nEND_CASE\n\n(* ---- what runs in each step ---- *)\n\"Crude_Pump\" := step >= 10 AND step < 90;\n\"Separator\" := step >= 20 AND step < 90;\nSEP.RUN := step >= 20 AND step < 90;\nFURNACE.RUN := step >= 30 AND (step < 90 OR stepTime < T#10s);\nCOLUMN.RUN := step >= 40 AND NOT tankHH.Q1;\n\"Unit_Running\" := step = 50;\n\n(* ---- level control: each unit feeds the next at the rate that holds its feed level ---- *)\nsepPid(PV := FURNACE.FEED_LVL, SP := 60.0, KP := 3.0, TI := 20.0, MIN := 10.0, MAX := 100.0, MAN := step < 20, MAN_OUT := 50.0);\nSEP.RATE_SP := sepPid.OUT;\nfurPid(PV := COLUMN.FEED_LVL, SP := 50.0, KP := 3.0, TI := 20.0, MIN := 10.0, MAX := 100.0, MAN := step < 30, MAN_OUT := 50.0);\nFURNACE.RATE_SP := furPid.OUT;\n\n(* ---- product tanks: the column slows down above 80 %, stops at 95 %, restarts under 85 % ---- *)\ntankMax := MAX(T_KERO.TANK_LVL, T_HEAVY.TANK_LVL, T_DIESEL.TANK_LVL, COLUMN.NAPHTHA_LVL, COLUMN.GAS_OIL_LVL);\ntankHH(S1 := tankMax > 95.0, R := tankMax < 85.0);\ncolRate := LIMIT(20.0, (100.0 - tankMax) * 5.0, 100.0);\nCOLUMN.RATE_SP := colRate;\n\n(* ---- transfer pumps ---- *)\n\"Gasoline_Pump\" := \"Plant_Run\" AND T_GASO.TANK_LVL < 95.0;\n\"Diesel_Pump\" := T_DIESEL.TANK_LVL < 95.0;   (* the generators live on the day tank: runs even when stopped *)\n\n(* ---- alarms ---- *)\ncrudeLow(IN := step >= 10 AND step < 90 AND SEP.CRUDE_LVL < 5.0, PT := T#30s);\n\"AL_NoCrude\" := crudeLow.Q;\n\"AL_TankHH\" := tankHH.Q1;\n\"AL_FuelGas\" := step >= 30 AND step < 90 AND FURNACE.FUEL_GAS_LVL < 1.0;\n\"AL_MotorTrip\" := M_SEP.TRIPPED OR M_SEP_2.TRIPPED OR M_FURNACE.TRIPPED;\ndayLow(IN := T_DIESEL.TANK_LVL < 10.0, PT := T#10s);\n\"AL_DayTank\" := dayLow.Q;\n\"Alarm\" := \"AL_ESD\" OR \"AL_NoCrude\" OR \"AL_TankHH\" OR \"AL_FuelGas\" OR \"AL_MotorTrip\" OR \"AL_DayTank\";\n\"All_Running\" := step = 50;\n\n(* ---- figures for the HMI / SCADA ---- *)\n\"Step\" := INT_TO_REAL(step);\n\"Crude_Total\" := \"Crude_Total\" + SEP.RATE;\n\"Sep_Rate_SP\" := sepPid.OUT;\n\"Furnace_Rate_SP\" := furPid.OUT;\n\"Column_Rate_SP\" := colRate;\n\"Residue_Level\" := COLUMN.RESIDUE_LVL;\n"
+    }
+  ]
+}

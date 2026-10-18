@@ -241,6 +241,12 @@ public class SectionBlockEntity extends GridBlockEntity {
     private java.util.Set<String> lastUnits = java.util.Set.of();
 
     public java.util.Set<String> units() { return lastUnits; }
+
+    /** The network couplers on this cabinet's ME network. */
+    public List<NetworkAdapterPart> gridAdapters() {
+        var g = grid();
+        return g == null ? List.of() : new ArrayList<>(g.getMachines(NetworkAdapterPart.class));
+    }
     private boolean firstTick = true;
 
     public SectionBlockEntity(BlockPos pos, BlockState state) {
@@ -446,7 +452,23 @@ public class SectionBlockEntity extends GridBlockEntity {
             @Override
             public double get(String unit, String key) {
                 NetworkAdapterPart a = units.get(unit);
-                return a == null ? 0 : a.signal(key);
+                if (a != null) return a.signal(key);
+                // PLC_n.Tag / PLC_n.MW3: another PLC of the network, its #shared tags only
+                if (unit.startsWith("PLC_")) try {
+                    int n = Integer.parseInt(unit.substring(4)) - 1;
+                    if (n < 0 || n >= heads.size()) return 0;
+                    com.jambonbeurre78.automation.plc.Plc o = heads.get(n).plc;
+                    Integer op = o.findTag(key);
+                    if (op == null) {
+                        int ad = com.jambonbeurre78.automation.plc.Plc.parseAddress(key);
+                        op = ad < 0 ? null : ad;
+                    }
+                    if (op == null || !o.isShared(op)) return 0;
+                    return com.jambonbeurre78.automation.plc.Operand.numeric(op) ? o.value(op) : o.bit(op) ? 1 : 0;
+                } catch (NumberFormatException e) {
+                    return 0;
+                }
+                return 0;
             }
 
             @Override

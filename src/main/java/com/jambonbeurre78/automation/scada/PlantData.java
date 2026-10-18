@@ -81,15 +81,24 @@ public final class PlantData {
             BlockPos tp = a.target();
             if (!level.hasChunkAt(tp)) continue;
             CompoundTag u = new CompoundTag();
-            String name = level.getBlockState(tp).getBlock().getName().getString();
-            var fh = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, tp, a.faceOfTarget());
-            if (fh != null) for (int i = 0; i < fh.getTanks(); i++)
-                if (!fh.getFluidInTank(i).isEmpty()) { name = name + ": " + fh.getFluidInTank(i).getHoverName().getString(); break; }
-            u.putString("N", name);
+            // the machine by its name in the programs, its run state, its main level and its rate
+            var sig = a.signals();
+            String main = null;
+            for (String k : sig.keySet()) if (k.endsWith("_LVL") && !k.startsWith("FLUID")) { main = k; break; }
+            float lvl = main != null ? sig.get(main).floatValue() : sig.getOrDefault("FLUID_LVL", 0.0).floatValue();
+            u.putString("N", a.unitName());
+            u.putBoolean("Run", sig.getOrDefault("RUNNING", 0.0) != 0);
+            u.putBoolean("Trip", sig.getOrDefault("TRIPPED", 0.0) != 0);
+            StringBuilder v = new StringBuilder();
+            if (main != null) v.append(main, 0, main.length() - 4).append(' ').append(Math.round(lvl)).append('%');
+            if (sig.containsKey("RATE")) v.append(v.length() > 0 ? "  " : "").append(Math.round(sig.get("RATE"))).append(" mB/t");
+            else if (sig.containsKey("RPM")) v.append(v.length() > 0 ? "  " : "").append(Math.round(sig.get("RPM"))).append(" rpm");
+            else if (sig.containsKey("KW")) v.append(v.length() > 0 ? "  " : "").append(Math.round(sig.get("KW"))).append(" kW");
+            u.putString("V", v.toString());
             float[] w = a.words();
             u.putFloat("E", w[0]);
             u.putFloat("F", w[1]);
-            u.putFloat("P", w[2]);
+            u.putFloat("P", lvl);
             u.putFloat("I", w[3]);
             u.putBoolean("Sup", com.jambonbeurre78.automation.compat.MdgMotors.supervised(level, tp));
             units.add(u);

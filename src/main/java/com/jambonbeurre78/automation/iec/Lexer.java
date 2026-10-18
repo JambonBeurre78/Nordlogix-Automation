@@ -59,7 +59,7 @@ final class Lexer {
             if (ch(0) != '"') throw err("missing closing \"");
             String name = src.substring(s, pos);
             adv();
-            return new Tok(K.IDENT, name, null, 0, l, c);
+            return new Tok(K.IDENT, "\"" + name, null, 0, l, c);   // the quote marks a PLC tag
         }
         if (Character.isLetter(h) || h == '_') {
             int s = pos;

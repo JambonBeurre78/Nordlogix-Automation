@@ -87,9 +87,9 @@ public final class ProcessView {
             CompoundTag u = units.getCompound(i);
             box(g, x + 4, uy, split - 4, uy + 18, PANEL);
             boolean sup = u.getBoolean("Sup");
-            box(g, x + 4, uy, x + 6, uy + 18, sup ? OK : LINE);
+            box(g, x + 4, uy, x + 6, uy + 18, u.getBoolean("Trip") ? BAD : u.getBoolean("Run") ? OK : sup ? 0xFF2F6F4F : LINE);
             float pct = u.getFloat("P");
-            String val = u.getFloat("F") > 0 ? num(u.getFloat("F")) + " mB" : u.getFloat("E") > 0 ? num(u.getFloat("E")) + " % FE" : u.getFloat("I") > 0 ? num(u.getFloat("I")) + " items" : "-";
+            String val = u.contains("V") && !u.getString("V").isEmpty() ? u.getString("V") : u.getFloat("F") > 0 ? num(u.getFloat("F")) + " mB" : u.getFloat("E") > 0 ? num(u.getFloat("E")) + " % FE" : u.getFloat("I") > 0 ? num(u.getFloat("I")) + " items" : "-";
             int bw = split - x - 70;
             box(g, x + 9, uy + 12, x + 9 + bw, uy + 15, LINE);
             box(g, x + 9, uy + 12, x + 9 + Math.round(bw * Math.min(1f, Math.max(pct, u.getFloat("E")) / 100f)), uy + 15, pct > 90 ? WARN : ACC);

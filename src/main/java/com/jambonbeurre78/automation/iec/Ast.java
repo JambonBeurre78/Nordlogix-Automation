@@ -34,13 +34,17 @@ final class Ast {
     /** A variable, a tag or an address. After checking: slot >= 0 = local variable, ref != null = outside. */
     static final class Name extends Expr {
         final String name;
-        final boolean address;
+        final boolean address, tag;
         int slot = -1;
         IoBridge.Ref ref;
 
-        Name(String name, boolean address) {
+        Name(String name, boolean address) { this(name, address, false); }
+
+        /** tag: written "Name" (a PLC tag, never a local variable). */
+        Name(String name, boolean address, boolean tag) {
             this.name = name;
             this.address = address;
+            this.tag = tag;
         }
     }
 

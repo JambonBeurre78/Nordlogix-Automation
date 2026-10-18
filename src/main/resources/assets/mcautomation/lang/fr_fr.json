@@ -234,5 +234,7 @@
   "nx.mcautomation.tool.13": "Front montant",
   "nx.mcautomation.tool.14": "Front descendant",
   "nx.mcautomation.tool.15": "Impulsion",
-  "info.mcautomation.compile.st": "ST %s"
+  "info.mcautomation.compile.st": "ST %s",
+  "message.mcautomation.adapter.named": "Coupleur nommé %s : les programmes le lisent comme %s.SIGNAL",
+  "message.mcautomation.adapter.io": "%s : %s"
 }

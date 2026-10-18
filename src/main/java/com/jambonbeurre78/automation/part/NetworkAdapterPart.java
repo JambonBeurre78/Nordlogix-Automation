@@ -121,7 +121,7 @@ public class NetworkAdapterPart extends AutoPart {
         if (held.is(net.minecraft.world.item.Items.NAME_TAG) && held.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
             if (!player.level().isClientSide) {
                 setName(held.getHoverName().getString());
-                player.displayClientMessage(Component.translatable("message.mcautomation.adapter.named", unitName()), true);
+                player.displayClientMessage(Component.translatable("message.mcautomation.adapter.named", unitName(), unitName()), true);
             }
             return true;
         }

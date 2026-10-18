@@ -583,9 +583,12 @@ public final class Plc {
 
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
         private Ref external(String unit, String key) {
-            com.jambonbeurre78.automation.iec.Type t = BOOL_SIGNALS.contains(key) ? com.jambonbeurre78.automation.iec.Type.BOOL
-                    : com.jambonbeurre78.automation.iec.Type.REAL;
-            boolean cmd = COMMANDS.contains(key);
+            // another PLC: an address gives its type, a tag name is a BOOL; a machine: its BOOL signals, the rest REAL
+            boolean plc = unit.matches("PLC_\\d+");
+            int ad = plc ? parseAddress(key) : -1;
+            boolean bool = plc ? ad < 0 || !Operand.numeric(ad) : BOOL_SIGNALS.contains(key);
+            com.jambonbeurre78.automation.iec.Type t = bool ? com.jambonbeurre78.automation.iec.Type.BOOL : com.jambonbeurre78.automation.iec.Type.REAL;
+            boolean cmd = !plc && COMMANDS.contains(key);
             return new Ref() {
                 @Override public com.jambonbeurre78.automation.iec.Type type() { return t; }
                 @Override public double get() { return external == null ? 0 : external.get(unit, key); }

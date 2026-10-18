@@ -41,6 +41,7 @@ final class Parser {
     private String ident() {
         Lexer.Tok t = peek();
         if (t.k() != Lexer.K.IDENT || KEYWORDS.contains(t.up())) throw err(t, "expected a name but found " + t.text());
+        if (t.text().startsWith("\"")) throw err(t, "a \"quoted\" name is a PLC tag: declare local variables without quotes");
         return take().text();
     }
 
@@ -325,6 +326,10 @@ final class Parser {
             return e;
         }
         if (t.k() != Lexer.K.IDENT) throw err(t, "expected a value but found " + t.text());
+        if (t.text().startsWith("\"")) {
+            take();
+            return new Ast.Name(t.text().substring(1), false, true).at(t);
+        }
         String name = ident();
         if (accept("(")) {
             List<Ast.Arg> args = new ArrayList<>();
