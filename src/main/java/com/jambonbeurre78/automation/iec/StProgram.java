@@ -245,6 +245,8 @@ public final class StProgram {
             v = n.type.norm(v);
             if (n.ref != null) n.ref.set(v);
             else values[n.slot] = v;
+        } else if (target instanceof Ast.Member m && m.ref != null) {
+            m.ref.set(m.type.norm(v));
         } else if (target instanceof Ast.Member m) {
             Fb fb = insts.get(m.fb).fb;
             (m.output ? fb.out : fb.in)[m.pin] = m.type.norm(v);
@@ -255,6 +257,7 @@ public final class StProgram {
         if (e instanceof Ast.Lit l) return l.v;
         if (e instanceof Ast.Name n) return n.ref != null ? n.type.norm(n.ref.get()) : values[n.slot];
         if (e instanceof Ast.Member m) {
+            if (m.ref != null) return m.type.norm(m.ref.get());
             Fb fb = insts.get(m.fb).fb;
             return (m.output ? fb.out : fb.in)[m.pin];
         }
@@ -463,7 +466,8 @@ public final class StProgram {
 
     private void writable(Ast.Expr target) {
         if (target instanceof Ast.Name n && n.ref != null && !n.ref.writable()) error(n, n.name + " is read-only (an input)");
-        if (target instanceof Ast.Member m && m.output) error(m, m.inst + "." + m.field + " is an output of the block: read it, do not write it");
+        if (target instanceof Ast.Member m && m.ref != null && !m.ref.writable()) error(m, m.inst + "." + m.field + " is a measure: read it, do not write it");
+        if (target instanceof Ast.Member m && m.ref == null && m.output) error(m, m.inst + "." + m.field + " is an output of the block: read it, do not write it");
     }
 
     /** Types an expression (and resolves its names); null after an error. */
@@ -502,7 +506,9 @@ public final class StProgram {
         if (e instanceof Ast.Member m) {
             Object s = symbols.get(m.inst.toUpperCase(Locale.ROOT));
             if (!(s instanceof Inst i)) {
-                error(m, m.inst + " is not a block instance");
+                m.ref = s == null ? io.tag(m.inst + "." + m.field) : null;
+                if (m.ref != null) return m.ref.type();
+                error(m, m.inst + " is not a block instance" + (s == null ? " nor a named machine" : ""));
                 return null;
             }
             m.fb = insts.indexOf(i);

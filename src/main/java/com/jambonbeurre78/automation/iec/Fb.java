@@ -216,7 +216,46 @@ public abstract class Fb {
         protected void run(long dt) { out[0] = d(!b(in[1]) && (b(in[0]) || b(out[0]))); }
     });
 
-    public static final Def[] ALL = {TON, TOF, TP, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS};
+    private static final Type R = Type.REAL;
+
+    /**
+     * PID controller (like Siemens PID_Compact, simplified): OUT = KP * (e + 1/TI * integral(e) + TD * de/dt), e = SP - PV
+     * (REVERSE: e = PV - SP, e.g. a pump that lowers a level), limited to MIN..MAX with anti-windup. MAN: OUT = MAN_OUT
+     * (bumpless back to auto). TI and TD in seconds (TI 0 = no integral). Runs on the real scan time.
+     */
+    public static final Def PID = new Def("PID", new String[] {"PV", "SP", "KP", "TI", "TD", "MIN", "MAX", "MAN", "MAN_OUT", "REVERSE"},
+            new Type[] {R, R, R, R, R, R, R, B, R, B}, new String[] {"OUT", "ERR"}, new Type[] {R, R}, () -> new Fb(Fb.PID, 2) {
+        {
+            in[2] = 1;      // KP
+            in[6] = 100;    // MAX
+        }
+
+        @Override
+        protected void run(long dt) {
+            double s = dt / 1000.0;
+            double e = b(in[9]) ? in[0] - in[1] : in[1] - in[0];
+            double kp = in[2], ti = in[3], td = in[4], lo = Math.min(in[5], in[6]), hi = Math.max(in[5], in[6]);
+            double d = seeded && s > 0 ? (e - mem[1]) / s : 0;
+            mem[1] = e;
+            out[1] = e;
+            if (b(in[7])) {
+                out[0] = Math.max(lo, Math.min(hi, in[8]));
+                // bumpless: the integral takes what the manual output needs
+                mem[0] = kp != 0 && ti > 0 ? (out[0] / kp - e - td * d) * ti : 0;
+                return;
+            }
+            double integ = mem[0] + (ti > 0 ? e * s : 0);
+            double o = kp * (e + (ti > 0 ? integ / ti : 0) + td * d);
+            if (o > hi || o < lo) o = Math.max(lo, Math.min(hi, o));   // anti-windup: keep the integral where it was
+            else mem[0] = integ;
+            out[0] = o;
+        }
+
+        @Override
+        protected String[] memNames() { return new String[] {"I", "E_prev"}; }
+    });
+
+    public static final Def[] ALL = {TON, TOF, TP, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS, PID};
 
     public static Def def(String name) {
         for (Def d : ALL) if (d.name.equalsIgnoreCase(name)) return d;

@@ -49,6 +49,8 @@ final class Ast {
         final String inst, field;
         int fb = -1, pin = -1;
         boolean output;
+        /** UNIT.SIGNAL of the controller (a named machine) when inst is no block instance. */
+        IoBridge.Ref ref;
 
         Member(String inst, String field) {
             this.inst = inst;

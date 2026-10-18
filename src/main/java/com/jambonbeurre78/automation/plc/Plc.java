@@ -552,6 +552,19 @@ public final class Plc {
 
     public com.jambonbeurre78.automation.iec.IoBridge stBridge() { return new StBridge(); }
 
+    /** The named machines of the network, as Structured Text sees them (UNIT.KEY); set by the cabinet before each scan. */
+    public interface External {
+        double get(String unit, String key);
+
+        void set(String unit, String key, double value);
+    }
+
+    @javax.annotation.Nullable public transient External external;
+    /** Signals that are BOOL (the others are REAL) and the ones a program may write (commands). */
+    public static final java.util.Set<String> BOOL_SIGNALS = java.util.Set.of("RUNNING", "POWERED", "REMOTE", "RUN_CMD", "TRIPPED", "BROKEN",
+            "START_CMD", "RUN", "START", "RESET", "ONLINE"),
+            COMMANDS = java.util.Set.of("RUN", "RATE_SP", "START", "THROTTLE", "SPEED", "RESET");
+
     /** The PLC as seen from Structured Text: absolute addresses and tags. */
     final class StBridge implements com.jambonbeurre78.automation.iec.IoBridge {
         @Override
@@ -562,8 +575,23 @@ public final class Plc {
 
         @Override
         public Ref tag(String name) {
+            int dot = name.indexOf('.');
+            if (dot > 0) return external(name.substring(0, dot).toUpperCase(java.util.Locale.ROOT), name.substring(dot + 1).toUpperCase(java.util.Locale.ROOT));
             Integer op = findTag(name);
             return op == null ? null : ref(op);
+        }
+
+        /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
+        private Ref external(String unit, String key) {
+            com.jambonbeurre78.automation.iec.Type t = BOOL_SIGNALS.contains(key) ? com.jambonbeurre78.automation.iec.Type.BOOL
+                    : com.jambonbeurre78.automation.iec.Type.REAL;
+            boolean cmd = COMMANDS.contains(key);
+            return new Ref() {
+                @Override public com.jambonbeurre78.automation.iec.Type type() { return t; }
+                @Override public double get() { return external == null ? 0 : external.get(unit, key); }
+                @Override public boolean writable() { return cmd; }
+                @Override public void set(double v) { if (external != null) external.set(unit, key, v); }
+            };
         }
 
         private Ref ref(int op) {

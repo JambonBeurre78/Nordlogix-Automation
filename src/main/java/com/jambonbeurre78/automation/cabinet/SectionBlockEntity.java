@@ -237,6 +237,10 @@ public class SectionBlockEntity extends GridBlockEntity {
     private ItemStack lastCpu;
     /** Was in RUN when the power failed: goes back to RUN when it returns (like a PLC set to restart after a power loss). */
     private boolean resumeAfterPower;
+    /** Names of the machines the PLC sees (for the engineering tool). */
+    private java.util.Set<String> lastUnits = java.util.Set.of();
+
+    public java.util.Set<String> units() { return lastUnits; }
     private boolean firstTick = true;
 
     public SectionBlockEntity(BlockPos pos, BlockState state) {
@@ -429,7 +433,30 @@ public class SectionBlockEntity extends GridBlockEntity {
         if (plc.running && fault == Hardware.Fault.NONE && level.getGameTime() % 20 == 0)
             for (NetworkAdapterPart a : adapters) com.jambonbeurre78.automation.compat.MdgMotors.supervise(level, a.target(), 60);
         nativeBindings(adapters, heads);
+        // named machines (UNIT.KEY in Structured Text): the couplers by name, duplicates numbered _2, _3 by position
+        java.util.Map<String, NetworkAdapterPart> units = new java.util.HashMap<>();
+        adapters.sort(java.util.Comparator.comparing(NetworkAdapterPart::hostPos));
+        for (NetworkAdapterPart a : adapters) {
+            String n = a.unitName(), u = n;
+            for (int k = 2; units.containsKey(u); k++) u = n + "_" + k;
+            units.put(u, a);
+        }
+        lastUnits = units.keySet();
+        plc.external = new com.jambonbeurre78.automation.plc.Plc.External() {
+            @Override
+            public double get(String unit, String key) {
+                NetworkAdapterPart a = units.get(unit);
+                return a == null ? 0 : a.signal(key);
+            }
+
+            @Override
+            public void set(String unit, String key, double value) {
+                NetworkAdapterPart a = units.get(unit);
+                if (a != null) a.command(key, value);
+            }
+        };
         boolean[] out = plc.scan(inputs);
+        if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
         for (var a : aOuts)
             a.setPower(a.channel() < hw.analogOut && fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
         for (DigitalPart d : dOuts) d.setOutput(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);

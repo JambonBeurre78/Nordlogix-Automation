@@ -324,4 +324,55 @@ class StProgramTest {
         assertEquals(255, p.get("i"));
         assertEquals(2.0, p.get("r"), 1e-6);
     }
+
+    @Test
+    void pidHoldsALevel() {
+        // a tank drained by the process, filled by a pump the PID drives (OUT = pump %)
+        StProgram p = ok("""
+                VAR lvl : REAL := 20.0; pump : REAL; ctl : PID; END_VAR
+                ctl(PV := lvl, SP := 50.0, KP := 4.0, TI := 5.0, MIN := 0.0, MAX := 100.0);
+                pump := ctl.OUT;
+                lvl := lvl + pump * 0.01 - 0.3;
+                """);
+        for (int i = 0; i < 2000; i++) p.scan(50);
+        assertEquals(50.0, p.get("lvl"), 1.0);
+        assertEquals(30.0, p.get("pump"), 3.0);
+    }
+
+    @Test
+    void pidManualIsBumpless() {
+        StProgram p = ok("VAR man : BOOL := TRUE; o : REAL; c : PID; END_VAR c(PV := 40.0, SP := 50.0, KP := 2.0, TI := 10.0, MAN := man, MAN_OUT := 60.0); o := c.OUT;");
+        p.scan(50);
+        assertEquals(60.0, p.get("o"), 1e-6);
+        p.set("man", false);
+        p.scan(50);
+        assertEquals(60.0, p.get("o"), 1.0, "no jump when going back to auto");
+    }
+
+    @Test
+    void namedMachineSignals() {
+        java.util.Map<String, Double> plant = new java.util.HashMap<>(java.util.Map.of("SEP.CRUDE_LVL", 80.0, "SEP.RUN", 0.0));
+        IoBridge io = new IoBridge() {
+            @Override public Ref address(String a) { return null; }
+
+            @Override
+            public Ref tag(String name) {
+                String k = name.toUpperCase(java.util.Locale.ROOT);
+                if (!k.startsWith("SEP.")) return null;
+                boolean cmd = k.equals("SEP.RUN");
+                return new Ref() {
+                    public Type type() { return cmd ? Type.BOOL : Type.REAL; }
+                    public double get() { return plant.getOrDefault(k, 0.0); }
+                    public boolean writable() { return cmd; }
+                    public void set(double v) { plant.put(k, v); }
+                };
+            }
+        };
+        StProgram p = StProgram.compile("SEP.RUN := SEP.CRUDE_LVL > 20.0;", io);
+        assertTrue(p.ok(), () -> p.errors().toString());
+        p.scan(50);
+        assertEquals(1.0, plant.get("SEP.RUN"));
+        StProgram bad = StProgram.compile("SEP.CRUDE_LVL := 3.0;", io);
+        assertTrue(bad.errors().get(0).getMessage().contains("measure"), bad.errors().toString());
+    }
 }
