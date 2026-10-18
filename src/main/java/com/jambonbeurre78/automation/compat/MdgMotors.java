@@ -10,7 +10,7 @@ import java.lang.reflect.Method;
 public final class MdgMotors {
     private MdgMotors() {}
 
-    private static Method driveEnd, set;
+    private static Method driveEnd, set, supervise;
     private static boolean tried;
 
     private static boolean ready() {
@@ -20,6 +20,7 @@ public final class MdgMotors {
                 Class<?> c = Class.forName("com.jambonbeurre78.mdg.api.MotorSpeed");
                 driveEnd = c.getMethod("driveEnd", Level.class, BlockPos.class);
                 set = c.getMethod("set", Level.class, BlockPos.class, int.class);
+                supervise = Class.forName("com.jambonbeurre78.mdg.api.PlantControl").getMethod("supervise", Level.class, BlockPos.class, int.class);
             } catch (ReflectiveOperationException ignored) { }
         }
         return set != null;
@@ -42,5 +43,13 @@ public final class MdgMotors {
         } catch (ReflectiveOperationException e) {
             return false;
         }
+    }
+
+    /** A running PLC watching an MDG machine through a coupler keeps it supervised (it runs 40 % better). */
+    public static void supervise(Level level, BlockPos pos, int ticks) {
+        if (!ready() || supervise == null) return;
+        try {
+            supervise.invoke(null, level, pos, ticks);
+        } catch (ReflectiveOperationException ignored) { }
     }
 }

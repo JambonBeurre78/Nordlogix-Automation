@@ -417,6 +417,9 @@ public class SectionBlockEntity extends GridBlockEntity {
             float[] w = adapters.get(i).words();
             for (int j = 0; j < 4; j++) plc.mw[16 + 4 * i + j] = w[j];
         }
+        // MDG machines watched by a running PLC through a coupler are supervised: they run better (MDG's PlantControl)
+        if (plc.running && fault == Hardware.Fault.NONE && level.getGameTime() % 20 == 0)
+            for (NetworkAdapterPart a : adapters) com.jambonbeurre78.automation.compat.MdgMotors.supervise(level, a.target(), 60);
         nativeBindings(adapters, heads);
         boolean[] out = plc.scan(inputs);
         for (var a : aOuts)
