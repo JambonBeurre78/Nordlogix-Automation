@@ -4,6 +4,7 @@ import com.jambonbeurre78.automation.Automation;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -27,8 +28,8 @@ import java.util.Map;
 /** Operator panel (HMI): a touch screen hung on a wall, on the ME network of the PLCs; right click opens it. */
 public class HmiPanelBlock extends HorizontalDirectionalBlock implements EntityBlock {
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
-            Direction.NORTH, Block.box(1, 1, 13, 15, 15, 16), Direction.SOUTH, Block.box(1, 1, 0, 15, 15, 3),
-            Direction.WEST, Block.box(13, 1, 1, 16, 15, 15), Direction.EAST, Block.box(0, 1, 1, 3, 15, 15));
+            Direction.NORTH, Block.box(0, 0, 13, 16, 16, 16), Direction.SOUTH, Block.box(0, 0, 0, 16, 16, 3),
+            Direction.WEST, Block.box(13, 0, 0, 16, 16, 16), Direction.EAST, Block.box(0, 0, 0, 3, 16, 16));
 
     public HmiPanelBlock(Properties p) {
         super(p);
@@ -60,8 +61,26 @@ public class HmiPanelBlock extends HorizontalDirectionalBlock implements EntityB
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (level.getBlockEntity(pos) instanceof HmiPanelBlockEntity be) be.open(player);
+        if (!(level.getBlockEntity(pos) instanceof HmiPanelBlockEntity be)) return InteractionResult.CONSUME;
+        // a touch on the face works the element under it; sneaking, or a touch on nothing, opens the panel full screen
+        boolean front = hit.getDirection() == state.getValue(FACING);
+        if (player.isShiftKeyDown() || !front || !be.master().touch(player, hit.getLocation())) be.open(player);
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                                Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        // a renamed name tag names the screen (shown in NX Studio's HMI list)
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof HmiPanelBlockEntity be) {
+                String n = stack.getHoverName().getString();
+                be.master().setName(n);
+                player.displayClientMessage(Component.translatable("info.mcautomation.hmi.named", n), true);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Nullable

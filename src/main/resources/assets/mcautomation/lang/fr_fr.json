@@ -238,5 +238,10 @@
   "message.mcautomation.adapter.named": "Coupleur nommé %s : les programmes le lisent comme %s.SIGNAL",
   "message.mcautomation.adapter.io": "%s : %s",
   "message.mcautomation.plc_named": "Automate nommé %s",
-  "info.mcautomation.plc_renamed": "Automate renommé : %s"
+  "info.mcautomation.plc_renamed": "Automate renommé : %s",
+  "nx.mcautomation.hmi_screens": "Vues HMI",
+  "nx.mcautomation.no_hmi": "Aucun pupitre HMI sur ce réseau ME. Posez des pupitres HMI sur un mur (côte à côte, ils forment un seul grand écran), sur le réseau ME des automates, puis dessinez leurs vues ici.",
+  "nx.mcautomation.tip.hmi": "Modifier les vues de ce pupitre (les charger pour qu'elles s'affichent)",
+  "info.mcautomation.hmi.readonly": "%s ne peut pas être écrit depuis un HMI (seulement les variables %%M / %%MW d'un automate)",
+  "info.mcautomation.hmi.named": "HMI nommé %s"
 }

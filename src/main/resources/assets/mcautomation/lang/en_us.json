@@ -238,5 +238,10 @@
   "message.mcautomation.adapter.named": "Coupler named %s: the programs read it as %s.SIGNAL",
   "message.mcautomation.adapter.io": "%s: %s",
   "message.mcautomation.plc_named": "PLC named %s",
-  "info.mcautomation.plc_renamed": "PLC renamed: %s"
+  "info.mcautomation.plc_renamed": "PLC renamed: %s",
+  "nx.mcautomation.hmi_screens": "HMI screens",
+  "nx.mcautomation.no_hmi": "No HMI panel on this ME network. Put HMI panels on a wall (side by side they make one big screen), on the ME network of the PLCs, then design their screens here.",
+  "nx.mcautomation.tip.hmi": "Edit the screens of this panel (download them to make them live)",
+  "info.mcautomation.hmi.readonly": "%s cannot be written from a HMI (only %%M / %%MW tags of a PLC)",
+  "info.mcautomation.hmi.named": "HMI named %s"
 }

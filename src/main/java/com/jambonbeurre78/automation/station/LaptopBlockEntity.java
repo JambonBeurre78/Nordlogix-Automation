@@ -671,6 +671,26 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         }
         t.putBoolean("FileErr", fileError);
         if (grid() != null && level != null) t.put("Scada", com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory));
+        // the HMI screens of the network (masters only), for the HMI editor
+        if (grid() != null && level != null) {
+            ListTag hmis = new ListTag();
+            List<com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity> panels = new java.util.ArrayList<>();
+            for (var p : grid().getMachines(com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity.class))
+                if (!p.isRemoved() && p.layout().isMaster(p.getBlockPos())) panels.add(p);
+            panels.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity::getBlockPos));
+            for (int i = 0; i < panels.size(); i++) {
+                var p = panels.get(i);
+                var lay = p.layout();
+                CompoundTag c = new CompoundTag();
+                c.putLong("Pos", p.getBlockPos().asLong());
+                c.putString("N", p.name().isEmpty() ? "HMI_" + (i + 1) : p.name());
+                c.putInt("Cols", lay.cols());
+                c.putInt("Rows", lay.rows());
+                c.put("Cfg", p.config());
+                hmis.add(c);
+            }
+            t.put("Hmis", hmis);
+        }
         // the named machines' signals (UNIT.KEY), for the live values of Structured Text
         if (grid() != null) {
             CompoundTag ext = new CompoundTag();

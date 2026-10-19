@@ -2,7 +2,6 @@ package com.jambonbeurre78.automation.client;
 
 import com.jambonbeurre78.automation.cabinet.Hardware;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -29,11 +28,11 @@ public final class ProcessView {
     /** First machine shown in the plant list (mouse wheel). */
     public int unitScroll;
 
-    private static void box(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+    private static void box(Canvas g, int x0, int y0, int x1, int y1, int c) {
         g.fill(x0, y0, x1, y1, c);
     }
 
-    private static void frame(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
+    private static void frame(Canvas g, int x0, int y0, int x1, int y1, int c) {
         g.fill(x0, y0, x1, y0 + 1, c);
         g.fill(x0, y1 - 1, x1, y1, c);
         g.fill(x0, y0, x0 + 1, y1, c);
@@ -51,7 +50,7 @@ public final class ProcessView {
         return Math.abs(v - Math.round(v)) < 0.01 ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 
-    public void draw(GuiGraphics g, Font f, CompoundTag d, int x, int y, int w, int h, boolean scada) {
+    public void draw(Canvas g, Font f, CompoundTag d, int x, int y, int w, int h, boolean scada) {
         buttons.clear();
         box(g, x, y, x + w, y + h, BG);
         ListTag plcs = d.getList("Plcs", Tag.TAG_COMPOUND);
@@ -59,7 +58,7 @@ public final class ProcessView {
         ListTag alarms = d.getList("Alarms", Tag.TAG_STRING);
         // title bar: one chip per PLC
         box(g, x, y, x + w, y + 14, PANEL);
-        g.drawString(f, scada ? "SCADA" : "HMI", x + 4, y + 3, ACC, false);
+        g.text(f, scada ? "SCADA" : "HMI", x + 4, y + 3, ACC);
         int cx = x + 40;
         for (int i = 0; i < plcs.size(); i++) {
             CompoundTag p = plcs.getCompound(i);
@@ -70,26 +69,26 @@ public final class ProcessView {
             int sw = f.width(s) + 8;
             box(g, cx, y + 2, cx + sw, y + 12, i == plcSel ? LINE : PANEL);
             box(g, cx, y + 11, cx + sw, y + 12, col);
-            g.drawString(f, s, cx + 4, y + 3, TEXT, false);
+            g.text(f, s, cx + 4, y + 3, TEXT);
             buttons.add(new Button(cx, y + 2, cx + sw, y + 12, i, -1, false));
             cx += sw + 4;
         }
-        if (plcs.isEmpty()) g.drawString(f, "No PLC on this network", cx, y + 3, DIM, false);
+        if (plcs.isEmpty()) g.text(f, "No PLC on this network", cx, y + 3, DIM);
         // alarm banner
         int by = y + h - 13;
         box(g, x, by, x + w, y + h, alarms.isEmpty() ? PANEL : 0xFF5A1E1E);
-        g.drawString(f, alarms.isEmpty() ? "No active alarm" : fit(f, "ALARM  " + alarms.getString(0) + (alarms.size() > 1 ? "  (+" + (alarms.size() - 1) + ")" : ""), w - 8),
-                x + 4, by + 3, alarms.isEmpty() ? DIM : 0xFFFFC0C0, false);
+        g.text(f, alarms.isEmpty() ? "No active alarm" : fit(f, "ALARM  " + alarms.getString(0) + (alarms.size() > 1 ? "  (+" + (alarms.size() - 1) + ")" : ""), w - 8),
+                x + 4, by + 3, alarms.isEmpty() ? DIM : 0xFFFFC0C0);
         int top = y + 18, bottom = by - 4;
         int split = scada ? x + w * 45 / 100 : x + w * 55 / 100;
         // left: synoptic of the machines watched by couplers
-        g.drawString(f, "Plant", x + 4, top, DIM, false);
+        g.text(f, "Plant", x + 4, top, DIM);
         int uy = top + 11;
         int rows = Math.max(1, (bottom - uy) / 21);
         unitScroll = Math.max(0, Math.min(unitScroll, units.size() - rows));
         if (units.size() > rows) {
             String more = (unitScroll + 1) + "-" + Math.min(units.size(), unitScroll + rows) + " / " + units.size() + " (wheel)";
-            g.drawString(f, more, split - 6 - f.width(more), top, DIM, false);
+            g.text(f, more, split - 6 - f.width(more), top, DIM);
         }
         for (int i = unitScroll; i < units.size() && uy + 18 <= bottom; i++) {
             CompoundTag u = units.getCompound(i);
@@ -103,19 +102,19 @@ public final class ProcessView {
             box(g, x + 9, uy + 12, x + 9 + Math.round(bw * Math.min(1f, Math.max(pct, u.getFloat("E")) / 100f)), uy + 15, pct > 90 ? WARN : ACC);
             // top line: name, value on the right; bottom line: bar, bonus on the right
             String v = fit(f, val, 70);
-            g.drawString(f, v, split - 6 - f.width(v), uy + 2, DIM, false);
-            g.drawString(f, fit(f, u.getString("N"), split - x - 20 - f.width(v)), x + 9, uy + 2, TEXT, false);
-            if (sup) g.drawString(f, "+40%", split - 6 - f.width("+40%"), uy + 9, OK, false);
+            g.text(f, v, split - 6 - f.width(v), uy + 2, DIM);
+            g.text(f, fit(f, u.getString("N"), split - x - 20 - f.width(v)), x + 9, uy + 2, TEXT);
+            if (sup) g.text(f, "+40%", split - 6 - f.width("+40%"), uy + 9, OK);
             uy += 21;
         }
-        if (units.isEmpty()) g.drawString(f, "Clip a network coupler on an ME cable", x + 4, uy, DIM, false);
+        if (units.isEmpty()) g.text(f, "Clip a network coupler on an ME cable", x + 4, uy, DIM);
         // right: the selected PLC's tags
         int rx = split + 4, rw = x + w - 4 - rx;
         int tagBottom = scada ? top + (bottom - top) / 2 - 4 : bottom;
         if (plcSel >= plcs.size()) plcSel = 0;
         if (!plcs.isEmpty()) {
             CompoundTag p = plcs.getCompound(plcSel);
-            g.drawString(f, plcs.getCompound(plcSel).getString("N") + " tags", rx, top, DIM, false);
+            g.text(f, plcs.getCompound(plcSel).getString("N") + " tags", rx, top, DIM);
             ListTag tags = p.getList("Tags", Tag.TAG_COMPOUND);
             int col = 0, cols = Math.max(1, rw / 78), tw = rw / cols, ty = top + 11;
             for (int i = 0; i < tags.size(); i++) {
@@ -126,14 +125,14 @@ public final class ProcessView {
                 float v = tg.getFloat("V");
                 box(g, tx, ty, tx + tw - 3, ty + 14, PANEL);
                 if (numeric) {
-                    g.drawString(f, fit(f, tg.getString("N"), tw - 40), tx + 3, ty + 3, TEXT, false);
+                    g.text(f, fit(f, tg.getString("N"), tw - 40), tx + 3, ty + 3, TEXT);
                     String s = num(v);
-                    g.drawString(f, s, tx + tw - 6 - f.width(s), ty + 3, ACC, false);
+                    g.text(f, s, tx + tw - 6 - f.width(s), ty + 3, ACC);
                 } else {
                     boolean on = v != 0;
                     int lc = on ? alarm ? BAD : OK : LINE;
                     box(g, tx + 3, ty + 4, tx + 9, ty + 10, lc);
-                    g.drawString(f, fit(f, tg.getString("N"), tw - 18), tx + 12, ty + 3, alarm && on ? 0xFFFFC0C0 : TEXT, false);
+                    g.text(f, fit(f, tg.getString("N"), tw - 18), tx + 12, ty + 3, alarm && on ? 0xFFFFC0C0 : TEXT);
                     if (tg.getBoolean("Btn")) {
                         frame(g, tx, ty, tx + tw - 3, ty + 14, on ? OK : ACC);
                         buttons.add(new Button(tx, ty, tx + tw - 3, ty + 14, plcSel, tg.getInt("Op"), on));
@@ -141,12 +140,12 @@ public final class ProcessView {
                 }
                 if (++col >= cols) { col = 0; ty += 16; }
             }
-            if (tags.isEmpty()) g.drawString(f, "Name tags in NX Studio to see them here", rx, top + 11, DIM, false);
+            if (tags.isEmpty()) g.text(f, "Name tags in NX Studio to see them here", rx, top + 11, DIM);
         }
         if (!scada) return;
         // SCADA: trend of %MW0..3 of PLC 1 and the alarm log
         int gy = tagBottom + 6, gh = (bottom - gy) / 2 - 2;
-        g.drawString(f, "Trend: fill %, last 60 s", rx, gy, DIM, false);
+        g.text(f, "Trend: fill %, last 60 s", rx, gy, DIM);
         int g0 = gy + 10, g1 = g0 + gh - 10;
         box(g, rx, g0, rx + rw, g1, PANEL);
         ListTag tr = d.getList("Trend", Tag.TAG_COMPOUND);
@@ -164,17 +163,17 @@ public final class ProcessView {
                 int py = g1 - 2 - Math.round((g1 - g0 - 4) * Math.max(0, vals[i][j]) / max);
                 box(g, px, py, px + 2, py + 1, TREND_C[i % 4]);
             }
-        g.drawString(f, num(max), rx + rw - f.width(num(max)) - 2, g0 + 2, DIM, false);
+        g.text(f, num(max), rx + rw - f.width(num(max)) - 2, g0 + 2, DIM);
         int ly = g1 + 4;
-        g.drawString(f, "Alarm log", rx, ly, DIM, false);
+        g.text(f, "Alarm log", rx, ly, DIM);
         ly += 10;
         ListTag log = d.getList("Log", Tag.TAG_COMPOUND);
         for (int i = 0; i < log.size() && ly + 9 <= bottom; i++, ly += 9) {
             CompoundTag l = log.getCompound(i);
             boolean on = l.getBoolean("On");
-            g.drawString(f, fit(f, l.getString("T") + "  " + (on ? "ON   " : "OFF  ") + l.getString("A"), rw), rx, ly, on ? 0xFFFFA0A0 : DIM, false);
+            g.text(f, fit(f, l.getString("T") + "  " + (on ? "ON   " : "OFF  ") + l.getString("A"), rw), rx, ly, on ? 0xFFFFA0A0 : DIM);
         }
-        if (log.isEmpty()) g.drawString(f, "(no alarm yet: tag comment #alarm)", rx, ly, DIM, false);
+        if (log.isEmpty()) g.text(f, "(no alarm yet: tag comment #alarm)", rx, ly, DIM);
     }
 
     /** Fault name for a chip tooltip. */

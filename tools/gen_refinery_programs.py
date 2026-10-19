@@ -21,8 +21,8 @@ VAR
   dayLow : TON;
 END_VAR
 
-(* ---- operator: start / stop / emergency shutdown (levers on the desk) ---- *)
-"Plant_Run" := ("Start_PB" OR "Plant_Run") AND NOT "Stop_PB" AND NOT "ESD";
+(* ---- operator: start / stop / emergency shutdown (levers on the desk, or the HMI's push buttons) ---- *)
+"Plant_Run" := ("Start_PB" OR "HMI_Start" OR "Plant_Run") AND NOT "Stop_PB" AND NOT "HMI_Stop" AND NOT "ESD";
 "AL_ESD" := "ESD";
 
 (* ---- step timer ---- *)
@@ -174,6 +174,7 @@ def call(name):
 p1={"format":"nx-studio-1","tags":[
  T("Start_PB","%I0.0","start the crude unit (lever)"),T("Stop_PB","%I0.1","stop the crude unit (lever)"),
  T("ESD","%I0.2","emergency shutdown lever: on = trip"),
+ T("HMI_Start","%M2.0","start push button of the HMI (momentary)"),T("HMI_Stop","%M2.1","stop push button of the HMI (momentary)"),
  T("Plant_Run","%M0.0","#shared crude unit started (PLC_2 reads it)"),T("Unit_Running","%M0.1","#shared crude unit fully running (step 50)"),
  T("AL_ESD","%M1.0","#alarm Emergency shutdown"),T("AL_NoCrude","%M1.1","#alarm No crude: desalter feed empty for 30 s"),
  T("AL_TankHH","%M1.2","#alarm Product tank high-high: column stopped"),T("AL_FuelGas","%M1.3","#alarm Furnace fuel gas low"),

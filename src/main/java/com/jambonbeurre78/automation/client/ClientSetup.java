@@ -23,5 +23,6 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Automation.SECTION_BE.get(), SectionRenderer::new);
+        event.registerBlockEntityRenderer(Automation.HMI_BE.get(), HmiPanelRenderer::new);
     }
 }

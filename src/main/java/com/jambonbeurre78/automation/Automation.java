@@ -137,6 +137,8 @@ public final class Automation {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         var r = event.registrar("1");
         r.playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.hmi.HmiConfigPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiConfigPayload.CODEC,
+                com.jambonbeurre78.automation.hmi.HmiConfigPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);

@@ -201,6 +201,23 @@ public final class RefineryPlantDemo {
         level.setBlock(s.at(21, 1, 2), Automation.HMI_PANEL.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         s.cableAt(s.at(21, 0, 2));
+        // the control room's HMI wall: 4 x 3 panels make one screen (crude unit, conversion, alarms), fed by an ME cable under it
+        // (the wall leaves the power spur of the V16 grid alone: it runs along this row)
+        for (int x = 16; x <= 21; x++)
+            for (int yy = 0; yy <= 4; yy++) if (level.getBlockState(s.at(x, yy, 5)).isAir()) s.put(x, yy, 5, Blocks.POLISHED_ANDESITE);
+        for (int x = 17; x <= 20; x++)
+            for (int yy = 1; yy <= 3; yy++)
+                level.setBlock(s.at(x, yy, 4), Automation.HMI_PANEL.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        for (int z = 2; z <= 4; z++) s.cableAt(s.at(19, 0, z));
+        lastHmi = s.at(20, 3, 4);
+        if (level.getBlockEntity(lastHmi) instanceof com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity hmi) {
+            hmi.setConfig(DemoHmi.controlRoom());
+            hmi.setName("CONTROL_ROOM");
+        }
+        // a local panel out in the plant, by the desalter
+        stage = "local HMI";
+        localHmi = localPanel(level, router, unitPos(level, "SEP"), y);
         lastCables = router.placed.size();
         lastProbes = probes;
 
@@ -239,7 +256,8 @@ public final class RefineryPlantDemo {
         out.add("RESEAU ME : " + lastCables + " cables ME, " + found + " bornes moteur sur le PLC_1 (D0..D3 : " + String.join(", ", NAMES) + ") et " + lastProbes
                 + " coupleurs nommes (" + String.join(" ", lastUnits) + ") : chaque machine est une E/S du programme (NOM.SIGNAL en ST).");
         out.add("PLC_1 (armoire de gauche) : brut, dessaleur, four, colonne, bacs, transferts. PLC_2 (armoire de droite) : conversion (vide, coker, FCC, reformeur, hydrotraitement, Claus, blending). Programmes en ST, a voir dans NX Studio.");
-        out.add("HMI : pupitre operateur au bout de la salle (clic droit). SCADA : PC portable a cote de l'armoire, vue SCADA dans l'arbre de NX Studio.");
+        out.add("HMI : mur d'ecrans 4x3 au fond de la salle (vues en direct, cliquables : Start / Stop, vues Conversion et Alarmes) et pupitre local pres du dessaleur en "
+                + localHmi.toShortString() + ". Maj + clic droit : plein ecran et editeur. Vues HMI dans l'arbre de NX Studio (PC portable).");
         if (false) out.add("Baie ME derriere l'armoire (AE2) : coupleur + acceptation d'energie sur le reseau des V16 + tiroir avec une cellule 4k. %MW8 = stock de coke, %MW9 = stock de soufre ; le coker s'arrete si le coke depasse 1000. Amene coke / soufre dans l'ME (bus d'import sur les coffres).");
         out.add("Leviers I0 = marche, I1 = arret, I2 = arret d'urgence. Sequence : pompe brut, separateur (+3 s), puis le reste (+8 s). Lampe rouge Q0 = alarme, verte Q1 = tout tourne.");
         return out;
@@ -351,6 +369,54 @@ public final class RefineryPlantDemo {
         }
         lastInfo += " couplers " + n + "/" + tried;
         return n;
+    }
+
+    public static BlockPos lastHmi = BlockPos.ZERO, localHmi = BlockPos.ZERO;
+
+    /**
+     * A 2 x 2 HMI on a stand near a machine (a wall of polished andesite behind it, room in front for the operator), joined to
+     * the field bus. Returns its top-left panel (the master), or ZERO when no room was found.
+     */
+    private static BlockPos localPanel(ServerLevel level, Router router, BlockPos near, int y) {
+        for (int r = 4; r <= 9; r++)
+            for (Direction f : Direction.Plane.HORIZONTAL)
+                for (int side = -r; side <= r; side++) {
+                    Direction right = com.jambonbeurre78.automation.hmi.HmiLayout.right(f);
+                    BlockPos base = new BlockPos(near.getX(), y, near.getZ()).relative(f, r).relative(right, side);
+                    List<BlockPos> panels = List.of(base.above(2), base.above(2).relative(right), base.above(), base.above().relative(right));
+                    List<BlockPos> need = new ArrayList<>(panels);
+                    for (BlockPos q : panels) {
+                        need.add(q.relative(f.getOpposite()));
+                        need.add(q.relative(f));
+                        need.add(q.relative(f, 2));
+                    }
+                    need.add(base.relative(f.getOpposite()));
+                    need.add(base.relative(right).relative(f.getOpposite()));
+                    if (!need.stream().allMatch(router::free)) continue;
+                    if (!level.getBlockState(base.below()).isSolid()) continue;
+                    for (BlockPos q : panels) {
+                        level.setBlock(q.relative(f.getOpposite()), Blocks.POLISHED_ANDESITE.defaultBlockState(), Block.UPDATE_ALL);
+                        router.reserved.add(q.relative(f.getOpposite()));
+                    }
+                    for (BlockPos q : List.of(base.relative(f.getOpposite()), base.relative(right).relative(f.getOpposite()))) {
+                        level.setBlock(q, Blocks.POLISHED_ANDESITE.defaultBlockState(), Block.UPDATE_ALL);
+                        router.reserved.add(q);
+                    }
+                    for (BlockPos q : panels) {
+                        level.setBlock(q, Automation.HMI_PANEL.get().defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, f), Block.UPDATE_ALL);
+                        router.reserved.add(q);
+                    }
+                    for (BlockPos q : panels) router.reserved.add(q.relative(f));
+                    router.connect(base.above());
+                    BlockPos master = panels.get(0);
+                    if (level.getBlockEntity(master) instanceof com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity hmi) {
+                        hmi.setConfig(DemoHmi.desalter());
+                        hmi.setName("SEP_LOCAL");
+                    }
+                    return master;
+                }
+        return BlockPos.ZERO;
     }
 
     /** The machine a named coupler of the demo watches (the cabinet head when there is none). */

@@ -14,6 +14,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +43,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15;
@@ -253,9 +255,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         drawTitle(g, b);
         drawToolbar(g, b);
         drawTree(g, b);
-        drawEditor(g, b);
-        drawPalette(g, b);
-        drawInspector(g, b);
+        if (view == V_HMI) drawHmi(g, b);
+        else {
+            drawEditor(g, b);
+            drawPalette(g, b);
+            drawInspector(g, b);
+        }
         drawStatus(g, b);
         g.pose().popPose();
         // tooltip of the hovered area
@@ -356,6 +361,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 3, tr("nx.mcautomation.values") + " [" + countValues(b.project) + "]", V_VALUES, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.cc") + " [" + b.project.binds.size() + "]", V_CC, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.scada"), V_SCADA, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.hmi_screens") + " [" + b.online.getList("Hmis", Tag.TAG_COMPOUND).size() + "]", V_HMI, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -429,6 +435,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_VALUES -> tr("nx.mcautomation.values");
             case V_CC -> tr("nx.mcautomation.cc");
             case V_SCADA -> tr("nx.mcautomation.scada");
+            case V_HMI -> tr("nx.mcautomation.hmi_screens");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -445,12 +452,67 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
     }
 
+    // ---- HMI screens: the panels of the network, and the screen editor of the chosen one (like WinCC in TIA Portal)
+    private int hmiSel;
+    private BlockPos hmiPos;
+    private CompoundTag hmiLoaded;
+    private final HmiEditor hmi = new HmiEditor(cfg -> {
+        if (hmiPos != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.jambonbeurre78.automation.hmi.HmiConfigPayload(
+                hmiPos, com.jambonbeurre78.automation.hmi.HmiConfigPayload.CONFIG, 0, 0, cfg));
+    });
+
+    private void drawHmi(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0, x1 = PAL_X1, y0 = PANE_Y0, y1 = INSP_Y1;
+        panel(g, x0, y0, x1, y1, tr("nx.mcautomation.project") + " > " + tr("nx.mcautomation.hmi_screens"));
+        ListTag hmis = b.online.getList("Hmis", Tag.TAG_COMPOUND);
+        int y = y0 + 12;
+        if (hmis.isEmpty()) {
+            int ly = y + 4;
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_hmi"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        hmiSel = Math.min(hmiSel, hmis.size() - 1);
+        // the panels: one chip each (name, size)
+        int cx = x0 + 3;
+        for (int i = 0; i < hmis.size(); i++) {
+            CompoundTag h = hmis.getCompound(i);
+            String n = h.getString("N") + "  " + h.getInt("Cols") + "x" + h.getInt("Rows");
+            int w = font.width(n) + 8;
+            boolean on = i == hmiSel;
+            fill(g, cx, y, cx + w, y + 11, on ? SEL : WHITE);
+            frame(g, cx, y, cx + w, y + 11, on ? FALSE_C : EDGE);
+            text(g, n, cx + 4, y + 2, TEXT);
+            final int idx = i;
+            hit(cx, y, cx + w, y + 11, k -> { if (idx != hmiSel && !hmi.dirty()) { hmiSel = idx; hmiLoaded = null; } }, null,
+                    List.of(Component.translatable("nx.mcautomation.tip.hmi")));
+            cx += w + 3;
+        }
+        CompoundTag h = hmis.getCompound(hmiSel);
+        BlockPos pos = BlockPos.of(h.getLong("Pos"));
+        CompoundTag cfg = h.getCompound("Cfg");
+        // a new panel, or its screens changed on the panel while nothing is being edited here
+        if (!pos.equals(hmiPos) || hmiLoaded == null || (!hmi.dirty() && !cfg.equals(hmiLoaded))) {
+            hmi.load(cfg, h.getInt("Cols"), h.getInt("Rows"));
+            hmiPos = pos;
+            hmiLoaded = cfg.copy();
+        }
+        hmi.setData(b.online.getCompound("Scada"));
+        hmi.draw(g, font, x0 + 1, y + 13, x1 - 1, y1 - 1, mxl, myl);
+    }
+
+    private boolean hmiEditing() {
+        return view == V_HMI && hmiPos != null;
+    }
+
     // ---- SCADA: every PLC of the network, the watched machines, trends and the alarm log (same drawing as the HMI panel)
     private final ProcessView scadaView = new ProcessView();
 
     private void drawScada(GuiGraphics g, LaptopBlockEntity b) {
         int x0 = EX0 + 2, y0 = PANE_Y0 + 12;
-        scadaView.draw(g, font, b.online.getCompound("Scada"), x0, y0, EX1 - 2 - x0, PANE_Y1 - 2 - y0, true);
+        scadaView.draw(new Canvas.Gui(g), font, b.online.getCompound("Scada"), x0, y0, EX1 - 2 - x0, PANE_Y1 - 2 - y0, true);
         hit(x0, y0, EX1 - 2, PANE_Y1 - 2, null, d -> scadaView.unitScroll -= d, null);
         for (ProcessView.Button bt : scadaView.buttons) {
             hit(bt.x0(), bt.y0(), bt.x1(), bt.y1(), k -> {
@@ -1883,6 +1945,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     public boolean charTyped(char c, int mods) {
         if (stEditing() && st.charTyped(c)) return true;
+        if (hmiEditing() && hmi.charTyped(c)) return true;
         if (editKind != 0) {
             if (c >= 32 && c != 127 && c != '"' && edit.length() < Plc.MAX_TEXT) edit.append(c);
             return true;
@@ -1893,6 +1956,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (stEditing() && key != GLFW.GLFW_KEY_ESCAPE && st.keyPressed(key)) return true;
+        if (hmiEditing() && editKind == 0) {
+            boolean typing = hmi.typing();
+            if (hmi.keyPressed(key) || typing) return true;
+        }
         if (stEditing() && key == GLFW.GLFW_KEY_ESCAPE) {
             st.focused = false;
             return true;
@@ -1938,8 +2005,21 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         commitEdit();
         st.focused = false;
+        if (hmiEditing()) hmi.mouseClicked(x, y, button);
         if (button == 1) tool = T_NONE;
         return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (hmiEditing() && hmi.mouseDragged((mx - ox) / s, (my - oy) / s)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (hmiEditing() && hmi.mouseReleased()) return true;
+        return super.mouseReleased(mx, my, button);
     }
 
     @Override

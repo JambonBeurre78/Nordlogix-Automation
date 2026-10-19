@@ -635,6 +635,67 @@ public final class AutomationTests {
 
     /** /mca demo refinery_plant (MDG + Create + Mekanism): the control room runs on the V16 grid, the drives start the W22
      *  motors, couplers watch the tanks, the HMI panel and the SCADA see the PLC and the machines. */
+    /**
+     * Four HMI panels on a wall make one 2 x 2 screen whose master is the top-left one seen from the front; its screen reads PLC
+     * tags by name and a touch on a button writes the PLC (also through a point of the world on the face).
+     */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void hmiWallReadsAndWrites(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos a = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, a, 1);
+        mount(level, a, ModuleKind.PSU, ModuleKind.CPU);
+        for (int z = 1; z <= 3; z++) meCable(level, a.south(z));
+        for (int x = 0; x <= 1; x++)
+            for (int y = 1; y <= 2; y++)
+                level.setBlock(a.offset(x, y, 3), Automation.HMI_PANEL.get().defaultBlockState()
+                        .setValue(com.jambonbeurre78.automation.hmi.HmiPanelBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        var lay = com.jambonbeurre78.automation.hmi.HmiLayout.of(level, a.offset(0, 1, 3));
+        h.assertTrue(lay.cols() == 2 && lay.rows() == 2 && lay.master().equals(a.offset(1, 2, 3)), "layout " + lay);
+        int cmd = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 0);
+        int lvl = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
+        var panel = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(a.offset(0, 1, 3));
+        var master = panel.master();
+        h.assertTrue(master.getBlockPos().equals(lay.master()), "master " + master.getBlockPos());
+        net.minecraft.nbt.CompoundTag cfg = com.jambonbeurre78.automation.hmi.HmiConfig.empty();
+        var es = com.jambonbeurre78.automation.hmi.HmiConfig.elements(cfg, 0);
+        var v = com.jambonbeurre78.automation.hmi.HmiConfig.element(com.jambonbeurre78.automation.hmi.HmiConfig.VALUE, 10, 50);
+        v.putString("G", "PLC_1.Level");
+        es.add(v);
+        var b = com.jambonbeurre78.automation.hmi.HmiConfig.element(com.jambonbeurre78.automation.hmi.HmiConfig.BUTTON, 10, 20);
+        b.putString("G", "Pump_Cmd");
+        b.putInt("M", com.jambonbeurre78.automation.hmi.HmiConfig.TOGGLE);
+        es.add(b);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        h.runAtTickTime(3, () -> {
+            cab.plc.tags.put(cmd, new String[]{"Pump_Cmd", ""});
+            cab.plc.tags.put(lvl, new String[]{"Level", ""});
+            cab.plc.mw[0] = 37;
+            cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+            master.setConfig(cfg);
+        });
+        h.runAtTickTime(40, () -> {
+            int[] vals = master.getUpdateTag(level.registryAccess()).getIntArray("Vals");
+            h.assertTrue(vals.length == 2 && Float.intBitsToFloat(vals[0]) == 37, "value shown " + (vals.length > 0 ? Float.intBitsToFloat(vals[0]) : -1));
+            h.assertTrue(master.touch(player, 20, 25) && cab.plc.mem[0], "touch did not switch Pump_Cmd on");
+            // the same button through a point of the world on the face: pixel (20, 25) back from the world
+            var l = master.layout();
+            var c = net.minecraft.world.phys.Vec3.atCenterOf(l.master());
+            var r = net.minecraft.world.phys.Vec3.atLowerCornerOf(com.jambonbeurre78.automation.hmi.HmiLayout.right(l.facing()).getNormal());
+            var hit = c.add(r.scale(20 * l.kx() - 0.5 + com.jambonbeurre78.automation.hmi.HmiLayout.BEZEL))
+                    .add(0, 0.5 - com.jambonbeurre78.automation.hmi.HmiLayout.BEZEL - 25 * l.ky(), 0);
+            float[] px = l.pixel(hit);
+            h.assertTrue(px != null && Math.abs(px[0] - 20) < 0.01 && Math.abs(px[1] - 25) < 0.01, "pixel " + java.util.Arrays.toString(px));
+            h.assertTrue(master.touch(player, hit) && !cab.plc.mem[0], "touch through the world did not switch Pump_Cmd off");
+            // a machine signal or an input is read only: the touch is refused
+            b.putString("G", "%I0.0");
+            master.setConfig(cfg);
+            master.touch(player, 20, 25);
+            h.assertFalse(cab.plc.in[0], "an input was written");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 3400)
     public static void demoRefineryPlant(GameTestHelper h) {
         var ml = net.neoforged.fml.ModList.get();
@@ -669,6 +730,10 @@ public final class AutomationTests {
             h.assertTrue(step >= 10, "crude unit sequence did not start: step " + step);
             var sep = com.jambonbeurre78.automation.compat.MdgMachines.read(level, com.jambonbeurre78.automation.demo.RefineryPlantDemo.unitPos(level, "SEP"));
             h.assertTrue(sep.getOrDefault("REMOTE", 0.0) == 1, "SEP not supervised: " + sep);
+            var wall = level.getBlockEntity(com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastHmi);
+            h.assertTrue(wall instanceof com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity w && w.layout().cols() == 4 && w.layout().rows() == 3
+                    && com.jambonbeurre78.automation.hmi.HmiConfig.screens(w.config()).size() == 3 && w.grid() != null, "control room HMI wall");
+            h.assertTrue(!com.jambonbeurre78.automation.demo.RefineryPlantDemo.localHmi.equals(BlockPos.ZERO), "no local HMI by the desalter");
             h.assertTrue(d.getList("Plcs", 10).size() == 2 && d.getList("Units", 10).size() >= 18, "HMI sees " + d.getList("Plcs", 10).size() + " PLC, " + d.getList("Units", 10).size() + " machines; grid " + hmi.grid().size() + " adapters " + hmi.grid().getMachines(com.jambonbeurre78.automation.part.NetworkAdapterPart.class).size() + " cables " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastCables + " info " + com.jambonbeurre78.automation.demo.RefineryPlantDemo.lastInfo);
             h.succeed();
         });
