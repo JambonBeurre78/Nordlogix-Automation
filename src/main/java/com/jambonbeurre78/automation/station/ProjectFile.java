@@ -125,10 +125,10 @@ public final class ProjectFile {
             if (p.outType[r] != Plc.NONE) {
                 JsonObject o = new JsonObject();
                 int t = p.outType[r];
-                o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : OUT[t]);
+                o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : t == Plc.CTD ? "CTD" : OUT[t]);
                 o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
-                if (t == Plc.TON || t == Plc.TOF) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
-                if (t == Plc.CTU) o.addProperty("preset", p.preset[r]);
+                if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
+                if (t == Plc.CTU || t == Plc.CTD) o.addProperty("preset", p.preset[r]);
                 n.add("out", o);
             }
             nets.add(n);
@@ -413,12 +413,13 @@ public final class ProjectFile {
             case "TOF" -> Plc.TOF;
             case "TP" -> Plc.TP;
             case "CTU" -> Plc.CTU;
+            case "CTD" -> Plc.CTD;
             case "RES", "CRES", "CTU_RESET" -> Plc.CRES;
             case "CALL" -> Plc.CALL;
             default -> -1;
         };
         if (t < 0) {
-            err.add(path + ".op: COIL, SET, RESET, TON, TOF, CTU, RES or CALL");
+            err.add(path + ".op: COIL, SET, RESET, TON, TOF, TP, CTU, CTD, RES or CALL");
             return;
         }
         if (t == Plc.CALL) {
@@ -438,11 +439,11 @@ public final class ProjectFile {
         }
         p.outType[r] = t;
         p.outOp[r] = op;
-        if (t == Plc.TON || t == Plc.TOF) {
+        if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
             Integer ticks = time(preset);
             if (ticks == null) err.add(path + ".preset: a time, like \"2s\", \"500ms\", \"40t\" (ticks) or 2.5 (seconds)");
             else p.preset[r] = Math.max(0, Math.min(ticks, 20 * 3600));
-        } else if (t == Plc.CTU) {
+        } else if (t == Plc.CTU || t == Plc.CTD) {
             int v = preset == null ? -1 : intOf(preset, -1);
             if (v < 0) err.add(path + ".preset: a count (whole number)");
             else p.preset[r] = Math.min(v, 20 * 3600);

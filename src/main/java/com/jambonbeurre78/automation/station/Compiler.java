@@ -60,7 +60,7 @@ public final class Compiler {
                     if (a != Operand.T) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %T");
                     else if (p.preset[r] <= 0) res.warning(r, "info.mcautomation.compile.preset", Plc.OUT_NAME[t]);
                 }
-                case Plc.CTU, Plc.CRES -> {
+                case Plc.CTU, Plc.CTD, Plc.CRES -> {
                     if (a != Operand.C) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %C");
                 }
                 default -> {
@@ -72,7 +72,7 @@ public final class Compiler {
         // the same timer or counter driven by two networks
         for (int r = 0; r < Plc.RUNGS; r++)
             for (int s = r + 1; s < Plc.RUNGS; s++)
-                if ((p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU || p.outType[r] == Plc.TP) && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
+                if ((p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU || p.outType[r] == Plc.TP || p.outType[r] == Plc.CTD) && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
                     res.warning(s, "info.mcautomation.compile.twice", Operand.address(p.outOp[s]));
     }
 }

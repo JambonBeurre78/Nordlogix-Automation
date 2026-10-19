@@ -187,10 +187,10 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             g.fill(x + OUT_X + 3, oy - 5, x + OUT_X + 39, oy + 21, out ? 0xFFDDF5E2 : 0xFFFFFFFF);
             small(g, Plc.OUT_NAME[t] + " " + Operand.name(op), x + OUT_X + 21, oy - 3, INK);
             int i = Operand.index(op);
-            if (t == Plc.TON || t == Plc.TOF) {
+            if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "PT " + secs(p.preset[r]), x + OUT_X + 21, oy + 5, INK);
                 small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), x + OUT_X + 21, oy + 12, 0xFF108838);
-            } else if (t == Plc.CTU) {
+            } else if (t == Plc.CTU || t == Plc.CTD) {
                 small(g, "PV " + p.preset[r], x + OUT_X + 21, oy + 5, INK);
                 small(g, "CV " + p.counter[Math.min(i, 7)], x + OUT_X + 21, oy + 12, 0xFF108838);
             }
@@ -295,7 +295,7 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
 
     private static int[] areasFor(int type) {
         if (type == Plc.TON || type == Plc.TOF) return new int[]{Operand.T};
-        if (type == Plc.CTU || type == Plc.CRES) return new int[]{Operand.C};
+        if (type == Plc.CTU || type == Plc.CTD || type == Plc.CRES) return new int[]{Operand.C};
         return new int[]{Operand.Q, Operand.M, Operand.D, Operand.S};
     }
 

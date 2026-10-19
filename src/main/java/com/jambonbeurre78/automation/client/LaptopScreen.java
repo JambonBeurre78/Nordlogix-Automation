@@ -46,9 +46,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
-            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15;
+            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16;
     private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X",
-            "-|P|-", "-|N|-", "TP"};
+            "-|P|-", "-|N|-", "TP", "CTD"};
     private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.X};
     private static final int[] NUM_AREAS = {Operand.MW, Operand.IW, Operand.QW};
     private static final int[] DST_AREAS = {Operand.MW, Operand.QW};
@@ -68,7 +68,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -772,18 +772,21 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int i = Operand.index(op);
             if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "IN", bx + 2, y + 1, GREY, false);
-                small(g, "PT " + secs(p.preset[r]), bx + 2, y + 8, TEXT, false);
-                if (mon) small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), bx + 2, y + 15, TRUE_C, false);
+                // PT like TIA: click it and type a duration (T#5s, T#1m30s, 500ms)
+                if (editKind == E_PRESET && editIndex == r) drawEditField(g, bx + 1, y + 6, bx + bw - 1);
+                else small(g, fit("PT " + com.jambonbeurre78.automation.iec.IecTime.format(p.preset[r]), bw - 4), bx + 2, y + 8, 0xFF2B4A5E, false);
+                if (mon) small(g, fit("ET " + com.jambonbeurre78.automation.iec.IecTime.format(p.timerEt[Math.min(i, 15)]), bw - 4), bx + 2, y + 15, TRUE_C, false);
                 small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
-                hit(bx, y + 6, bx + bw, y + 14, null, d -> send(LaptopBlockEntity.PRESET, r, 0,
-                        b.project.preset[r] + d * (Screen.hasShiftDown() ? 1 : 20)), List.of(Component.translatable("nx.mcautomation.tip.preset")));
-            } else if (t == Plc.CTU) {
-                small(g, "CU", bx + 2, y + 1, GREY, false);
-                small(g, "PV " + p.preset[r], bx + 2, y + 8, TEXT, false);
+                hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, com.jambonbeurre78.automation.iec.IecTime.format(b.project.preset[r])), null,
+                        List.of(Component.translatable("nx.mcautomation.tip.preset_time")));
+            } else if (t == Plc.CTU || t == Plc.CTD) {
+                small(g, t == Plc.CTD ? "CD" : "CU", bx + 2, y + 1, GREY, false);
+                if (editKind == E_PRESET && editIndex == r) drawEditField(g, bx + 1, y + 6, bx + bw - 1);
+                else small(g, "PV " + p.preset[r], bx + 2, y + 8, 0xFF2B4A5E, false);
                 if (mon) small(g, "CV " + p.counter[Math.min(i, 7)], bx + 2, y + 15, TRUE_C, false);
                 small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
-                hit(bx, y + 6, bx + bw, y + 14, null, d -> send(LaptopBlockEntity.PRESET, r, 0, b.project.preset[r] + d),
-                        List.of(Component.translatable("nx.mcautomation.tip.preset")));
+                hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, Integer.toString(b.project.preset[r])), null,
+                        List.of(Component.translatable("nx.mcautomation.tip.preset_count")));
             } else {
                 small(g, "R", bx + 2, y + 1, GREY, false);
             }
@@ -1091,12 +1094,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (t != Plc.NONE) send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, areasFor(t))));
             return;
         }
-        if (tool >= T_COIL && tool <= T_CRES || tool == T_TP) {
-            int nt = tool == T_TP ? Plc.TP : tool - 2;
+        if (tool >= T_COIL && tool <= T_CRES || tool == T_TP || tool == T_CTD) {
+            int nt = tool == T_TP ? Plc.TP : tool == T_CTD ? Plc.CTD : tool - 2;
             int dop = defaultOp(p, r, nt);
             send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, dop));
             if ((nt == Plc.TON || nt == Plc.TOF || nt == Plc.TP) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 40);
-            if (nt == Plc.CTU && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 5);
+            if ((nt == Plc.CTU || nt == Plc.CTD) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 5);
             selNet = r;
             selCell = 12;
             openPicker(dop, areasFor(nt), o -> send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, o)));
@@ -1109,14 +1112,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private static int[] areasFor(int t) {
-        return t == Plc.TON || t == Plc.TOF || t == Plc.TP ? new int[]{Operand.T} : t == Plc.CTU || t == Plc.CRES ? new int[]{Operand.C} : COIL_AREAS;
+        return t == Plc.TON || t == Plc.TOF || t == Plc.TP ? new int[]{Operand.T} : t == Plc.CTU || t == Plc.CTD || t == Plc.CRES ? new int[]{Operand.C} : COIL_AREAS;
     }
 
     private static int defaultOp(Plc p, int r, int t) {
         int op = p.outOp[r], a = Operand.area(op);
         int[] areas = areasFor(t);
         for (int x : areas) if (x == a && p.outType[r] != Plc.NONE) return op;
-        if (t == Plc.TON || t == Plc.TOF || t == Plc.TP || t == Plc.CTU) {
+        if (t == Plc.TON || t == Plc.TOF || t == Plc.TP || t == Plc.CTU || t == Plc.CTD) {
             int area = areas[0];
             for (int i = 0; i < Operand.SIZE[area]; i++) {
                 boolean used = false;
@@ -1755,7 +1758,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             y = palGroup(g, y, "nx.mcautomation.pal.bit", T_NO, T_NC, T_POS, T_NEG, T_COIL, T_SET, T_RESET);
             y = palGroup(g, y, "nx.mcautomation.pal.fbd", T_AND, T_OR, T_XOR);
             y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF, T_TP);
-            y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CRES);
+            y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CTD, T_CRES);
             y += 2;
             for (var line : font.split(Component.translatable(tool == T_NONE ? "nx.mcautomation.pal.hint" : "nx.mcautomation.pal.hint_tool"), 130)) {
                 if (y > PANE_Y1 - 8) break;
@@ -2114,10 +2117,27 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             saveProject(edit.toString());
             return;
         }
+        if (editKind == E_PRESET) {
+            editKind = 0;
+            LaptopBlockEntity b = be();
+            if (b == null || editIndex < 0 || editIndex >= Plc.RUNGS) return;
+            boolean timer = b.project.outType[editIndex] != Plc.CTU && b.project.outType[editIndex] != Plc.CTD;
+            int v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(edit.toString()) : parseCount(edit.toString());
+            if (v >= 0) send(LaptopBlockEntity.PRESET, editIndex, 0, v);
+            return;
+        }
         int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME
                 : editKind == E_PLCNAME ? LaptopBlockEntity.PLC_RENAME : LaptopBlockEntity.TAG_COMMENT;
         send(action, editIndex, 0, 0, edit.toString());
         editKind = 0;
+    }
+
+    private static int parseCount(String text) {
+        try {
+            return Math.max(0, Integer.parseInt(text.trim()));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     private void drawEditField(GuiGraphics g, int x0, int y0, int x1) {

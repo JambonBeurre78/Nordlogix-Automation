@@ -17,8 +17,8 @@ public final class Plc {
     public static final int EMPTY = 0, NO = 1, NC = 2, POS = 3, NEG = 4;
     public static final String[] CONTACT_NAME = {"", "-| |-", "-|/|-", "-|P|-", "-|N|-"};
     /** Output instructions. */
-    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8, TP = 9;
-    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL", "TP"};
+    public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8, TP = 9, CTD = 10;
+    public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL", "TP", "CTD"};
 
     // ---- program
     /**
@@ -201,6 +201,8 @@ public final class Plc {
     public final int[] counter = new int[8];
     public final int[] counterPv = new int[8];
     public final boolean[] counterDone = new boolean[8];
+    /** Counters driven down (CTD): RES loads PV into them, like LD in TIA. */
+    private final boolean[] counterDown = new boolean[8];
     /** Drives: run and speed 2 commands (coils D / S), running feedback (contact D), actual speed in rpm. */
     public final boolean[] driveRun = new boolean[8], driveFast = new boolean[8], driveRunning = new boolean[8];
     public final int[] driveSpeed = new int[8];
@@ -488,11 +490,19 @@ public final class Plc {
                     if (p && !lastPower[r]) counter[i]++;
                     counterDone[i] = counter[i] >= preset[r];
                 }
+                case CTD -> {
+                    if (Operand.area(op) != Operand.C) break;
+                    counterPv[i] = preset[r];
+                    counterDown[i] = true;
+                    if (p && !lastPower[r]) counter[i]--;
+                    counterDone[i] = counter[i] <= 0;
+                }
                 case CRES -> {
                     if (Operand.area(op) != Operand.C) break;
                     if (p) {
-                        counter[i] = 0;
-                        counterDone[i] = false;
+                        // a down counter is loaded with its preset (LD), an up counter cleared (R)
+                        counter[i] = counterDown[i] ? counterPv[i] : 0;
+                        counterDone[i] = counterDown[i] ? counter[i] <= 0 : false;
                     }
                 }
                 case CALL -> {
