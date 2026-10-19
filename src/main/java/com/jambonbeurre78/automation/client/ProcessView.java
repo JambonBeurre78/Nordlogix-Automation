@@ -26,6 +26,8 @@ public final class ProcessView {
 
     public final List<Button> buttons = new ArrayList<>();
     public int plcSel;
+    /** First machine shown in the plant list (mouse wheel). */
+    public int unitScroll;
 
     private static void box(GuiGraphics g, int x0, int y0, int x1, int y1, int c) {
         g.fill(x0, y0, x1, y1, c);
@@ -83,7 +85,13 @@ public final class ProcessView {
         // left: synoptic of the machines watched by couplers
         g.drawString(f, "Plant", x + 4, top, DIM, false);
         int uy = top + 11;
-        for (int i = 0; i < units.size() && uy + 18 <= bottom; i++) {
+        int rows = Math.max(1, (bottom - uy) / 21);
+        unitScroll = Math.max(0, Math.min(unitScroll, units.size() - rows));
+        if (units.size() > rows) {
+            String more = (unitScroll + 1) + "-" + Math.min(units.size(), unitScroll + rows) + " / " + units.size() + " (wheel)";
+            g.drawString(f, more, split - 6 - f.width(more), top, DIM, false);
+        }
+        for (int i = unitScroll; i < units.size() && uy + 18 <= bottom; i++) {
             CompoundTag u = units.getCompound(i);
             box(g, x + 4, uy, split - 4, uy + 18, PANEL);
             boolean sup = u.getBoolean("Sup");

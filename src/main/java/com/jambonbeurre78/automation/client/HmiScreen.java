@@ -39,6 +39,12 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) { }
 
     @Override
+    public boolean mouseScrolled(double x, double y, double sx, double sy) {
+        view.unitScroll -= (int) Math.signum(sy);
+        return true;
+    }
+
+    @Override
     public boolean mouseClicked(double x, double y, int button) {
         for (ProcessView.Button b : view.buttons)
             if (b.hit(x, y)) {

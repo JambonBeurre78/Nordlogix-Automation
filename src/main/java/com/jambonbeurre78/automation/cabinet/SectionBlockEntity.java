@@ -479,10 +479,11 @@ public class SectionBlockEntity extends GridBlockEntity {
         };
         boolean[] out = plc.scan(inputs);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
+        // a PLC drives only the channels its own modules give: with several PLCs on one network, the others leave them alone
         for (var a : aOuts)
-            a.setPower(a.channel() < hw.analogOut && fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
-        for (DigitalPart d : dOuts) d.setOutput(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);
-        for (var d : dModOuts) d.setLit(d.channel() < hw.outputs && fault == Hardware.Fault.NONE && out[d.channel()]);
+            if (a.channel() < hw.analogOut) a.setPower(fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
+        for (DigitalPart d : dOuts) if (d.channel() < hw.outputs) d.setOutput(fault == Hardware.Fault.NONE && out[d.channel()]);
+        for (var d : dModOuts) if (d.channel() < hw.outputs) d.setLit(fault == Hardware.Fault.NONE && out[d.channel()]);
         // drives: ramp towards speed 1 or 2 while their run bit is on
         for (int k = 0; k < 8; k++) {
             float target = 0;
@@ -502,6 +503,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         }
         boolean createTick = level.getGameTime() % 20 == 0;
         for (var t : terms) {
+            if (t.channel() >= hw.drives.size()) continue;   // no drive module for this terminal in this cabinet
             int rpm = plc.driveSpeed[t.channel()];
             // Create: the speed follows the ramp, sent once a second (Create breaks shafts that change speed too often)
             boolean send = createTick || (rpm == 0) != (sent.getOrDefault(t, 0) == 0);

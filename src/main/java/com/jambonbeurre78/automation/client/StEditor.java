@@ -29,6 +29,8 @@ public final class StEditor {
 
     private final List<StringBuilder> lines = new ArrayList<>();
     private int row, col, aRow = -1, aCol, top;
+    /** The view follows the caret only after the caret moved (the wheel scrolls freely). */
+    private boolean follow = true;
     public boolean focused;
     /** Set on every change; the screen sends the text and clears it. */
     public boolean dirty;
@@ -65,8 +67,11 @@ public final class StEditor {
         this.y0 = y0;
         gutter = Math.round(f.width("000") * SC) + 6;
         int vis = Math.max(1, (y1 - y0 - 2) / LH);
-        if (row < top) top = row;
-        if (row >= top + vis) top = row - vis + 1;
+        if (follow) {
+            if (row < top) top = row;
+            if (row >= top + vis) top = row - vis + 1;
+            follow = false;
+        }
         top = Math.max(0, Math.min(top, Math.max(0, lines.size() - vis)));
         g.fill(x0, y0, x1, y1, 0xFFFFFFFF);
         g.fill(x0, y0, x0 + gutter - 2, y1, 0xFFEEF1F4);
@@ -208,6 +213,7 @@ public final class StEditor {
         } else aRow = -1;
         row = r;
         col = c;
+        follow = true;
     }
 
     public void scroll(int d) { top = Math.max(0, top - d * 3); }
@@ -271,6 +277,7 @@ public final class StEditor {
 
     private void changed() {
         dirty = true;
+        follow = true;
         blink = System.currentTimeMillis();
     }
 
@@ -393,6 +400,7 @@ public final class StEditor {
                 return true;   // every other key stays in the editor (no inventory key closing the screen)
             }
         }
+        follow = true;
         // a caret move: shift extends the selection
         if (shift) {
             if (aRow < 0) {

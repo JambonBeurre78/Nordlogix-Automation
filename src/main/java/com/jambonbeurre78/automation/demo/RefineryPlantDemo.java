@@ -154,7 +154,8 @@ public final class RefineryPlantDemo {
         stage = "field bus routing";
         // 5. the field bus runs through the whole plant: a terminal beside each motor, a data probe on the tanks, every one joined
         //    to the control room's cable row by a field cable path (a wireless modem pair only when no path exists)
-        Router router = new Router(level, px - 6, y - 8, pz - 86, px + 108, y + 26, pz + 14);
+        // never under the ground: the MDG demo still lays sand there (queued commands) after this runs
+        Router router = new Router(level, px - 6, y, pz - 86, px + 108, y + 26, pz + 14);
         for (int x = 0; x <= 22; x++) router.net.add(s.at(x, 0, 1));
         int found = 0, wired = 0;
         for (int k = 0; k < NAMES.length; k++) {
@@ -180,6 +181,20 @@ public final class RefineryPlantDemo {
         // network couplers on every machine of the plant (units, tanks, motors, gensets), named for the programs
         stage = "couplers";
         int probes = couplers(level, router, px, y, pz);
+        // a start-up stock of diesel in the day tank (like a real plant): the V16s run on it until the refinery makes its own
+        var diesel = BuiltInRegistries.FLUID.get(ResourceLocation.parse("mekanismdieselgenerators:diesel"));
+        int stock = 0;
+        outer:
+        for (BlockPos q : BlockPos.betweenClosed(px + 34, y, pz - 62, px + 44, y + 4, pz - 52)) {
+            if (!"storage_tank".equals(com.jambonbeurre78.automation.compat.MdgMachines.kind(level, q))) continue;
+            for (Direction d : Direction.values()) {
+                var fh = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d);
+                if (fh == null) continue;
+                stock = fh.fill(new net.neoforged.neoforge.fluids.FluidStack(diesel, 1_000_000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                if (stock > 0) break outer;
+            }
+        }
+        lastInfo += " day tank stock " + stock;
         level.setBlock(s.at(18, 0, 2), Automation.LAPTOP.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
         // the HMI operator panel on a wall at the east end of the control room
         for (int yy = 0; yy <= 1; yy++) s.put(21, yy, 3, Blocks.POLISHED_ANDESITE);
@@ -233,7 +248,10 @@ public final class RefineryPlantDemo {
     }
 
     static void meCable(ServerLevel level, BlockPos p) {
-        if (appeng.api.parts.PartHelper.getPartHost(level, p) == null) appeng.api.parts.PartHelper.setPart(level, p, null, null, CABLE_ITEM());
+        if (appeng.api.parts.PartHelper.getPartHost(level, p) != null) return;
+        // the router also runs cables through plain ground: AE2 only places a cable bus in an empty cell
+        if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        appeng.api.parts.PartHelper.setPart(level, p, null, null, CABLE_ITEM());
     }
 
     /**
@@ -293,7 +311,7 @@ public final class RefineryPlantDemo {
             Machine near = null;
             double bd = 1e9;
             for (var e : names.entrySet()) {
-                if (e.getKey().kind().equals("storage_tank") || e.getKey().kind().equals("genset")) continue;
+                if (e.getKey().kind().equals("storage_tank") || e.getKey().kind().equals("genset") || e.getKey().kind().contains("motor")) continue;
                 double d = Math.hypot(e.getKey().cx() - m.cx(), e.getKey().cz() - m.cz());
                 if (d < bd) { bd = d; near = e.getKey(); }
             }
@@ -301,29 +319,35 @@ public final class RefineryPlantDemo {
         }
         lastUnits.clear();
         int n = 0;
+        int tried = 0;
         for (var e : names.entrySet()) {
-            BlockPos best = null;
-            Direction bestSide = null;
-            double bd = 1e9;
+            // free cells beside the machine, best first (ground level, near the control room); the first one the router
+            // can join to the network gets the coupler
+            record Spot(BlockPos cell, Direction side, double score) {}
+            List<Spot> spots = new ArrayList<>();
             for (BlockPos c : e.getKey().cells()) {
                 for (Direction d : Direction.values()) {
                     BlockPos f = c.relative(d);
                     if (kinds.containsKey(f) || !router.free(f) || d == Direction.UP) continue;
-                    double score = Math.abs(f.getY() - y) * 50 + Math.hypot(f.getX() - px, f.getZ() - (pz + 6)) + (d == Direction.DOWN ? 500 : 0);
-                    if (score < bd) { bd = score; best = c; bestSide = d; }
+                    spots.add(new Spot(c, d, Math.abs(f.getY() - y) * 50 + Math.hypot(f.getX() - px, f.getZ() - (pz + 6)) + (d == Direction.DOWN ? 500 : 0)));
                 }
             }
-            if (best == null) continue;
-            BlockPos pp = best.relative(bestSide);
-            meCable(level, pp);
-            var part = appeng.api.parts.PartHelper.setPart(level, pp, bestSide.getOpposite(), null, Ae2Compat.ADAPTER.get());
-            if (part instanceof com.jambonbeurre78.automation.part.NetworkAdapterPart a) a.setName(e.getValue());
-            router.connect(pp);
-            router.net.add(pp);
-            router.placed.add(pp);
-            lastUnits.add(e.getValue());
-            n++;
+            spots.sort(Comparator.comparingDouble(Spot::score));
+            tried++;
+            for (int k = 0; k < spots.size() && k < 12; k++) {
+                BlockPos pp = spots.get(k).cell().relative(spots.get(k).side());
+                if (!router.free(pp) || !router.connect(pp)) continue;
+                meCable(level, pp);
+                var part = appeng.api.parts.PartHelper.setPart(level, pp, spots.get(k).side().getOpposite(), null, Ae2Compat.ADAPTER.get());
+                if (part instanceof com.jambonbeurre78.automation.part.NetworkAdapterPart a) a.setName(e.getValue());
+                router.net.add(pp);
+                router.placed.add(pp);
+                lastUnits.add(e.getValue());
+                n++;
+                break;
+            }
         }
+        lastInfo += " couplers " + n + "/" + tried;
         return n;
     }
 

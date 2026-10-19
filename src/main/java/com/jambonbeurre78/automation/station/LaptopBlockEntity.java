@@ -654,6 +654,13 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         }
         t.putBoolean("FileErr", fileError);
         if (grid() != null && level != null) t.put("Scada", com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory));
+        // the named machines' signals (UNIT.KEY), for the live values of Structured Text
+        if (grid() != null) {
+            CompoundTag ext = new CompoundTag();
+            for (var a : grid().getMachines(com.jambonbeurre78.automation.part.NetworkAdapterPart.class))
+                for (var e : a.signals().entrySet()) ext.putFloat(a.unitName() + "." + e.getKey(), e.getValue().floatValue());
+            t.put("Ext", ext);
+        }
         SectionBlockEntity h = head();
         if (h == null) return t;
         t.put("Prog", h.plc.programTag());

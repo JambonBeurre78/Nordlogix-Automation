@@ -145,12 +145,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 live = p;
             } else live = null;
         }
-        if (live != null) {
-            CompoundTag code = b.online.getCompound("Prog").copy();
-            code.remove("Titles");
-            code.remove("Tags");
-            equal = code.equals(b.project.codeTag());
-        } else equal = false;
+        if (live != null) equal = live.codeTag().equals(b.project.codeTag());   // same normalisation on both sides (titles of every block)
+        else equal = false;
         if (live == null) online = monitor = false;
     }
 
@@ -333,7 +329,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             String nm = (i == 0 ? "Main [OB1] " : b.project.blocks.get(i).name + " [FC" + i + (b.project.blocks.get(i).st != null ? " ST]" : "]"));
             boolean cur = b.project.active == i && view == V_MAIN;
             int yy = y;
-            y = treeItem(g, y, 3, (cur ? "> " : "") + (i == 0 ? "Main [OB1]" : nm), V_MAIN, 0, b);
+            y = treeItem(g, y, 3, (cur ? "> " : "") + (i == 0 ? "Main [OB1]" : nm), cur ? V_MAIN : 1000, 0, b);   // only the open block is highlighted
             hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> {
                 if (k == 1 && bi > 0 && selNet >= 0) send(LaptopBlockEntity.BLOCK_CALL, selNet, bi, 0);
                 else if (k == 1 && bi > 0 && Screen.hasShiftDown()) send(LaptopBlockEntity.BLOCK_DEL, bi, 0, 0);
@@ -444,6 +440,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private void drawScada(GuiGraphics g, LaptopBlockEntity b) {
         int x0 = EX0 + 2, y0 = PANE_Y0 + 12;
         scadaView.draw(g, font, b.online.getCompound("Scada"), x0, y0, EX1 - 2 - x0, PANE_Y1 - 2 - y0, true);
+        hit(x0, y0, EX1 - 2, PANE_Y1 - 2, null, d -> scadaView.unitScroll -= d, null);
         for (ProcessView.Button bt : scadaView.buttons) {
             hit(bt.x0(), bt.y0(), bt.x1(), bt.y1(), k -> {
                 if (bt.op() < 0) scadaView.plcSel = bt.plc();
@@ -1683,6 +1680,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 }
                 stLive.loadState(m);
                 liveMap = new java.util.HashMap<>();
+                CompoundTag ext = b.online.getCompound("Ext");
+                for (String k : ext.getAllKeys()) {
+                    float v = ext.getFloat(k);
+                    String key = k.substring(k.indexOf('.') + 1);
+                    liveMap.put(k, com.jambonbeurre78.automation.plc.Plc.BOOL_SIGNALS.contains(key) ? (v != 0 ? "TRUE" : "FALSE")
+                            : v == Math.rint(v) ? Integer.toString((int) v) : String.format(java.util.Locale.ROOT, "%.1f", v));
+                }
                 for (var v : stLive.vars()) liveMap.put(v.name.toUpperCase(java.util.Locale.ROOT), v.type.show(stLive.get(v.name)));
                 for (var in : stLive.instances()) {
                     if (in.hidden) continue;
@@ -1714,7 +1718,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         small(g, fit(head, EX1 - EX0 - 10), EX0 + 4, PANE_Y0 + 14, hc, false);
         int ex0 = EX0 + 2, ey0 = NET_Y0, ex1 = EX1 - 2, ey1 = PANE_Y1 - 2;
+        scissor(g, ex0, ey0, ex1, ey1);
         st.draw(g, font, ex0, ey0, ex1, ey1, errs, liveMap, mxl, myl);
+        g.disableScissor();
         hit(ex0, ey0, ex1, ey1, k -> st.click(font, mxl, myl, Screen.hasShiftDown()), d -> st.scroll(d), null);
     }
 
