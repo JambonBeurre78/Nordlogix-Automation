@@ -51,7 +51,7 @@ public final class RefineryPlantDemo {
             java.util.Map.entry("recycle_compressor", "COMP"), java.util.Map.entry("claus", "CLAUS"), java.util.Map.entry("blending", "BLEND"),
             java.util.Map.entry("fcc", "FCC"), java.util.Map.entry("genset", "GEN"));
     /** Storage tanks by their place in the tank row (x from the player). */
-    private static final int[] TANK_X = {0, 9, 18, 27, 36};
+    private static final int[] TANK_X = {0, 10, 20, 30, 40};
     private static final String[] TANK_NAMES = {"T_KERO", "T_HEAVY", "T_GASO", "T_SLUDGE", "T_DIESEL"};
     public static final java.util.List<String> lastUnits = new java.util.ArrayList<>();
 
@@ -185,7 +185,7 @@ public final class RefineryPlantDemo {
         var diesel = BuiltInRegistries.FLUID.get(ResourceLocation.parse("mekanismdieselgenerators:diesel"));
         int stock = 0;
         outer:
-        for (BlockPos q : BlockPos.betweenClosed(px + 34, y, pz - 62, px + 44, y + 4, pz - 52)) {
+        for (BlockPos q : BlockPos.betweenClosed(px + 40, y, pz - 64, px + 46, y + 4, pz - 58)) {
             if (!"storage_tank".equals(com.jambonbeurre78.automation.compat.MdgMachines.kind(level, q))) continue;
             for (Direction d : Direction.values()) {
                 var fh = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d);
