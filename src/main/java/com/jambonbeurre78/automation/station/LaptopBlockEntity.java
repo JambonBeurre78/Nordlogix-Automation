@@ -111,8 +111,8 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     }
 
     public void serverTick() {
-        // the SCADA trend and alarm log run all the time, not only while someone looks at the laptop
-        if (level != null && level.getGameTime() % 20 == 0 && grid() != null)
+        // the SCADA trend and alarm log run all the time (every 5 s; every second while someone looks at the laptop)
+        if (level != null && level.getGameTime() % (viewers > 0 ? 20 : 100) == 0 && grid() != null)
             com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory);
         if (level != null && (level.getGameTime() + worldPosition.hashCode()) % 40 == 0) syncFiles();
         if (viewers <= 0) return;

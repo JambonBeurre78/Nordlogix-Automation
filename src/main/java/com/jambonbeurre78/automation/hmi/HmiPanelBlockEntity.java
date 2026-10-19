@@ -146,12 +146,24 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
                 release.remove(i);
             }
         }
-        // the trend and the alarm log run all the time (once a second), the face is sent while someone is near
-        if (now % 20 == 0 && grid() != null) {
+        // the face is rebuilt and sent while someone is near (values twice a second, the plant snapshot once a second);
+        // nobody near: the trends and the alarm log still go on, every 5 s
+        boolean w = now % 10 == 0 && watched();
+        if (grid() != null && (now % 20 == 0 && (w || now % 100 == 0))) {
             data = PlantData.build(grid(), level, history);
-            sampleTrends();
+            dataFresh = true;
         }
-        if (now % 10 == 0 && watched()) sync();
+        if (now % 20 == 0 && grid() != null && hasTrends()) sampleTrends();
+        if (w) sync();
+    }
+
+    /** The plant snapshot changed since the last packet (it goes once a second, the values twice). */
+    private boolean dataFresh = true;
+
+    private boolean hasTrends() {
+        ListTag es = HmiConfig.elements(config, screen);
+        for (int i = 0; i < es.size(); i++) if (es.getCompound(i).getInt("T") == HmiConfig.TREND) return true;
+        return false;
     }
 
     private boolean isDefault() {
@@ -266,7 +278,8 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
 
     private CompoundTag live(boolean full) {
         CompoundTag t = new CompoundTag();
-        t.put("Data", data);
+        if (full || dataFresh) t.put("Data", data);
+        if (!full) dataFresh = false;
         t.putInt("Screen", screen);
         t.putString("Name", name);
         float[] v = values();
@@ -301,7 +314,7 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
     }
 
     private void read(CompoundTag tag) {
-        data = tag.getCompound("Data");
+        if (tag.contains("Data")) data = tag.getCompound("Data");
         screen = tag.getInt("Screen");
         name = tag.getString("Name");
         if (tag.contains("Config")) config = tag.getCompound("Config");

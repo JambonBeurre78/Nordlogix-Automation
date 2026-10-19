@@ -190,6 +190,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         g.pose().popPose();
     }
 
+    /** A centred operand label: 3/4 size, smaller (down to 1/2) for a long tag name, cut only beyond that. */
+    private void label(GuiGraphics g, String t, float cx, float y, int w, int c) {
+        float k = Math.max(0.5f, Math.min(0.75f, w / (float) Math.max(1, font.width(t))));
+        while (t.length() > 1 && font.width(t) * k > w) t = t.substring(0, t.length() - 1);
+        g.pose().pushPose();
+        g.pose().translate(cx, y + (0.75f - k) * 8, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, t, -font.width(t) / 2, 0, c, false);
+        g.pose().popPose();
+    }
+
     private int smallWidth(String t) {
         return Math.round(font.width(t) * 0.75f);
     }
@@ -262,12 +273,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             drawInspector(g, b);
         }
         drawStatus(g, b);
+        drawPicker(g, b);
         g.pose().popPose();
         // tooltip of the hovered area
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (h.in(mxl, myl)) {
-                if (h.tip != null && editKind == 0) g.renderComponentTooltip(font, h.tip, mx, my);
+                if (h.tip != null && editKind == 0 && picker == null) g.renderComponentTooltip(font, h.tip, mx, my);
                 break;
             }
         }
@@ -407,11 +419,21 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (target >= 0 && hover(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9) && !sel) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, 0xFFE8F1FA);
         int room = TREE_X1 - x - (compare >= 0 ? 14 : 4);
         String l = label;
-        if (font.width(l) > room) {
-            while (l.length() > 1 && font.width(l + "..") > room) l = l.substring(0, l.length() - 1);
-            l += "..";
+        // a long name shrinks (down to 3/4) before it is cut
+        if (font.width(l) > room && font.width(l) * 0.75f <= room) {
+            float k = room / (float) font.width(l);
+            g.pose().pushPose();
+            g.pose().translate(x, y + (1 - k) * 4, 0);
+            g.pose().scale(k, k, 1);
+            text(g, l, 0, 0, target >= 0 ? TEXT : 0xFF34404A);
+            g.pose().popPose();
+            l = null;
+        } else if (font.width(l) > room) {
+            while (l.length() > 1 && font.width(l + "..") * 0.75f > room) l = l.substring(0, l.length() - 1);
+            small(g, l + "..", x, y + 1, target >= 0 ? TEXT : 0xFF34404A, false);
+            l = null;
         }
-        text(g, l, x, y, target >= 0 ? TEXT : 0xFF34404A);
+        if (l != null) text(g, l, x, y, target >= 0 ? TEXT : 0xFF34404A);
         if (compare >= 0 && online && live != null) {
             int cx = TREE_X1 - 10;
             fill(g, cx, y + 1, cx + 6, y + 7, equal ? TRUE_C : ORANGE);
@@ -692,12 +714,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     if (k == Plc.NC) for (int d = 0; d < 7; d++) fill(g, sx + 12 + d, ry + 3 - d, sx + 13 + d, ry + 4 - d, INK);
                     if (k == Plc.POS || k == Plc.NEG) small(g, k == Plc.POS ? "P" : "N", sx + 15, ry - 2, INK, true);
                     int op = Plc.op(cell);
-                    small(g, fit(addr(p, op), CELL_W - 2), sx + 15, ry - 12, mon && p.bit(op) ? TRUE_C : TEXT, true);
+                    label(g, addr(p, op), sx + 15, ry - 12, CELL_W - 1, mon && p.bit(op) ? TRUE_C : TEXT);
                     pw = pw && p.closed(cell);
                 }
                 if (selected(r, idx)) frame(g, sx + 1, ry - 13, sx + CELL_W - 1, ry + 7, 0xFF3A7BC8);
                 final int fi = idx;
-                hit(sx + 1, ry - 13, sx + CELL_W - 1, ry + 7, k2 -> clickContact(b, r, fi, k2), d -> wheelContact(b, r, fi, d),
+                hit(sx, ry - 13, sx + CELL_W, ry + 7, k2 -> clickContact(b, r, fi, k2), d -> wheelContact(b, r, fi, d),
                         k == Plc.EMPTY ? List.of(Component.translatable("nx.mcautomation.tip.empty")) : opTip(b.project, Plc.op(cell)));
                 cx = sx + 20;
             }
@@ -738,7 +760,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 wire(g, x + 30, x1, y, power, mon);
                 fill(g, x1, y - 10, x1 + 2, y + 26, mon ? TRUE_C : INK);
             }
-            small(g, fit(addr(p, op), 44), x + 18, y - 12, on ? TRUE_C : TEXT, true);
+            label(g, addr(p, op), x + 18, y - 12, 46, on ? TRUE_C : TEXT);
         } else {
             wire(g, x, x + 6, y, power, mon);
             int bx = x + 6, bw = 44;
@@ -868,6 +890,162 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }, null, List.of(Component.translatable("nx.mcautomation.tip.gate")));
     }
 
+    // ---- operand picker: click an operand, type a tag name or an address, pick from the list (like TIA Portal)
+    private static final int PICK_W = 190, PICK_ROWS = 9;
+
+    private final class Picker {
+        final int x, y, current;
+        final int[] areas;
+        final IntConsumer apply;
+        final StringBuilder q = new StringBuilder();
+        int sel, scroll;
+        /** Rows of the last frame: operand to use (-1: create the typed tag), with their screen box. */
+        final List<int[]> rows = new ArrayList<>();
+
+        Picker(int x, int y, int current, int[] areas, IntConsumer apply) {
+            this.x = x;
+            this.y = y;
+            this.current = current;
+            this.areas = areas;
+            this.apply = apply;
+        }
+
+        boolean allowed(int op) {
+            for (int a : areas) if (Operand.area(op) == a) return true;
+            return false;
+        }
+    }
+
+    @Nullable
+    private Picker picker;
+
+    private void openPicker(int current, int[] areas, IntConsumer apply) {
+        commitEdit();
+        int x = Math.max(2, Math.min(W - PICK_W - 2, mxl - 10)), y = Math.min(H - 14 - 12 * (PICK_ROWS + 1), myl + 6);
+        picker = new Picker(x, Math.max(30, y), current, areas, apply);
+    }
+
+    /** What the picker offers for its text: matching tags of the allowed areas, the typed address, a new tag. */
+    private List<Integer> pickChoices(Plc p, Picker k) {
+        String q = k.q.toString().trim().toLowerCase(java.util.Locale.ROOT);
+        List<Integer> out = new ArrayList<>(), later = new ArrayList<>();
+        for (var e : p.tags.entrySet()) {
+            int op = e.getKey();
+            if (!k.allowed(op)) continue;
+            String n = e.getValue()[0].toLowerCase(java.util.Locale.ROOT), a = Operand.address(op).toLowerCase(java.util.Locale.ROOT);
+            if (q.isEmpty() || n.startsWith(q) || a.startsWith(q) || a.substring(1).startsWith(q)) out.add(op);
+            else if (n.contains(q) || e.getValue()[1].toLowerCase(java.util.Locale.ROOT).contains(q)) later.add(op);
+        }
+        out.addAll(later);
+        int addr = q.isEmpty() ? -1 : Plc.parseAddress(q.startsWith("%") ? q.substring(1) : q);
+        if (addr >= 0 && k.allowed(addr) && !out.contains(addr)) out.add(0, addr);
+        // a new tag: a name that is no address and no tag yet
+        if (!q.isEmpty() && addr < 0 && q.matches("[a-z_][a-z0-9_]*") && p.findTag(k.q.toString().trim()) == null) out.add(-1);
+        // nothing typed: the free addresses of the first allowed area come after the tags
+        if (q.isEmpty())
+            for (int a : k.areas)
+                for (int i = 0; i < Operand.SIZE[a] && out.size() < 64; i++) {
+                    int op = Operand.of(a, i);
+                    if (!p.tags.containsKey(op)) out.add(op);
+                }
+        return out;
+    }
+
+    /** The first address of the allowed areas that has no tag and is not used by the program. */
+    private int freeAddress(Plc p, int[] areas) {
+        for (int a : areas)
+            for (int i = 0; i < Operand.SIZE[a]; i++) {
+                int op = Operand.of(a, i);
+                if (!p.tags.containsKey(op)) return op;
+            }
+        return Operand.of(areas[0], 0);
+    }
+
+    private void pickApply(Plc p, int op) {
+        Picker k = picker;
+        if (k == null) return;
+        if (op == -1) {
+            // TIA's "define tag": the typed name on the next free address
+            op = freeAddress(p, k.areas);
+            send(LaptopBlockEntity.TAG_NAME, op, 0, 0, k.q.toString().trim());
+        }
+        picker = null;
+        k.apply.accept(op);
+    }
+
+    private void drawPicker(GuiGraphics g, LaptopBlockEntity b) {
+        Picker k = picker;
+        if (k == null) return;
+        Plc p = b.project;
+        List<Integer> ch = pickChoices(p, k);
+        k.sel = Math.max(0, Math.min(k.sel, ch.size() - 1));
+        if (k.sel < k.scroll) k.scroll = k.sel;
+        if (k.sel >= k.scroll + PICK_ROWS) k.scroll = k.sel - PICK_ROWS + 1;
+        k.scroll = Math.max(0, Math.min(k.scroll, Math.max(0, ch.size() - PICK_ROWS)));
+        int x0 = k.x, y0 = k.y, x1 = x0 + PICK_W;
+        int n = Math.min(PICK_ROWS, ch.size());
+        int y1 = y0 + 14 + Math.max(1, n) * 12 + 11;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        fill(g, x0 + 2, y0 + 2, x1 + 2, y1 + 2, 0x60000000);
+        fill(g, x0, y0, x1, y1, WHITE);
+        frame(g, x0, y0, x1, y1, 0xFF3A7BC8);
+        // the text field with its caret
+        fill(g, x0 + 2, y0 + 2, x1 - 2, y0 + 13, 0xFFFFFDE7);
+        frame(g, x0 + 2, y0 + 2, x1 - 2, y0 + 13, 0xFF97A3AF);
+        String t = k.q + ((System.currentTimeMillis() / 400) % 2 == 0 ? "_" : "");
+        if (k.q.isEmpty()) small(g, tr("nx.mcautomation.pick.hint"), x0 + 5, y0 + 5, GREY, false);
+        else text(g, t, x0 + 5, y0 + 4, TEXT);
+        k.rows.clear();
+        int y = y0 + 15;
+        for (int i = k.scroll; i < ch.size() && i < k.scroll + PICK_ROWS; i++) {
+            int op = ch.get(i);
+            boolean on = i == k.sel;
+            if (on) fill(g, x0 + 1, y - 1, x1 - 1, y + 11, SEL);
+            else if (hover(x0 + 1, y - 1, x1 - 1, y + 11)) fill(g, x0 + 1, y - 1, x1 - 1, y + 11, 0xFFE8F1FA);
+            if (op == -1) {
+                text(g, "+ " + tr("nx.mcautomation.pick.new") + " \"" + k.q.toString().trim() + "\"", x0 + 4, y + 1, 0xFF12803A);
+                small(g, Operand.address(freeAddress(p, k.areas)), x1 - 4 - smallWidth(Operand.address(freeAddress(p, k.areas))), y + 2, GREY, false);
+            } else {
+                String nm = p.tagName(op);
+                fill(g, x0 + 4, y + 2, x0 + 8, y + 6, Operand.numeric(op) ? 0xFF8A4B00 : 0xFF2F6FD6);
+                text(g, fitBig(nm.isEmpty() ? "(" + tr("nx.mcautomation.pick.free") + ")" : nm, 92), x0 + 11, y + 1, nm.isEmpty() ? GREY : TEXT);
+                small(g, Operand.address(op), x0 + 108, y + 2, 0xFF2B4A5E, false);
+                String c = p.tagComment(op);
+                if (!c.isEmpty()) small(g, fit(c, x1 - x0 - 142), x0 + 138, y + 2, GREY, false);
+                if (op == k.current) small(g, "*", x1 - 8, y + 2, ORANGE, false);
+            }
+            k.rows.add(new int[]{op, x0 + 1, y - 1, x1 - 1, y + 11});
+            y += 12;
+        }
+        if (ch.isEmpty()) small(g, tr("nx.mcautomation.pick.none"), x0 + 5, y + 2, GREY, false);
+        small(g, tr("nx.mcautomation.pick.keys"), x0 + 4, y1 - 9, GREY, false);
+        g.pose().popPose();
+    }
+
+    private boolean pickerKey(int key) {
+        Picker k = picker;
+        LaptopBlockEntity b = be();
+        if (k == null || b == null) return false;
+        List<Integer> ch = pickChoices(b.project, k);
+        switch (key) {
+            case GLFW.GLFW_KEY_ESCAPE -> picker = null;
+            case GLFW.GLFW_KEY_UP -> k.sel = Math.max(0, k.sel - 1);
+            case GLFW.GLFW_KEY_DOWN -> k.sel = Math.min(ch.size() - 1, k.sel + 1);
+            case GLFW.GLFW_KEY_PAGE_UP -> k.sel = Math.max(0, k.sel - PICK_ROWS);
+            case GLFW.GLFW_KEY_PAGE_DOWN -> k.sel = Math.min(ch.size() - 1, k.sel + PICK_ROWS);
+            case GLFW.GLFW_KEY_BACKSPACE -> {
+                if (!k.q.isEmpty()) k.q.setLength(k.q.length() - 1);
+                k.sel = 0;
+            }
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> {
+                if (!ch.isEmpty()) pickApply(b.project, ch.get(Math.max(0, Math.min(k.sel, ch.size() - 1))));
+            }
+            default -> { }
+        }
+        return true;
+    }
+
     // ---- editing from clicks
     private void clickContact(LaptopBlockEntity b, int r, int idx, int button) {
         commitEdit();
@@ -880,14 +1058,18 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             return;
         }
         if (tool == T_NO || tool == T_NC || tool == T_POS || tool == T_NEG) {
-            send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(tool == T_NO ? Plc.NO : tool == T_NC ? Plc.NC : tool == T_POS ? Plc.POS : Plc.NEG, op));
+            int kind = tool == T_NO ? Plc.NO : tool == T_NC ? Plc.NC : tool == T_POS ? Plc.POS : Plc.NEG;
+            send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(kind, op));
             selNet = r;
             selCell = idx;
+            // like TIA: the new contact asks for its operand right away
+            openPicker(op, CONTACT_AREAS, o -> send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(kind, o)));
             return;
         }
         selNet = r;
         selCell = idx;
         selTag = -1;
+        if (k != Plc.EMPTY) openPicker(op, CONTACT_AREAS, o -> send(LaptopBlockEntity.CONTACT, r, idx, Plc.cell(k, o)));
     }
 
     private void wheelContact(LaptopBlockEntity b, int r, int idx, int d) {
@@ -911,13 +1093,19 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         if (tool >= T_COIL && tool <= T_CRES || tool == T_TP) {
             int nt = tool == T_TP ? Plc.TP : tool - 2;
-            send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, defaultOp(p, r, nt)));
+            int dop = defaultOp(p, r, nt);
+            send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, dop));
             if ((nt == Plc.TON || nt == Plc.TOF || nt == Plc.TP) && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 40);
             if (nt == Plc.CTU && p.preset[r] <= 0) send(LaptopBlockEntity.PRESET, r, 0, 5);
+            selNet = r;
+            selCell = 12;
+            openPicker(dop, areasFor(nt), o -> send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(nt, o)));
+            return;
         }
         selNet = r;
         selCell = 12;
         selTag = -1;
+        if (t != Plc.NONE) openPicker(op, areasFor(t), o -> send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, o)));
     }
 
     private static int[] areasFor(int t) {
@@ -1196,9 +1384,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         boolean mon = live != null;
         int col = op >= 0 ? (mon ? 0xFF108838 : TEXT) : 0xFF8A4B00;
         field(g, x, y, w, label, col, false, k -> {
-            if (k == 1 && op >= 0) set.accept(Operand.stepArea(op, 1, NUM_AREAS), 0f);
-            else if (op >= 0) set.accept(-1, 0f);
-            else set.accept(Operand.of(Operand.MW, 0), 0f);
+            if (k == 1) set.accept(op >= 0 ? -1 : Operand.of(Operand.MW, 0), 0f);
+            else openPicker(op >= 0 ? op : Operand.of(Operand.MW, 0), NUM_AREAS, o -> set.accept(o, 0f));
         }, d -> {
             if (op >= 0) {
                 int o = op;
@@ -1245,8 +1432,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         // A
         field(g, fx, y, 46, used ? addr(p, p.cmpA[k]) : "A", lv != null ? 0xFF108838 : TEXT, !used, kc -> {
             int a = used ? p.cmpA[k] : Operand.of(Operand.MW, 0);
-            if (kc == 1 && used) a = Operand.stepArea(a, 1, NUM_AREAS);
-            sendCmp(k, used ? p.cmpOp[k] : Plc.GT, a, p.cmpB[k], p.cmpBVal[k]);
+            openPicker(a, NUM_AREAS, o -> sendCmp(k, used ? p.cmpOp[k] : Plc.GT, o, p.cmpB[k], p.cmpBVal[k]));
         }, d -> {
             if (!used) return;
             int a = p.cmpA[k];
@@ -1302,8 +1488,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         // destination
         field(g, fx + 36, y, 38, used ? addr(p, p.calcDst[k]) : "dst", lv != null ? 0xFF108838 : TEXT, !used, kc -> {
             int dst = used ? p.calcDst[k] : Operand.of(Operand.MW, 0);
-            if (kc == 1 && used) dst = Operand.stepArea(dst, 1, DST_AREAS);
-            sendCalc(k, p, used ? p.calcOp[k] : Plc.MOVE, dst, used ? p.calcA[k] : -1, used ? p.calcAVal[k] : 0, p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]);
+            openPicker(dst, DST_AREAS, o -> sendCalc(k, p, used ? p.calcOp[k] : Plc.MOVE, o, used ? p.calcA[k] : -1, used ? p.calcAVal[k] : 0,
+                    p.calcB[k], p.calcBVal[k], p.calcEn[k], p.calcP[k]));
         }, d -> {
             if (!used) return;
             int dst = p.calcDst[k];
@@ -1944,6 +2130,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (picker != null) {
+            if (c >= 32 && c != 127 && c != '"' && picker.q.length() < 24) {
+                picker.q.append(c);
+                picker.sel = 0;
+            }
+            return true;
+        }
         if (stEditing() && st.charTyped(c)) return true;
         if (hmiEditing() && hmi.charTyped(c)) return true;
         if (editKind != 0) {
@@ -1955,6 +2148,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (picker != null && pickerKey(key)) return true;
         if (stEditing() && key != GLFW.GLFW_KEY_ESCAPE && st.keyPressed(key)) return true;
         if (hmiEditing() && editKind == 0) {
             boolean typing = hmi.typing();
@@ -1995,6 +2189,18 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         int x = (int) Math.floor((mx - ox) / s), y = (int) Math.floor((my - oy) / s);
+        if (picker != null) {
+            Picker k = picker;
+            LaptopBlockEntity b = be();
+            for (int[] r : k.rows)
+                if (x >= r[1] && x < r[3] && y >= r[2] && y < r[4]) {
+                    if (b != null) pickApply(b.project, r[0]);
+                    return true;
+                }
+            boolean inside = x >= k.x && x < k.x + PICK_W && y >= k.y && y < k.y + 14 + 12 * (PICK_ROWS + 1);
+            if (inside) return true;
+            picker = null;   // a click elsewhere closes it and goes on as usual
+        }
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (h.in(x, y) && h.click != null) {
@@ -2027,6 +2233,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int x = (int) Math.floor((mx - ox) / s), y = (int) Math.floor((my - oy) / s);
         int d = (int) Math.signum(sy);
         if (d == 0) return true;
+        if (picker != null) {
+            picker.sel = Math.max(0, picker.sel - d);
+            return true;
+        }
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (h.in(x, y) && h.wheel != null) {

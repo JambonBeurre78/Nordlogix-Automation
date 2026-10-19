@@ -22,6 +22,8 @@ neoForge {
             if (project.hasProperty('quickPlay')) programArguments.addAll '--quickPlaySingleplayer', project.quickPlay, '--width', '1280', '--height', '720'
             if (project.hasProperty('quickPlayServer')) programArguments.addAll '--quickPlayMultiplayer', project.quickPlayServer, '--width', '1280', '--height', '720'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // video tool of MDG's dev build (camera keyframes file), inert without it
+            if (project.hasProperty('devcam')) systemProperty 'mdg.devcam', file(project.devcam).absolutePath
         }
         server {
             server()

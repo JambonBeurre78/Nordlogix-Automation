@@ -45,6 +45,7 @@ public final class HmiEditor {
     private record Hit(int x0, int y0, int x1, int y1, Runnable click) { }
     private final List<Hit> hits = new ArrayList<>();
     private final List<String> picks = new ArrayList<>();
+    private int pickSel;
 
     public HmiEditor(Consumer<CompoundTag> upload) {
         this.upload = upload;
@@ -326,8 +327,10 @@ public final class HmiEditor {
             int py = tagY + 12;
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
-            for (String s : picks) {
-                g.fill(x + 34, py, x + w, py + 10, 0xFFFFFDE7);
+            pickSel = Math.max(0, Math.min(pickSel, picks.size() - 1));
+            for (int pi = 0; pi < picks.size(); pi++) {
+                String s = picks.get(pi);
+                g.fill(x + 34, py, x + w, py + 10, pi == pickSel ? SEL : 0xFFFFFDE7);
                 frame(g, x + 34, py, x + w, py + 10, EDGE);
                 String v = s;
                 while (v.length() > 1 && f.width(v) > w - 38) v = v.substring(0, v.length() - 1);
@@ -453,7 +456,16 @@ public final class HmiEditor {
         if (!focus.isEmpty()) {
             switch (key) {
                 case GLFW.GLFW_KEY_BACKSPACE -> { if (!buf.isEmpty()) buf.setLength(buf.length() - 1); }
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> commit();
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_TAB -> {
+                    // the tag field: Enter takes the highlighted suggestion
+                    if (focus.equals("G") && !picks.isEmpty() && !picks.contains(buf.toString())) {
+                        buf.setLength(0);
+                        buf.append(picks.get(Math.max(0, Math.min(pickSel, picks.size() - 1))));
+                    }
+                    commit();
+                }
+                case GLFW.GLFW_KEY_DOWN -> pickSel++;
+                case GLFW.GLFW_KEY_UP -> pickSel = Math.max(0, pickSel - 1);
                 case GLFW.GLFW_KEY_ESCAPE -> focus = "";
                 case GLFW.GLFW_KEY_V -> {
                     if (Screen.hasControlDown()) buf.append(net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard());
@@ -484,6 +496,7 @@ public final class HmiEditor {
     public boolean charTyped(char ch) {
         if (focus.isEmpty()) return false;
         if (ch >= 32 && ch != 127 && buf.length() < HmiConfig.MAX_TEXT) buf.append(ch);
+        pickSel = 0;
         return true;
     }
 

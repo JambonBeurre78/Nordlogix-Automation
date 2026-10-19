@@ -36,6 +36,17 @@ public class HmiPanelRenderer implements BlockEntityRenderer<HmiPanelBlockEntity
         pose.translate(1 - HmiLayout.BEZEL, 1 - HmiLayout.BEZEL, 13 / 16f - 0.002f);
         pose.scale(-lay.kx(), -lay.ky(), -1);
         var font = Minecraft.getInstance().font;
+        // far away: a lit, blank screen only (no text, no elements: they would not be readable anyway)
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double far = 24 + 4 * Math.max(lay.cols(), lay.rows());
+        if (cam.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())) > far * far) {
+            Canvas c = new Canvas.World(pose, buf, 0.0015f);
+            c.fill(0, 0, w, h, HmiDraw.BG);
+            c.fill(0, 0, w, HmiDraw.HEAD_H, HmiDraw.HEAD);
+            c.fill(0, h - HmiDraw.FOOT_H, w, h, be.data.getList("Alarms", 8).isEmpty() ? HmiDraw.HEAD : 0xFF8A1E1E);
+            pose.popPose();
+            return;
+        }
         if (HmiConfig.elements(be.config(), be.screen()).isEmpty()) {
             float k = Math.max(1, 300f / w);
             pose.scale(1 / k, 1 / k, 1);

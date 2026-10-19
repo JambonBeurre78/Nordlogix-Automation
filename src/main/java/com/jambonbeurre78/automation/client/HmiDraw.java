@@ -47,7 +47,7 @@ public final class HmiDraw {
 
     private static void centred(Canvas c, Font f, String s, float x0, float y0, float x1, float y1, int col, float scale) {
         // a long label shrinks a little before it is cut
-        if (f.width(s) * scale > x1 - x0 - 4) scale = Math.max(Math.min(scale, 0.7f), (x1 - x0 - 4) / (float) Math.max(1, f.width(s)));
+        if (f.width(s) * scale > x1 - x0 - 4) scale = Math.max(0.45f, Math.min(scale, (x1 - x0 - 4) / (float) Math.max(1, f.width(s))));
         s = fit(f, s, x1 - x0 - 2, scale);
         c.text(f, s, (x0 + x1) / 2f - f.width(s) * scale / 2f, (y0 + y1) / 2f - 4 * scale, col, scale);
     }
@@ -96,7 +96,7 @@ public final class HmiDraw {
         switch (t) {
             case HmiConfig.LABEL -> {
                 float sc = scaleFor(h + 2);
-                if (f.width(s) * sc > w) sc = Math.max(Math.min(sc, 0.7f), w / (float) Math.max(1, f.width(s)));
+                if (f.width(s) * sc > w) sc = Math.max(0.45f, Math.min(sc, w / (float) Math.max(1, f.width(s))));
                 c.text(f, fit(f, s, w, sc), x, y + h / 2f - 4 * sc, col, sc);
             }
             case HmiConfig.VALUE -> {
@@ -104,6 +104,7 @@ public final class HmiDraw {
                 frame(c, x, y, x + w, y + h, EDGE);
                 float sc = scaleFor(h);
                 String txt = edit ? (g.isEmpty() ? "0.0" : g) : num(val) + (s.isEmpty() ? "" : " " + s);
+                if (f.width(txt) * sc > w - 4) sc = Math.max(0.45f, (w - 4) / (float) Math.max(1, f.width(txt)));
                 txt = fit(f, txt, w - 4, sc);
                 c.text(f, txt, x + w - 2 - f.width(txt) * sc, y + h / 2f - 4 * sc, !edit && Float.isNaN(val) ? BAD : INK, sc);
             }
@@ -138,7 +139,7 @@ public final class HmiDraw {
                 if (on) c.fill(x + 2, y + 2, x + d / 2f, y + d / 2f, 0x60FFFFFF);
                 String lt = s.isEmpty() ? g : s;
                 float sc = Math.min(1.5f, scaleFor(h + 2));
-                if (f.width(lt) * sc > w - d - 3) sc = Math.max(Math.min(sc, 0.7f), (w - d - 3) / (float) Math.max(1, f.width(lt)));
+                if (f.width(lt) * sc > w - d - 4) sc = Math.max(0.45f, Math.min(sc, (w - d - 5) / (float) Math.max(1, f.width(lt))));
                 c.text(f, fit(f, lt, w - d - 3, sc), x + d + 3, y + h / 2f - 4 * sc, INK, sc);
             }
             case HmiConfig.BUTTON, HmiConfig.NAV -> {
@@ -190,8 +191,11 @@ public final class HmiDraw {
                 c.fill(x, y, x + 3, y + h, trip ? BAD : run ? OK : OFF);
                 // name on top, its state under it, the level bar at the bottom: sized on the height
                 float sc = Math.max(0.6f, Math.min(1.2f, (h - 12) / 8f)), vs = Math.min(0.75f, sc);
-                c.text(f, fit(f, s.isEmpty() ? g : s, w - 8, sc), x + 5, y + 1.5f, 0xFFFFFFFF, sc);
+                String un = s.isEmpty() ? g : s;
+                float nsc = f.width(un) * sc > w - 8 ? Math.max(0.45f, (w - 8) / (float) Math.max(1, f.width(un))) : sc;
+                c.text(f, fit(f, un, w - 8, nsc), x + 5, y + 1.5f + (sc - nsc) * 4, 0xFFFFFFFF, nsc);
                 String val2 = u == null ? (edit ? "machine" : "not found") : trip ? "TRIPPED" : u.getString("V");
+                if (f.width(val2) * vs > w - 8) vs = Math.max(0.45f, (w - 8) / (float) Math.max(1, f.width(val2)));
                 c.text(f, fit(f, val2, w - 8, vs), x + 5, y + 2.5f + 8 * sc, trip ? 0xFFFFA0A0 : 0xFFB8C4CF, vs);
                 float p = u == null ? 0 : Math.max(0, Math.min(1, u.getFloat("P") / 100f));
                 c.fill(x + 5, y + h - 3, x + w - 2, y + h - 1.5f, 0xFF3A424C);
