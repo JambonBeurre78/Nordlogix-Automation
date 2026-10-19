@@ -560,6 +560,16 @@ public final class Plc {
     }
 
     @javax.annotation.Nullable public transient External external;
+    /** Whether a key is a machine signal (the I/O list of a coupler); anything else after a dot is another PLC's tag. */
+    public static boolean machineKey(String key) {
+        String k = key.toUpperCase(java.util.Locale.ROOT);
+        return BOOL_SIGNALS.contains(k) || COMMANDS.contains(k) || k.matches(".*_(LVL|MB|FLOW)") || java.util.Set.of("RATE", "RATE_MAX",
+                "RPM", "SHAFT_RPM", "ENERGY", "WINDING_C", "TEMP", "LOAD", "KW", "FUEL_MB", "FUEL_LVL", "FUEL_RATE", "ITEMS", "STATE",
+                "FLUID_MB", "FLUID_LVL").contains(k);
+    }
+
+    /** Names (upper case) of the PLCs of the network: NAME.Tag reads another PLC, not a machine. */
+    public transient java.util.Set<String> peerNames = java.util.Set.of();
     /** Signals that are BOOL (the others are REAL) and the ones a program may write (commands). */
     public static final java.util.Set<String> BOOL_SIGNALS = java.util.Set.of("RUNNING", "POWERED", "REMOTE", "RUN_CMD", "TRIPPED", "BROKEN",
             "START_CMD", "RUN", "START", "RESET", "ONLINE"),
@@ -584,7 +594,7 @@ public final class Plc {
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
         private Ref external(String unit, String key) {
             // another PLC: an address gives its type, a tag name is a BOOL; a machine: its BOOL signals, the rest REAL
-            boolean plc = unit.matches("PLC_\\d+");
+            boolean plc = unit.matches("PLC_\\d+") || peerNames.contains(unit) || !machineKey(key);
             int ad = plc ? parseAddress(key) : -1;
             boolean bool = plc ? ad < 0 || !Operand.numeric(ad) : BOOL_SIGNALS.contains(key);
             com.jambonbeurre78.automation.iec.Type t = bool ? com.jambonbeurre78.automation.iec.Type.BOOL : com.jambonbeurre78.automation.iec.Type.REAL;

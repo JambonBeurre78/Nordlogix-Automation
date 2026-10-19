@@ -50,6 +50,7 @@ public final class PlantData {
             Plc p = h.plc;
             CompoundTag c = new CompoundTag();
             c.putLong("Pos", h.getBlockPos().asLong());
+            c.putString("N", SectionBlockEntity.nameOf(heads, k));
             c.putBoolean("Run", p.running);
             c.putInt("Fault", h.fault().ordinal());
             c.putInt("Energy", h.energy());
@@ -65,7 +66,7 @@ public final class PlantData {
                 g.putFloat("V", numeric ? p.value(op) : p.bit(op) ? 1 : 0);
                 boolean alarm = e.getValue()[1].toLowerCase().contains("#alarm");
                 g.putBoolean("Alarm", alarm);
-                if (alarm && !numeric && p.bit(op)) alarmsNow.add("PLC " + (k + 1) + "  " + e.getValue()[0]);
+                if (alarm && !numeric && p.bit(op)) alarmsNow.add(SectionBlockEntity.nameOf(heads, k) + "  " + e.getValue()[0]);
                 if (area == Operand.M) g.putBoolean("Btn", true);
                 tags.add(g);
             }

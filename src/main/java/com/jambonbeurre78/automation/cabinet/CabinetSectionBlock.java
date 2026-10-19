@@ -95,6 +95,28 @@ public class CabinetSectionBlock extends HorizontalDirectionalBlock implements E
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         BlockState up = state.setValue(HALF, DoubleBlockHalf.UPPER);
         level.setBlock(pos.above(), connect(up, level, pos.above()), Block.UPDATE_ALL);
+        // a cabinet renamed in an anvil names its PLC
+        if (!level.isClientSide && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+            SectionBlockEntity head = SectionBlockEntity.headOf(level, pos);
+            if (head != null) head.setPlcName(stack.getHoverName().getString());
+        }
+    }
+
+    /** A renamed name tag names the PLC (the tag is kept). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+            if (!level.isClientSide) {
+                SectionBlockEntity head = SectionBlockEntity.headOf(level, lower(pos, state));
+                if (head != null) {
+                    head.setPlcName(stack.getHoverName().getString());
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mcautomation.plc_named", head.customName()), true);
+                }
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override

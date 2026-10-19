@@ -102,7 +102,7 @@ dayLow(IN := T_DIESEL.TANK_LVL < 10.0, PT := T#10s);
 plc2_st = r'''(* PLC_2 - CONVERSION
    vacuum column + vacuum pump, coker, FCC, naphtha reformer + hydrogen compressor, hydrotreater, Claus,
    gasoline blending. Each unit starts above a high level and stops under a low level (SR latch = hysteresis),
-   its motor follows it over the network (M_UNIT.SPEED). Needs PLC_1's crude unit running (PLC_1.Plant_Run). *)
+   its motor follows it over the network (M_UNIT.SPEED). Needs the crude unit PLC (named CRUDE) running: CRUDE.Plant_Run. *)
 VAR
   permit : BOOL;
   vacRun, cokRun, fccRun, refRun, compRun, hdtRun, clausRun, blendRun : SR;
@@ -111,7 +111,7 @@ VAR
   noH2 : TON;
 END_VAR
 
-permit := PLC_1.Plant_Run;
+permit := CRUDE.Plant_Run;      (* the other PLC, by its name *)
 "Permit" := permit;
 
 (* ---- load shedding: when the day tank runs low, the V16s come first: the big shaft loads stop ---- *)
@@ -186,7 +186,7 @@ p1={"format":"nx-studio-1","tags":[
  T("Column_Rate_SP","%MW4","column rate (tank levels), %"),T("Residue_Level","%MW5","#shared column residue level, %"),
  ],"networks":call("CRUDE_UNIT"),"blocks":[{"name":"CRUDE_UNIT","st":plc1_st}]}
 p2={"format":"nx-studio-1","tags":[
- T("Permit","%M0.0","crude unit running (PLC_1.Plant_Run)"),T("Running","%M0.1","#shared conversion running"),
+ T("Permit","%M0.0","crude unit running (CRUDE.Plant_Run)"),T("Running","%M0.1","#shared conversion running"),
  T("AL_Flare","%M1.0","#alarm Flare overload: gas above 80 % for 20 s"),T("AL_H2","%M1.1","#alarm Hydrotreater without hydrogen"),
  T("AL_MotorTrip","%M1.2","#alarm Motor heat safety tripped (conversion)"),T("AL_GenHot","%M1.3","#alarm Generator hot (above 100 C)"),
  T("AL_Coke","%M1.4","#alarm Coke drum full: take the coke out"),T("Alarm","%Q0.0","any alarm of PLC_2"),

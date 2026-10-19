@@ -66,7 +66,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -151,7 +151,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private String plcName(LaptopBlockEntity b) {
-        return "PLC_" + (Math.min(b.target(), Math.max(0, stations(b).size() - 1)) + 1);
+        return stationName(b, Math.min(b.target(), Math.max(0, stations(b).size() - 1)));
+    }
+
+    private static String stationName(LaptopBlockEntity b, int i) {
+        var names = b.online.getList("Names", net.minecraft.nbt.Tag.TAG_STRING);
+        return i >= 0 && i < names.size() ? names.getString(i) : "PLC_" + (i + 1);
     }
 
     // ---- drawing helpers (local coordinates)
@@ -373,11 +378,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             boolean t = i == Math.min(b.target(), st.size() - 1);
             if (t) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, SEL);
             fill(g, TREE_X0 + 5, y + 2, TREE_X0 + 10, y + 7, t ? TRUE_C : 0xFF9AA4AE);
-            text(g, "PLC_" + (i + 1), TREE_X0 + 13, y, TEXT);
-            small(g, p.getX() + " " + p.getY() + " " + p.getZ(), TREE_X0 + 52, y + 2, GREY, false);
             final int idx = i;
-            hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> send(LaptopBlockEntity.TARGET, idx, 0, 0),
-                    null, List.of(Component.translatable("nx.mcautomation.tip.target")));
+            if (editKind == E_PLCNAME && editIndex == i) drawEditField(g, TREE_X0 + 12, y - 1, TREE_X1 - 4);
+            else {
+                text(g, fit(stationName(b, i), 60), TREE_X0 + 13, y, TEXT);
+                small(g, p.getX() + " " + p.getY() + " " + p.getZ(), TREE_X0 + 72, y + 2, GREY, false);
+            }
+            // click: go to that PLC; right click: rename it (like F2 in TIA Portal)
+            hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> {
+                if (k == 1) startEdit(E_PLCNAME, idx, stationName(b, idx));
+                else send(LaptopBlockEntity.TARGET, idx, 0, 0);
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.target")));
             y += 11;
         }
     }
@@ -1660,6 +1671,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         } else if (!st.dirty && !st.focused && !bl.st.equals(st.text())) st.setText(bl.st);   // changed elsewhere (file, upload)
         flushSt(false);
         String src = st.text();
+        java.util.Set<String> peers = new java.util.HashSet<>();
+        for (var n : b.online.getList("Names", net.minecraft.nbt.Tag.TAG_STRING)) peers.add(n.getAsString().toUpperCase(java.util.Locale.ROOT));
+        if (!peers.equals(b.project.peerNames)) {
+            b.project.peerNames = peers;
+            stCheck = null;
+        }
+        if (live != null) live.peerNames = peers;
         if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge());
         // live values: the online block compiled here with the online state, while monitoring the same program
         java.util.Map<String, String> liveMap = null;
@@ -1848,7 +1866,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             saveProject(edit.toString());
             return;
         }
-        int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME : LaptopBlockEntity.TAG_COMMENT;
+        int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME
+                : editKind == E_PLCNAME ? LaptopBlockEntity.PLC_RENAME : LaptopBlockEntity.TAG_COMMENT;
         send(action, editIndex, 0, 0, edit.toString());
         editKind = 0;
     }

@@ -1,5 +1,5 @@
 {
-  "itemGroup.mcautomation": "Minecraft Automation",
+  "itemGroup.mcautomation": "Nordlogix Automation",
   "block.mcautomation.cabinet_section": "Section d'armoire",
   "item.mcautomation.module_ai4": "Carte d'entrées analogiques Nordlogix AI 4x0-15",
   "item.mcautomation.module_aq4": "Carte de sorties analogiques Nordlogix AQ 4x0-15",
@@ -80,7 +80,7 @@
   "nx.mcautomation.tag_table": "Table de variables standard",
   "nx.mcautomation.accessible": "Appareils accessibles",
   "nx.mcautomation.no_device_tree": "Aucun. Tire un câble de terrain du PC jusqu'à une armoire (les modems marchent aussi).",
-  "nx.mcautomation.tip.target": "Se connecter à cet automate",
+  "nx.mcautomation.tip.target": "Clic : travailler avec cet automate   Clic droit : le renommer (ou une étiquette sur l'armoire)",
   "nx.mcautomation.block_title": "Titre du bloc : programme principal (cycle)",
   "nx.mcautomation.differ": "En ligne et hors ligne différents : charge d'abord",
   "nx.mcautomation.monitoring": "Visualisation",
@@ -236,5 +236,7 @@
   "nx.mcautomation.tool.15": "Impulsion",
   "info.mcautomation.compile.st": "ST %s",
   "message.mcautomation.adapter.named": "Coupleur nommé %s : les programmes le lisent comme %s.SIGNAL",
-  "message.mcautomation.adapter.io": "%s : %s"
+  "message.mcautomation.adapter.io": "%s : %s",
+  "message.mcautomation.plc_named": "Automate nommé %s",
+  "info.mcautomation.plc_renamed": "Automate renommé : %s"
 }

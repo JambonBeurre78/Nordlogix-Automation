@@ -1,5 +1,5 @@
 {
-  "itemGroup.mcautomation": "Minecraft Automation",
+  "itemGroup.mcautomation": "Nordlogix Automation",
   "block.mcautomation.cabinet_section": "Cabinet Section",
   "item.mcautomation.module_ai4": "Nordlogix AI 4x0-15 Analog Input Card",
   "item.mcautomation.module_aq4": "Nordlogix AQ 4x0-15 Analog Output Card",
@@ -80,7 +80,7 @@
   "nx.mcautomation.tag_table": "Default tag table",
   "nx.mcautomation.accessible": "Accessible devices",
   "nx.mcautomation.no_device_tree": "None. Run a field cable from the laptop to a cabinet (modems work too).",
-  "nx.mcautomation.tip.target": "Connect to this controller",
+  "nx.mcautomation.tip.target": "Click: work with this PLC   Right click: rename it (or a name tag on the cabinet)",
   "nx.mcautomation.block_title": "Block title: Main program sweep (cycle)",
   "nx.mcautomation.differ": "Online and offline differ: download first",
   "nx.mcautomation.monitoring": "Monitoring",
@@ -236,5 +236,7 @@
   "nx.mcautomation.tool.15": "Pulse",
   "info.mcautomation.compile.st": "ST %s",
   "message.mcautomation.adapter.named": "Coupler named %s: the programs read it as %s.SIGNAL",
-  "message.mcautomation.adapter.io": "%s: %s"
+  "message.mcautomation.adapter.io": "%s: %s",
+  "message.mcautomation.plc_named": "PLC named %s",
+  "info.mcautomation.plc_renamed": "PLC renamed: %s"
 }

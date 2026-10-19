@@ -1,4 +1,4 @@
-# Minecraft Automation (working name)
+# Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix: rack, power supply,
 CPU, I/O cards, ladder programming, RUN/STOP with online view, public tag API, optional CC:Tweaked integration.

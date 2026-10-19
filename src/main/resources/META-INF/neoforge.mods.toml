@@ -5,7 +5,7 @@ license="All rights reserved"
 [[mods]]
 modId="mcautomation"
 version="${file.jarVersion}"
-displayName="Minecraft Automation (prototype)"
+displayName="Nordlogix Automation (prototype)"
 authors="JambonBeurre78"
 description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, redstone and analog I/O, the whole bus runs on the AE2 (ME) network. Prototype.'''
 

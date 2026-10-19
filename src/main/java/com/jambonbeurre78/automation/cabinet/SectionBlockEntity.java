@@ -237,6 +237,25 @@ public class SectionBlockEntity extends GridBlockEntity {
     private ItemStack lastCpu;
     /** Was in RUN when the power failed: goes back to RUN when it returns (like a PLC set to restart after a power loss). */
     private boolean resumeAfterPower;
+    /** The PLC's name (renamed with a name tag, an anvil-named cabinet or the engineering tool); empty = PLC_n. */
+    private String plcName = "";
+
+    public String customName() { return plcName; }
+
+    public void setPlcName(String n) {
+        String c = n == null ? "" : n.trim().replaceAll("[^A-Za-z0-9_]", "_");
+        if (c.length() > 20) c = c.substring(0, 20);
+        if (!c.isEmpty() && Character.isDigit(c.charAt(0))) c = "P" + c;
+        plcName = c;
+        setChanged();
+        sync();
+    }
+
+    /** What the engineering tool, the HMI and the other PLCs call the PLC at index i of the network's (sorted) heads. */
+    public static String nameOf(List<SectionBlockEntity> heads, int i) {
+        String n = i >= 0 && i < heads.size() ? heads.get(i).plcName : "";
+        return n.isEmpty() ? "PLC_" + (i + 1) : n;
+    }
     /** Names of the machines the PLC sees (for the engineering tool). */
     private java.util.Set<String> lastUnits = java.util.Set.of();
 
@@ -448,14 +467,19 @@ public class SectionBlockEntity extends GridBlockEntity {
             units.put(u, a);
         }
         lastUnits = units.keySet();
+        java.util.Set<String> peers = new java.util.HashSet<>();
+        for (int k = 0; k < heads.size(); k++) peers.add(nameOf(heads, k).toUpperCase(java.util.Locale.ROOT));
+        plc.peerNames = peers;
         plc.external = new com.jambonbeurre78.automation.plc.Plc.External() {
             @Override
             public double get(String unit, String key) {
                 NetworkAdapterPart a = units.get(unit);
                 if (a != null) return a.signal(key);
-                // PLC_n.Tag / PLC_n.MW3: another PLC of the network, its #shared tags only
-                if (unit.startsWith("PLC_")) try {
-                    int n = Integer.parseInt(unit.substring(4)) - 1;
+                // PLC_n.Tag / NAME.MW3: another PLC of the network (by its name or PLC_n), its #shared tags only
+                int named = -1;
+                for (int k = 0; k < heads.size(); k++) if (nameOf(heads, k).equalsIgnoreCase(unit)) named = k;
+                if (named >= 0 || unit.startsWith("PLC_")) try {
+                    int n = named >= 0 ? named : Integer.parseInt(unit.substring(4)) - 1;
                     if (n < 0 || n >= heads.size()) return 0;
                     com.jambonbeurre78.automation.plc.Plc o = heads.get(n).plc;
                     Integer op = o.findTag(key);
@@ -583,6 +607,7 @@ public class SectionBlockEntity extends GridBlockEntity {
 
         tag.putInt("Fault", fault.ordinal());
         tag.putInt("Energy", energy);
+        if (!plcName.isEmpty()) tag.putString("PlcName", plcName);
         tag.putBoolean("Resume", resumeAfterPower);
         tag.putInt("Usage", usage);
         tag.putInt("Sections", sectionCount);
@@ -598,6 +623,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         fault = Hardware.Fault.values()[Math.max(0, Math.min(tag.getInt("Fault"), Hardware.Fault.values().length - 1))];
         sectionCount = Math.max(1, tag.getInt("Sections"));
         energy = tag.getInt("Energy");
+        plcName = tag.getString("PlcName");
         resumeAfterPower = tag.getBoolean("Resume");
         usage = tag.getInt("Usage");
     }

@@ -104,6 +104,7 @@ class PlcStTest {
         for (String f : new String[] {"refinery_plc1_crude.json", "refinery_plc2_conversion.json"}) {
             String text = new String(PlcStTest.class.getResourceAsStream("/mcautomation_ai/examples/" + f).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             Plc p = com.jambonbeurre78.automation.station.ProjectFile.read(text);
+            p.peerNames = java.util.Set.of("CRUDE", "CONV");
             assertTrue(p.stErrors().isEmpty(), f + ": " + p.stErrors());
             assertTrue(p.blocks.size() == 2 && p.blocks.get(1).st != null, f);
         }

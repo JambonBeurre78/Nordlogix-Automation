@@ -1,4 +1,4 @@
-# NX Studio project files (Minecraft Automation)
+# NX Studio project files (Nordlogix Automation)
 
 This folder belongs to one engineering laptop (Nordlogix Field PG) placed in a Minecraft world.
 The laptop programs PLC cabinets. Everything here is plain text, so you (or an AI coding assistant

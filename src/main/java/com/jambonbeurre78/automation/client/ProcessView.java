@@ -66,7 +66,7 @@ public final class ProcessView {
             int fault = p.getInt("Fault");
             boolean run = p.getBoolean("Run");
             int col = fault != 0 ? BAD : run ? OK : WARN;
-            String s = "PLC " + (i + 1) + " " + (fault != 0 ? "FAULT" : run ? "RUN" : "STOP");
+            String s = plcs.getCompound(i).getString("N") + " " + (fault != 0 ? "FAULT" : run ? "RUN" : "STOP");
             int sw = f.width(s) + 8;
             box(g, cx, y + 2, cx + sw, y + 12, i == plcSel ? LINE : PANEL);
             box(g, cx, y + 11, cx + sw, y + 12, col);
@@ -115,7 +115,7 @@ public final class ProcessView {
         if (plcSel >= plcs.size()) plcSel = 0;
         if (!plcs.isEmpty()) {
             CompoundTag p = plcs.getCompound(plcSel);
-            g.drawString(f, "PLC " + (plcSel + 1) + " tags", rx, top, DIM, false);
+            g.drawString(f, plcs.getCompound(plcSel).getString("N") + " tags", rx, top, DIM, false);
             ListTag tags = p.getList("Tags", Tag.TAG_COMPOUND);
             int col = 0, cols = Math.max(1, rw / 78), tw = rw / cols, ty = top + 11;
             for (int i = 0; i < tags.size(); i++) {

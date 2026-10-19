@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36;
+            ST_SET = 36, PLC_RENAME = 37;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -328,6 +328,13 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 else {
                     if (a == 1) p.blocks.get(i).st = Plc.ST_TEMPLATE;
                     p.select(i);
+                }
+            }
+            case PLC_RENAME -> {
+                if (a < 0 || a >= stations.size() || level == null || !level.hasChunkAt(stations.get(a))) return;
+                if (level.getBlockEntity(stations.get(a)) instanceof SectionBlockEntity h) {
+                    h.setPlcName(text);
+                    message(false, "info.mcautomation.plc_renamed", stationName(a));
                 }
             }
             case ST_SET -> {
@@ -621,13 +628,23 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     }
 
     private String plcName() {
-        return "PLC_" + (Math.min(Math.max(target, 0), Math.max(0, stations.size() - 1)) + 1);
+        return stationName(Math.min(Math.max(target, 0), Math.max(0, stations.size() - 1)));
+    }
+
+    /** A reachable PLC's name: the one it was given, else PLC_n. */
+    private String stationName(int i) {
+        if (level != null && i >= 0 && i < stations.size() && level.hasChunkAt(stations.get(i))
+                && level.getBlockEntity(stations.get(i)) instanceof SectionBlockEntity h && !h.customName().isEmpty()) return h.customName();
+        return "PLC_" + (i + 1);
     }
 
     // ---- snapshot of the target, for the client
     private CompoundTag snapshot() {
         CompoundTag t = new CompoundTag();
         t.putLongArray("Stations", stations.stream().mapToLong(BlockPos::asLong).toArray());
+        ListTag plcNames = new ListTag();
+        for (int i = 0; i < stations.size(); i++) plcNames.add(StringTag.valueOf(stationName(i)));
+        t.put("Names", plcNames);
         t.putInt("Id", id);
         t.putBoolean("AutoDl", autoDownload);
         t.putString("FileMsg", fileMsg);

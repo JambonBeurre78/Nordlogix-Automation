@@ -225,6 +225,8 @@ public final class RefineryPlantDemo {
                     k++;
                 }
             }
+        head.setPlcName("CRUDE");        // the PLCs by name: CONV reads CRUDE.Plant_Run
+        head2.setPlcName("CONV");
         for (SectionBlockEntity h : List.of(head, head2)) {
             h.programChanged();
             h.plc.running = true;
