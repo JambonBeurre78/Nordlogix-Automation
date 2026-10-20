@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "A": {
+   "item": "minecraft:lightning_rod"
+  },
+  "T": {
+   "item": "minecraft:redstone_torch"
+  }
+ },
+ "pattern": [
+  " A ",
+  "ITI"
+ ],
+ "result": {
+  "id": "mcautomation:light_controller",
+  "count": 1
+ }
+}

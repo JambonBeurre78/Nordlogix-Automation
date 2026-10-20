@@ -7,6 +7,7 @@
   "mcautomation:output_module",
   "mcautomation:motor_terminal",
   "mcautomation:analog_input_module",
-  "mcautomation:analog_output_module"
+  "mcautomation:analog_output_module",
+  "mcautomation:light_controller"
  ]
 }

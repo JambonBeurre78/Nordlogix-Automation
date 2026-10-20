@@ -35,6 +35,8 @@ public class ModuleNode extends GridBlockEntity {
 
     public boolean isTerminal() { return block() instanceof MotorTerminalBlock; }
 
+    public boolean isLightController() { return block() instanceof LightControllerBlock; }
+
     public boolean isOutput() {
         return block() instanceof IoBlock io ? io.output : block() instanceof AnalogBlock an && an.output;
     }
@@ -42,6 +44,7 @@ public class ModuleNode extends GridBlockEntity {
     public int channel() {
         var s = getBlockState();
         if (s.hasProperty(IoBlock.CHANNEL)) return s.getValue(IoBlock.CHANNEL);
+        if (s.hasProperty(LightControllerBlock.GROUP)) return LightMap.output(s.getValue(LightControllerBlock.GROUP), 0);
         return s.hasProperty(AnalogBlock.CHANNEL) ? s.getValue(AnalogBlock.CHANNEL) : s.getValue(MotorTerminalBlock.CHANNEL);
     }
 
@@ -58,6 +61,24 @@ public class ModuleNode extends GridBlockEntity {
     public void setLit(boolean on) {
         if (level == null || getBlockState().getValue(IoBlock.LIT) == on) return;
         level.setBlock(worldPosition, getBlockState().setValue(IoBlock.LIT, on), Block.UPDATE_ALL);
+    }
+
+    /**
+     * Light controller: sends its 8 outputs (the PLC's Q bits of its group, null = all off on a fault) to the MDG light
+     * channels of its bank. Bits beyond the DO cards of the rack stay off, like the output modules.
+     */
+    public void driveLights(@javax.annotation.Nullable boolean[] out, int outputs) {
+        if (level == null) return;
+        var s = getBlockState();
+        int group = s.getValue(LightControllerBlock.GROUP), bank = s.getValue(LightControllerBlock.BANK);
+        boolean any = false;
+        for (int k = 0; k < LightMap.OUTPUTS; k++) {
+            int q = LightMap.output(group, k);
+            boolean on = out != null && q < outputs && q < out.length && out[q];
+            any |= on;
+            com.jambonbeurre78.automation.compat.MdgLights.set(level, LightMap.channel(bank, k), on);
+        }
+        setLit(any);
     }
 
     public void setPower(int v) {

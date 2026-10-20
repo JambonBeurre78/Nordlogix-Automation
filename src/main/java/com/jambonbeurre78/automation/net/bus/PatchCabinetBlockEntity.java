@@ -97,7 +97,8 @@ public class PatchCabinetBlockEntity extends GridBlockEntity {
                 list.add(c);
             }
             for (var m : sub.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class)) {
-                if (m.isDigital()) { if (m.isOutput()) dq++; else di++; }
+                if (m.isLightController()) dq++;
+                else if (m.isDigital()) { if (m.isOutput()) dq++; else di++; }
                 else if (m.isAnalog()) { if (m.isOutput()) aq++; else ai++; }
                 else mt++;
             }

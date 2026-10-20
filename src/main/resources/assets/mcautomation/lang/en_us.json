@@ -251,5 +251,7 @@
   "nx.mcautomation.pick.new": "New tag",
   "nx.mcautomation.pick.free": "no tag",
   "nx.mcautomation.pick.none": "Nothing matches",
-  "nx.mcautomation.pick.keys": "Up / Down, Enter to use, Esc to close"
+  "nx.mcautomation.pick.keys": "Up / Down, Enter to use, Esc to close",
+  "block.mcautomation.light_controller": "Wireless Light Controller",
+  "message.mcautomation.light_controller": "Outputs %s > light channels %s (Mekanism Diesel Generators)"
 }

@@ -137,6 +137,54 @@ public final class AutomationTests {
         });
     }
 
+    /**
+     * The wireless light controller sends Q0 to light channel 1 of Mekanism Diesel Generators: the self-holding start pulse
+     * lights it (and an MDG light on channel 1 when MDG is there), the stop pulse puts it out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void lightControllerSwitchesChannel(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 2);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        mount(level, o.east(), ModuleKind.DI8, ModuleKind.DO8);
+        BlockPos start = o.offset(4, 0, 2), stop = o.offset(6, 0, 2), ctrl = o.offset(8, 0, 2), light = o.offset(10, 0, 6);
+        cable(level, o, 0, 8, true);
+        module(level, start, false, 0, cab);
+        module(level, stop, false, 1, cab);
+        level.setBlock(ctrl, Automation.LIGHT_CONTROLLER.get().defaultBlockState(), Block.UPDATE_ALL);
+        boolean mdg = com.jambonbeurre78.automation.compat.MdgLights.available();
+        if (mdg) {
+            com.jambonbeurre78.automation.compat.MdgLights.set(level, 1, false);
+            level.setBlock(light, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                    net.minecraft.resources.ResourceLocation.parse("mekanismdieselgenerators:cage_lamp")).defaultBlockState(), Block.UPDATE_ALL);
+            h.assertTrue(com.jambonbeurre78.automation.compat.MdgMachines.write(level, light, "CHANNEL", 1), "MDG light: no CHANNEL command");
+        }
+        h.runAtTickTime(2, () -> {
+            Templates.load(cab.plc, 0);
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(5, () -> level.setBlock(start.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(10, () -> level.setBlock(start.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(cab.plc.out[0], "Q0 should be latched after the start pulse");
+            h.assertTrue(level.getBlockState(ctrl).getValue(com.jambonbeurre78.automation.io.LightControllerBlock.LIT), "controller not lit");
+            if (mdg) {
+                h.assertTrue(com.jambonbeurre78.automation.compat.MdgLights.isOn(level, 1), "MDG channel 1 not on");
+                h.assertTrue(com.jambonbeurre78.automation.compat.MdgMachines.read(level, light).getOrDefault("ON", 0.0) == 1, "MDG light not lit");
+                h.assertFalse(com.jambonbeurre78.automation.compat.MdgLights.isOn(level, 2), "MDG channel 2 switched by Q0");
+            }
+            level.setBlock(stop.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(30, () -> {
+            h.assertFalse(cab.plc.out[0], "Q0 should drop on stop");
+            h.assertFalse(level.getBlockState(ctrl).getValue(com.jambonbeurre78.automation.io.LightControllerBlock.LIT), "controller still lit");
+            if (mdg) h.assertTrue(com.jambonbeurre78.automation.compat.MdgMachines.read(level, light).getOrDefault("ON", 1.0) == 0, "MDG light still lit");
+            h.succeed();
+        });
+    }
+
     /** A channel without its card reads nothing: one DI-8 card gives I0..I7, an input module on I8 is ignored. */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void channelsNeedCards(GameTestHelper h) {

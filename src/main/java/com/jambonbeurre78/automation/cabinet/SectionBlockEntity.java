@@ -424,7 +424,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         boolean stockDone = false;
         boolean[] inputs = new boolean[32];
         List<DigitalPart> dOuts = new ArrayList<>();
-        List<com.jambonbeurre78.automation.io.ModuleNode> aOuts = new ArrayList<>(), terms = new ArrayList<>(), dModOuts = new ArrayList<>();
+        List<com.jambonbeurre78.automation.io.ModuleNode> aOuts = new ArrayList<>(), terms = new ArrayList<>(), dModOuts = new ArrayList<>(), lights = new ArrayList<>();
         List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
         for (AutoPart q : parts) {
@@ -441,7 +441,8 @@ public class SectionBlockEntity extends GridBlockEntity {
         }
         modules.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.io.ModuleNode::getBlockPos));
         for (var m : modules) {
-            if (m.isDigital()) {
+            if (m.isLightController()) lights.add(m);
+            else if (m.isDigital()) {
                 if (m.isOutput()) dModOuts.add(m);
                 else if (fault == Hardware.Fault.NONE && m.channel() < hw.inputs && m.signal()) inputs[m.channel()] = true;
             } else if (m.isAnalog()) {
@@ -508,6 +509,8 @@ public class SectionBlockEntity extends GridBlockEntity {
             if (a.channel() < hw.analogOut) a.setPower(fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
         for (DigitalPart d : dOuts) if (d.channel() < hw.outputs) d.setOutput(fault == Hardware.Fault.NONE && out[d.channel()]);
         for (var d : dModOuts) if (d.channel() < hw.outputs) d.setLit(fault == Hardware.Fault.NONE && out[d.channel()]);
+        // wireless light controllers: their 8 outputs to the light channels of Mekanism Diesel Generators
+        for (var l : lights) l.driveLights(fault == Hardware.Fault.NONE ? out : null, hw.outputs);
         // drives: ramp towards speed 1 or 2 while their run bit is on
         for (int k = 0; k < 8; k++) {
             float target = 0;

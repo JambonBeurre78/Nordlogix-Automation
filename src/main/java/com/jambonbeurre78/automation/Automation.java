@@ -49,6 +49,8 @@ public final class Automation {
     public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_IN = BLOCKS.register("analog_input_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), false));
     public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_OUT = BLOCKS.register("analog_output_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), true));
     public static final DeferredBlock<com.jambonbeurre78.automation.io.MotorTerminalBlock> MOTOR_TERMINAL = BLOCKS.register("motor_terminal", () -> new com.jambonbeurre78.automation.io.MotorTerminalBlock(steel()));
+    public static final DeferredBlock<com.jambonbeurre78.automation.io.LightControllerBlock> LIGHT_CONTROLLER = BLOCKS.register("light_controller", () -> new com.jambonbeurre78.automation.io.LightControllerBlock(steel()));
+    public static final DeferredItem<BlockItem> LIGHT_CONTROLLER_ITEM = ITEMS.registerSimpleBlockItem(LIGHT_CONTROLLER);
     public static final DeferredItem<BlockItem> INPUT_ITEM = ITEMS.registerSimpleBlockItem(INPUT);
     public static final DeferredItem<BlockItem> OUTPUT_ITEM = ITEMS.registerSimpleBlockItem(OUTPUT);
     public static final DeferredItem<BlockItem> ANALOG_IN_ITEM = ITEMS.registerSimpleBlockItem(ANALOG_IN);
@@ -56,7 +58,7 @@ public final class Automation {
     public static final DeferredItem<BlockItem> MOTOR_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(MOTOR_TERMINAL);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.io.ModuleNode>> MODULE_BE =
             BLOCK_ENTITIES.register("module", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.io.ModuleNode::new,
-                    INPUT.get(), OUTPUT.get(), ANALOG_IN.get(), ANALOG_OUT.get(), MOTOR_TERMINAL.get()).build(null));
+                    INPUT.get(), OUTPUT.get(), ANALOG_IN.get(), ANALOG_OUT.get(), MOTOR_TERMINAL.get(), LIGHT_CONTROLLER.get()).build(null));
 
     public static final DeferredBlock<com.jambonbeurre78.automation.hmi.HmiPanelBlock> HMI_PANEL = BLOCKS.register("hmi_panel",
             () -> new com.jambonbeurre78.automation.hmi.HmiPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f).sound(SoundType.METAL).noOcclusion()));
@@ -114,6 +116,7 @@ public final class Automation {
                 out.accept(ANALOG_IN_ITEM.get());
                 out.accept(ANALOG_OUT_ITEM.get());
                 out.accept(MOTOR_TERMINAL_ITEM.get());
+                out.accept(LIGHT_CONTROLLER_ITEM.get());
                 out.accept(PATCH_CABINET_ITEM.get());
                 for (var part : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.partItems()) out.accept(part.get());
                 out.accept(LAPTOP_ITEM.get());

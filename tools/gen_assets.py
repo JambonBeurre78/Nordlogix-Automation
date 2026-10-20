@@ -129,7 +129,7 @@ write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
     "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":cabinet_section"}],
                                          "conditions": [{"condition": "minecraft:block_state_property", "block": M + ":cabinet_section",
                                                          "properties": {"half": "lower"}}]}]})
-for blk in ("input_module", "output_module", "motor_terminal", "analog_input_module", "analog_output_module"):
+for blk in ("input_module", "output_module", "motor_terminal", "analog_input_module", "analog_output_module", "light_controller"):
     write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
@@ -139,7 +139,8 @@ write(os.path.join(D, "loot_table", "blocks", "laptop.json"), {
         {"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_data"]}]}],
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
-      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":hmi_panel", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module"]})
+      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":hmi_panel", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module",
+                  M + ":light_controller"]})
 
 
 def shaped(name, pattern, key, count=1):
@@ -166,6 +167,7 @@ shaped("output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "mine
 shaped("analog_input_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:copper_ingot"}, 2)
 shaped("analog_output_module", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:repeater", "R": "minecraft:copper_ingot"}, 2)
 shaped("motor_terminal", [" X ", "IRI"], {"I": "minecraft:iron_ingot", "X": "minecraft:comparator", "R": "minecraft:redstone"})
+shaped("light_controller", [" A ", "ITI"], {"I": "minecraft:iron_ingot", "A": "minecraft:lightning_rod", "T": "minecraft:redstone_torch"})
 F = "ae2:fluix_crystal"
 shaped("network_adapter", ["IFI", "CRC"], {"I": "minecraft:iron_ingot", "F": F, "C": "minecraft:copper_ingot", "R": "minecraft:redstone"})
 shaped("digital_input", [" X ", "IFI"], {"I": "minecraft:iron_ingot", "X": "minecraft:lever", "F": F}, 2)
@@ -194,3 +196,36 @@ write(os.path.join(D, "loot_table", "blocks", "hmi_panel.json"), {
                                          "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 shaped("hmi_panel", ["IGI", "ISI", "IRI"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass_pane", "S": "minecraft:glowstone_dust", "R": "minecraft:redstone"})
 print("hmi ok")
+
+# wireless light controller (io/LightControllerBlock): the output module with a radio mast on its box; lit while one of
+# its 8 outputs is on. Blockstate: facing x output group x light bank x lit
+mast = Image.new("RGBA", (16, 16), (58, 60, 64, 255))
+d = ImageDraw.Draw(mast)
+for y in range(0, 16, 4):
+    d.line([(0, y), (15, y)], fill=(84, 88, 94, 255))
+mast.save(os.path.join(A, "textures", "block", "io", "light_controller_mast.png"))
+tip = Image.new("RGBA", (16, 16), (214, 60, 48, 255))
+tip.save(os.path.join(A, "textures", "block", "io", "light_controller_tip.png"))
+for state in ("off", "on"):
+    with open(os.path.join(A, "models", "block", "io", "io_output_%s_0_0.json" % state)) as fh:
+        mdl = json.load(fh)
+    mdl["textures"]["mast"] = M + ":block/io/light_controller_mast"
+    mdl["textures"]["tip"] = M + ":block/io/light_controller_tip"
+    full = lambda t: {f: {"texture": t} for f in ("north", "south", "east", "west", "up", "down")}
+    mdl["elements"] += [
+        {"name": "mast_foot", "from": [10, 13, 10], "to": [13, 14, 13], "faces": full("#mast")},
+        {"name": "mast", "from": [11, 14, 11], "to": [12, 22, 12], "faces": full("#mast")},
+        {"name": "mast_tip", "from": [10.75, 22, 10.75], "to": [12.25, 23, 12.25], "faces": full("#tip")}]
+    write(os.path.join(A, "models", "block", "io", "light_controller_%s.json" % state), mdl)
+v = {}
+for f, r in ROT.items():
+    for g in range(4):
+        for bank in range(8):
+            for lit in (False, True):
+                m = {"model": "%s:block/io/light_controller_%s" % (M, "on" if lit else "off")}
+                if r:
+                    m["y"] = r
+                v["bank=%d,facing=%s,group=%d,lit=%s" % (bank, f, g, b(lit))] = m
+write(os.path.join(A, "blockstates", "light_controller.json"), {"variants": v})
+write(os.path.join(A, "models", "item", "light_controller.json"), {"parent": M + ":block/io/light_controller_off"})
+print("light controller ok")

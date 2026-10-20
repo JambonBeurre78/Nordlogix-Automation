@@ -251,5 +251,7 @@
   "nx.mcautomation.pick.new": "Nouvelle variable",
   "nx.mcautomation.pick.free": "sans nom",
   "nx.mcautomation.pick.none": "Aucun résultat",
-  "nx.mcautomation.pick.keys": "Haut / Bas, Entrée pour choisir, Échap pour fermer"
+  "nx.mcautomation.pick.keys": "Haut / Bas, Entrée pour choisir, Échap pour fermer",
+  "block.mcautomation.light_controller": "Commande d'éclairage sans fil",
+  "message.mcautomation.light_controller": "Sorties %s > canaux d'éclairage %s (Mekanism Diesel Generators)"
 }
