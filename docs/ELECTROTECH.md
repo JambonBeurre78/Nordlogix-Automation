@@ -49,6 +49,33 @@ mains -> K1 -> overload -> motor output, next to any FE consumer (a Mekanism Die
 Missing phases cut the power by a third each. Not yet: star-delta, soft starter, drive, reversing, pneumatics (the solver has the
 extension points: device kinds in `ComponentType`, conduction rules in `Solver.conduct`).
 
+## Faces, cables, redstone
+The outer faces of a cabinet (front, back, left, right, top, bottom: they turn with the block) are mapped with the **configurator**
+(right click the cabinet; the faces show their colours while it or the wiring tool is in hand). Default: FE in at the back, power
+out at the top, control cable at the bottom. Modes: FE in (the only faces that take current), FE out (the motor outputs push
+through it; one output or all), control cable, redstone in (power on the face = 24 V on a chosen terminal, and its strength 0-15 as the
+analog level of that net: an AI card reads it) and redstone out (a terminal on 24 V gives power 15 on the face).
+The multicore **control cable** (3 px, joins like a pipe) runs between control faces: the 8 cores of every cable gland strip on the same
+cable are 8 shared wires, so a pushbutton station (a wall box) far away is part of the circuit. The thin **power cable** (4 px) carries
+FE from an FE-out face to a motor box or a motor, never back; with Mekanism Diesel Generators loaded its own power cables do the same job
+and ours is off by default: config `config/mcautomation-electrotech.toml` (`ownPowerCable` / `ownControlCable` = auto | on | off;
+off hides the item from the creative tab / EMI and uncrafts it by a recipe condition `mcautomation:electrotech_cable`).
+The AE2 / Nordlogix bus is untouched (the PLC of a wiring cabinet has no ME node: program its CPU in a normal cabinet).
+
+## Motors of Mekanism Diesel Generators
+Any MDG motor next to an FE-out face takes its FE through the starter's closed poles (small motors, the W22 and medium three-phase
+multiblocks through their FE inlet, the 5 MW motor). The motor output reads speed, winding temperature and trip through MDG's
+MachineInfo (see `MdgBridge`); the overload relay trips on the FE per phase (class 10-like curve: 7x the setting in about 3 s) and also
+on the winding temperature (thermistor style, 140 degC, before the motor's own 155 degC). Star-delta: the six-terminal motor output
+(star = a third of the power, delta = all of it) with three contactors and a timer relay.
+
+## Drive (VFD) extension point, not built yet
+The device kinds and the solver are ready for it: a drive is one more `ComponentType` with parameters min / max speed, acceleration and
+deceleration ramps and a setpoint source chosen on it: keypad, a PLC analog output (%QW through an AQ card terminal pair), a wired 0-10 V
+analog pair (the solver already carries analog levels 0-15 on nets) or redstone 0-15 on a mapped face (RS in gives exactly that analog
+level; 0 = min speed or stop, 15 = max, linear). The speed goes to the motor continuously (-256..256 rpm, both directions) through MDG's
+`MotorSpeed.set` (`MdgBridge` is the place for the call). A soft starter would use the same 0-15 mapping for its ramp time.
+
 ## Files
 `tools/gen_electrotech.py` (models, blockstates, icons, loot, recipes, tag; reads the device table of `ComponentType.java`),
 `tools/gen_electrotech_lang.py` (en_us / fr_fr texts, every key contains "electrotech"). Game tests: `ElectrotechTests`; unit tests:

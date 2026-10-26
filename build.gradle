@@ -99,6 +99,9 @@ dependencies {
     // Mekanism Diesel Generators (optional, to test the demos with its motors): -Pmdg=/path/to/mekanismdieselgenerators.jar
     if (project.hasProperty('mdg')) {
         localRuntime files(project.property('mdg'))
+        // MDG's required block mods
+        localRuntime("maven.modrinth:create-deco:2.1.3") { transitive = false }
+        localRuntime("maven.modrinth:copycats:3.0.9+mc.1.21.1-neoforge") { transitive = false }
     }
     // Applied Energistics 2 (optional): the ME coupler. -Pae2=true runs the dev game with it (and GuideME, which it needs)
     // AE2 is required now: the whole automation bus is the ME network. The full jar is needed to extend AEBasePart.
