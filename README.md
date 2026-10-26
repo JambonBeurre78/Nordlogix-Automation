@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.24.0-proto** (playable prototype).
+**0.25.0-proto** (playable prototype).
 
 ## Features
 
@@ -42,6 +42,17 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   in four sizes, DIN-rail devices (relays, contactors, overload relays, timers, E-stop, pushbuttons, lamps...), a wiring tool and
   wires, a circuit solver, a direct-on-line motor starter on FE. The PLC's own cards go on the same rails, wired by hand.
   Lives in its own package (`...automation.electrotech`) and reaches the PLC through one class, so it can become a separate mod.
+- **Guided demos** (`/mca demo`, op): six small working installations placed north of you, to learn in order, each with numbered step
+  signs, a chat tutorial (goal, steps, a "try changing" exercise, a clickable link to the next lesson), a commented program already in RUN
+  and a laptop with the project open. `/mca demo` lists them; a demo-only *Demo Power Source* block gives them infinite FE.
+  1. `basics` - PSU + CPU + DI-8 + DO-8: start/stop latch (self-hold) with a lever, a lamp and a TON blinker (ladder).
+  2. `counter` - CTUD counter in ST: part / remove / reset buttons, batch target and count on an HMI, batch done lamp.
+  3. `traffic` - traffic light as an ST state machine (enumeration, CASE, TON), pedestrian button, night flashing.
+  4. `analog` - AI-4 (hopper + comparator, daylight sensor) scaled 0-15 to 0-100 % with NORM_X / SCALE_X, HMI bar, AQ-4 to a 15 lamp bar.
+  5. `drive_keypad` - a VF-2 drive without a PLC: keypad run / stop / presets, an MDG motor (or a Create creative motor), config page.
+  6. `drive` - a drive on the PLC through a NET card (`DRIVE_CTRL`), HMI start / stop / reset / preset / speed, braking resistor.
+
+  Also `w50_kit` and `refinery_plant` (MDG). The lessons are written up in `docs/TUTORIALS.md`.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
 Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.
@@ -50,14 +61,19 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 `./gradlew build` (jar in `build/libs`), `./gradlew test` (unit tests of the PLC engine, the scales, the lang files),
 `./gradlew runGameTestServer` (add `-Pcreate=true -Pmdg=<mdg jar>` to run the MDG motor tests; game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
-`docs/TEST_GUIDE.md` (`/mca demo w50_kit|refinery_plant` builds ready installations).
+`docs/TEST_GUIDE.md` (`/mca demo` lists the ready installations: six lessons, `w50_kit`, `refinery_plant`).
 
 ## Documentation
 
 `docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`, `docs/ST_LANGUAGE.md`,
-`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/ELECTROTECH.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
+`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/TUTORIALS.md`, `docs/ELECTROTECH.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
 
 ## Credits
 
 Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).
 Hand-wired control panels idea: Ratrix1234 (Discord).
+
+## Changelog
+
+- **0.25.0-proto**: `/mca demo` tutorial lessons (`basics`, `counter`, `traffic`, `analog`, `drive_keypad`, `drive`) with step signs, chat tutorial,
+  commented programs, HMI pages and a laptop; demo-only Demo Power Source block; `/mca demo` without argument lists the demos (translated).

@@ -1,0 +1,53 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Ped_PB",
+      "address": "%I0.0",
+      "comment": "blue: pedestrian"
+    },
+    {
+      "name": "Night",
+      "address": "%I0.1",
+      "comment": "lever: night mode"
+    },
+    {
+      "name": "Car_Red",
+      "address": "%Q0.0"
+    },
+    {
+      "name": "Car_Yellow",
+      "address": "%Q0.1"
+    },
+    {
+      "name": "Car_Green",
+      "address": "%Q0.2"
+    },
+    {
+      "name": "Ped_Red",
+      "address": "%Q0.3"
+    },
+    {
+      "name": "Ped_Green",
+      "address": "%Q0.4"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls TRAFFIC",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "TRAFFIC"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "TRAFFIC",
+      "st": "(* LESSON 3 - block TRAFFIC\n   A traffic light as a state machine: one variable (st) says which phase we are in, a CASE decides what the\n   lamps do and when the phase ends. One TON timer measures the phase and restarts at every change.\n   Inputs : Ped_PB (I0.0) pedestrian push button, Night (I0.1) lever: flashing yellow.\n   Outputs: Car_Red / Car_Yellow / Car_Green (Q0.0-Q0.2), Ped_Red / Ped_Green (Q0.3-Q0.4). *)\nTYPE Phase : (CARS_GREEN, CARS_YELLOW, CARS_RED, PREPARE, NIGHT); END_TYPE\n\nVAR\n  st : Phase := CARS_GREEN;     (* the state machine *)\n  prev : Phase := CARS_GREEN;   (* the phase of the previous scan: when it differs, the timer restarts *)\n  dur : TIME := T#8s;           (* how long the current phase lasts *)\n  tmr : TON;                    (* the phase timer *)\n  flash : BLINK;                (* flashing yellow at night *)\n  req : BOOL;                   (* a pedestrian asked to cross *)\n  pedGo : BOOL;\nEND_VAR\n\n(* a push button is remembered until the pedestrians have had their green *)\nIF \"Ped_PB\" THEN\n  req := TRUE;\nEND_IF\n\n(* night mode interrupts whatever phase we are in; leaving it restarts with red *)\nIF \"Night\" AND st <> NIGHT THEN\n  st := NIGHT;\nELSIF NOT \"Night\" AND st = NIGHT THEN\n  st := CARS_RED;\nEND_IF\n\n(* 1. how long does this phase last? (red lasts longer when pedestrians are waiting) *)\nCASE st OF\n  CARS_GREEN:  dur := T#8s;\n  CARS_YELLOW: dur := T#2s;\n  CARS_RED:\n    IF req THEN\n      dur := T#6s;\n    ELSE\n      dur := T#3s;\n    END_IF\n  PREPARE:     dur := T#1s;      (* red + yellow together, then green *)\n  NIGHT:       dur := T#1s;\nEND_CASE\n\n(* 2. the timer runs while we stay in the same phase, and restarts (IN = FALSE) when the phase changed *)\ntmr(IN := (st = prev), PT := dur);\nprev := st;\n\n(* 3. when does the phase end, and which one comes next? *)\nCASE st OF\n  CARS_GREEN:\n    (* green ends after 8 s, or 3 s after a pedestrian pressed the button *)\n    IF tmr.Q OR (req AND tmr.ET >= T#3s) THEN\n      st := CARS_YELLOW;\n    END_IF\n  CARS_YELLOW:\n    IF tmr.Q THEN\n      st := CARS_RED;\n    END_IF\n  CARS_RED:\n    IF tmr.Q THEN\n      st := PREPARE;\n      req := FALSE;               (* the request has been served *)\n    END_IF\n  PREPARE:\n    IF tmr.Q THEN\n      st := CARS_GREEN;\n    END_IF\n  NIGHT:\n    req := FALSE;\nEND_CASE\n\n(* 4. the lamps only depend on the phase *)\nflash(ENABLE := (st = NIGHT), TIMEHIGH := T#500ms, TIMELOW := T#500ms);\npedGo := (st = CARS_RED) AND req;\n\"Car_Red\" := (st = CARS_RED) OR (st = PREPARE);\n\"Car_Yellow\" := (st = CARS_YELLOW) OR (st = PREPARE) OR ((st = NIGHT) AND flash.OUT);\n\"Car_Green\" := (st = CARS_GREEN);\n\"Ped_Green\" := pedGo;\n\"Ped_Red\" := NOT pedGo AND (st <> NIGHT);\n",
+      "stVersion": 2
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Use_Sun",
+      "address": "%I0.0",
+      "comment": "lever: daylight"
+    },
+    {
+      "name": "High_Alarm",
+      "address": "%Q0.0",
+      "comment": "red lamp, above 80 %"
+    },
+    {
+      "name": "Hopper_Raw",
+      "address": "%IW0",
+      "comment": "hopper, 0..15"
+    },
+    {
+      "name": "Sun_Raw",
+      "address": "%IW1",
+      "comment": "daylight, 0..15"
+    },
+    {
+      "name": "Out_Pct",
+      "address": "%QW0",
+      "comment": "to the AQ-4 lamp bar"
+    },
+    {
+      "name": "Level_Pct",
+      "address": "%MW0",
+      "comment": "scaled level, 0..100"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SCALE",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SCALE"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SCALE",
+      "st": "(* LESSON 4 - block SCALE\n   Analog inputs are redstone strengths 0..15. Here they are scaled to 0..100 % (what an operator wants to read),\n   shown on the HMI, and sent back out through the AQ-4 module as a lamp bar.\n   Hopper_Raw (%IW0): comparator on a hopper, Sun_Raw (%IW1): daylight sensor, Use_Sun (I0.0): lever that picks one.\n   Level_Pct (%MW0): the scaled value, Out_Pct (%QW0): same value to the AQ-4 module (percent mode: 100 % = redstone 15),\n   High_Alarm (Q0.0): red lamp above 80 %. *)\nVAR\n  raw : REAL;     (* the selected raw value, 0..15 *)\n  norm : REAL;    (* the same value as a fraction, 0.0 .. 1.0 *)\nEND_VAR\n\nIF \"Use_Sun\" THEN\n  raw := \"Sun_Raw\";\nELSE\n  raw := \"Hopper_Raw\";\nEND_IF\n\n(* NORM_X turns 0..15 into 0..1, SCALE_X turns 0..1 into 0..100: raw * 100 / 15 *)\nnorm := NORM_X(MIN := 0.0, VALUE := raw, MAX := 15.0);\n\"Level_Pct\" := SCALE_X(MIN := 0.0, VALUE := norm, MAX := 100.0);\n\n\"Out_Pct\" := \"Level_Pct\";                 (* analog output: the lamp bar follows the level *)\n\"High_Alarm\" := \"Level_Pct\" > 80.0;       (* a comparison gives a BOOL: a digital output *)\n",
+      "stVersion": 2
+    }
+  ]
+}

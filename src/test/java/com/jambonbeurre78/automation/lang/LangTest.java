@@ -91,4 +91,28 @@ class LangTest {
                 StMsgs.format("mismatch", "REAL", "INT", new StError.Msg("hint_real_int")));
         assertEquals("expected an address like %I0.0 after AT", StMsgs.format("expected_addr"));
     }
+
+    /** Every lesson of /mca demo has its listing line, title, goal, one text per step and sign (at most 15 characters a line), and a "try". */
+    @Test
+    void demoLessonsAreFullyTranslated() throws IOException {
+        for (String lang : new String[] {"en_us", "fr_fr"}) {
+            var j = lang(lang);
+            for (String key : new String[] {"demo.mcautomation.header", "demo.mcautomation.unknown", "demo.mcautomation.placed", "demo.mcautomation.lesson",
+                    "demo.mcautomation.next", "demo.mcautomation.last", "demo.mcautomation.click", "demo.mcautomation.sign.step", "demo.mcautomation.motor.mdg",
+                    "demo.mcautomation.motor.create", "demo.mcautomation.motor.none", "demo.mcautomation.w50_kit.desc", "demo.mcautomation.refinery_plant.desc"})
+                assertTrue(j.has(key), lang + " lacks " + key);
+            for (String name : com.jambonbeurre78.automation.demo.Lessons.NAMES) {
+                String p = "demo.mcautomation." + name + ".";
+                for (String part : new String[] {"desc", "title", "goal", "try"}) assertTrue(j.has(p + part), lang + " lacks " + p + part);
+                for (int i = 1; i <= com.jambonbeurre78.automation.demo.Lessons.steps(name); i++) {
+                    assertTrue(j.has(p + "step" + i), lang + " lacks " + p + "step" + i);
+                    for (int l = 1; l <= 3; l++) {
+                        String k = p + "sign" + i + ".l" + l;
+                        assertTrue(j.has(k), lang + " lacks " + k);
+                        assertTrue(j.get(k).getAsString().length() <= 15, lang + ": sign line too long: " + k + " = " + j.get(k).getAsString());
+                    }
+                }
+            }
+        }
+    }
 }

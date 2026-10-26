@@ -1,0 +1,73 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Part_PB",
+      "address": "%I0.0",
+      "comment": "green: +1 part"
+    },
+    {
+      "name": "Remove_PB",
+      "address": "%I0.1",
+      "comment": "yellow: -1 part"
+    },
+    {
+      "name": "Reset_PB",
+      "address": "%I0.2",
+      "comment": "red: reset"
+    },
+    {
+      "name": "Batch_Done",
+      "address": "%Q0.0",
+      "comment": "lime lamp"
+    },
+    {
+      "name": "Filling",
+      "address": "%Q0.1",
+      "comment": "red lamp"
+    },
+    {
+      "name": "HMI_Part",
+      "address": "%M0.0",
+      "comment": "HMI button +1"
+    },
+    {
+      "name": "HMI_Remove",
+      "address": "%M0.1",
+      "comment": "HMI button -1"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI button reset"
+    },
+    {
+      "name": "Count",
+      "address": "%MW0",
+      "comment": "parts counted"
+    },
+    {
+      "name": "Target",
+      "address": "%MW1",
+      "comment": "batch size (HMI)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls COUNT_BATCH",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "COUNT_BATCH"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "COUNT_BATCH",
+      "st": "(* LESSON 2 - block COUNT_BATCH\n   Counts parts with an IEC up/down counter (CTUD) and lights a lamp when the batch is complete.\n   Inputs : Part_PB (I0.0) = +1 part, Remove_PB (I0.1) = -1 part, Reset_PB (I0.2) = reset\n            (the HMI has the same three buttons: HMI_Part, HMI_Remove, HMI_Reset).\n   Outputs: Batch_Done (Q0.0) lime lamp, Filling (Q0.1) red lamp.\n   Words  : Count (%MW0) is shown on the HMI, Target (%MW1) is the batch size, a set point on the HMI. *)\nVAR\n  cnt : CTUD;       (* CU counts up on every rising edge, CD counts down, R resets to 0 *)\n  target : INT;     (* the batch size as a whole number *)\n  down : BOOL;\nEND_VAR\n\n(* first scan only: a default batch of 5 parts. Afterwards the HMI set point owns Target. *)\nIF FIRST_SCAN() AND \"Target\" < 1.0 THEN\n  \"Target\" := 5.0;\nEND_IF\ntarget := REAL_TO_INT(\"Target\");\n\n(* never count below zero: a part can only be removed when there is one *)\ndown := (\"Remove_PB\" OR \"HMI_Remove\") AND cnt.CV > 0;\n\n(* the counter is a function block: call it once per scan with its inputs *)\ncnt(CU := \"Part_PB\" OR \"HMI_Part\", CD := down, R := \"Reset_PB\" OR \"HMI_Reset\", LD := FALSE, PV := target);\n\n\"Count\" := INT_TO_REAL(cnt.CV);   (* tags that hold numbers are REAL, so convert *)\n(* QU is TRUE while the count has reached the target (CV >= PV): the batch is complete *)\n\"Batch_Done\" := cnt.QU;\n\"Filling\" := NOT cnt.QU;\n",
+      "stVersion": 2
+    }
+  ]
+}

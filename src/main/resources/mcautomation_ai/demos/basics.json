@@ -1,0 +1,106 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Start_PB",
+      "address": "%I0.0",
+      "comment": "green button"
+    },
+    {
+      "name": "Stop_PB",
+      "address": "%I0.1",
+      "comment": "red button"
+    },
+    {
+      "name": "Enable",
+      "address": "%I0.2",
+      "comment": "lever, must be ON"
+    },
+    {
+      "name": "Run",
+      "address": "%M0.0",
+      "comment": "latch: machine running"
+    },
+    {
+      "name": "Run_Lamp",
+      "address": "%Q0.0",
+      "comment": "lime lamp"
+    },
+    {
+      "name": "Blink_A",
+      "address": "%T0",
+      "comment": "TON 0.5 s, phase A"
+    },
+    {
+      "name": "Blink_B",
+      "address": "%T1",
+      "comment": "TON 0.5 s, phase B"
+    },
+    {
+      "name": "Blink_Lamp",
+      "address": "%Q0.1",
+      "comment": "yellow lamp"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Start/stop self-hold",
+      "a": [
+        "Start_PB",
+        "/Stop_PB",
+        "Enable"
+      ],
+      "out": {
+        "op": "COIL",
+        "operand": "Run"
+      },
+      "b": [
+        "Run",
+        "/Stop_PB",
+        "Enable"
+      ]
+    },
+    {
+      "n": 2,
+      "title": "Run lamp",
+      "a": [
+        "Run"
+      ],
+      "out": "Run_Lamp"
+    },
+    {
+      "n": 3,
+      "title": "Blinker A: on-delay",
+      "a": [
+        "Run",
+        "/Blink_B"
+      ],
+      "out": {
+        "op": "TON",
+        "operand": "Blink_A",
+        "preset": "0.5s"
+      }
+    },
+    {
+      "n": 4,
+      "title": "Blinker B: off phase",
+      "a": [
+        "Blink_A"
+      ],
+      "out": {
+        "op": "TON",
+        "operand": "Blink_B",
+        "preset": "0.5s"
+      }
+    },
+    {
+      "n": 5,
+      "title": "Blink lamp = phase A",
+      "a": [
+        "Blink_A"
+      ],
+      "out": "Blink_Lamp"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import com.jambonbeurre78.automation.plc.Plc;
 import com.jambonbeurre78.automation.plc.Templates;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -23,9 +24,33 @@ import java.util.List;
 public final class Demos {
     private Demos() {}
 
-    public static final List<String> NAMES = List.of("w50_kit", "refinery_plant");
+    /** The tutorial lessons in teaching order, then the two big demos. */
+    public static final List<String> NAMES = java.util.stream.Stream.concat(Lessons.NAMES.stream(), java.util.stream.Stream.of("w50_kit", "refinery_plant")).toList();
 
-    public static List<String> build(ServerLevel level, BlockPos at, String name) {
+    public static List<Component> build(ServerLevel level, BlockPos at, String name) {
+        if (Lessons.NAMES.contains(name)) return Lessons.build(level, at, name);
+        List<String> lines = buildKit(level, at, name);
+        if (lines == null) return null;
+        List<Component> out = new ArrayList<>();
+        if (!name.equals("refinery_plant")) out.add(Component.translatable("demo.mcautomation.placed"));
+        for (String l : lines) out.add(Component.literal(l));
+        return out;
+    }
+
+    /** The /mca demo listing: lessons numbered in order, then the big demos. */
+    public static List<Component> listing() {
+        List<Component> out = new ArrayList<>();
+        out.add(Component.translatable("demo.mcautomation.header").withStyle(net.minecraft.ChatFormatting.GOLD));
+        for (int i = 0; i < Lessons.NAMES.size(); i++) {
+            String n = Lessons.NAMES.get(i);
+            out.add(Component.literal((i + 1) + ". ").append(Lessons.command(n)).append(Component.literal(" - ")).append(Component.translatable("demo.mcautomation." + n + ".desc")));
+        }
+        for (String n : List.of("w50_kit", "refinery_plant"))
+            out.add(Component.literal("+ ").append(Lessons.command(n)).append(Component.literal(" - ")).append(Component.translatable("demo.mcautomation." + n + ".desc")));
+        return out;
+    }
+
+    private static List<String> buildKit(ServerLevel level, BlockPos at, String name) {
         if (name.equals("refinery_plant")) return RefineryPlantDemo.build(level, at);
         if (!name.equals("w50_kit")) return null;
         BlockPos p = at.north(2);

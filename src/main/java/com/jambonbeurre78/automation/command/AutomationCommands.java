@@ -171,16 +171,16 @@ public final class AutomationCommands {
                                     var s = c.getSource();
                                     var lines = Demos.build(s.getLevel(), net.minecraft.core.BlockPos.containing(s.getPosition()), name);
                                     if (lines == null) {
-                                        s.sendFailure(Component.literal("Demos : " + String.join(", ", Demos.NAMES)));
+                                        s.sendFailure(Component.translatable("demo.mcautomation.unknown", name));
+                                        for (Component l : Demos.listing()) s.sendSuccess(() -> l, false);
                                         return 0;
                                     }
-                                    if (!name.equals("refinery_plant")) s.sendSuccess(() -> Component.literal("Installation posee au nord de toi (regarde vers le nord)."), false);
-                                    for (String l : lines) s.sendSuccess(() -> Component.literal(l), false);
+                                    for (Component l : lines) s.sendSuccess(() -> l, false);
                                     return 1;
                                 }))
                         .executes(c -> {
-                            c.getSource().sendFailure(Component.literal("/mca demo <" + String.join("|", Demos.NAMES) + ">"));
-                            return 0;
+                            for (Component l : Demos.listing()) c.getSource().sendSuccess(() -> l, false);
+                            return 1;
                         })));
     }
 }

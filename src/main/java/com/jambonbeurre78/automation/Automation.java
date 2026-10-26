@@ -77,6 +77,12 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.drive.DriveBlockEntity>> DRIVE_BE =
             BLOCK_ENTITIES.register("drive", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.drive.DriveBlockEntity::new, DRIVE.get()).build(null));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.demo.DemoPowerBlock> DEMO_POWER = BLOCKS.register("demo_power",
+            () -> new com.jambonbeurre78.automation.demo.DemoPowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.5f).sound(SoundType.METAL)));
+    public static final DeferredItem<BlockItem> DEMO_POWER_ITEM = ITEMS.registerSimpleBlockItem(DEMO_POWER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.demo.DemoPowerBlock.Entity>> DEMO_POWER_BE =
+            BLOCK_ENTITIES.register("demo_power", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.demo.DemoPowerBlock.Entity::new, DEMO_POWER.get()).build(null));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
             () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(1f).sound(SoundType.METAL).noOcclusion()));
@@ -132,6 +138,7 @@ public final class Automation {
                 out.accept(HMI_ITEM.get());
                 out.accept(DRIVE_ITEM.get());
                 out.accept(BRAKE_RESISTOR_ITEM.get());
+                out.accept(DEMO_POWER_ITEM.get());
             }).build());
 
     public Automation(IEventBus modBus, net.neoforged.fml.ModContainer container) {

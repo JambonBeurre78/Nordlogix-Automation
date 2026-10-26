@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "mcautomation:block/demo_power"
+  }
+ }
+}

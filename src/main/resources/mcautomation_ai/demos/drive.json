@@ -1,0 +1,73 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI fault reset"
+    },
+    {
+      "name": "HMI_Reverse",
+      "address": "%M0.3",
+      "comment": "HMI reverse toggle"
+    },
+    {
+      "name": "Drv_Running",
+      "address": "%M1.0",
+      "comment": "drive status bit 1"
+    },
+    {
+      "name": "At_Speed",
+      "address": "%M1.1",
+      "comment": "drive status bit 2"
+    },
+    {
+      "name": "Drv_Fault",
+      "address": "%M1.2",
+      "comment": "drive status bit 3"
+    },
+    {
+      "name": "Drv_Braking",
+      "address": "%M1.3",
+      "comment": "drive status bit 4"
+    },
+    {
+      "name": "HMI_Preset",
+      "address": "%MW0",
+      "comment": "preset 0..15 (HMI)"
+    },
+    {
+      "name": "Speed_Rpm",
+      "address": "%MW1",
+      "comment": "actual speed"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls DRIVE1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "DRIVE1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "DRIVE1",
+      "st": "(* LESSON 6 - block DRIVE1\n   The PLC commands a VF-2 drive through the NET network card. The drive is device number 1, so its words are\n   %QW8 (control word) and %QW9 (setpoint) going out, %IW8 (status), %IW9 (speed in rpm) and %IW10 (current) coming in.\n   DRIVE_CTRL packs the control word (run, reverse, reset, preset 0..15) and unpacks the status word.\n   The HMI writes HMI_Start / HMI_Stop / HMI_Reset / HMI_Reverse (bits) and HMI_Preset (a set point 0..15). *)\nVAR\n  d : DRIVE_CTRL;\n  run : BOOL;       (* the run command is remembered here: Start sets it, Stop or a fault clears it *)\n  preset : INT;\nEND_VAR\n\n(* first scan: preset 3 (96 rpm), so Start turns the motor at once *)\nIF FIRST_SCAN() THEN\n  \"HMI_Preset\" := 3.0;\nEND_IF\n\nIF \"HMI_Start\" THEN\n  run := TRUE;\nEND_IF\nIF \"HMI_Stop\" OR d.FAULT THEN\n  run := FALSE;\nEND_IF\npreset := REAL_TO_INT(\"HMI_Preset\");\n\n(* inputs of the block: what we want; STATUS is the status word the drive sent back *)\nd(RUN := run, REVERSE := \"HMI_Reverse\", RESET := \"HMI_Reset\", PRESET := preset, STATUS := %IW8);\n%QW8 := d.CTRL;            (* the packed control word goes to the drive *)\n\n(* outputs of the block: what the drive says, for the HMI *)\n\"Drv_Running\" := d.RUNNING;\n\"At_Speed\" := d.AT_SPEED;\n\"Drv_Fault\" := d.FAULT;\n\"Drv_Braking\" := d.BRAKING;\n\"Speed_Rpm\" := INT_TO_REAL(%IW9);\n",
+      "stVersion": 2
+    }
+  ]
+}
