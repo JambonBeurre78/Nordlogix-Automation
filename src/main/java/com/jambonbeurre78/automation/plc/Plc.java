@@ -232,7 +232,7 @@ public final class Plc {
 
     // ---- memory
     public boolean running;
-    public final float[] mw = new float[32], iw = new float[8], qw = new float[8];
+    public final float[] mw = new float[32], iw = new float[32], qw = new float[32];
     public final boolean[] x = new boolean[CMPS];
     public final boolean[] in = new boolean[32], out = new boolean[32], mem = new boolean[32];
     public final int[] timerEt = new int[16];

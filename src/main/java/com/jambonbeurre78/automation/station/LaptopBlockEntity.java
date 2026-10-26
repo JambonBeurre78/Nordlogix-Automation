@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -313,6 +313,25 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             }
             case AUTO_DOWNLOAD -> autoDownload = c != 0;
             case CC_SELECT -> ccSel = a;
+            case DRIVE_TAGS -> {
+                // the cyclic words of network card slot a as named tags (name = the text, or DRIVEn)
+                if (a < 0 || a >= com.jambonbeurre78.automation.drive.DriveBus.MAX_SLOTS) return;
+                String base = Plc.clean(text).replace(' ', '_');
+                if (base.isEmpty()) base = "Drive" + (a + 1);
+                int[] ops = {Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwControl(a)),
+                        Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwStatus(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(a))};
+                String[] names = {"_Control", "_Setpoint", "_Status", "_Speed", "_Current"};
+                for (int i = 0; i < ops.length; i++) {
+                    String n = base + names[i];
+                    Integer other = p.findTag(n);
+                    if (other != null && other != ops[i]) continue;
+                    if (!p.tags.containsKey(ops[i]) && p.tags.size() >= Plc.MAX_TAGS) break;
+                    p.tags.put(ops[i], new String[]{n, p.tagComment(ops[i])});
+                }
+            }
             case DRIVE_PARAM -> {
                 SectionBlockEntity h = head();
                 if (h == null || b < 0 || b > 2) return;
@@ -714,6 +733,40 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 hmis.add(c);
             }
             t.put("Hmis", hmis);
+        }
+        // the drives on the bus (device tree of NX Studio), with the slot the network card of the target PLC gives them
+        if (grid() != null && level != null) {
+            ListTag drvs = new ListTag();
+            List<com.jambonbeurre78.automation.drive.DriveBlockEntity> all = new java.util.ArrayList<>();
+            for (var d : grid().getMachines(com.jambonbeurre78.automation.drive.DriveBlockEntity.class)) if (!d.isRemoved()) all.add(d);
+            all.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.drive.DriveBlockEntity::getBlockPos));
+            SectionBlockEntity dh = head();
+            int slots = dh == null ? 0 : dh.hardware().netSlots;
+            var map = com.jambonbeurre78.automation.drive.DriveBus.assign(all, Math.max(slots, 0));
+            t.putInt("NetSlots", slots);
+            for (int i = 0; i < all.size(); i++) {
+                var d = all.get(i);
+                CompoundTag c = new CompoundTag();
+                c.putLong("Pos", d.getBlockPos().asLong());
+                c.putString("N", d.cfg.name.isEmpty() ? "DRIVE_" + (i + 1) : d.cfg.name);
+                c.put("Cfg", d.cfg.save());
+                c.putInt("Slot", map.indexOf(d));
+                c.putInt("Status", d.statusWord());
+                c.putInt("Speed", d.speedWord());
+                c.putInt("Cur", d.currentWord());
+                c.putInt("Target", Math.round(d.logic.target()));
+                c.putInt("Heat", Math.round(d.logic.heat));
+                c.putInt("Energy", d.energy());
+                c.putBoolean("KRun", d.keyRun);
+                c.putBoolean("KRev", d.keyReverse);
+                c.putInt("KPre", d.keyPreset);
+                c.putInt("KRpm", d.keyRpm);
+                c.putBoolean("Net", d.networked());
+                c.putBoolean("Motor", d.hasMotor());
+                c.putBoolean("Res", d.hasResistor());
+                drvs.add(c);
+            }
+            t.put("Drives", drvs);
         }
         // the named machines' signals (UNIT.KEY), for the live values of Structured Text
         if (grid() != null) {

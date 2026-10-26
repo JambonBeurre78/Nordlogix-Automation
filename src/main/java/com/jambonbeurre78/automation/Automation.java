@@ -68,6 +68,15 @@ public final class Automation {
     public static final DeferredHolder<MenuType<?>, MenuType<com.jambonbeurre78.automation.hmi.HmiMenu>> HMI_MENU =
             MENUS.register("hmi_panel", () -> IMenuTypeExtension.create(com.jambonbeurre78.automation.hmi.HmiMenu::new));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.drive.DriveBlock> DRIVE = BLOCKS.register("drive",
+            () -> new com.jambonbeurre78.automation.drive.DriveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.5f).sound(SoundType.METAL).noOcclusion()));
+    public static final DeferredItem<BlockItem> DRIVE_ITEM = ITEMS.registerSimpleBlockItem(DRIVE);
+    public static final DeferredBlock<com.jambonbeurre78.automation.drive.BrakeResistorBlock> BRAKE_RESISTOR = BLOCKS.register("brake_resistor",
+            () -> new com.jambonbeurre78.automation.drive.BrakeResistorBlock(steel()));
+    public static final DeferredItem<BlockItem> BRAKE_RESISTOR_ITEM = ITEMS.registerSimpleBlockItem(BRAKE_RESISTOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.drive.DriveBlockEntity>> DRIVE_BE =
+            BLOCK_ENTITIES.register("drive", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.drive.DriveBlockEntity::new, DRIVE.get()).build(null));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.station.LaptopBlock> LAPTOP = BLOCKS.register("laptop",
             () -> new com.jambonbeurre78.automation.station.LaptopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(1f).sound(SoundType.METAL).noOcclusion()));
@@ -121,6 +130,8 @@ public final class Automation {
                 for (var part : com.jambonbeurre78.automation.compat.ae2.Ae2Compat.partItems()) out.accept(part.get());
                 out.accept(LAPTOP_ITEM.get());
                 out.accept(HMI_ITEM.get());
+                out.accept(DRIVE_ITEM.get());
+                out.accept(BRAKE_RESISTOR_ITEM.get());
             }).build());
 
     public Automation(IEventBus modBus, net.neoforged.fml.ModContainer container) {
@@ -146,6 +157,8 @@ public final class Automation {
         r.playToServer(PlcActionPayload.TYPE, PlcActionPayload.CODEC, PlcActionPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiConfigPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiConfigPayload.CODEC,
                 com.jambonbeurre78.automation.hmi.HmiConfigPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.drive.DrivePayload.TYPE, com.jambonbeurre78.automation.drive.DrivePayload.CODEC,
+                com.jambonbeurre78.automation.drive.DrivePayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);
@@ -160,6 +173,7 @@ public final class Automation {
             SectionBlockEntity head = SectionBlockEntity.headOf(level, CabinetSectionBlock.lower(pos, state));
             return head == null ? null : head.energyIn;
         }, SECTION.get());
+        event.registerBlockEntity(energy, DRIVE_BE.get(), (be, side) -> be.energyIn);
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.compat.cc.PlcCompat.register(event);
     }
 

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "mcautomation:block/drive"
+  },
+  "facing=east": {
+   "model": "mcautomation:block/drive",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "mcautomation:block/drive",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "mcautomation:block/drive",
+   "y": 270
+  }
+ }
+}

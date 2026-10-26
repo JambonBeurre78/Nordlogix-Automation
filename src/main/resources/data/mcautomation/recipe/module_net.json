@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "F": {
+   "item": "minecraft:comparator"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "C": {
+   "item": "minecraft:copper_ingot"
+  }
+ },
+ "pattern": [
+  "IFI",
+  "RCR"
+ ],
+ "result": {
+  "id": "mcautomation:module_net",
+  "count": 1
+ }
+}

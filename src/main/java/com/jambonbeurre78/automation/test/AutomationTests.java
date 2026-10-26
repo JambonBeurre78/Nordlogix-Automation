@@ -1132,4 +1132,210 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    // ---- standalone drives on the network card
+
+    private static final int CTRL_RUN = com.jambonbeurre78.automation.drive.DriveLogic.C_RUN;
+
+    /** A cabinet with a NET network card and a drive on its ME cable (slot 1), powered; the PLC runs without a program so the tests write %QW8 / %QW9. */
+    private static com.jambonbeurre78.automation.drive.DriveBlockEntity driveRig(GameTestHelper h, BlockPos o, SectionBlockEntity[] cabOut,
+            java.util.function.Consumer<com.jambonbeurre78.automation.drive.DriveConfig> setup) {
+        ServerLevel level = h.getLevel();
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET);
+        cable(level, o, 0, 2, true);
+        BlockPos dp = o.offset(3, 0, 1);
+        level.setBlock(dp, Automation.DRIVE.get().defaultBlockState(), Block.UPDATE_ALL);
+        var drive = (com.jambonbeurre78.automation.drive.DriveBlockEntity) level.getBlockEntity(dp);
+        cabOut[0] = cab;
+        for (int t = 1; t < 1000; t += 40) h.runAtTickTime(t, () -> drive.energyIn.receiveEnergy(com.jambonbeurre78.automation.drive.DriveBlockEntity.CAPACITY, false));
+        h.runAtTickTime(4, () -> {
+            var c = drive.cfg.copy();
+            c.address = 1;
+            setup.accept(c);
+            drive.setConfig(c.save());
+            cab.plc.start(false);
+        });
+        return drive;
+    }
+
+    /** The MDG small motor (2 blocks, energy inlet south of it) when MDG and Create are in the game, else null. */
+    @javax.annotation.Nullable
+    private static net.minecraft.world.level.block.entity.BlockEntity smallMotor(GameTestHelper h, BlockPos pos) {
+        var ml = net.neoforged.fml.ModList.get();
+        if (!ml.isLoaded("mekanismdieselgenerators") || !ml.isLoaded("create")) return null;
+        ServerLevel level = h.getLevel();
+        Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("mekanismdieselgenerators:small_motor_2"));
+        BlockState st = block.defaultBlockState();
+        var facing = block.getStateDefinition().getProperty("facing");
+        if (facing instanceof net.minecraft.world.level.block.state.properties.DirectionProperty dp) st = st.setValue(dp, Direction.NORTH);
+        level.setBlock(pos, st, Block.UPDATE_ALL);
+        block.setPlacedBy(level, pos, st, null, ItemStack.EMPTY);
+        var cap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos.south(), Direction.SOUTH);
+        if (cap == null) return null;
+        for (int t = 5; t < 1000; t += 5) h.runAtTickTime(t, () -> cap.receiveEnergy(1_000_000, false));
+        return level.getBlockEntity(pos);
+    }
+
+    private static float motorSpeed(net.minecraft.world.level.block.entity.BlockEntity be) {
+        try {
+            return ((Number) be.getClass().getMethod("getSpeed").invoke(be)).floatValue();
+        } catch (ReflectiveOperationException e) {
+            return Float.NaN;
+        }
+    }
+
+    /**
+     * The drive on slot 1 of the network card: the PLC writes control word %QW8 (run + preset 5 in bits 4..7), the drive follows its
+     * preset 5 (120 rpm), reports it in the status word / speed word %IW8 / %IW9 and, with MDG and Create, the small motor next to it turns.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1000)
+    public static void driveOnNetworkCardRunsPreset5(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity[] cab = new SectionBlockEntity[1];
+        var drive = driveRig(h, o, cab, c -> {
+            c.presets[5] = 120;
+            c.accelTicks = 40;
+        });
+        var motor = smallMotor(h, o.offset(4, 0, 1));
+        h.runAtTickTime(6, () -> {
+            cab[0].plc.qw[8] = CTRL_RUN | 5 << 4;
+            cab[0].plc.qw[9] = 0;
+        });
+        h.runAtTickTime(100, () -> {
+            h.assertTrue(cab[0].fault() == Hardware.Fault.NONE, "cabinet " + cab[0].fault());
+            h.assertTrue(drive.networked(), "the network card does not reach the drive");
+            h.assertTrue(Math.abs(drive.logic.actual - 120) < 0.5f, "drive speed " + drive.logic.actual);
+            int status = (int) cab[0].plc.iw[8];
+            h.assertTrue((status & 7) == 7, "status word " + status + " (ready, running, at speed)");
+            h.assertTrue(cab[0].plc.iw[9] == 120, "speed word " + cab[0].plc.iw[9]);
+            h.assertTrue(cab[0].plc.iw[10] > 0, "current word " + cab[0].plc.iw[10]);
+            h.assertTrue(com.jambonbeurre78.automation.plc.Operand.valid(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.IW, 10)), "IW10 invalid");
+            if (motor == null) h.succeed();
+            else h.assertTrue(drive.hasMotor(), "the drive does not see the small motor");
+        });
+        if (motor != null) h.runAtTickTime(900, () -> {
+            float v = Math.abs(motorSpeed(motor));   // the sign is the turning direction of the motor, not of the setpoint
+            h.assertTrue(Math.abs(v - 120) <= 3, "small motor speed " + v + " (expected about 120)");
+            h.succeed();
+        });
+    }
+
+    /** Analog word setpoint (rpm, negative = reverse) and the scaled 0..15 word between min and max. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void driveAnalogAndScaledSetpoint(GameTestHelper h) {
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity[] cab = new SectionBlockEntity[1];
+        var drive = driveRig(h, o, cab, c -> {
+            c.source = com.jambonbeurre78.automation.drive.DriveConfig.SRC_ANALOG;
+            c.accelTicks = 20;
+            c.minRpm = -200;
+            c.maxRpm = 200;
+        });
+        h.runAtTickTime(6, () -> {
+            cab[0].plc.qw[8] = CTRL_RUN;
+            cab[0].plc.qw[9] = -90;
+        });
+        h.runAtTickTime(100, () -> {
+            h.assertTrue(Math.abs(drive.logic.actual + 90) < 0.5f, "analog -90: " + drive.logic.actual);
+            h.assertTrue(cab[0].plc.iw[9] == -90, "speed word " + cab[0].plc.iw[9]);
+            h.assertTrue(((int) cab[0].plc.iw[8] & com.jambonbeurre78.automation.drive.DriveLogic.S_REVERSE) != 0, "reverse bit");
+            var c = drive.cfg.copy();
+            c.source = com.jambonbeurre78.automation.drive.DriveConfig.SRC_SCALED;
+            c.minRpm = 40;
+            c.maxRpm = 160;
+            drive.setConfig(c.save());
+            cab[0].plc.qw[9] = 15;
+        });
+        h.runAtTickTime(250, () -> {
+            h.assertTrue(Math.abs(drive.logic.actual - 160) < 0.5f, "scaled 15: " + drive.logic.actual);
+            h.succeed();
+        });
+    }
+
+    /** A decel ramp far shorter than the motor run-down trips the drive (overvoltage fault word) when it has no brake; a reset acknowledges it. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void driveShortDecelWithoutResistorTrips(GameTestHelper h) {
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity[] cab = new SectionBlockEntity[1];
+        var drive = driveRig(h, o, cab, c -> {
+            c.accelTicks = 20;
+            c.decelTicks = 20;
+            c.presets[8] = 256;
+        });
+        h.runAtTickTime(6, () -> cab[0].plc.qw[8] = CTRL_RUN | 8 << 4);
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(Math.abs(drive.logic.actual - 256) < 0.5f, "not at full speed: " + drive.logic.actual);
+            cab[0].plc.qw[8] = 8 << 4;   // stop
+        });
+        h.runAtTickTime(100, () -> {
+            h.assertTrue(drive.logic.fault == com.jambonbeurre78.automation.drive.DriveLogic.FAULT_OVERVOLTAGE, "no trip, speed " + drive.logic.actual);
+            int status = (int) cab[0].plc.iw[8];
+            h.assertTrue((status & com.jambonbeurre78.automation.drive.DriveLogic.S_FAULT) != 0 && (status >> 8 & 0xFF) == 1, "status word " + status);
+        });
+        h.runAtTickTime(450, () -> {
+            h.assertTrue(drive.logic.actual == 0, "did not coast to a stop: " + drive.logic.actual);
+            cab[0].plc.qw[8] = com.jambonbeurre78.automation.drive.DriveLogic.C_RESET;
+        });
+        h.runAtTickTime(470, () -> {
+            h.assertTrue(drive.logic.fault == com.jambonbeurre78.automation.drive.DriveLogic.FAULT_NONE, "fault not reset");
+            h.succeed();
+        });
+    }
+
+    /** The same short ramp with a braking resistor against the drive: no trip, the resistor heats up. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void driveShortDecelWithResistorDoesNotTrip(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity[] cab = new SectionBlockEntity[1];
+        var drive = driveRig(h, o, cab, c -> {
+            c.accelTicks = 20;
+            c.decelTicks = 20;
+            c.presets[8] = 256;
+            c.brake = com.jambonbeurre78.automation.drive.DriveConfig.BRAKE_RESISTOR;
+        });
+        level.setBlock(o.offset(3, 1, 1), Automation.BRAKE_RESISTOR.get().defaultBlockState(), Block.UPDATE_ALL);
+        h.runAtTickTime(6, () -> cab[0].plc.qw[8] = CTRL_RUN | 8 << 4);
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(Math.abs(drive.logic.actual - 256) < 0.5f, "not at full speed: " + drive.logic.actual);
+            h.assertTrue(drive.hasResistor(), "the drive does not see its resistor");
+            cab[0].plc.qw[8] = 8 << 4;
+        });
+        h.runAtTickTime(120, () -> {
+            h.assertTrue(drive.logic.fault == com.jambonbeurre78.automation.drive.DriveLogic.FAULT_NONE, "tripped with a resistor");
+            h.assertTrue(drive.logic.actual == 0, "did not stop with the short ramp: " + drive.logic.actual);
+            h.assertTrue(drive.logic.heat > 5, "the resistor stayed cold: " + drive.logic.heat);
+            h.succeed();
+        });
+    }
+
+    /** Standalone (no PLC on the bus): the keypad runs the drive at a preset; the drive keeps the name and parameters in its NBT. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void driveKeypadStandalone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos dp = h.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlock(dp, Automation.DRIVE.get().defaultBlockState(), Block.UPDATE_ALL);
+        var drive = (com.jambonbeurre78.automation.drive.DriveBlockEntity) level.getBlockEntity(dp);
+        for (int t = 1; t < 200; t += 40) h.runAtTickTime(t, () -> drive.energyIn.receiveEnergy(5000, false));
+        h.runAtTickTime(2, () -> {
+            var c = drive.cfg.copy();
+            c.name = "Pump 1";
+            c.presets[3] = 60;
+            c.accelTicks = 10;
+            drive.setConfig(c.save());
+            drive.keyPreset(3);
+            drive.keyRun = true;
+        });
+        h.runAtTickTime(60, () -> {
+            h.assertTrue(!drive.networked(), "networked without a card");
+            h.assertTrue(Math.abs(drive.logic.actual - 60) < 0.5f, "keypad speed " + drive.logic.actual);
+            var tag = drive.saveWithFullMetadata(level.registryAccess());
+            var back = new com.jambonbeurre78.automation.drive.DriveConfig();
+            back.load(tag.getCompound("Cfg"));
+            h.assertTrue(back.name.equals("Pump 1") && back.presets[3] == 60, "saved config " + back.name);
+            h.succeed();
+        });
+    }
 }

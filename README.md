@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.22.0-proto** (playable prototype).
+**0.23.0-proto** (playable prototype).
 
 ## Features
 
@@ -21,6 +21,14 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   with trends and an alarm log.
 - **Jade** (optional): looking at a cabinet shows its name, RUN / STOP, fault, scan time and ME channels used; a field module
   shows its channel and its value.
+- **Standalone drives (0.23)**: the variable speed drive is now its own wall enclosure (keypad and display), set against an MDG motor
+  (or a Create machine with a speed setting), fed with FE, run by its keypad (right click run / stop, sneak next preset), by redstone or by
+  a PLC through the **NET network card** (4 drives per card, 2 cards). Each drive has its own page in NX Studio (*Drives*): name, device
+  number, min / max speed, 16 presets, ramps, setpoint source, braking (none / resistor / regenerative). Cyclic words: control `%QW8+2n`
+  (run, reverse, reset, preset bits 4-7), setpoint `%QW9+2n`, status `%IW8+3n`, speed `%IW9+3n`, current `%IW10+3n`; `DRIVE_CTRL` ST
+  block; *Create tags* in the page. A short decel ramp trips the drive (overvoltage) unless a **braking resistor** block touches it or
+  it is regenerative; with the MDG `MotorBrake` API the real motor is braked. The VF-1 drive card (D0-D7) still works (legacy, no recipe).
+  See `docs/DRIVES.md`.
 - **Multiplayer**: the player who places a cabinet owns the PLC; `/plc lock` restricts RUN / STOP, download, drive and value
   writes and the rack to the owner, the owner's team and operators (others can still look); `/plc unlock`, `/plc owner`. Uploads
   and edits are size checked and rate limited.

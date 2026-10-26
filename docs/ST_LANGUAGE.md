@@ -1,4 +1,4 @@
-# Structured Text reference (IEC 61131-3), NX Studio 0.22
+# Structured Text reference (IEC 61131-3), NX Studio 0.23
 
 Every ```` ```iecst ```` block below is a complete program: a unit test compiles and runs them (`DocExamplesTest`).
 
@@ -93,7 +93,7 @@ strings `LEN LEFT RIGHT MID CONCAT INSERT DELETE REPLACE FIND UPPER LOWER` and `
 Minecraft world, 06:00 at tick 0); `FIRST_SCAN() SCAN_TIME()`; `LOWER_BOUND UPPER_BOUND`; scaling `NORM_X SCALE_X SCALE UNSCALE`.
 
 Blocks: `TON TOF TP`, `CTU CTD CTUD` (+ `_DINT _LINT _UDINT _ULINT`), `R_TRIG F_TRIG`, `SR RS`, `PID` (manual / auto, anti-windup,
-REVERSE), `BLINK`. Timing is IEC: the scan where IN rises is time 0, Q follows exactly PT later.
+REVERSE), `BLINK`, `DRIVE_CTRL` (packs the control word of a drive on the network card and unpacks its status word, see `DRIVES.md`). Timing is IEC: the scan where IN rises is time 0, Q follows exactly PT later.
 
 ```iecst
 VAR go : BOOL := TRUE; t : TON; blink : BLINK; pid : PID; lvl : REAL := 40.0; pump : REAL; s : STRING; k : REAL; END_VAR

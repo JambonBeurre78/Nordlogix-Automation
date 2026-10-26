@@ -43,7 +43,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
@@ -68,7 +68,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7, E_DRIVE = 8;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -272,6 +272,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         drawToolbar(g, b);
         drawTree(g, b);
         if (view == V_HMI) drawHmi(g, b);
+        else if (view == V_DRIVES) drawDrives(g, b);
         else {
             drawEditor(g, b);
             drawPalette(g, b);
@@ -380,6 +381,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 2, tr("nx.mcautomation.cc") + " [" + b.project.binds.size() + "]", V_CC, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.scada"), V_SCADA, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.hmi_screens") + " [" + b.online.getList("Hmis", Tag.TAG_COMPOUND).size() + "]", V_HMI, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.drives") + " [" + b.online.getList("Drives", Tag.TAG_COMPOUND).size() + "]", V_DRIVES, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -464,6 +466,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_CC -> tr("nx.mcautomation.cc");
             case V_SCADA -> tr("nx.mcautomation.scada");
             case V_HMI -> tr("nx.mcautomation.hmi_screens");
+            case V_DRIVES -> tr("nx.mcautomation.drives");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -529,6 +532,160 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         hmi.setData(b.online.getCompound("Scada"));
         hmi.draw(g, font, x0 + 1, y + 13, x1 - 1, y1 - 1, mxl, myl);
+    }
+
+    // ---- drives (standalone variable speed drives on the bus): device tree entry and one config page per drive
+    private int driveSel;
+
+    @Nullable
+    private CompoundTag driveTag(LaptopBlockEntity b) {
+        ListTag l = b.online.getList("Drives", Tag.TAG_COMPOUND);
+        return l.isEmpty() ? null : l.getCompound(Math.max(0, Math.min(driveSel, l.size() - 1)));
+    }
+
+    /** Edits the selected drive's parameters (checked on the server too), here at once so the page does not flicker. */
+    private void driveSet(java.util.function.Consumer<com.jambonbeurre78.automation.drive.DriveConfig> f) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : driveTag(b);
+        if (d == null) return;
+        var c = new com.jambonbeurre78.automation.drive.DriveConfig();
+        c.load(d.getCompound("Cfg"));
+        f.accept(c);
+        c.clamp();
+        d.put("Cfg", c.save());
+        PacketDistributor.sendToServer(new com.jambonbeurre78.automation.drive.DrivePayload(BlockPos.of(d.getLong("Pos")),
+                com.jambonbeurre78.automation.drive.DrivePayload.CONFIG, 0, c.save()));
+    }
+
+    private void driveKey(int kind, int a) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : driveTag(b);
+        if (d != null) PacketDistributor.sendToServer(new com.jambonbeurre78.automation.drive.DrivePayload(BlockPos.of(d.getLong("Pos")), kind, a, new CompoundTag()));
+    }
+
+    private static int parseInt(String t, int def) {
+        try {
+            return Integer.parseInt(t.trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    /** Field ids: 0 name, 1 device number, 2 min, 3 max, 4 accel, 5 decel, 10..25 presets, 30 keypad speed, 31 keypad preset. */
+    private void driveCommit(int id, String t) {
+        if (id == 0) driveSet(c -> c.name = t.trim());
+        else if (id == 1) driveSet(c -> c.address = parseInt(t, c.address));
+        else if (id == 2) driveSet(c -> c.minRpm = parseInt(t, c.minRpm));
+        else if (id == 3) driveSet(c -> c.maxRpm = parseInt(t, c.maxRpm));
+        else if (id == 4) driveSet(c -> c.accelTicks = parseInt(t, c.accelTicks));
+        else if (id == 5) driveSet(c -> c.decelTicks = parseInt(t, c.decelTicks));
+        else if (id >= 10 && id < 26) driveSet(c -> c.presets[id - 10] = parseInt(t, c.presets[id - 10]));
+        else if (id == 30) driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RPM, parseInt(t, 0));
+        else if (id == 31) driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_PRESET, parseInt(t, 0));
+    }
+
+    /** A value box of the drive page: click = type the value (Enter to apply), or cycle through the choices when `cycle` is given. */
+    private void dfield(GuiGraphics g, int x, int y, int w, int id, String shown, String raw, @Nullable IntConsumer cycle, String tipKey) {
+        if (editKind == E_DRIVE && editIndex == id) {
+            drawEditField(g, x, y - 1, x + w);
+            return;
+        }
+        field(g, x, y, w, shown, TEXT, false, k -> {
+            if (cycle != null) cycle.accept(k == 1 ? -1 : 1);
+            else startEdit(E_DRIVE, id, raw);
+        }, null, List.of(Component.translatable(tipKey)));
+    }
+
+    private void drawDrives(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0, x1 = PAL_X1, y0 = PANE_Y0, y1 = INSP_Y1;
+        panel(g, x0, y0, x1, y1, tr("nx.mcautomation.project") + " > " + tr("nx.mcautomation.drives"));
+        ListTag drives = b.online.getList("Drives", Tag.TAG_COMPOUND);
+        int y = y0 + 12;
+        if (drives.isEmpty()) {
+            int ly = y + 4;
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_drive"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        driveSel = Math.max(0, Math.min(driveSel, drives.size() - 1));
+        int cx = x0 + 3;
+        for (int i = 0; i < drives.size(); i++) {
+            CompoundTag d = drives.getCompound(i);
+            String n = d.getString("N") + (d.getInt("Slot") >= 0 ? "  #" + (d.getInt("Slot") + 1) : "");
+            int w = font.width(n) + 8;
+            boolean on = i == driveSel;
+            fill(g, cx, y, cx + w, y + 11, on ? SEL : WHITE);
+            frame(g, cx, y, cx + w, y + 11, on ? FALSE_C : EDGE);
+            text(g, n, cx + 4, y + 2, TEXT);
+            final int idx = i;
+            hit(cx, y, cx + w, y + 11, k -> { commitEdit(); driveSel = idx; }, null, List.of(Component.translatable("nx.mcautomation.tip.drive_select")));
+            cx += w + 3;
+        }
+        CompoundTag d = drives.getCompound(driveSel);
+        var c = new com.jambonbeurre78.automation.drive.DriveConfig();
+        c.load(d.getCompound("Cfg"));
+        int st = d.getInt("Status");
+        // live line: state, speed against target, current, resistor heat
+        y += 15;
+        String state = (st & com.jambonbeurre78.automation.drive.DriveLogic.S_FAULT) != 0 ? tr("nx.mcautomation.drive.state.overvoltage")
+                : (st & 4) != 0 ? tr("nx.mcautomation.drive.state.at_speed") : (st & 2) != 0 ? tr("nx.mcautomation.drive.state.running")
+                : (st & 1) != 0 ? tr("nx.mcautomation.drive.state.ready") : tr("nx.mcautomation.drive.state.not_ready");
+        int col = (st & 8) != 0 ? RED : (st & 32) != 0 ? ORANGE : (st & 2) != 0 ? 0xFF108838 : TEXT;
+        text(g, state + (  (st & 16) != 0 ? "  " + tr("nx.mcautomation.drive.state.braking") : "") + ((st & 32) != 0 ? "  " + tr("nx.mcautomation.drive.state.warning") : ""), x0 + 6, y, col);
+        small(g, d.getInt("Speed") + " / " + d.getInt("Target") + " rpm   " + d.getInt("Cur") + " FE/t   " + tr("nx.mcautomation.drive.heat") + " " + d.getInt("Heat") + "%   "
+                + d.getInt("Energy") + " FE   " + (d.getBoolean("Motor") ? tr("nx.mcautomation.drive.motor_ok") : tr("nx.mcautomation.drive.motor_none"))
+                + (d.getBoolean("Res") ? "   " + tr("nx.mcautomation.drive.res_ok") : ""), x0 + 6, y + 11, GREY, false);
+        // left column: the parameters
+        y += 24;
+        int lx = x0 + 6, fx = x0 + 78, fw = 76, ry = y;
+        String[] labels = {"name", "address", "min", "max", "accel", "decel", "source", "brake", "motor_side"};
+        String[] sideKeys = {"any", "down", "up", "north", "south", "west", "east"};
+        for (int i = 0; i < labels.length; i++) small(g, tr("nx.mcautomation.drive.p." + labels[i]), lx, ry + 12 * i + 1, TEXT, false);
+        dfield(g, fx, ry, fw, 0, c.name.isEmpty() ? "(" + d.getString("N") + ")" : c.name, c.name, null, "nx.mcautomation.tip.drive_name");
+        dfield(g, fx, ry + 12, fw, 1, c.address == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.address), String.valueOf(c.address), null, "nx.mcautomation.tip.drive_address");
+        dfield(g, fx, ry + 24, fw, 2, c.minRpm + " rpm", String.valueOf(c.minRpm), null, "nx.mcautomation.tip.drive_min");
+        dfield(g, fx, ry + 36, fw, 3, c.maxRpm + " rpm", String.valueOf(c.maxRpm), null, "nx.mcautomation.tip.drive_max");
+        dfield(g, fx, ry + 48, fw, 4, c.accelTicks + " t  (" + secs(c.accelTicks) + ")", String.valueOf(c.accelTicks), null, "nx.mcautomation.tip.drive_ramp");
+        dfield(g, fx, ry + 60, fw, 5, c.decelTicks + " t  (" + secs(c.decelTicks) + ")", String.valueOf(c.decelTicks), null, "nx.mcautomation.tip.drive_ramp");
+        dfield(g, fx, ry + 72, fw, 6, tr("nx.mcautomation.drive.src." + c.source), "", dd -> driveSet(q -> q.source = Math.floorMod(q.source + dd, 6)), "nx.mcautomation.tip.drive_source");
+        dfield(g, fx, ry + 84, fw, 7, tr("nx.mcautomation.drive.brake." + c.brake), "", dd -> driveSet(q -> q.brake = Math.floorMod(q.brake + dd, 3)), "nx.mcautomation.tip.drive_brake");
+        dfield(g, fx, ry + 96, fw, 8, tr("nx.mcautomation.drive.side." + sideKeys[c.motorSide + 1]), "", dd -> driveSet(q -> q.motorSide = Math.floorMod(q.motorSide + 1 + dd, 7) - 1), "nx.mcautomation.tip.drive_side");
+        // right column: the 16 preset speeds
+        int px = x0 + 170;
+        small(g, tr("nx.mcautomation.drive.presets"), px, ry - 11, GREY, false);
+        for (int i = 0; i < 16; i++) {
+            int bx = px + (i % 4) * 46, by = ry + (i / 4) * 12;
+            small(g, "P" + i, bx, by + 1, GREY, false);
+            dfield(g, bx + 12, by, 32, 10 + i, String.valueOf(c.presets[i]), String.valueOf(c.presets[i]), null, "nx.mcautomation.tip.drive_preset");
+        }
+        // keypad and process data
+        int ky = ry + 112;
+        small(g, tr("nx.mcautomation.drive.keypad"), lx, ky + 1, GREY, false);
+        int bx = x0 + 44;
+        bx = button(g, bx, ky - 2, tr(d.getBoolean("KRun") ? "nx.mcautomation.drive.stop" : "nx.mcautomation.drive.run"), true, d.getBoolean("KRun"),
+                () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RUN, d.getBoolean("KRun") ? 0 : 1), List.of(Component.translatable("nx.mcautomation.tip.drive_keyrun")));
+        bx = button(g, bx, ky - 2, tr("nx.mcautomation.drive.reverse"), true, d.getBoolean("KRev"),
+                () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_REVERSE, d.getBoolean("KRev") ? 0 : 1), null);
+        bx = button(g, bx, ky - 2, tr("nx.mcautomation.drive.reset"), true, false, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RESET, 0), null);
+        small(g, tr("nx.mcautomation.drive.key_preset"), bx + 4, ky + 1, GREY, false);
+        dfield(g, bx + 40, ky - 1, 22, 31, "P" + d.getInt("KPre"), String.valueOf(d.getInt("KPre")), null, "nx.mcautomation.tip.drive_keypreset");
+        small(g, tr("nx.mcautomation.drive.key_rpm"), bx + 66, ky + 1, GREY, false);
+        dfield(g, bx + 94, ky - 1, 40, 30, d.getInt("KRpm") + " rpm", String.valueOf(d.getInt("KRpm")), null, "nx.mcautomation.tip.drive_keyrpm");
+        int slot = d.getInt("Slot");
+        int py = ky + 14;
+        if (slot < 0) {
+            small(g, b.online.getInt("NetSlots") <= 0 ? tr("nx.mcautomation.drive.no_card") : tr("nx.mcautomation.drive.no_slot"), lx, py, ORANGE, false);
+        } else {
+            small(g, tr("nx.mcautomation.drive.process") + "  " + "%QW" + com.jambonbeurre78.automation.drive.DriveBus.qwControl(slot) + " " + tr("nx.mcautomation.drive.w.control")
+                    + ", %QW" + com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(slot) + " " + tr("nx.mcautomation.drive.w.setpoint"), lx, py, TEXT, false);
+            small(g, "%IW" + com.jambonbeurre78.automation.drive.DriveBus.iwStatus(slot) + " " + tr("nx.mcautomation.drive.w.status")
+                    + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(slot) + " " + tr("nx.mcautomation.drive.w.speed")
+                    + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " " + tr("nx.mcautomation.drive.w.current"), lx, py + 9, TEXT, false);
+            button(g, x0 + 250, py - 1, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.DRIVE_TAGS, slot, 0, 0, d.getString("N")),
+                    List.of(Component.translatable("nx.mcautomation.tip.drive_tags")));
+        }
     }
 
     private boolean hmiEditing() {
@@ -2069,7 +2226,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             {{"TON", "t1(IN := , PT := T#5s);"}, {"TOF", "t2(IN := , PT := T#5s);"}, {"TP", "t3(IN := , PT := T#1s);"},
                     {"CTU", "c1(CU := , R := , PV := 10);"}, {"CTD", "c2(CD := , LD := , PV := 10);"}, {"CTUD", "c3(CU := , CD := , R := , LD := , PV := 10);"},
                     {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"},
-                    {"PID", "pid1(PV := , SP := , KP := 1.0, TI := 10.0, MIN := 0.0, MAX := 100.0);"}, {"BLINK", "bl1(ENABLE := , TIMEHIGH := T#500ms, TIMELOW := T#500ms);"}},
+                    {"PID", "pid1(PV := , SP := , KP := 1.0, TI := 10.0, MIN := 0.0, MAX := 100.0);"}, {"BLINK", "bl1(ENABLE := , TIMEHIGH := T#500ms, TIMELOW := T#500ms);"},
+                    {"DRIVE_CTRL", "drv1(RUN := , REVERSE := FALSE, RESET := FALSE, PRESET := 0, STATUS := %IW8);"}},
             {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD **", " MOD "}, {"ABS SQRT", "ABS()"}, {"SIN COS LN EXP", "SIN()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
                     {"GT LT chain", "LT(a, b, c)"}, {"NORM_X", "NORM_X(MIN := 0.0, VALUE := x, MAX := 100.0)"}, {"SCALE_X", "SCALE_X(MIN := 0.0, VALUE := x, MAX := 100.0)"},
@@ -2211,6 +2369,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             boolean timer = b.project.outType[editIndex] != Plc.CTU && b.project.outType[editIndex] != Plc.CTD;
             int v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(edit.toString()) : parseCount(edit.toString());
             if (v >= 0) send(LaptopBlockEntity.PRESET, editIndex, 0, v);
+            return;
+        }
+        if (editKind == E_DRIVE) {
+            editKind = 0;
+            driveCommit(editIndex, edit.toString());
             return;
         }
         if (editKind == E_BOX) {

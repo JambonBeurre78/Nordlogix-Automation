@@ -413,4 +413,23 @@ class IecLibraryTest {
         p.scan(50);
         assertEquals(1, p.getLong("n"), "n was reset by the warm start, then counted once");
     }
+
+    // ---- DRIVE_CTRL: control word of a drive on the network card, status word unpacked
+    @Test
+    void driveCtrlPacksTheControlWordAndUnpacksTheStatus() {
+        StProgram p = run("""
+                VAR d : DRIVE_CTRL; ctrl, code : INT; ready, running, atSpeed, fault, braking, warn : BOOL; END_VAR
+                d(RUN := TRUE, REVERSE := TRUE, RESET := FALSE, PRESET := 5, STATUS := 16#0B07);
+                ctrl := d.CTRL; ready := d.READY; running := d.RUNNING; atSpeed := d.AT_SPEED; fault := d.FAULT; braking := d.BRAKING;
+                warn := d.WARNING; code := d.FAULT_CODE;
+                """);
+        assertEquals(1 | 2 | 5 << 4, p.getLong("ctrl"));
+        assertEquals(1.0, p.get("ready"));
+        assertEquals(1.0, p.get("running"));
+        assertEquals(1.0, p.get("atSpeed"));
+        assertEquals(0.0, p.get("fault"));
+        assertEquals(0.0, p.get("braking"));
+        assertEquals(0.0, p.get("warn"));
+        assertEquals(11, p.getLong("code"));
+    }
 }

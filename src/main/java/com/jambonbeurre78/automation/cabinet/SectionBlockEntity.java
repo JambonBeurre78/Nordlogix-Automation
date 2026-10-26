@@ -63,6 +63,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     private final List<AutoPart> memParts = new ArrayList<>();
     private final List<SectionBlockEntity> memHeads = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.io.ModuleNode> memModules = new ArrayList<>();
+    private final List<com.jambonbeurre78.automation.drive.DriveBlockEntity> memDrives = new ArrayList<>();
     /** What the next client update must carry besides the I/O state (see {@link #getUpdatePacket()}). */
     private boolean slotsDirty = true, programDirty = true;
     /** Duration of the last scan in microseconds, ME channels the cabinet uses: shown by Jade (kept in the updates, not saved). */
@@ -461,6 +462,8 @@ public class SectionBlockEntity extends GridBlockEntity {
                 for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, NetworkAdapterPart.class, StockPart.class))
                     memParts.addAll(grid.getMachines(c));
                 memModules.addAll(grid.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class));
+                memDrives.clear();
+                for (var d : grid.getMachines(com.jambonbeurre78.automation.drive.DriveBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
                 for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) memHeads.add(h);
                 memHeads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
                 memParts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
@@ -473,6 +476,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             memParts.clear();
             memHeads.clear();
             memModules.clear();
+            memDrives.clear();
         }
         List<AutoPart> parts = memParts;
         List<SectionBlockEntity> heads = memHeads;
@@ -514,6 +518,16 @@ public class SectionBlockEntity extends GridBlockEntity {
         List<com.jambonbeurre78.automation.io.ModuleNode> aOuts = new ArrayList<>(), terms = new ArrayList<>(), dModOuts = new ArrayList<>(), lights = new ArrayList<>();
         List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
+        // network card: the cyclic data of the drives on the bus (status, speed, current) into %IW8..
+        List<com.jambonbeurre78.automation.drive.DriveBlockEntity> netDrives = hw.netSlots > 0
+                ? com.jambonbeurre78.automation.drive.DriveBus.assign(memDrives.stream().filter(x -> !x.isRemoved()).toList(), hw.netSlots) : List.of();
+        for (int k = 0; k < netDrives.size(); k++) {
+            var d = netDrives.get(k);
+            if (d == null) continue;
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwStatus(k)] = d.statusWord();
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(k)] = d.speedWord();
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(k)] = d.currentWord();
+        }
         for (AutoPart q : parts) {
             if (q instanceof DigitalPart d) {
                 if (d.output) dOuts.add(d);
@@ -593,6 +607,14 @@ public class SectionBlockEntity extends GridBlockEntity {
         boolean[] out = plc.scan(inputs);
         scanMicros = (int) Math.min(Integer.MAX_VALUE, (System.nanoTime() - t0) / 1000);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
+        // the control and setpoint words out to the drives (a stopped or faulted PLC sends zeros: the drives stop)
+        boolean cyclic = plc.running && fault == Hardware.Fault.NONE;
+        for (int k = 0; k < netDrives.size(); k++) {
+            var d = netDrives.get(k);
+            if (d == null) continue;
+            d.busWrite(cyclic ? word16(plc.qw[com.jambonbeurre78.automation.drive.DriveBus.qwControl(k)]) & 0xFFFF : 0,
+                    cyclic ? word16(plc.qw[com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(k)]) : 0);
+        }
         // a PLC drives only the channels its own modules give: with several PLCs on one network, the others leave them alone
         for (var a : aOuts)
             if (a.channel() < hw.analogOut) a.setPower(fault == Hardware.Fault.NONE ? a.scaleOut(plc.qw[a.channel()]) : 0);
@@ -629,7 +651,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         // sync: every 2 ticks while someone watches, at once when an output changes, else once a second
         int sig = 0;
         for (int i = 0; i < 32; i++) sig = sig * 31 + (out[i] ? 1 : 0) + (plc.in[i] ? 2 : 0);
-        for (int i = 0; i < 8; i++) sig = sig * 31 + Float.floatToIntBits(plc.iw[i]) + Float.floatToIntBits(plc.qw[i]);
+        for (int i = 0; i < 32; i++) sig = sig * 31 + Float.floatToIntBits(plc.iw[i]) + Float.floatToIntBits(plc.qw[i]);
         for (int i = 0; i < 16; i++) sig = sig * 31 + Float.floatToIntBits(plc.mw[i]);
         for (int k = 0; k < 8; k++) sig = sig * 31 + plc.driveSpeed[k];
         if (sig != lastSig || ++syncTimer >= (viewers > 0 ? Config.syncWatched() : Config.syncIdle())) {
@@ -639,6 +661,10 @@ public class SectionBlockEntity extends GridBlockEntity {
             channelsUsed = gn == null ? 0 : gn.getUsedChannels();
             sync();
         }
+    }
+
+    private static int word16(float v) {
+        return Math.max(-32768, Math.min(32767, Math.round(v)));
     }
 
     private final Map<com.jambonbeurre78.automation.io.ModuleNode, Integer> sent = new WeakHashMap<>();

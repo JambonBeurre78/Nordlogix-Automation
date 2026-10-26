@@ -134,6 +134,19 @@ final class Std {
         pidDef[6] = Double.doubleToRawLongBits(100.0);
         add(new Def("PID", n("PV", "SP", "KP", "TI", "TD", "MIN", "MAX", "MAN", "MAN_OUT", "REVERSE"), t(R, R, R, R, R, R, R, B, R, B),
                 n("OUT", "ERR"), t(R, R), n("I", "E_prev", "has_prev"), t(R, R, B), pidDef, Std::pid));
+        // DRIVE_CTRL: packs the control word of a drive on the network card (%QW) and unpacks its status word (%IW), see DriveLogic
+        add(new Def("DRIVE_CTRL", n("RUN", "REVERSE", "RESET", "PRESET", "STATUS"), t(B, B, B, Type.INT, Type.INT),
+                n("CTRL", "READY", "RUNNING", "AT_SPEED", "FAULT", "BRAKING", "WARNING", "FAULT_CODE"), t(Type.INT, B, B, B, B, B, B, Type.INT), n(), t(), null, (r, b) -> {
+            long st = r.w[b + 4];
+            r.w[b + 5] = (on(r, b) ? 1 : 0) | (on(r, b + 1) ? 2 : 0) | (on(r, b + 2) ? 4 : 0) | (r.w[b + 3] & 15) << 4;
+            r.w[b + 6] = bit((st & 1) != 0);
+            r.w[b + 7] = bit((st & 2) != 0);
+            r.w[b + 8] = bit((st & 4) != 0);
+            r.w[b + 9] = bit((st & 8) != 0);
+            r.w[b + 10] = bit((st & 16) != 0);
+            r.w[b + 11] = bit((st & 32) != 0);
+            r.w[b + 12] = st >> 8 & 0xFF;
+        }));
         // BLINK: OUT pulses TRUE for TIMEHIGH then FALSE for TIMELOW while ENABLE
         add(new Def("BLINK", n("ENABLE", "TIMEHIGH", "TIMELOW"), t(B, T, T), n("OUT"), t(B), n("elapsed", "en_prev"), t(T, B),
                 new long[] {0, 500, 500}, (r, b) -> {

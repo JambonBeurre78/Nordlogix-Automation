@@ -5,26 +5,20 @@
   "I": {
    "item": "minecraft:iron_ingot"
   },
-  "G": {
-   "item": "minecraft:gold_ingot"
-  },
   "C": {
    "item": "minecraft:copper_ingot"
   },
   "R": {
-   "item": "minecraft:comparator"
-  },
-  "Q": {
-   "item": "minecraft:quartz"
+   "item": "minecraft:redstone"
   }
  },
  "pattern": [
-  "IGI",
+  "ICI",
   "CRC",
-  "IQI"
+  "ICI"
  ],
  "result": {
-  "id": "mcautomation:module_vfd",
+  "id": "mcautomation:brake_resistor",
   "count": 1
  }
 }

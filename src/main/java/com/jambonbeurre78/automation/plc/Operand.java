@@ -14,7 +14,7 @@ public final class Operand {
      *  QW = analog outputs; X = results of the comparisons (bits, read only). */
     public static final int MW = 7, IW = 8, QW = 9, X = 10;
     public static final String[] AREA = {"I", "Q", "M", "T", "C", "D", "S", "MW", "IW", "QW", "X"};
-    public static final int[] SIZE = {32, 32, 32, 16, 8, 8, 8, 32, 8, 8, 16};
+    public static final int[] SIZE = {32, 32, 32, 16, 8, 8, 8, 32, 32, 32, 16};
     /** Every operand in display order, used to cycle through them in the editor. */
     public static final int[] ALL;
 

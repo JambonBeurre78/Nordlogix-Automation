@@ -77,6 +77,7 @@ Retours bienvenus : bugs, idées de cartes, d'instructions, de machines à pilot
    8 rack slots each).
 2. Right click: the doors open on the rack. Mount a **PS 10A power supply**, an **NX-1200 CPU** (the program is stored
    on the CPU), **DI 8 / DQ 8 cards** (I0-I7, Q0-Q7, then the next 8 per extra card) and **VF-1 drives** (D0, D1...).
+   (The VF-1 drive card is legacy since 0.23: use the standalone **VF-2 drive** block and a **NET network card**, see `DRIVES.md`.)
    Watch the backplane budget (PSU 10 A; CPU 2 A, cards 1 A, drive 3 A).
 3. Field: `Digital Input Module` (reads redstone), `Digital Output Module` (emits redstone), `Motor Terminal Box`
    (sets the speed of an adjacent Create creative motor / speed controller, or outputs analog redstone without

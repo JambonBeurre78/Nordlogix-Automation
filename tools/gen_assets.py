@@ -155,8 +155,6 @@ shaped("module_psu", ["IGI", "RCR"], {"I": "minecraft:iron_ingot", "G": "minecra
 shaped("module_cpu", ["IQI", "RCR"], {"I": "minecraft:iron_ingot", "Q": "minecraft:quartz", "R": "minecraft:repeater", "C": "minecraft:comparator"})
 shaped("module_di8", ["ILI", "RCR"], {"I": "minecraft:iron_ingot", "L": "minecraft:lever", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
 shaped("module_do8", ["ITI", "RCR"], {"I": "minecraft:iron_ingot", "T": "minecraft:redstone_torch", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
-shaped("module_vfd", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
-                                            "R": "minecraft:comparator", "Q": "minecraft:quartz"})
 shaped("module_ai4", ["ICI", "RQR"], {"I": "minecraft:iron_ingot", "C": "minecraft:comparator", "R": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
 shaped("module_aq4", ["IRI", "CQC"], {"I": "minecraft:iron_ingot", "R": "minecraft:repeater", "C": "minecraft:copper_ingot", "Q": "minecraft:quartz"})
 shaped("patch_cabinet", ["IFI", "CSC", "IFI"], {"I": "minecraft:iron_ingot", "F": "minecraft:iron_bars", "C": "minecraft:copper_ingot", "S": "minecraft:comparator"})
@@ -229,3 +227,62 @@ for f, r in ROT.items():
 write(os.path.join(A, "blockstates", "light_controller.json"), {"variants": v})
 write(os.path.join(A, "models", "item", "light_controller.json"), {"parent": M + ":block/io/light_controller_off"})
 print("light controller ok")
+
+# standalone variable speed drive (drive/DriveBlock): a thin light grey wall enclosure, keypad and display on the front (north
+# face of the model, rotated by the blockstate); the braking resistor is a finned grey block; the NET network card is the DI-8
+# card in violet.
+dr = Image.new("RGBA", (16, 16), (186, 190, 195, 255))
+d = ImageDraw.Draw(dr)
+d.rectangle([0, 0, 15, 15], outline=(128, 133, 139, 255))
+d.rectangle([2, 2, 13, 6], fill=(24, 44, 34, 255), outline=(70, 76, 82, 255))     # display
+d.line([(3, 4), (7, 4)], fill=(110, 240, 150, 255))
+for kx in (3, 7, 11):                                                              # keypad
+    for ky in (9, 12):
+        d.rectangle([kx, ky, kx + 2, ky + 1], fill=(70, 76, 82, 255))
+d.point([(12, 3)], fill=(61, 190, 90, 255))
+dr.save(os.path.join(A, "textures", "block", "drive.png"))
+side = {"texture": "#side"}
+write(os.path.join(A, "models", "block", "drive.json"), {
+    "parent": "minecraft:block/block",
+    "textures": {"front": M + ":block/drive", "side": "minecraft:block/light_gray_concrete", "particle": "minecraft:block/light_gray_concrete"},
+    "elements": [{"name": "enclosure", "from": [1, 1, 10], "to": [15, 15, 16],
+                  "faces": {"north": {"texture": "#front"}, "south": side, "east": side, "west": side, "up": side, "down": side}},
+                 {"name": "gland", "from": [7, 0, 12], "to": [9, 1, 14], "faces": {f: {"texture": "#side"} for f in ("north", "south", "east", "west", "up", "down")}}]})
+write(os.path.join(A, "blockstates", "drive.json"),
+      {"variants": {"facing=" + f: ({"model": M + ":block/drive", "y": r} if r else {"model": M + ":block/drive"}) for f, r in ROT.items()}})
+write(os.path.join(A, "models", "item", "drive.json"), {"parent": M + ":block/drive"})
+res = Image.new("RGBA", (16, 16), (92, 70, 62, 255))
+d = ImageDraw.Draw(res)
+for y in range(1, 16, 3):
+    d.line([(0, y), (15, y)], fill=(40, 34, 32, 255))
+res.save(os.path.join(A, "textures", "block", "brake_resistor.png"))
+write(os.path.join(A, "models", "block", "brake_resistor.json"), {
+    "parent": "minecraft:block/cube_all", "textures": {"all": M + ":block/brake_resistor"}})
+write(os.path.join(A, "blockstates", "brake_resistor.json"), {"variants": {"": {"model": M + ":block/brake_resistor"}}})
+write(os.path.join(A, "models", "item", "brake_resistor.json"), {"parent": M + ":block/brake_resistor"})
+for blk in ("drive", "brake_resistor"):
+    write(os.path.join(D, "loot_table", "blocks", blk + ".json"), {
+        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + blk}],
+                                             "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
+      {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":hmi_panel", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module",
+                  M + ":light_controller", M + ":drive", M + ":brake_resistor"]})
+shaped("drive", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
+                                       "R": "minecraft:comparator", "Q": "minecraft:quartz"})
+shaped("brake_resistor", ["ICI", "CRC", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone"})
+shaped("module_net", ["IFI", "RCR"], {"I": "minecraft:iron_ingot", "F": "minecraft:comparator", "R": "minecraft:redstone", "C": "minecraft:copper_ingot"})
+# network card: the DI-8 card model and texture, recoloured violet
+with open(os.path.join(A, "models", "block", "module", "module_di8_0_0.json")) as fh:
+    mdl = json.load(fh)
+mdl["textures"] = {"0": M + ":block/module/module_net", "particle": M + ":block/module/module_net"}
+write(os.path.join(A, "models", "block", "module", "module_net_0_0.json"), mdl)
+src = Image.open(os.path.join(A, "textures", "block", "module", "module_di8.png")).convert("RGBA")
+r_, g_, b_, a_ = src.split()
+Image.merge("RGBA", (b_, r_, g_, a_)).save(os.path.join(A, "textures", "block", "module", "module_net.png"))
+write(os.path.join(A, "models", "item", "module_net.json"),
+      {"parent": "%s:block/module/module_net_0_0" % M,
+       "display": {"gui": {"rotation": [20, 160, 0], "translation": [0, 0, 0], "scale": [1.9, 1.9, 1.9]},
+                   "ground": {"scale": [0.8, 0.8, 0.8]}, "fixed": {"scale": [1.6, 1.6, 1.6]},
+                   "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
+                   "firstperson_righthand": {"rotation": [0, 160, 0], "scale": [1.2, 1.2, 1.2]}}})
+print("drive ok")
