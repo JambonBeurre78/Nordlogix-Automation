@@ -221,6 +221,28 @@ class PlcTypedTest {
     }
 
     @Test
+    void stateLoadedBeforeTheProgramWaitsForIt() {
+        // a world load: the cabinet reads its saved state first, its program (from the CPU) a tick later
+        Plc a = new Plc();
+        a.select(0);
+        int idx = a.addBlock();
+        a.blocks.get(idx).st = "VAR RETAIN kept : DINT; END_VAR VAR plain : DINT; END_VAR kept := kept + 1; plain := plain + 1;";
+        a.outType[0] = Plc.CALL;
+        a.outOp[0] = idx;
+        a.running = true;
+        for (int i = 0; i < 7; i++) a.scan(in());
+        CompoundTag prog = a.programTag(), state = new CompoundTag();
+        a.saveState(state);
+        Plc b = new Plc();          // default blocks: no FC1 yet
+        b.loadState(state);
+        b.loadProgram(prog);
+        b.scan(in());
+        assertEquals(8, b.blocks.get(idx).compiled.getLong("kept"));
+        assertEquals(8, b.blocks.get(idx).compiled.getLong("plain"));
+        assertTrue(b.running);
+    }
+
+    @Test
     void functionBlocksOfAnotherBlockAreAvailable() {
         Plc p = plc("VAR g : Gate; END_VAR g(open := %I0.0); %Q0.0 := g.state;");
         p.blocks.get(2).st = "FUNCTION_BLOCK Gate VAR_INPUT open : BOOL; END_VAR VAR_OUTPUT state : BOOL; END_VAR VAR t : TON; END_VAR t(IN := open, PT := T#100ms); state := t.Q; END_FUNCTION_BLOCK";

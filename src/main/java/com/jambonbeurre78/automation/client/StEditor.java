@@ -21,11 +21,16 @@ public final class StEditor {
     private static final float SC = 0.75f;
     private static final int LH = 8;
     private static final Set<String> KW = Set.of("IF", "THEN", "ELSIF", "ELSE", "END_IF", "WHILE", "DO", "END_WHILE", "REPEAT", "UNTIL",
-            "END_REPEAT", "FOR", "TO", "BY", "END_FOR", "CASE", "OF", "END_CASE", "EXIT", "RETURN", "VAR", "VAR_INPUT", "VAR_OUTPUT",
-            "VAR_GLOBAL", "VAR_RETAIN", "END_VAR", "PROGRAM", "END_PROGRAM", "AT", "RETAIN", "CONSTANT");
+            "END_REPEAT", "FOR", "TO", "BY", "END_FOR", "CASE", "OF", "END_CASE", "EXIT", "CONTINUE", "RETURN", "VAR", "VAR_INPUT", "VAR_OUTPUT",
+            "VAR_IN_OUT", "VAR_TEMP", "VAR_EXTERNAL", "VAR_GLOBAL", "VAR_RETAIN", "END_VAR", "PROGRAM", "END_PROGRAM", "FUNCTION", "END_FUNCTION",
+            "FUNCTION_BLOCK", "END_FUNCTION_BLOCK", "TYPE", "END_TYPE", "STRUCT", "END_STRUCT", "ARRAY", "AT", "RETAIN", "NON_RETAIN", "PERSISTENT",
+            "CONSTANT");
     private static final Set<String> OPS = Set.of("AND", "OR", "XOR", "NOT", "MOD", "TRUE", "FALSE");
-    private static final Set<String> TYPES = Set.of("BOOL", "INT", "DINT", "REAL", "LREAL", "TIME", "WORD", "DWORD", "BYTE",
-            "TON", "TOF", "TP", "CTU", "CTD", "CTUD", "R_TRIG", "F_TRIG", "SR", "RS");
+    private static final Set<String> TYPES = Set.of("BOOL", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "ULINT", "REAL", "LREAL",
+            "TIME", "LTIME", "DATE", "TOD", "DT", "STRING", "WSTRING", "CHAR", "WORD", "DWORD", "LWORD", "BYTE",
+            "TON", "TOF", "TP", "CTU", "CTD", "CTUD", "CTU_DINT", "CTD_DINT", "CTUD_DINT", "R_TRIG", "F_TRIG", "SR", "RS", "PID", "BLINK");
+    private static final java.util.regex.Pattern INDENT_MORE = java.util.regex.Pattern.compile(
+            "(VAR(_[A-Z_]+)?( (RETAIN|CONSTANT|PERSISTENT|NON_RETAIN))*|TYPE|STRUCT|ELSE|REPEAT|(FUNCTION|FUNCTION_BLOCK|PROGRAM)( .*)?)");
 
     private final List<StringBuilder> lines = new ArrayList<>();
     private int row, col, aRow = -1, aCol, top;
@@ -303,7 +308,7 @@ public final class StEditor {
                 int ind = 0;
                 while (ind < l.length() && l.charAt(ind) == ' ') ind++;
                 String head = l.substring(0, Math.min(col, l.length())).trim().toUpperCase(Locale.ROOT);
-                if (head.endsWith("THEN") || head.endsWith(" DO") || head.endsWith(" OF") || head.equals("VAR") || head.equals("ELSE") || head.equals("REPEAT")) ind += 2;
+                if (head.endsWith("THEN") || head.endsWith(" DO") || head.endsWith(" OF") || INDENT_MORE.matcher(head).matches()) ind += 2;
                 insert("\n" + " ".repeat(ind));
                 return true;
             }

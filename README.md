@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.21.0-proto** (playable prototype).
+**0.22.0-proto** (playable prototype).
 
 ## Features
 
@@ -26,6 +26,10 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   and edits are size checked and rate limited.
 - **Server config** (`serverconfig/mcautomation-server.toml`): PLCs per network, FE costs, sync intervals, Structured Text scan
   budget, project size limit, rate limits, lock new PLCs by default. The defaults are the original behaviour.
+- **IEC 61131-3 Structured Text** (`docs/ST_LANGUAGE.md`): all elementary types with wrap-around, arrays, structures,
+  enumerations, subranges, user functions and function blocks, RETAIN / CONSTANT, warm and cold restarts, the standard library
+  (conversions, strings, dates, scaling, TON / TOF / TP / CTU / CTD / CTUD / PID / BLINK ...), faults that stop the CPU, BOX outputs
+  that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
 Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.
@@ -38,7 +42,7 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 ## Documentation
 
-`docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`,
+`docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`, `docs/ST_LANGUAGE.md`,
 `docs/COMPUTERCRAFT.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
 
 ## Credits

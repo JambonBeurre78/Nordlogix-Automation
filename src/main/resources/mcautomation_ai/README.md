@@ -36,7 +36,7 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
 
 ```json
 {
-  "format": "nx-studio-1",
+  "format": "nx-studio-2",
   "tags": [
     {"name": "Start_PB", "address": "%I0.0", "comment": "green button"},
     {"name": "Stop_PB", "address": "%I0.1", "comment": "red button"},
@@ -93,6 +93,10 @@ in the laptop, unless they switched on **Auto download** (laptop, External files
   into the tag (a `%MW` word for numbers, a `%M` bit for booleans), `out` calls the method with the tag value when it changes.
   `peripheral` can also be a name the cabinet gives natively, no computer: a data probe names the machine it faces like ComputerCraft does (`<type>_<n>`, e.g. `basicEnergyCube_0`, `digitalMiner_0`; needs the ComputerCraft mod; `probe0`.. still works), and every OTHER PLC on the same bus (or on a bridged ME network) is a peripheral `plc_0`, `plc_1`... with methods `isRunning`, `getFault`, `read.<Tag>` and `write.<Tag>` (any tag of its program; write only %M / %MW): PLC to PLC like Ethernet/IP. A dotted `method` digs in a table result (`getTanks.cold.amount`). Otherwise `peripheral` is the name the computer sees (`peripheral.getNames()`). NX Studio lists the peripherals and their methods
   (page "ComputerCraft peripherals") and `status.json` shows the values.
+- Structured Text blocks (`"blocks": [{"name": "LOGIC", "st": "...", "stVersion": 2}]`): write `"stVersion": 2` for the IEC 61131-3
+  language (typed INT / DINT / REAL ..., arrays, structures, functions and function blocks, RETAIN); without it the block runs in the
+  compatibility mode of the first versions. `out` can be `{"op": "BOX", "code": "TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)"}`.
+  The language is described in docs/ST_LANGUAGE.md of the mod. A runtime fault (array index, division by zero) stops the CPU.
 - A network with nothing in it can be left out. The order of keys does not matter. The game rewrites this file in
   its own layout when the player edits the program in the laptop.
 

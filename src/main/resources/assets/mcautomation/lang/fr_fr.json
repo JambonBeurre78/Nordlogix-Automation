@@ -576,5 +576,11 @@
   "nx.mcautomation.tool.17": "fonction / bloc",
   "nx.mcautomation.box_code": "Code de la BOX (Structured Text, exécuté tant que le réseau est alimenté) :",
   "nx.mcautomation.tip.box": "Sortie BOX : du Structured Text exécuté tant que le réseau est alimenté. Appelle un bloc fonctionnel (TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)), une fonction ou la bibliothèque standard. Clic pour modifier.",
-  "info.mcautomation.compile.box_empty": "La sortie BOX n'a pas de code"
+  "info.mcautomation.compile.box_empty": "La sortie BOX n'a pas de code",
+  "ui.mcautomation.st.g_declarations": "Déclarations / blocs",
+  "ui.mcautomation.st.g_strings": "Texte / temps",
+  "nx.mcautomation.st_legacy": "Compat. v1",
+  "nx.mcautomation.st_iec": "IEC 61131-3",
+  "nx.mcautomation.tip.st_legacy": "Mode de compatibilité des premières versions : INT fait 32 bits, %MW / %IW / %QW sont des REAL et un redémarrage garde toutes les variables. Clic pour passer aux types IEC (INT fait 16 bits, %MW est un INT, RETAIN et les redémarrages fonctionnent).",
+  "nx.mcautomation.tip.st_iec": "Types IEC 61131-3 : INT fait 16 bits, %MW / %IW / %QW sont des INT (utilise x AT %MD0 : REAL pour la valeur réelle d'une cellule). Clic pour revenir au mode de compatibilité des premières versions."
 }

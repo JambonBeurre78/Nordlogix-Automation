@@ -1178,7 +1178,10 @@ public final class Plc {
             if (b.st != null) b.stState = stKeep.get(b.name);
             var bk = boxKeep.get(b.name);
             if (bk != null) b.boxStates.putAll(bk);
+            CompoundTag waiting = pendingState.get(b.name);
+            if (waiting != null) applyBlockState(b, waiting);
         }
+        pendingState.clear();
         blocks.get(0).compiled = null;
         copy(t.getIntArray("CmpOp"), cmpOp);
         copyOr(t.getIntArray("CmpA"), cmpA, 0);
@@ -1288,33 +1291,41 @@ public final class Plc {
         unpack(t.getInt("X"), x);
         faultBlock = t.contains("FaultBlock") ? t.getString("FaultBlock") : null;
         net.minecraft.nbt.ListTag sts = t.getList("BlockState", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        pendingState.clear();
         for (int i = 0; i < sts.size(); i++) {
             CompoundTag c = sts.getCompound(i);
             int bi = blockIndex(c.getString("Block"));
-            if (bi < 0) continue;
-            Block b = blocks.get(bi);
-            if (c.contains("Vars")) {
-                java.util.Map<String, Object> m = varsFromTag(c.getCompound("Vars"));
-                if (b.compiled != null) b.compiled.loadState(m);
-                else b.stState = m;
-            }
-            if (c.contains("Boxes")) {
-                CompoundTag bt = c.getCompound("Boxes");
-                for (String k : bt.getAllKeys()) {
-                    try {
-                        int r = Integer.parseInt(k);
-                        if (r < 0 || r >= b.rungs) continue;
-                        java.util.Map<String, Object> bm = varsFromTag(bt.getCompound(k));
-                        if (b.boxProg[r] != null) b.boxProg[r].loadState(bm);
-                        else b.boxStates.put(r, bm);
-                    } catch (NumberFormatException ignored) {
-                    }
+            // the program of a loaded controller comes from its CPU a moment later: the state of blocks not there yet waits for it
+            if (bi < 0) pendingState.put(c.getString("Block"), c);
+            else applyBlockState(blocks.get(bi), c);
+        }
+    }
+
+    /** State of blocks read before their program (world load): applied when the program arrives. */
+    private final java.util.Map<String, CompoundTag> pendingState = new java.util.HashMap<>();
+
+    private void applyBlockState(Block b, CompoundTag c) {
+        if (c.contains("Vars")) {
+            java.util.Map<String, Object> m = varsFromTag(c.getCompound("Vars"));
+            if (b.compiled != null) b.compiled.loadState(m);
+            else b.stState = m;
+        }
+        if (c.contains("Boxes")) {
+            CompoundTag bt = c.getCompound("Boxes");
+            for (String k : bt.getAllKeys()) {
+                try {
+                    int r = Integer.parseInt(k);
+                    if (r < 0 || r >= b.rungs) continue;
+                    java.util.Map<String, Object> bm = varsFromTag(bt.getCompound(k));
+                    if (b.boxProg[r] != null) b.boxProg[r].loadState(bm);
+                    else b.boxStates.put(r, bm);
+                } catch (NumberFormatException ignored) {
                 }
             }
-            int[] e = c.getIntArray("Edges");
-            for (int r = 0; r < b.rungs && r < e.length; r++) unpack(e[r], b.edgeMem[r]);
-            b.edgeSeeded = false;
         }
+        int[] e = c.getIntArray("Edges");
+        for (int r = 0; r < b.rungs && r < e.length; r++) unpack(e[r], b.edgeMem[r]);
+        b.edgeSeeded = false;
     }
 
     private static CompoundTag varsToTag(java.util.Map<String, Object> m) {

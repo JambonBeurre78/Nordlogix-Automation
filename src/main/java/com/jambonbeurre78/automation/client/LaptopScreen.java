@@ -2032,7 +2032,19 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             head = tr("nx.mcautomation.differ");
             hc = ORANGE;
         }
-        small(g, fit(head, EX1 - EX0 - 10), EX0 + 4, PANE_Y0 + 14, hc, false);
+        // language mode of the block: IEC types, or the compatibility mode of the first versions (click to switch)
+        String modeText = tr(bl.stLegacy ? "nx.mcautomation.st_legacy" : "nx.mcautomation.st_iec");
+        int mw = smallWidth(modeText) + 8, mx1 = EX1 - 3, mx0 = mx1 - mw;
+        fill(g, mx0, PANE_Y0 + 12, mx1, PANE_Y0 + 22, bl.stLegacy ? 0xFFF6D9B5 : 0xFFDDEBDD);
+        frame(g, mx0, PANE_Y0 + 12, mx1, PANE_Y0 + 22, bl.stLegacy ? ORANGE : 0xFF6FA06F);
+        small(g, modeText, mx0 + 4, PANE_Y0 + 15, TEXT, false);
+        final int blockIdx = b.project.active;
+        hit(mx0, PANE_Y0 + 12, mx1, PANE_Y0 + 22, k -> {
+            send(LaptopBlockEntity.ST_MODE, blockIdx, 0, bl.stLegacy ? 2 : 1);
+            bl.stLegacy = !bl.stLegacy;
+            stCheck = null;
+        }, null, List.of(Component.translatable(bl.stLegacy ? "nx.mcautomation.tip.st_legacy" : "nx.mcautomation.tip.st_iec")));
+        small(g, fit(head, mx0 - EX0 - 10), EX0 + 4, PANE_Y0 + 14, hc, false);
         int ex0 = EX0 + 2, ey0 = NET_Y0, ex1 = EX1 - 2, ey1 = PANE_Y1 - 2;
         scissor(g, ex0, ey0, ex1, ey1);
         st.draw(g, font, ex0, ey0, ex1, ey1, errs, liveMap, mxl, myl);
@@ -2043,32 +2055,60 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     /** Snippets for the ST palette: label, text inserted at the caret. */
     private static final String[][][] ST_SNIPPETS = {
             {{"IF", "IF cond THEN\n  \nEND_IF"}, {"IF ELSE", "IF cond THEN\n  \nELSIF cond2 THEN\n  \nELSE\n  \nEND_IF"},
-                    {"CASE", "CASE step OF\n  0: ;\n  1..3: ;\nELSE\n  ;\nEND_CASE"}, {"FOR", "FOR i := 1 TO 10 DO\n  \nEND_FOR"},
-                    {"WHILE", "WHILE cond DO\n  \nEND_WHILE"}, {"REPEAT", "REPEAT\n  \nUNTIL cond END_REPEAT"}, {"VAR", "VAR\n  x : INT;\nEND_VAR"}},
+                    {"CASE", "CASE step OF\n  0: ;\n  1, 3: ;\n  10..19: ;\nELSE\n  ;\nEND_CASE"}, {"FOR", "FOR i := 1 TO 10 DO\n  \nEND_FOR"},
+                    {"FOR BY", "FOR i := 10 TO 0 BY -2 DO\n  \nEND_FOR"},
+                    {"WHILE", "WHILE cond DO\n  \nEND_WHILE"}, {"REPEAT", "REPEAT\n  \nUNTIL cond END_REPEAT"},
+                    {"EXIT", "EXIT;"}, {"CONTINUE", "CONTINUE;"}, {"RETURN", "RETURN;"}},
+            {{"VAR", "VAR\n  x : INT;\nEND_VAR"}, {"VAR RETAIN", "VAR RETAIN\n  total : DINT;\nEND_VAR"}, {"VAR CONSTANT", "VAR CONSTANT\n  size : INT := 10;\nEND_VAR"},
+                    {"VAR_GLOBAL", "VAR_GLOBAL\n  g : INT;\nEND_VAR"}, {"ARRAY", "values : ARRAY[1..10] OF REAL;"}, {"ARRAY 2D", "grid : ARRAY[0..3, 0..3] OF INT;"},
+                    {"STRING", "name : STRING[20] := 'text';"}, {"AT address", "lamp AT %Q0.0 : BOOL;"},
+                    {"TYPE STRUCT", "TYPE Point :\nSTRUCT\n  x : INT;\n  y : INT;\nEND_STRUCT\nEND_TYPE"}, {"TYPE enum", "TYPE Mode : (OFF, MANUAL, AUTO);\nEND_TYPE"},
+                    {"TYPE range", "TYPE Percent : INT(0..100);\nEND_TYPE"},
+                    {"FUNCTION", "FUNCTION Scale : REAL\nVAR_INPUT\n  x : REAL;\nEND_VAR\n  Scale := x * 2.0;\nEND_FUNCTION"},
+                    {"FUNCTION_BLOCK", "FUNCTION_BLOCK Pump\nVAR_INPUT\n  start : BOOL;\nEND_VAR\nVAR_OUTPUT\n  running : BOOL;\nEND_VAR\nVAR\n  t : TON;\nEND_VAR\n  t(IN := start, PT := T#2s);\n  running := t.Q;\nEND_FUNCTION_BLOCK"}},
             {{"TON", "t1(IN := , PT := T#5s);"}, {"TOF", "t2(IN := , PT := T#5s);"}, {"TP", "t3(IN := , PT := T#1s);"},
                     {"CTU", "c1(CU := , R := , PV := 10);"}, {"CTD", "c2(CD := , LD := , PV := 10);"}, {"CTUD", "c3(CU := , CD := , R := , LD := , PV := 10);"},
-                    {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"}},
-            {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD", " MOD "}, {"ABS SQRT", "ABS()"}, {"MIN MAX", "MAX(a, b)"},
+                    {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"},
+                    {"PID", "pid1(PV := , SP := , KP := 1.0, TI := 10.0, MIN := 0.0, MAX := 100.0);"}, {"BLINK", "bl1(ENABLE := , TIMEHIGH := T#500ms, TIMELOW := T#500ms);"}},
+            {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD **", " MOD "}, {"ABS SQRT", "ABS()"}, {"SIN COS LN EXP", "SIN()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
-                    {"INT_TO_REAL", "INT_TO_REAL()"}, {"REAL_TO_INT", "REAL_TO_INT()"}, {"BOOL_TO_INT", "BOOL_TO_INT()"}}};
-    private static final String[] ST_GROUPS = {"st.g_statements", "st.g_blocks", "st.g_operators"};
+                    {"GT LT chain", "LT(a, b, c)"}, {"NORM_X", "NORM_X(MIN := 0.0, VALUE := x, MAX := 100.0)"}, {"SCALE_X", "SCALE_X(MIN := 0.0, VALUE := x, MAX := 100.0)"},
+                    {"INT_TO_REAL", "INT_TO_REAL()"}, {"REAL_TO_INT", "REAL_TO_INT()"}, {"TRUNC", "TRUNC()"}, {"BOOL_TO_INT", "BOOL_TO_INT()"},
+                    {"x_TO_y", "DINT_TO_REAL()"}},
+            {{"LEN", "LEN(s)"}, {"LEFT RIGHT", "LEFT(s, 3)"}, {"MID", "MID(s, 3, 2)"}, {"CONCAT", "CONCAT(a, b)"}, {"FIND", "FIND(s, 'x')"},
+                    {"INSERT", "INSERT(s, 'x', 1)"}, {"DELETE", "DELETE(s, 1, 1)"}, {"REPLACE", "REPLACE(s, 'x', 1, 1)"},
+                    {"T# time", "T#1m30s"}, {"D# DT#", "DT#2025-01-31-12:30:00"}, {"DAY_OF_WEEK", "DAY_OF_WEEK(d)"}, {"GAME_TOD", "GAME_TOD()"}}};
+    private static final String[] ST_GROUPS = {"st.g_statements", "st.g_declarations", "st.g_blocks", "st.g_operators", "st.g_strings"};
+    private static final int[] ST_GROUP_COLORS = {0xFF1F4FB5, 0xFF2E7D32, 0xFF00838F, 0xFF8E24AA, 0xFFB36B00};
+    private int stPalScroll;
 
     private void drawStPalette(GuiGraphics g, int y) {
+        // rows: a header (snippet == null) or a snippet; the wheel scrolls the list
+        List<Object[]> rows = new ArrayList<>();
         for (int gi = 0; gi < ST_SNIPPETS.length; gi++) {
-            small(g, "▾ " + Tx.t(ST_GROUPS[gi]), PAL_X0 + 4, y, 0xFF4A5560, false);
-            y += 8;
-            for (String[] sn : ST_SNIPPETS[gi]) {
-                if (y > PANE_Y1 - 8) return;
+            rows.add(new Object[] {gi, null});
+            for (String[] sn : ST_SNIPPETS[gi]) rows.add(new Object[] {gi, sn});
+        }
+        int fit = Math.max(1, (PANE_Y1 - 6 - y) / 7);
+        stPalScroll = Math.max(0, Math.min(stPalScroll, rows.size() - fit));
+        hit(PAL_X0 + 1, y - 2, PAL_X1 - 1, PANE_Y1 - 1, null, d -> stPalScroll -= d * 2, null);
+        for (int i = stPalScroll; i < rows.size() && y <= PANE_Y1 - 8; i++) {
+            int gi = (Integer) rows.get(i)[0];
+            String[] sn = (String[]) rows.get(i)[1];
+            if (sn == null) {
+                small(g, "▾ " + Tx.t(ST_GROUPS[gi]), PAL_X0 + 4, y, 0xFF4A5560, false);
+            } else {
                 if (hover(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7)) fill(g, PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7, 0xFFE8F1FA);
-                small(g, sn[0], PAL_X0 + 8, y, gi == 1 ? 0xFF00838F : gi == 0 ? 0xFF1F4FB5 : 0xFF8E24AA, false);
+                small(g, sn[0], PAL_X0 + 8, y, ST_GROUP_COLORS[gi], false);
                 hit(PAL_X0 + 2, y - 1, PAL_X1 - 2, y + 7, k -> {
                     st.focused = true;
                     st.insert(sn[1]);
-                }, null, List.of(Component.literal(sn[1].replace("\n", " / "))));
-                y += 7;
+                }, d -> stPalScroll -= d * 2, List.of(Component.literal(sn[1].replace("\n", " / "))));
             }
-            y += 2;
+            y += 7;
         }
+        if (stPalScroll > 0) small(g, "▲", PAL_X1 - 8, PANE_Y0 + 14, GREY, false);
+        if (stPalScroll < rows.size() - fit) small(g, "▼", PAL_X1 - 8, PANE_Y1 - 8, GREY, false);
     }
 
     // ---- text editing

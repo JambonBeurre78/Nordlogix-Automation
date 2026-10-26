@@ -302,8 +302,8 @@ public final class AutomationTests {
         int I = com.jambonbeurre78.automation.plc.Operand.I;
         p.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 0));
         p.contacts[0][1] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 1));
-        p.contacts[0][6] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 2));
-        p.contacts[0][7] = com.jambonbeurre78.automation.plc.Plc.cell(2, com.jambonbeurre78.automation.plc.Operand.of(I, 3));
+        p.contacts[0][p.cols] = com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(I, 2));
+        p.contacts[0][p.cols + 1] = com.jambonbeurre78.automation.plc.Plc.cell(2, com.jambonbeurre78.automation.plc.Operand.of(I, 3));
         p.outType[0] = com.jambonbeurre78.automation.plc.Plc.COIL;
         p.outOp[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
         h.assertTrue(p.ladCompatible(0), "a new network is LAD");
@@ -623,7 +623,7 @@ public final class AutomationTests {
         var p = new com.jambonbeurre78.automation.plc.Plc();
         h.assertTrue(new com.jambonbeurre78.automation.plc.Plc().rungs == com.jambonbeurre78.automation.plc.Plc.RUNGS, "networks follow the config");
         h.assertTrue(p.blocks.size() == 3 && p.blockName(1).equals("PROGRAM") && p.blockName(2).equals("OUTPUT"), "default blocks " + p.blocks.size());
-        h.assertTrue(p.blocks.get(0).outType[28] == com.jambonbeurre78.automation.plc.Plc.CALL && p.blocks.get(0).outOp[29] == 2, "OB1 does not call them");
+        h.assertTrue(p.blocks.get(0).outType[p.rungs - 2] == com.jambonbeurre78.automation.plc.Plc.CALL && p.blocks.get(0).outOp[p.rungs - 1] == 2, "OB1 does not call them");
         // PROGRAM latches %M0, OUTPUT copies it to %Q0: the scan runs both through OB1 without any contact on the call networks
         p.select(1);
         p.contacts[0][0] = com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.NO, com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0));
@@ -640,10 +640,10 @@ public final class AutomationTests {
         h.assertTrue(p.scan(in)[0], "Q0 not set through PROGRAM and OUTPUT");
         p.autoTagAll();
         var back = com.jambonbeurre78.automation.station.ProjectFile.read(com.jambonbeurre78.automation.station.ProjectFile.write(p));
-        h.assertTrue(back.blocks.size() == 3 && back.blockName(2).equals("OUTPUT") && back.blocks.get(0).outOp[29] == 2, "blocks lost in the file");
+        h.assertTrue(back.blocks.size() == 3 && back.blockName(2).equals("OUTPUT") && back.blocks.get(0).outOp[back.rungs - 1] == 2, "blocks lost in the file");
         h.assertTrue(back.codeTag().equals(p.codeTag()), "program changed through the file");
         while (p.addBlock() >= 0) { }
-        h.assertTrue(p.blocks.size() == 11, "OB1 + 10 blocks, got " + p.blocks.size());
+        h.assertTrue(p.blocks.size() == p.maxBlocks, "OB1 + the others up to the configured maximum, got " + p.blocks.size());
         h.succeed();
     }
 
@@ -1028,5 +1028,108 @@ public final class AutomationTests {
                 h.assertTrue(j.has("st.mcautomation." + key), lang + ": ST message " + key);
         }
         h.succeed();
+    }
+
+    /** OB1 calls a Structured Text block (block 1) holding the source. */
+    private static void stProgram(com.jambonbeurre78.automation.plc.Plc p, String source) {
+        p.select(0);
+        int idx = p.addBlock();
+        p.blocks.get(idx).st = source;
+        p.outType[0] = com.jambonbeurre78.automation.plc.Plc.CALL;
+        p.outOp[0] = idx;
+    }
+
+    private static long stVar(SectionBlockEntity cab, String name) { return cab.plc.blocks.get(1).compiled.getLong(name); }
+
+    /**
+     * Structured Text with RETAIN: the cabinet is saved and loaded like a world reload (nothing restarts, every variable goes on),
+     * then STOP / RUN is a warm restart (RETAIN kept, the others start again) and RUN cold resets everything.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void stRetainAcrossWorldReloadAndRestarts(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        long[] mark = new long[4];
+        SectionBlockEntity[] now = {cab};
+        h.runAtTickTime(3, () -> {
+            var p = cab.plc;
+            stProgram(p, "VAR RETAIN kept : DINT; END_VAR VAR plain : DINT; msg : STRING; END_VAR kept := kept + 1; plain := plain + 1; msg := 'on'; %Q0.0 := TRUE;");
+            h.assertTrue(p.stErrors().isEmpty(), "ST errors: " + p.stErrors());
+            cab.programChanged();
+            p.running = true;
+        });
+        h.runAtTickTime(30, () -> {
+            mark[0] = stVar(cab, "kept");
+            mark[1] = stVar(cab, "plain");
+            h.assertTrue(mark[0] > 5 && mark[0] == mark[1], "counted " + mark[0] + " / " + mark[1]);
+            // the world is saved, the chunk unloads, the world is loaded again
+            net.minecraft.nbt.CompoundTag tag = cab.saveWithFullMetadata(level.registryAccess());
+            level.removeBlock(o, false);
+            level.removeBlock(o.above(), false);
+            SectionBlockEntity fresh = cabinet(level, o, 1);
+            fresh.loadWithComponents(tag, level.registryAccess());
+            now[0] = fresh;
+        });
+        h.runAtTickTime(60, () -> {
+            SectionBlockEntity c = now[0];
+            h.assertTrue(c != cab && c.plc.running, "the controller runs again after the reload");
+            long kept = stVar(c, "kept"), plain = stVar(c, "plain");
+            h.assertTrue(kept > mark[0] + 10 && plain > mark[1] + 10, "a reload is no restart: " + kept + " / " + plain + " after " + mark[0]
+                    + " fault " + c.fault() + " energy " + c.energy() + " scans " + c.plc.scans);
+            h.assertTrue(c.plc.blocks.get(1).compiled.getString("msg").equals("on"), "string kept");
+            mark[2] = kept;
+            // STOP then RUN: a warm restart
+            c.plc.stop();
+            c.plc.start(false);
+        });
+        h.runAtTickTime(75, () -> {
+            SectionBlockEntity c = now[0];
+            long kept = stVar(c, "kept"), plain = stVar(c, "plain");
+            h.assertTrue(kept > mark[2] && kept < mark[2] + 30, "RETAIN goes on after a warm restart: " + kept + " after " + mark[2]);
+            h.assertTrue(plain < 30 && plain < kept - mark[2] + 2, "the others start again: " + plain);
+            c.plc.stop();
+            c.plc.start(true);
+        });
+        h.runAtTickTime(90, () -> {
+            SectionBlockEntity c = now[0];
+            h.assertTrue(stVar(c, "kept") < 30, "a cold restart resets RETAIN too: " + stVar(c, "kept"));
+            h.succeed();
+        });
+    }
+
+    /** A runtime fault of Structured Text (array index out of range) puts the CPU to STOP with the fault saved; RUN clears it. */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void stFaultStopsTheCpu(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        h.runAtTickTime(3, () -> {
+            var p = cab.plc;
+            stProgram(p, "VAR a : ARRAY[1..3] OF INT; i : INT; END_VAR i := i + 1; a[i] := i; %Q0.0 := TRUE;");
+            cab.programChanged();
+            p.running = true;
+        });
+        h.runAtTickTime(20, () -> {
+            var p = cab.plc;
+            h.assertTrue(!p.running, "the CPU stopped on the fault");
+            h.assertTrue("FC1".equals(p.faultBlock), "fault block " + p.faultBlock);
+            var f = p.blocks.get(1).compiled.fault();
+            h.assertTrue(f != null && f.key.equals("index_range") && f.line == 1, "fault " + f);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            p.saveState(tag);
+            h.assertTrue(tag.getString("FaultBlock").equals("FC1") && tag.toString().contains("index_range"), "fault not saved: " + tag);
+            h.assertTrue(!p.out[0], "outputs are off in STOP");
+            p.start(false);
+        });
+        h.runAtTickTime(22, () -> h.assertTrue(cab.plc.running && cab.plc.blocks.get(1).compiled.fault() == null, "the restart cleared the fault"));
+        h.runAtTickTime(32, () -> {
+            h.assertTrue(!cab.plc.running && cab.plc.blocks.get(1).compiled.fault() != null, "and the same fault stops it again on the 4th scan");
+            h.succeed();
+        });
     }
 }

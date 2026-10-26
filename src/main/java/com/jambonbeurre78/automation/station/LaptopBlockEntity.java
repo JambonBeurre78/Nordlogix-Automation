@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -353,6 +353,10 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     h.setPlcName(text);
                     message(false, "info.mcautomation.plc_renamed", stationName(a));
                 }
+            }
+            case ST_MODE -> {
+                // c = 1: compatibility mode (first language version), 2: IEC types
+                if (a > 0 && a < p.blocks.size() && p.blocks.get(a).st != null) p.blocks.get(a).stLegacy = c == 1;
             }
             case BOX_SET -> {
                 if (rungOk && p.outType[a] == Plc.BOX) p.boxes[a] = Plc.cleanBox(text);
