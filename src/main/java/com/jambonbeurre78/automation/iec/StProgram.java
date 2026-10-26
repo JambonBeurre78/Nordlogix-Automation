@@ -1,7 +1,6 @@
 package com.jambonbeurre78.automation.iec;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -10,40 +9,58 @@ import java.util.Map;
 /**
  * A compiled Structured Text program and its runtime: variables, block instances, one scan at a time. Nothing in here
  * touches Minecraft, so it runs in plain unit tests. Compiling never throws: errors are listed by {@link #errors()};
- * a run-time error (division by zero, endless loop) stops the program and is kept in {@link #fault()}.
+ * a run-time error (division by zero, index out of range, endless loop) stops the program and is kept in {@link #fault()}.
+ * <p>
+ * The language is IEC 61131-3 Structured Text: elementary and derived types, user functions and function blocks,
+ * RETAIN / CONSTANT variables, the standard library. See the README (language reference).
  */
 public final class StProgram {
     /** Watchdog: at most this many statements / loop turns in one scan, and this much wall time. */
     public static int STEP_LIMIT = 50_000;
     public static long TIME_LIMIT_NS = 5_000_000;
 
-    /** A declared variable. */
+    /** A declared variable (without the block instances: those are {@link #instances()}). */
     public static final class Var {
         public final String name;
         public final Type type;
-        final int slot;
-        final IoBridge.Ref at;
-        final String address;
+        /** AT address of the controller, else null. */
+        public final String address;
+        public final boolean retain, constant;
 
-        Var(String name, Type type, int slot, IoBridge.Ref at, String address) {
+        Var(String name, Type type, String address, boolean retain, boolean constant) {
             this.name = name;
             this.type = type;
-            this.slot = slot;
-            this.at = at;
             this.address = address;
+            this.retain = retain;
+            this.constant = constant;
         }
     }
 
-    /** A block instance; hidden ones come from inline calls like R_TRIG(CLK := x). */
+    /** A function block instance (hidden ones come from inline calls like R_TRIG(CLK := x)). */
     public static final class Inst {
         public final String name;
-        public final Fb fb;
+        public final String block;
         public final boolean hidden;
 
-        Inst(String name, Fb fb, boolean hidden) {
+        Inst(String name, String block, boolean hidden) {
             this.name = name;
-            this.fb = fb;
+            this.block = block;
             this.hidden = hidden;
+        }
+    }
+
+    /** One value of the memory: a variable, an element of an array, a field, a pin of an instance. */
+    private static final class Leaf {
+        final String path;
+        final Type type;
+        final int off;
+        final IoBridge.Ref ref;
+
+        Leaf(String path, Type type, int off, IoBridge.Ref ref) {
+            this.path = path;
+            this.type = type;
+            this.off = off;
+            this.ref = ref;
         }
     }
 
@@ -53,35 +70,76 @@ public final class StProgram {
     private final List<StError> errors = new ArrayList<>();
     private final List<Var> vars = new ArrayList<>();
     private final List<Inst> insts = new ArrayList<>();
-    private final Map<String, Object> symbols = new HashMap<>();   // upper-case name -> Var or Inst
-    private double[] values = new double[0];
-    private double[] initial = new double[0];
-    private List<Ast.Stmt> body = List.of();
+    private Compiler comp;
+    private Rt rt;
+    private long[] imgW;
+    private Object[] imgO;
+    private boolean[] retain;
+    private Code.St body;
     private StError fault;
     private long scans;
-    private int steps, lastSteps;
-    private long deadline, dt;
-    private int ctl;   // 0 run, 1 EXIT, 2 RETURN
+    private int lastSteps;
+    private Map<String, Leaf> leaves;
+    private final boolean legacy;
 
     private StProgram(String source, IoBridge io) {
         this.source = source == null ? "" : source;
         this.io = io == null ? IoBridge.NONE : io;
+        this.legacy = this.io.legacy();
     }
 
     public static StProgram compile(String source, IoBridge io) {
         StProgram p = new StProgram(source, io);
         try {
-            Ast.Unit u = Parser.parse(p.source);
-            p.name = u.name();
-            p.declare(u.decls());
-            p.body = u.body();
-            p.checkBlock(p.body, false);
+            Ast.Unit own = Parser.parse(p.source);
+            List<Ast.Unit> libs = new ArrayList<>();
+            for (String ls : p.io.library()) {
+                if (ls == null || ls.equals(p.source)) continue;
+                try {
+                    Ast.Unit u = Parser.parse(ls);
+                    u.program = null;
+                    u.globals.clear();
+                    if (!u.types.isEmpty() || !u.pous.isEmpty()) libs.add(u);
+                } catch (StError ignored) {
+                    // a library block with a syntax error offers nothing; its own editor shows the error
+                }
+            }
+            Compiler c = new Compiler(p.io);
+            c.run(own, libs);
+            p.comp = c;
+            p.errors.addAll(c.errors);
+            p.name = c.programName;
+            if (c.errors.isEmpty()) p.build(c);
         } catch (StError e) {
             p.errors.add(e);
         }
         p.errors.sort((a, b) -> a.line != b.line ? Integer.compare(a.line, b.line) : Integer.compare(a.col, b.col));
-        p.values = p.initial.clone();
+        if (p.rt == null) {
+            p.rt = new Rt(0, false);
+            p.imgW = new long[0];
+            p.imgO = new Object[0];
+            p.retain = new boolean[0];
+            p.body = new Code.Nop();
+        }
         return p;
+    }
+
+    private void build(Compiler c) {
+        int n = c.g.n;
+        rt = new Rt(n, c.anyString);
+        imgW = java.util.Arrays.copyOf(c.g.w, n);
+        imgO = c.anyString ? java.util.Arrays.copyOf(c.g.o, n) : null;
+        retain = java.util.Arrays.copyOf(c.g.ret, n);
+        System.arraycopy(imgW, 0, rt.w, 0, n);
+        if (rt.o != null) System.arraycopy(imgO, 0, rt.o, 0, n);
+        rt.io = io;
+        rt.first = true;
+        body = c.programBody;
+        for (Compiler.VarSym v : c.progVars) {
+            if (v.type.k == Type.K.FB) insts.add(new Inst(v.name, v.type.name, false));
+            else vars.add(new Var(v.name, v.type, v.address, v.retain, v.constant));
+        }
+        for (Compiler.VarSym v : c.hidden) insts.add(new Inst(v.name, v.type.name, true));
     }
 
     public String name() { return name; }
@@ -108,584 +166,307 @@ public final class StProgram {
     /** One scan; dtMs = time since the previous one (50 for one game tick). Does nothing with errors or a fault. */
     public void scan(long dtMs) {
         if (!ok() || fault != null) return;
-        dt = dtMs;
-        steps = 0;
-        ctl = 0;
-        deadline = System.nanoTime() + TIME_LIMIT_NS;
+        rt.dt = dtMs;
+        rt.steps = 0;
+        rt.ctl = 0;
+        rt.depth = 0;
+        rt.base = 0;
+        rt.where = name;
+        rt.io = io;
+        rt.stepLimit = STEP_LIMIT;
+        rt.deadline = System.nanoTime() + TIME_LIMIT_NS;
         try {
-            exec(body);
+            body.exec(rt);
         } catch (StError e) {
+            if (e.where == null || e.where.equals(name)) e.where = null;
             fault = e;
         } catch (RuntimeException e) {
             fault = new StError(0, 0, "internal", e.toString());
         }
-        lastSteps = steps;
+        lastSteps = rt.steps;
+        rt.first = false;
         scans++;
     }
 
-    public double get(String var) {
-        Object s = symbols.get(var.toUpperCase(Locale.ROOT));
-        if (s instanceof Var v) return v.at != null ? v.at.get() : values[v.slot];
-        throw new IllegalArgumentException("no variable " + var);
+    /** Cold start: every variable (retentive ones too) gets its start value. */
+    public void coldStart() {
+        if (rt.w.length == 0) return;
+        System.arraycopy(imgW, 0, rt.w, 0, imgW.length);
+        if (rt.o != null) System.arraycopy(imgO, 0, rt.o, 0, imgO.length);
+        rt.first = true;
+        fault = null;
+        scans = 0;
     }
 
-    public boolean getBool(String var) { return get(var) != 0; }
-
-    /** Forces a variable (debugging, tests). */
-    public void set(String var, double value) {
-        Object s = symbols.get(var.toUpperCase(Locale.ROOT));
-        if (!(s instanceof Var v)) throw new IllegalArgumentException("no variable " + var);
-        if (v.at != null) v.at.set(v.type.norm(value));
-        else values[v.slot] = v.type.norm(value);
+    /** Warm start: retentive variables (RETAIN) keep their value, the others get their start value. */
+    public void warmStart() {
+        for (int i = 0; i < imgW.length; i++)
+            if (!retain[i]) {
+                rt.w[i] = imgW[i];
+                if (rt.o != null) rt.o[i] = imgO[i];
+            }
+        rt.first = true;
+        fault = null;
     }
 
-    public void set(String var, boolean value) { set(var, value ? 1 : 0); }
+    // ------------------------------------------------------------------ variables
 
-    public Inst instance(String n) {
-        return symbols.get(n.toUpperCase(Locale.ROOT)) instanceof Inst i ? i : null;
-    }
-
-    /** Variables (without AT: those live in the controller) and block instances, by name. */
-    public Map<String, Double> saveState() {
-        Map<String, Double> m = new LinkedHashMap<>();
-        for (Var v : vars) if (v.at == null) m.put("v." + v.name.toUpperCase(Locale.ROOT), values[v.slot]);
-        for (Inst i : insts) i.fb.save("fb." + i.name.toUpperCase(Locale.ROOT), m);
-        m.put("scans", (double) scans);
+    private Map<String, Leaf> leaves() {
+        if (leaves != null) return leaves;
+        Map<String, Leaf> m = new LinkedHashMap<>();
+        if (comp != null && ok()) {
+            for (Compiler.VarSym v : comp.progVars) {
+                String key = v.name.toUpperCase(Locale.ROOT);
+                if (v.constant && v.at == null && v.cval != null) continue;
+                if (v.at != null) m.put(key, new Leaf(key, v.type, -1, v.at));
+                else collect(m, key, v.type, v.off);
+            }
+            for (Compiler.VarSym v : comp.hidden) collect(m, v.name.toUpperCase(Locale.ROOT), v.type, v.off);
+        }
+        leaves = m;
         return m;
     }
 
-    /** Restores what {@link #saveState()} wrote, even from an older version of the program (by name). */
-    public void loadState(Map<String, Double> m) {
-        for (Var v : vars) {
-            Double d = v.at == null ? m.get("v." + v.name.toUpperCase(Locale.ROOT)) : null;
-            if (d != null) values[v.slot] = v.type.norm(d);
+    private void collect(Map<String, Leaf> m, String path, Type t, int off) {
+        switch (t.k) {
+            case ARRAY -> {
+                int es = t.elem.size(), n = t.count();
+                int[] idx = new int[t.lo.length];
+                for (int d = 0; d < idx.length; d++) idx[d] = t.lo[d];
+                for (int i = 0; i < n; i++) {
+                    StringBuilder b = new StringBuilder(path).append('[');
+                    for (int d = 0; d < idx.length; d++) b.append(d > 0 ? "," : "").append(idx[d]);
+                    collect(m, b.append(']').toString(), t.elem, off + i * es);
+                    for (int d = idx.length - 1; d >= 0; d--) {
+                        if (++idx[d] <= t.hi[d]) break;
+                        idx[d] = t.lo[d];
+                    }
+                }
+            }
+            case STRUCT -> {
+                for (int i = 0; i < t.fname.length; i++) collect(m, path + "." + t.fname[i].toUpperCase(Locale.ROOT), t.ftype[i], off + t.foff[i]);
+            }
+            case FB -> {
+                Compiler.Pou p = (Compiler.Pou) t.pou;
+                for (Compiler.VarSym v : p.members) {
+                    if (v.role == 'B' || v.role == 'R') continue;
+                    collect(m, path + "." + v.name.toUpperCase(Locale.ROOT), v.type, off + v.relOff);
+                }
+                if (p.nat != null) {
+                    int base = p.nat.in().length + p.nat.out().length;
+                    for (int i = 0; i < p.nat.memNames().length; i++)
+                        collect(m, path + "." + p.nat.memNames()[i].toUpperCase(Locale.ROOT), p.nat.memT()[i], off + base + i);
+                }
+            }
+            default -> m.put(path, new Leaf(path, t, off, null));
         }
-        for (Inst i : insts) i.fb.load("fb." + i.name.toUpperCase(Locale.ROOT), m);
-        scans = m.getOrDefault("scans", 0.0).longValue();
     }
+
+    private Leaf leaf(String var) {
+        Leaf l = leaves().get(var.toUpperCase(Locale.ROOT).replace(" ", ""));
+        if (l == null) throw new IllegalArgumentException("no variable " + var);
+        return l;
+    }
+
+    /** The value of a variable (a path like arr[2], rec.x, timer.Q works too) as a number; BOOL is 0 / 1. */
+    public double get(String var) {
+        Leaf l = leaf(var);
+        char k = l.type.kind();
+        if (k == 'S') throw new IllegalArgumentException(var + " is a string: use getString");
+        if (l.ref != null) return k == 'D' ? l.ref.get() : l.type.toDouble(l.type.norm(l.ref.getL()));
+        return k == 'D' ? Double.longBitsToDouble(rt.w[l.off]) : l.type.toDouble(rt.w[l.off]);
+    }
+
+    /** An integer, BOOL, bit string, time (ms)... variable exactly (64 bits). */
+    public long getLong(String var) {
+        Leaf l = leaf(var);
+        if (l.type.kind() == 'D') return (long) get(var);
+        return l.ref != null ? l.type.norm(l.ref.getL()) : rt.w[l.off];
+    }
+
+    public String getString(String var) {
+        Leaf l = leaf(var);
+        if (l.type.kind() != 'S') throw new IllegalArgumentException(var + " is no string");
+        return (String) rt.o[l.off];
+    }
+
+    public boolean getBool(String var) { return getLong(var) != 0; }
+
+    /** Forces a variable (debugging, tests): the value is wrapped into the range of its type. */
+    public void set(String var, double value) {
+        Leaf l = leaf(var);
+        switch (l.type.kind()) {
+            case 'D' -> {
+                if (l.ref != null) l.ref.set(l.type.normD(value));
+                else rt.w[l.off] = Double.doubleToRawLongBits(l.type.normD(value));
+            }
+            case 'S' -> throw new IllegalArgumentException(var + " is a string");
+            default -> setLong(var, (long) value);
+        }
+    }
+
+    public void set(String var, boolean value) { setLong(var, value ? 1 : 0); }
+
+    public void setLong(String var, long value) {
+        Leaf l = leaf(var);
+        if (l.type.kind() == 'D') {
+            set(var, (double) value);
+            return;
+        }
+        if (l.type.kind() == 'S') throw new IllegalArgumentException(var + " is a string");
+        long v = l.type.norm(value);
+        if (l.ref != null) l.ref.setL(v);
+        else rt.w[l.off] = v;
+    }
+
+    public void setString(String var, String value) {
+        Leaf l = leaf(var);
+        if (l.type.kind() != 'S') throw new IllegalArgumentException(var + " is no string");
+        rt.o[l.off] = value.length() > l.type.len ? value.substring(0, l.type.len) : value;
+    }
+
+    // ------------------------------------------------------------------ state of the program (saved with the controller)
+
+    /** Variables (without AT: those live in the controller) and block instances, by name. Values: Long, Double or String. */
+    public Map<String, Object> saveState() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (Leaf l : leaves().values()) {
+            if (l.ref != null) continue;
+            switch (l.type.kind()) {
+                case 'D' -> m.put("v." + l.path, Double.longBitsToDouble(rt.w[l.off]));
+                case 'S' -> m.put("v." + l.path, rt.o[l.off]);
+                default -> m.put("v." + l.path, rt.w[l.off]);
+            }
+        }
+        m.put("scans", scans);
+        return m;
+    }
+
+    /** Restores what {@link #saveState()} wrote, even from an older version of the program (by name) or of the mod. */
+    public void loadState(Map<String, ?> m) {
+        for (Leaf l : leaves().values()) {
+            if (l.ref != null) continue;
+            Object o = m.get("v." + l.path);
+            if (o == null) o = legacyKey(m, l.path);
+            if (o == null) continue;
+            switch (l.type.kind()) {
+                case 'D' -> {
+                    if (o instanceof Number x) rt.w[l.off] = Double.doubleToRawLongBits(l.type.normD(x.doubleValue()));
+                }
+                case 'S' -> {
+                    if (o instanceof String s) rt.o[l.off] = s.length() > l.type.len ? s.substring(0, l.type.len) : s;
+                }
+                default -> {
+                    if (o instanceof Number x) rt.w[l.off] = l.type.norm(o instanceof Double d ? (long) d.doubleValue() : x.longValue());
+                }
+            }
+        }
+        Object sc = m.get("scans");
+        scans = sc instanceof Number x ? x.longValue() : 0;
+        rt.first = false;
+    }
+
+    /** Saves of the first versions kept block pins as fb.NAME.in.PIN / fb.NAME.out.PIN. */
+    private static Object legacyKey(Map<String, ?> m, String path) {
+        int dot = path.indexOf('.');
+        if (dot < 0) return null;
+        String inst = path.substring(0, dot), pin = path.substring(dot + 1);
+        Object o = m.get("fb." + inst + ".in." + pin);
+        return o != null ? o : m.get("fb." + inst + ".out." + pin);
+    }
+
+    // ------------------------------------------------------------------ debug view
 
     /** Debug view: name, type, current value or block state. */
     public List<String[]> watch() {
         List<String[]> out = new ArrayList<>();
-        for (Var v : vars) out.add(new String[] {v.name + (v.address != null ? " AT %" + v.address : ""), v.type.name(),
-                v.type.show(v.at != null ? v.at.get() : values[v.slot])});
-        for (Inst i : insts) out.add(new String[] {i.name, i.fb.def.name(), i.fb.describe()});
+        if (comp == null || !ok()) return out;
+        for (Compiler.VarSym v : comp.progVars) {
+            if (v.constant && v.cval != null) {
+                out.add(new String[] {v.name + " (CONSTANT)", v.type.toString(), showAt(v.type, -1, null, v.cval)});
+                continue;
+            }
+            out.add(new String[] {v.name + (v.address != null ? " AT %" + v.address : "") + (v.retain ? " (RETAIN)" : ""), v.type.toString(),
+                    v.type.k == Type.K.FB ? describe(v.type, v.off) : show(v.type, v.off, v.at)});
+        }
+        for (Compiler.VarSym v : comp.hidden) out.add(new String[] {v.name, v.type.toString(), describe(v.type, v.off)});
         return out;
     }
 
-    private void step(Ast.Node n) {
-        if (++steps > STEP_LIMIT || (steps & 1023) == 0 && System.nanoTime() > deadline)
-            throw new StError(n.line, n.col, "watchdog");
-    }
-
-    private void exec(List<Ast.Stmt> list) {
-        for (Ast.Stmt s : list) {
-            if (ctl != 0) return;
-            step(s);
-            exec(s);
+    /** Values by name (upper case): every variable, every element / field / pin, and the outputs of each instance for the editor. */
+    public Map<String, String> liveMap() {
+        Map<String, String> m = new LinkedHashMap<>();
+        if (comp == null || !ok()) return m;
+        int count = 0;
+        for (Leaf l : leaves().values()) {
+            if (++count > 600) break;
+            m.put(l.path, show(l.type, l.off, l.ref));
         }
+        for (Compiler.VarSym v : comp.progVars)
+            if (v.type.k == Type.K.FB) m.put(v.name.toUpperCase(Locale.ROOT), describeShort(v.type, v.off));
+        return m;
     }
 
-    private void exec(Ast.Stmt s) {
-        if (s instanceof Ast.Assign a) store(a.target, eval(a.value));
-        else if (s instanceof Ast.CallStmt c) eval(c.call);
-        else if (s instanceof Ast.If f) {
-            for (int i = 0; i < f.conds.size(); i++)
-                if (eval(f.conds.get(i)) != 0) {
-                    exec(f.bodies.get(i));
-                    return;
+    private String show(Type t, int off, IoBridge.Ref ref) {
+        switch (t.kind()) {
+            case 'D':
+                return t.showD(ref != null ? ref.get() : Double.longBitsToDouble(rt.w[off]));
+            case 'S':
+                return "'" + rt.o[off] + "'";
+            case 'A': {
+                if (t.k == Type.K.ARRAY) {
+                    StringBuilder b = new StringBuilder("[");
+                    int es = t.elem.size(), n = t.count();
+                    for (int i = 0; i < n && i < 8; i++) b.append(i > 0 ? ", " : "").append(show(t.elem, off + i * es, null));
+                    return b.append(n > 8 ? ", ... (" + n + ")" : "").append(']').toString();
                 }
-            exec(f.els);
-        } else if (s instanceof Ast.While w) {
-            while (eval(w.cond) != 0) {
-                step(w);
-                exec(w.body);
-                if (loopEnd()) break;
+                if (t.k == Type.K.STRUCT) {
+                    StringBuilder b = new StringBuilder("(");
+                    for (int i = 0; i < t.fname.length; i++) b.append(i > 0 ? ", " : "").append(t.fname[i]).append('=').append(show(t.ftype[i], off + t.foff[i], null));
+                    return b.append(')').toString();
+                }
+                return describe(t, off);
             }
-        } else if (s instanceof Ast.Repeat r) {
-            do {
-                step(r);
-                exec(r.body);
-                if (loopEnd()) break;
-            } while (eval(r.until) == 0);
-        } else if (s instanceof Ast.For f) {
-            double from = eval(f.from), to = eval(f.to), by = f.by == null ? 1 : eval(f.by);
-            if (by == 0) throw new StError(f.line, f.col, "for_by0");
-            store(f.var, from);
-            while (by > 0 ? eval(f.var) <= to : eval(f.var) >= to) {
-                step(f);
-                exec(f.body);
-                if (loopEnd()) break;
-                store(f.var, eval(f.var) + by);
-            }
-        } else if (s instanceof Ast.Case c) {
-            double v = eval(c.sel);
-            for (int i = 0; i < c.arms.size(); i++)
-                for (double[] r : c.ranges[i])
-                    if (v >= r[0] && v <= r[1]) {
-                        exec(c.arms.get(i).body());
-                        return;
-                    }
-            exec(c.els);
-        } else if (s instanceof Ast.Exit) ctl = 1;
-        else if (s instanceof Ast.Return) ctl = 2;
-    }
-
-    /** After a loop turn: EXIT leaves the loop (and is consumed), RETURN leaves everything. */
-    private boolean loopEnd() {
-        if (ctl == 1) {
-            ctl = 0;
-            return true;
-        }
-        return ctl == 2;
-    }
-
-    private void store(Ast.Expr target, double v) {
-        if (target instanceof Ast.Name n) {
-            v = n.type.norm(v);
-            if (n.ref != null) n.ref.set(v);
-            else values[n.slot] = v;
-        } else if (target instanceof Ast.Member m && m.ref != null) {
-            m.ref.set(m.type.norm(v));
-        } else if (target instanceof Ast.Member m) {
-            Fb fb = insts.get(m.fb).fb;
-            (m.output ? fb.out : fb.in)[m.pin] = m.type.norm(v);
+            default:
+                return t.show(ref != null ? t.norm(ref.getL()) : rt.w[off]);
         }
     }
 
-    private double eval(Ast.Expr e) {
-        if (e instanceof Ast.Lit l) return l.v;
-        if (e instanceof Ast.Name n) return n.ref != null ? n.type.norm(n.ref.get()) : values[n.slot];
-        if (e instanceof Ast.Member m) {
-            if (m.ref != null) return m.type.norm(m.ref.get());
-            Fb fb = insts.get(m.fb).fb;
-            return (m.output ? fb.out : fb.in)[m.pin];
-        }
-        if (e instanceof Ast.Unary u) {
-            double x = eval(u.e);
-            if (u.op.equals("-")) return u.type.norm(-x);
-            return u.type == Type.BOOL ? (x != 0 ? 0 : 1) : ~(int) x;
-        }
-        if (e instanceof Ast.Binary b) return binary(b);
-        if (e instanceof Ast.Call c) return call(c);
-        throw new StError(e.line, e.col, "cannot_eval");
-    }
-
-    private double binary(Ast.Binary b) {
-        // short-circuit is not IEC, but the result is the same for BOOL
-        double x = eval(b.a), y = eval(b.b);
-        Type t = b.type;
-        boolean ints = b.a.type == Type.INT && b.b.type == Type.INT;
-        return switch (b.op) {
-            case "AND" -> t == Type.BOOL ? (x != 0 && y != 0 ? 1 : 0) : (int) x & (int) y;
-            case "OR" -> t == Type.BOOL ? (x != 0 || y != 0 ? 1 : 0) : (int) x | (int) y;
-            case "XOR" -> t == Type.BOOL ? ((x != 0) ^ (y != 0) ? 1 : 0) : (int) x ^ (int) y;
-            case "=" -> x == y ? 1 : 0;
-            case "<>" -> x != y ? 1 : 0;
-            case "<" -> x < y ? 1 : 0;
-            case ">" -> x > y ? 1 : 0;
-            case "<=" -> x <= y ? 1 : 0;
-            case ">=" -> x >= y ? 1 : 0;
-            case "+" -> t.norm(x + y);
-            case "-" -> t.norm(x - y);
-            case "*" -> t.norm(x * y);
-            case "/" -> {
-                if (y == 0) throw new StError(b.line, b.col, "div0");
-                yield ints ? (int) x / (int) y : t.norm(x / y);
-            }
-            case "MOD" -> {
-                if (y == 0) throw new StError(b.line, b.col, "mod0");
-                yield (int) x % (int) y;
-            }
-            case "**" -> t.norm(Math.pow(x, y));
-            default -> throw new StError(b.line, b.col, "unknown_op", b.op);
+    private String showAt(Type t, int off, IoBridge.Ref ref, Code.Const c) {
+        return switch (t.kind()) {
+            case 'D' -> t.showD(c.dv);
+            case 'S' -> "'" + c.sv + "'";
+            default -> t.show(c.lv);
         };
     }
 
-    private double call(Ast.Call c) {
-        if (c.fn != null) {
-            double[] a = new double[c.args.size()];
-            for (int i = 0; i < a.length; i++) a[i] = eval(c.args.get(c.pins[i]).e());
-            double r = c.fn.eval().apply(a);
-            if (Double.isNaN(r)) throw new StError(c.line, c.col, "nan", c.fn.name());
-            return c.type.norm(r);
+    /** "Q=FALSE ET=T#0ms M=1": outputs, then the inner memory of a standard block. */
+    private String describe(Type t, int off) {
+        Compiler.Pou p = (Compiler.Pou) t.pou;
+        StringBuilder b = new StringBuilder();
+        for (Compiler.VarSym v : p.members)
+            if (v.role == 'O') b.append(b.length() > 0 ? " " : "").append(v.name).append('=').append(show(v.type, off + v.relOff, null));
+        if (p.nat != null) {
+            int base = p.nat.in().length + p.nat.out().length;
+            for (int i = 0; i < p.nat.memNames().length; i++) {
+                Type mt = p.nat.memT()[i];
+                String v = mt.kind() == 'D' ? fmt(Double.longBitsToDouble(rt.w[off + base + i])) : fmt(rt.w[off + base + i]);
+                b.append(b.length() > 0 ? " " : "").append(p.nat.memNames()[i]).append('=').append(v);
+            }
+        } else {
+            for (Compiler.VarSym v : p.members)
+                if (v.role == 'V' && !v.type.isAggregate()) b.append(b.length() > 0 ? " " : "").append(v.name).append('=').append(show(v.type, off + v.relOff, null));
         }
-        Fb fb = insts.get(c.fb).fb;
-        for (int i = 0; i < c.args.size(); i++) {
-            Ast.Arg a = c.args.get(i);
-            if (!a.out()) fb.in[c.pins[i]] = fb.def.inT()[c.pins[i]].norm(eval(a.e()));
-        }
-        fb.exec(dt);
-        for (int i = 0; i < c.args.size(); i++) {
-            Ast.Arg a = c.args.get(i);
-            if (a.out()) store(a.e(), fb.out[c.pins[i]]);
-        }
-        return fb.out[0];
+        return b.toString();
     }
 
-    // ------------------------------------------------------------------ check
-
-    private void error(Ast.Node n, String key, Object... args) { errors.add(new StError(n.line, n.col, key, args)); }
-
-    private void error(Ast.Node n, StError.Msg m) { errors.add(new StError(n.line, n.col, m.key(), m.args())); }
-
-    private void declare(List<Ast.Decl> decls) {
-        List<Double> init = new ArrayList<>();
-        for (Ast.Decl d : decls) {
-            String key = d.name.toUpperCase(Locale.ROOT);
-            if (symbols.containsKey(key)) {
-                error(d, "declared_twice", d.name);
-                continue;
-            }
-            if (Fb.def(d.name) != null || Funcs.find(d.name) != null) {
-                error(d, "reserved_name", d.name);
-                continue;
-            }
-            Fb.Def fd = Fb.def(d.typeName);
-            if (fd != null) {
-                if (d.at != null || d.init != null) error(d, "inst_no_init", fd.name());
-                Inst i = new Inst(d.name, fd.make().get(), false);
-                insts.add(i);
-                symbols.put(key, i);
-                continue;
-            }
-            Type t = Type.parse(d.typeName);
-            if (t == null) {
-                error(d, "unknown_type", d.typeName);
-                continue;
-            }
-            IoBridge.Ref ref = null;
-            if (d.at != null) {
-                ref = io.address(d.at);
-                if (ref == null) {
-                    error(d, "no_address", d.at);
-                    continue;
-                }
-                if ((ref.type() == Type.BOOL) != (t == Type.BOOL)) error(d, "addr_type", d.at, ref.type(), t);
-                if (d.init != null) error(d, "addr_no_init");
-            }
-            double v = 0;
-            if (d.init != null && ref == null) {
-                Double c = constant(d.init);
-                if (c == null) error(d.init, "init_const");
-                else {
-                    if (!assignable(t, d.init.type)) error(d.init, typeMismatch(t, d.init.type));
-                    v = t.norm(c);
-                }
-            }
-            Var var = new Var(d.name, t, ref == null ? init.size() : -1, ref, d.at);
-            if (ref == null) init.add(v);
-            vars.add(var);
-            symbols.put(key, var);
-        }
-        initial = new double[init.size()];
-        for (int i = 0; i < initial.length; i++) initial[i] = init.get(i);
+    private String describeShort(Type t, int off) {
+        Compiler.Pou p = (Compiler.Pou) t.pou;
+        for (Compiler.VarSym v : p.members) if (v.role == 'O') return v.name + "=" + show(v.type, off + v.relOff, null);
+        return p.name;
     }
 
-    /** Folds a constant expression (literals and operators), or null. Also types it. */
-    private Double constant(Ast.Expr e) {
-        if (e instanceof Ast.Lit l) return l.v;
-        if (e instanceof Ast.Unary u) {
-            Double x = constant(u.e);
-            if (x == null) return null;
-            check(u);
-            return u.op.equals("-") ? u.type.norm(-x) : u.type == Type.BOOL ? (x != 0 ? 0.0 : 1.0) : ~x.intValue();
-        }
-        if (e instanceof Ast.Binary b) {
-            if (constant(b.a) == null || constant(b.b) == null) return null;
-            int before = errors.size();
-            check(b);
-            if (errors.size() != before || b.type == null) return null;
-            return binary(b);
-        }
-        return null;
-    }
+    private static String fmt(double v) { return v == Math.rint(v) ? Long.toString((long) v) : String.format(Locale.ROOT, "%.2f", v); }
 
-    private static boolean assignable(Type to, Type from) { return to == from || to == Type.REAL && from == Type.INT; }
-
-    private static StError.Msg typeMismatch(Type to, Type from) {
-        String hint = to == Type.INT && from == Type.REAL ? "hint_real_int" : to == Type.INT && from == Type.BOOL ? "hint_bool_int"
-                : to == Type.BOOL && from == Type.INT ? "hint_int_bool" : to == Type.TIME ? "hint_time" : "hint_none";
-        return new StError.Msg("mismatch", from, to, new StError.Msg(hint));
-    }
-
-    private void checkBlock(List<Ast.Stmt> list, boolean inLoop) {
-        for (Ast.Stmt s : list) checkStmt(s, inLoop);
-    }
-
-    private void checkStmt(Ast.Stmt s, boolean inLoop) {
-        if (s instanceof Ast.Assign a) {
-            Type t = check(a.target);
-            Type v = check(a.value);
-            if (t != null && v != null && !assignable(t, v)) error(a, typeMismatch(t, v));
-            writable(a.target);
-        } else if (s instanceof Ast.CallStmt c) {
-            check(c.call);
-            if (c.call.fn != null) error(c.call, "fn_returns", c.call.fn.name());
-        } else if (s instanceof Ast.If f) {
-            for (Ast.Expr c : f.conds) bool(c, "IF");
-            for (List<Ast.Stmt> b : f.bodies) checkBlock(b, inLoop);
-            checkBlock(f.els, inLoop);
-        } else if (s instanceof Ast.While w) {
-            bool(w.cond, "WHILE");
-            checkBlock(w.body, true);
-        } else if (s instanceof Ast.Repeat r) {
-            checkBlock(r.body, true);
-            bool(r.until, "UNTIL");
-        } else if (s instanceof Ast.For f) {
-            Type t = check(f.var);
-            if (t != null && t != Type.INT) error(f.var, "for_counter");
-            writable(f.var);
-            for (Ast.Expr e : new Ast.Expr[] {f.from, f.to, f.by})
-                if (e != null && check(e) != null && e.type != Type.INT) error(e, "for_bounds");
-            checkBlock(f.body, true);
-        } else if (s instanceof Ast.Case c) {
-            Type t = check(c.sel);
-            if (t != null && t != Type.INT) error(c.sel, "case_sel");
-            c.ranges = new double[c.arms.size()][][];
-            for (int i = 0; i < c.arms.size(); i++) {
-                Ast.Arm arm = c.arms.get(i);
-                c.ranges[i] = new double[arm.labels().size()][];
-                for (int k = 0; k < arm.labels().size(); k++) {
-                    Ast.Expr[] lab = arm.labels().get(k);
-                    Double lo = constant(lab[0]), hi = constant(lab[1]);
-                    if (lo == null || hi == null) {
-                        error(lab[0], "case_labels");
-                        lo = hi = 0.0;
-                    }
-                    c.ranges[i][k] = new double[] {lo, hi};
-                }
-                checkBlock(arm.body(), inLoop);
-            }
-            checkBlock(c.els, inLoop);
-        } else if (s instanceof Ast.Exit && !inLoop) error(s, "exit_outside");
-    }
-
-    private void bool(Ast.Expr e, String what) {
-        Type t = check(e);
-        if (t != null && t != Type.BOOL) error(e, "needs_bool", what, t);
-    }
-
-    private void writable(Ast.Expr target) {
-        if (target instanceof Ast.Name n && n.ref != null && !n.ref.writable()) error(n, "read_only", n.name);
-        if (target instanceof Ast.Member m && m.ref != null && !m.ref.writable()) error(m, "measure", m.inst, m.field);
-        if (target instanceof Ast.Member m && m.ref == null && m.output) error(m, "block_output", m.inst, m.field);
-    }
-
-    /** Types an expression (and resolves its names); null after an error. */
-    private Type check(Ast.Expr e) {
-        Type t = typeOf(e);
-        e.type = t;
-        return t;
-    }
-
-    private Type typeOf(Ast.Expr e) {
-        if (e instanceof Ast.Lit l) return l.type;
-        if (e instanceof Ast.Name n) {
-            if (n.address) {
-                n.ref = io.address(n.name);
-                if (n.ref == null) {
-                    error(n, "no_address", n.name);
-                    return null;
-                }
-                return n.ref.type();
-            }
-            Object s = n.tag ? null : symbols.get(n.name.toUpperCase(Locale.ROOT));
-            if (s instanceof Var v) {
-                n.slot = v.slot;
-                n.ref = v.at;
-                return v.type;
-            }
-            if (s instanceof Inst i) {
-                error(n, "block_use", n.name, i.fb.def.name(), n.name, i.fb.def.out()[0]);
-                return null;
-            }
-            n.ref = io.tag(n.name);
-            if (n.ref != null) return n.ref.type();
-            error(n, n.tag ? "no_tag" : "unknown_var", n.name);
-            return null;
-        }
-        if (e instanceof Ast.Member m) {
-            Object s = symbols.get(m.inst.toUpperCase(Locale.ROOT));
-            if (!(s instanceof Inst i)) {
-                m.ref = s == null ? io.tag(m.inst + "." + m.field) : null;
-                if (m.ref != null) return m.ref.type();
-                error(m, s == null ? "not_instance_machine" : "not_instance", m.inst);
-                return null;
-            }
-            m.fb = insts.indexOf(i);
-            int o = i.fb.def.outPin(m.field);
-            if (o >= 0) {
-                m.output = true;
-                m.pin = o;
-                return i.fb.def.outT()[o];
-            }
-            int in = i.fb.def.inPin(m.field);
-            if (in >= 0) {
-                m.pin = in;
-                return i.fb.def.inT()[in];
-            }
-            error(m, "no_pin", i.fb.def.name(), m.field, String.join(", ", i.fb.def.in()), String.join(", ", i.fb.def.out()));
-            return null;
-        }
-        if (e instanceof Ast.Unary u) {
-            Type x = check(u.e);
-            if (x == null) return null;
-            if (u.op.equals("-")) {
-                if (x == Type.BOOL) error(u, "negate_bool");
-                return x == Type.BOOL ? null : x;
-            }
-            if (x == Type.REAL || x == Type.TIME) {
-                error(u, "not_type");
-                return null;
-            }
-            return x;
-        }
-        if (e instanceof Ast.Binary b) return binaryType(b);
-        if (e instanceof Ast.Call c) return callType(c);
-        return null;
-    }
-
-    private Type binaryType(Ast.Binary b) {
-        Type x = check(b.a), y = check(b.b);
-        if (x == null || y == null) return null;
-        String op = b.op;
-        switch (op) {
-            case "AND", "OR", "XOR" -> {
-                if (x == Type.BOOL && y == Type.BOOL) return Type.BOOL;
-                if (x == Type.INT && y == Type.INT) return Type.INT;
-            }
-            case "=", "<>" -> {
-                if (x == y || x.numeric() && y.numeric()) return Type.BOOL;
-            }
-            case "<", ">", "<=", ">=" -> {
-                if (x.numeric() && y.numeric() || x == Type.TIME && y == Type.TIME) return Type.BOOL;
-            }
-            case "+", "-" -> {
-                if (x == Type.TIME && y == Type.TIME) return Type.TIME;
-                if (x.numeric() && y.numeric()) return x == Type.REAL || y == Type.REAL ? Type.REAL : Type.INT;
-            }
-            case "*", "/" -> {
-                if (x == Type.TIME && y.numeric() || op.equals("*") && y == Type.TIME && x.numeric()) return Type.TIME;
-                if (x.numeric() && y.numeric()) return x == Type.REAL || y == Type.REAL ? Type.REAL : Type.INT;
-            }
-            case "MOD" -> {
-                if (x == Type.INT && y == Type.INT) return Type.INT;
-            }
-            case "**" -> {
-                if (x.numeric() && y.numeric()) return Type.REAL;
-            }
-            default -> { }
-        }
-        error(b, "op_between", op, x, y);
-        return null;
-    }
-
-    private Type callType(Ast.Call c) {
-        Funcs.Fn fn = Funcs.find(c.name);
-        if (fn != null) return functionType(c, fn);
-        Object s = symbols.get(c.name.toUpperCase(Locale.ROOT));
-        Inst inst = s instanceof Inst i ? i : null;
-        if (inst == null) {
-            Fb.Def def = Fb.def(c.name);
-            if (def == null) {
-                error(c, s instanceof Var ? "var_not_block" : "unknown_fn", c.name);
-                return null;
-            }
-            // an inline call: its own hidden instance for this place in the program
-            inst = new Inst(def.name() + "@" + c.line + ":" + c.col, def.make().get(), true);
-            insts.add(inst);
-            symbols.put(inst.name.toUpperCase(Locale.ROOT), inst);
-        }
-        c.fb = insts.indexOf(inst);
-        Fb.Def def = inst.fb.def;
-        c.pins = new int[c.args.size()];
-        boolean named = false;
-        for (int i = 0; i < c.args.size(); i++) {
-            Ast.Arg a = c.args.get(i);
-            Type at = a.out() ? null : check(a.e());
-            if (a.name() == null) {
-                if (named || i >= def.in().length) {
-                    error(a.e(), "too_many_inputs", def.name(), String.join(", ", def.in()));
-                    continue;
-                }
-                c.pins[i] = i;
-            } else {
-                named = true;
-                int pin = a.out() ? def.outPin(a.name()) : def.inPin(a.name());
-                if (pin < 0) {
-                    error(a.e(), a.out() ? "no_output" : "no_input", def.name(), a.name(), String.join(", ", a.out() ? def.out() : def.in()));
-                    continue;
-                }
-                c.pins[i] = pin;
-                if (a.out()) {
-                    Type tt = check(a.e());
-                    if (!(a.e() instanceof Ast.Name) && !(a.e() instanceof Ast.Member)) error(a.e(), "arrow_var");
-                    else if (tt != null && !assignable(tt, def.outT()[pin])) error(a.e(), typeMismatch(tt, def.outT()[pin]));
-                    writable(a.e());
-                    continue;
-                }
-            }
-            Type want = def.inT()[c.pins[i]];
-            if (at != null && !assignable(want, at)) error(a.e(), "prefixed", def.name() + "." + def.in()[c.pins[i]], typeMismatch(want, at));
-        }
-        return def.outT()[0];
-    }
-
-    private Type functionType(Ast.Call c, Funcs.Fn fn) {
-        int n = c.args.size();
-        if (n == 0 || !fn.variadic() && n != fn.params().length || fn.variadic() && n < fn.params().length) {
-            error(c, fn.variadic() ? "fn_args_min" : "fn_args", fn.name(), fn.params().length, fn.name(), String.join(", ", fn.params()));
-            for (Ast.Arg a : c.args) check(a.e());
-            return null;
-        }
-        c.fn = fn;
-        c.pins = new int[n];
-        for (int i = 0; i < n; i++) c.pins[i] = i;
-        // named arguments (LIMIT(MN := 0, IN := x, MX := 10)): put them in parameter order
-        if (c.args.get(0).name() != null && !fn.variadic()) {
-            for (int i = 0; i < n; i++) {
-                int found = -1;
-                for (int k = 0; k < n; k++) if (fn.params()[i].equalsIgnoreCase(String.valueOf(c.args.get(k).name()))) found = k;
-                if (found < 0) {
-                    error(c, "fn_needs", fn.name(), fn.params()[i]);
-                    return null;
-                }
-                c.pins[i] = found;
-            }
-        }
-        Type common = null;
-        boolean bad = false;
-        for (int i = 0; i < n; i++) {
-            Ast.Expr e = c.args.get(c.pins[i]).e();
-            Type t = check(e);
-            if (t == null) {
-                bad = true;
-                continue;
-            }
-            Type want = fn.types()[Math.min(i, fn.types().length - 1)];
-            if (want != null) {
-                if (!assignable(want, t)) {
-                    error(e, "prefixed", fn.name(), typeMismatch(want, t));
-                    bad = true;
-                }
-            } else if (i >= fn.commonFrom()) {
-                if (common == null) common = t;
-                else if (common != t) {
-                    if (common.numeric() && t.numeric()) common = Type.REAL;
-                    else {
-                        error(e, "fn_mix", fn.name(), common, t);
-                        bad = true;
-                    }
-                }
-            }
-        }
-        if (bad) return null;
-        Type r = fn.result() != null ? fn.result() : common;
-        if (fn.result() == null && r == Type.BOOL && !fn.name().equals("SEL") && !fn.name().equals("MUX")) {
-            error(c, "fn_numbers", fn.name());
-            return null;
-        }
-        return r;
-    }
+    private static String fmt(long v) { return Long.toString(v); }
 }

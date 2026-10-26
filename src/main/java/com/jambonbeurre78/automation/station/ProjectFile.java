@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 public final class ProjectFile {
     private ProjectFile() {}
 
-    public static final String FORMAT = "nx-studio-1";
+    /** Written format. nx-studio-1 files are read too: their Structured Text blocks run in the compatibility mode (stVersion 1). */
+    public static final String FORMAT = "nx-studio-2", FORMAT_1 = "nx-studio-1";
     private static final String[] OUT = {"", "COIL", "SET", "RESET", "TON", "TOF", "CTU", "RES"};
     private static final String[] GATE = {"AND", "OR", "XOR"};
     private static final Pattern ADDR = Pattern.compile("%?(MW|IW|QW|[IQMTCDSX])(\\d+)(?:\\.(\\d+))?", Pattern.CASE_INSENSITIVE);
@@ -49,7 +50,10 @@ public final class ProjectFile {
                 p.select(i);
                 JsonObject o = new JsonObject();
                 o.addProperty("name", p.blocks.get(i).name);
-                if (p.blocks.get(i).st != null) o.addProperty("st", p.blocks.get(i).st);
+                if (p.blocks.get(i).st != null) {
+                    o.addProperty("st", p.blocks.get(i).st);
+                    o.addProperty("stVersion", p.blocks.get(i).stLegacy ? 1 : 2);
+                }
                 else o.add("networks", writeNets(p));
                 bl.add(o);
             }
@@ -163,7 +167,7 @@ public final class ProjectFile {
         } catch (Exception ex) {
             throw new Problems(List.of("JSON: " + ex.getMessage()));
         }
-        if (root.has("format") && !FORMAT.equals(str(root.get("format"))))
+        if (root.has("format") && !FORMAT.equals(str(root.get("format"))) && !FORMAT_1.equals(str(root.get("format"))))
             err.add("format: expected \"" + FORMAT + "\"");
         // tags first: the networks use their names
         if (root.has("tags")) {
@@ -214,7 +218,8 @@ public final class ProjectFile {
                     String src = str(bo.get("st"));
                     if (src.length() > Plc.MAX_ST) err.add("blocks[" + i + "].st: at most " + Plc.MAX_ST + " characters");
                     p.blocks.get(idx).st = Plc.cleanSt(src);
-                    var c = com.jambonbeurre78.automation.iec.StProgram.compile(p.blocks.get(idx).st, p.stBridge());
+                    p.blocks.get(idx).stLegacy = !bo.has("stVersion") || bo.get("stVersion").getAsInt() < 2;   // no version: written for the first language
+                    var c = com.jambonbeurre78.automation.iec.StProgram.compile(p.blocks.get(idx).st, p.stBridge(p.blocks.get(idx)));
                     for (var e : c.errors()) err.add("blocks[" + i + "].st " + e);
                     continue;
                 }

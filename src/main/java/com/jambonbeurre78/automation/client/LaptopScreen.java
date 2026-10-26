@@ -1929,7 +1929,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             stCheck = null;
         }
         if (live != null) live.peerNames = peers;
-        if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge());
+        if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge(bl));
         // live values: the online block compiled here with the online state, while monitoring the same program
         java.util.Map<String, String> liveMap = null;
         String fault = null;
@@ -1937,14 +1937,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int bi = live.blockIndex(bl.name);
             Plc.Block lb = bi >= 0 ? live.blocks.get(bi) : null;
             if (lb != null && lb.st != null) {
-                if (stLive == null || !stLive.source.equals(lb.st)) stLive = com.jambonbeurre78.automation.iec.StProgram.compile(lb.st, live.stBridge());
+                if (stLive == null || !stLive.source.equals(lb.st)) stLive = com.jambonbeurre78.automation.iec.StProgram.compile(lb.st, live.stBridge(lb));
                 CompoundTag stt = b.online.getCompound("State");
-                java.util.Map<String, Double> m = new java.util.HashMap<>();
+                java.util.Map<String, Object> m = new java.util.HashMap<>();
                 for (var e : stt.getList("BlockState", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                     CompoundTag c = (CompoundTag) e;
                     if (!c.getString("Block").equals(bl.name)) continue;
-                    CompoundTag v = c.getCompound("Vars");
-                    for (String k : v.getAllKeys()) m.put(k, v.getDouble(k));
+                    m = Plc.varsFromTag(c.getCompound("Vars"));
                     if (c.contains("Fault")) fault = Tx.stFault(c);
                 }
                 stLive.loadState(m);
@@ -1956,14 +1955,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     liveMap.put(k, com.jambonbeurre78.automation.plc.Plc.BOOL_SIGNALS.contains(key) ? (v != 0 ? "TRUE" : "FALSE")
                             : v == Math.rint(v) ? Integer.toString((int) v) : String.format(java.util.Locale.ROOT, "%.1f", v));
                 }
-                for (var v : stLive.vars()) liveMap.put(v.name.toUpperCase(java.util.Locale.ROOT), v.type.show(stLive.get(v.name)));
-                for (var in : stLive.instances()) {
-                    if (in.hidden) continue;
-                    String n = in.name.toUpperCase(java.util.Locale.ROOT);
-                    liveMap.put(n, in.fb.def.out()[0] + "=" + in.fb.def.outT()[0].show(in.fb.out[0]));
-                    for (int i = 0; i < in.fb.out.length; i++) liveMap.put(n + "." + in.fb.def.out()[i].toUpperCase(java.util.Locale.ROOT), in.fb.def.outT()[i].show(in.fb.out[i]));
-                    for (int i = 0; i < in.fb.in.length; i++) liveMap.put(n + "." + in.fb.def.in()[i].toUpperCase(java.util.Locale.ROOT), in.fb.def.inT()[i].show(in.fb.in[i]));
-                }
+                liveMap.putAll(stLive.liveMap());
             }
         }
         // header: status of the text

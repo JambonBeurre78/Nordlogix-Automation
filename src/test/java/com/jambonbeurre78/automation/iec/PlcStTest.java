@@ -12,6 +12,7 @@ class PlcStTest {
     private static Plc plc(String st) {
         Plc p = new Plc();
         p.blocks.get(1).st = st;   // PROGRAM, called by OB1
+        p.blocks.get(1).stLegacy = true;   // the first language: INT is 32 bits, %MW are REAL
         p.tags.put(Operand.of(Operand.I, 0), new String[] {"Start_PB", ""});
         p.running = true;
         return p;

@@ -78,7 +78,7 @@ class StProgramTest {
             a.scan(50);
         }
         assertEquals(2, a.get("n"));
-        Map<String, Double> saved = new HashMap<>(a.saveState());
+        Map<String, Object> saved = new HashMap<>(a.saveState());
         // the world reloads: a new program object, its state from the save, the button still held
         StProgram b = ok(src);
         b.loadState(saved);
@@ -95,8 +95,10 @@ class StProgramTest {
     }
 
     @Test
-    void freshEdgeDetectorDoesNotFireOnFirstScan() {
+    void freshEdgeDetectorFiresOnTheFirstScanLikeAnIecBlock() {
         StProgram p = ok("VAR btn : BOOL := TRUE; q : BOOL; END_VAR q := R_TRIG(CLK := btn);");
+        p.scan(50);
+        assertTrue(p.getBool("q"), "the memory of R_TRIG starts FALSE");
         p.scan(50);
         assertFalse(p.getBool("q"));
     }
@@ -128,7 +130,7 @@ class StProgramTest {
     @Test
     void bitsSelectionConversions() {
         StProgram p = ok("""
-                VAR a, b, c, d, e, f, g : INT; r : REAL; s : BOOL; END_VAR
+                VAR a, b, e, f, g : INT; c, d : DWORD; r : REAL; s : BOOL; END_VAR
                 a := SHL(1, 4); b := SHR(256, 4); c := ROL(16#80000000, 1); d := ROR(1, 1);
                 e := SEL(TRUE, 1, 2); f := MUX(2, 10, 20, 30); g := REAL_TO_INT(2.6) + BOOL_TO_INT(TRUE);
                 r := INT_TO_REAL(7) / 2; s := INT_TO_BOOL(3);
@@ -137,7 +139,7 @@ class StProgramTest {
         assertEquals(16, p.get("a"));
         assertEquals(16, p.get("b"));
         assertEquals(1, p.get("c"));
-        assertEquals(Integer.MIN_VALUE, p.get("d"));
+        assertEquals(0x80000000L, p.getLong("d"));
         assertEquals(2, p.get("e"));
         assertEquals(30, p.get("f"));
         assertEquals(4, p.get("g"));
@@ -170,32 +172,33 @@ class StProgramTest {
 
     @Test
     void timersCountTime() {
+        // IEC timing: the scan where IN rises is time 0; every output changes exactly PT after its edge
         StProgram p = ok("""
                 VAR go : BOOL; t1 : TON; t2 : TOF; t3 : TP; a, b, c : BOOL; END_VAR
                 t1(IN := go, PT := T#200ms); t2(IN := go, PT := T#100ms); t3(IN := go, PT := T#150ms);
                 a := t1.Q; b := t2.Q; c := t3.Q;
                 """);
         p.set("go", true);
-        p.scan(50);
-        p.scan(50);   // fresh TP: a rising edge on the first scan counts only from FALSE
-        assertFalse(p.getBool("a"));
-        assertTrue(p.getBool("b"));
-        p.scan(50);
-        p.scan(50);
-        assertTrue(p.getBool("a"), "TON after 200 ms");
+        StringBuilder ton = new StringBuilder(), tp = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            p.scan(50);
+            ton.append(p.getBool("a") ? 'X' : '.');
+            tp.append(p.getBool("c") ? 'X' : '.');
+            assertTrue(p.getBool("b"), "TOF is TRUE while IN is TRUE");
+        }
+        assertEquals("....XX", ton.toString(), "TON after 200 ms");
+        assertEquals("XXX...", tp.toString(), "TP pulse of 150 ms (3 scans)");
         p.set("go", false);
-        p.scan(50);
-        assertTrue(p.getBool("b"));
-        p.scan(50);
-        assertFalse(p.getBool("b"), "TOF 100 ms after IN falls");
-        p.set("go", true);   // TP: pulse of 150 ms
+        StringBuilder tof = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            p.scan(50);
+            tof.append(p.getBool("b") ? 'X' : '.');
+        }
+        assertEquals("XX..", tof.toString(), "TOF 100 ms after IN falls");
+        assertFalse(p.getBool("a"));
+        p.set("go", true);   // a new pulse
         p.scan(50);
         assertTrue(p.getBool("c"));
-        p.scan(50);
-        p.scan(50);
-        assertTrue(p.getBool("c"));
-        p.scan(50);
-        assertFalse(p.getBool("c"));
     }
 
     @Test
@@ -312,7 +315,7 @@ class StProgramTest {
         p.set("btn", true);
         p.scan(50);
         String s = p.watch().stream().filter(r -> r[0].equals("e")).findFirst().orElseThrow()[2];
-        assertTrue(s.contains("Q=FALSE") && s.contains("M=1"), s);
+        assertTrue(s.contains("Q=TRUE") && s.contains("M=1"), s);
     }
 
     @Test

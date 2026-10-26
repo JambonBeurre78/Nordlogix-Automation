@@ -12,6 +12,8 @@ public final class StError extends RuntimeException {
     public final int line, col;
     public final String key;
     public final Object[] args;
+    /** Run-time faults: the block (function, function block, program) that was running; null for compile errors. */
+    public String where;
 
     public StError(int line, int col, String key, Object... args) {
         super(StMsgs.format(key, args));
@@ -22,5 +24,7 @@ public final class StError extends RuntimeException {
     }
 
     @Override
-    public String toString() { return (line > 0 ? "line " + line + ":" + col + ": " : "") + getMessage(); }
+    public String toString() {
+        return (line > 0 ? "line " + line + ":" + col + (where != null && !where.isEmpty() ? " (" + where + ")" : "") + ": " : "") + getMessage();
+    }
 }

@@ -35,7 +35,7 @@ public final class Compiler {
             p.select(i);
             Plc.Block b = p.blocks.get(i);
             if (b.st != null) {
-                var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, p.stBridge());
+                var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, p.stBridge(b));
                 for (var e : c.errors()) res.error(e.line - 1, "info.mcautomation.compile.st", b.name + ": " + e.getMessage());
                 continue;
             }

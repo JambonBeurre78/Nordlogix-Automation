@@ -42,8 +42,17 @@ public final class Plc {
         @javax.annotation.Nullable public String st;
         /** The compiled program (built on the first call after a change, null until then). */
         public transient com.jambonbeurre78.automation.iec.StProgram compiled;
-        /** Saved state waiting for the compiled program. */
-        java.util.Map<String, Double> stState;
+        /** Saved state waiting for the compiled program (Long, Double or String values). */
+        java.util.Map<String, Object> stState;
+        /** A program written for the first versions of the language (32-bit INT, REAL word addresses): compiled in the compatible mode. */
+        public boolean stLegacy;
+        /** Pending restart of the program: 0 none, 1 warm, 2 cold (applied on the next scan). */
+        int restart;
+        /** Cache of the check "does this source define types or blocks" (the library of the other blocks). */
+        transient String libFor;
+        transient boolean isLib;
+        /** What the compiled program was built with (sources of the library blocks), to recompile when one changes. */
+        transient int libKey;
 
         public Block(String name) {
             this.name = name;
@@ -424,9 +433,15 @@ public final class Plc {
         scans++;
         solveNumbers();
         int keep = active;
+        stFault = false;
         select(0);
         solveBlock(0);
         select(keep);
+        if (stFault) {
+            // a runtime fault of a Structured Text block (index out of range, division by zero, endless loop): the CPU goes to STOP
+            for (Block b : blocks) if (b.compiled != null && b.compiled.fault() != null) faultBlock = b.name;
+            stop();
+        }
         return out;
     }
 
@@ -539,28 +554,71 @@ public final class Plc {
 
     /** Compiles an ST block if needed (keeping its variables by name) and runs one scan of it. */
     private void runSt(Block b) {
-        StBridge io = new StBridge();
-        if (b.compiled == null || !b.compiled.source.equals(b.st)) {
-            java.util.Map<String, Double> keep = b.compiled != null ? b.compiled.saveState() : b.stState;
+        StBridge io = new StBridge(b);
+        int key = io.libraryKey();
+        if (b.compiled == null || !b.compiled.source.equals(b.st) || b.libKey != key) {
+            java.util.Map<String, Object> keep = b.compiled != null ? b.compiled.saveState() : b.stState;
             b.compiled = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, io);
+            b.libKey = key;
             if (keep != null) b.compiled.loadState(keep);
             b.stState = null;
         }
+        if (b.restart != 0) {
+            if (!b.stLegacy) {
+                if (b.restart == 2) b.compiled.coldStart();
+                else b.compiled.warmStart();
+            } else b.compiled.clearFault();
+            b.restart = 0;
+        }
         b.compiled.scan(50);
+        if (b.compiled.fault() != null) stFault = true;
     }
+
+    /** Set when a Structured Text block faulted during the scan: the CPU goes to STOP at the end of it. */
+    private boolean stFault;
+    /** The block that stopped the CPU with a fault (until the next start), for the engineering tool. */
+    @javax.annotation.Nullable public transient String faultBlock;
 
     /** Compiles every ST block without running it: the errors, for the engineering tool and the download check. */
     public java.util.List<String> stErrors() {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (Block b : blocks) {
             if (b.st == null) continue;
-            var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, new StBridge());
+            var c = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, new StBridge(b));
             for (var e : c.errors()) out.add(b.name + " " + e);
         }
         return out;
     }
 
-    public com.jambonbeurre78.automation.iec.IoBridge stBridge() { return new StBridge(); }
+    /** The bridge of a block (its mode, the library of the other blocks). */
+    public com.jambonbeurre78.automation.iec.IoBridge stBridge(@javax.annotation.Nullable Block b) { return new StBridge(b); }
+
+    public com.jambonbeurre78.automation.iec.IoBridge stBridge() { return new StBridge(blocks.get(Math.max(0, Math.min(active, blocks.size() - 1)))); }
+
+    /** Game time for the clocks of Structured Text (GAME_TOD, GAME_DAY): ticks of the world, set by the cabinet before each scan. */
+    public transient long dayTime;
+
+    /**
+     * Start the CPU. A warm start (RUN) gives the non-retentive variables of the Structured Text blocks their start value and
+     * keeps the RETAIN ones; a cold start (RUN cold) resets everything, the ladder memory (M bits, MW, counters) too.
+     * Blocks of the first language version (compatibility mode) go on where they stopped, like before.
+     */
+    public void start(boolean cold) {
+        for (Block b : blocks) if (b.st != null) b.restart = cold ? 2 : 1;
+        if (cold) {
+            java.util.Arrays.fill(mem, false);
+            java.util.Arrays.fill(mw, 0f);
+            java.util.Arrays.fill(x, false);
+            java.util.Arrays.fill(counter, 0);
+            java.util.Arrays.fill(counterDone, false);
+            for (Block b : blocks) {
+                for (boolean[] e : b.edgeMem) java.util.Arrays.fill(e, false);
+                b.edgeSeeded = false;
+            }
+        }
+        faultBlock = null;
+        running = true;
+    }
 
     /** The named machines of the network, as Structured Text sees them (UNIT.KEY); set by the cabinet before each scan. */
     public interface External {
@@ -585,12 +643,77 @@ public final class Plc {
             "START_CMD", "RUN", "START", "RESET", "ONLINE"),
             COMMANDS = java.util.Set.of("RUN", "RATE_SP", "START", "THROTTLE", "SPEED", "RESET");
 
+    private static final java.util.regex.Pattern TYPED = java.util.regex.Pattern.compile("([IQM])([XBWD])(\\d+)(?:\\.(\\d))?");
+    private static final java.util.regex.Pattern LIB_WORDS = java.util.regex.Pattern.compile("(?i)\\b(FUNCTION|FUNCTION_BLOCK|TYPE)\\b");
+
     /** The PLC as seen from Structured Text: absolute addresses and tags. */
     final class StBridge implements com.jambonbeurre78.automation.iec.IoBridge {
+        private final Block self;
+
+        StBridge(@javax.annotation.Nullable Block self) { this.self = self; }
+
+        @Override public boolean legacy() { return self != null && self.stLegacy; }
+
+        /** The other ST blocks that define types, functions or function blocks. */
+        @Override public java.util.List<String> library() {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (Block b : blocks) if (b != self && b.st != null && defines(b)) l.add(b.st);
+            return l;
+        }
+
+        int libraryKey() {
+            int h = 1;
+            for (String s : library()) h = h * 31 + s.hashCode();
+            return h;
+        }
+
+        private boolean defines(Block b) {
+            if (b.libFor != b.st) {
+                b.libFor = b.st;
+                b.isLib = LIB_WORDS.matcher(b.st).find();
+            }
+            return b.isLib;
+        }
+
+        @Override public long clock(int which) {
+            return switch (which) {
+                case 0 -> System.currentTimeMillis();
+                case 1 -> (dayTime % 24000 * 3600 + 6 * 3_600_000L) % 86_400_000L;   // tick 0 of the day is 06:00
+                default -> dayTime / 24000;
+            };
+        }
+
         @Override
-        public Ref address(String a) {
-            int op = parseAddress(a);
-            return op < 0 ? null : ref(op);
+        public Ref address(String a) { return address(a, null); }
+
+        @Override
+        public Ref address(String a, com.jambonbeurre78.automation.iec.Type want) {
+            String u = a.toUpperCase(java.util.Locale.ROOT);
+            var m = TYPED.matcher(u);
+            if (m.matches()) {
+                char area = m.group(1).charAt(0), size = m.group(2).charAt(0);
+                int n = Integer.parseInt(m.group(3));
+                int ar = area == 'I' ? Operand.I : area == 'Q' ? Operand.Q : Operand.M;
+                switch (size) {
+                    case 'X' -> {
+                        if (m.group(4) == null) return null;
+                        int op = parseAddress(area + m.group(3) + "." + m.group(4));
+                        return op < 0 ? null : bitRef(op);
+                    }
+                    case 'B' -> {
+                        return n < 4 && m.group(4) == null ? new ByteRef(ar, n) : null;
+                    }
+                    default -> {
+                        if (m.group(4) != null) return null;
+                        int wa = area == 'I' ? Operand.IW : area == 'Q' ? Operand.QW : Operand.MW;
+                        if (n >= Operand.SIZE[wa]) return null;
+                        return numRef(Operand.of(wa, n), want, size == 'D');
+                    }
+                }
+            }
+            int op = parseAddress(u);
+            if (op < 0) return null;
+            return Operand.numeric(op) ? numRef(op, want, false) : bitRef(op);
         }
 
         @Override
@@ -598,7 +721,8 @@ public final class Plc {
             int dot = name.indexOf('.');
             if (dot > 0) return external(name.substring(0, dot).toUpperCase(java.util.Locale.ROOT), name.substring(dot + 1).toUpperCase(java.util.Locale.ROOT));
             Integer op = findTag(name);
-            return op == null ? null : ref(op);
+            if (op == null) return null;
+            return Operand.numeric(op) ? new NumRef(op, com.jambonbeurre78.automation.iec.Type.REAL) : bitRef(op);   // tags of numbers are REAL (the tag table says Real)
         }
 
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
@@ -617,21 +741,75 @@ public final class Plc {
             };
         }
 
-        private Ref ref(int op) {
-            boolean num = Operand.numeric(op);
+        /** Word areas: INT (or DINT) like a real PLC; REAL when the program asks for the float cell (x AT %MD0 : REAL) or in compatibility mode. */
+        private Ref numRef(int op, @javax.annotation.Nullable com.jambonbeurre78.automation.iec.Type want, boolean dword) {
+            boolean real = legacy() || want != null && want.isReal();
+            return new NumRef(op, real ? com.jambonbeurre78.automation.iec.Type.REAL : dword ? com.jambonbeurre78.automation.iec.Type.DINT : com.jambonbeurre78.automation.iec.Type.INT);
+        }
+
+        private Ref bitRef(int op) {
             int area = Operand.area(op);
-            boolean writable = num ? area != Operand.IW : area == Operand.Q || area == Operand.M || area == Operand.D || area == Operand.S;
+            boolean writable = area == Operand.Q || area == Operand.M || area == Operand.D || area == Operand.S;
             return new Ref() {
-                @Override public com.jambonbeurre78.automation.iec.Type type() {
-                    return num ? com.jambonbeurre78.automation.iec.Type.REAL : com.jambonbeurre78.automation.iec.Type.BOOL;
-                }
-                @Override public double get() { return num ? value(op) : bit(op) ? 1 : 0; }
+                @Override public com.jambonbeurre78.automation.iec.Type type() { return com.jambonbeurre78.automation.iec.Type.BOOL; }
+                @Override public double get() { return bit(op) ? 1 : 0; }
                 @Override public boolean writable() { return writable; }
-                @Override public void set(double v) {
-                    if (num) setValue(op, (float) v);
-                    else setBit(op, v != 0);
-                }
+                @Override public void set(double v) { setBit(op, v != 0); }
             };
+        }
+    }
+
+    /** A cell of the word areas (MW, IW, QW) seen as REAL, INT or DINT. */
+    final class NumRef implements com.jambonbeurre78.automation.iec.IoBridge.Ref {
+        private final int op;
+        private final com.jambonbeurre78.automation.iec.Type t;
+
+        NumRef(int op, com.jambonbeurre78.automation.iec.Type t) {
+            this.op = op;
+            this.t = t;
+        }
+
+        @Override public com.jambonbeurre78.automation.iec.Type type() { return t; }
+
+        @Override public double get() { return value(op); }
+
+        @Override public long getL() {
+            double v = Math.rint(value(op));
+            return v <= t.min() ? t.min() : v >= t.max() ? t.max() : (long) v;
+        }
+
+        @Override public boolean writable() { return Operand.area(op) != Operand.IW; }
+
+        @Override public void set(double v) { setValue(op, (float) v); }
+
+        @Override public void setL(long v) { setValue(op, (float) v); }
+    }
+
+    /** Bits 8n..8n+7 of the I, Q or M bits as one BYTE (bit 0 is the least significant). */
+    final class ByteRef implements com.jambonbeurre78.automation.iec.IoBridge.Ref {
+        private final int area, n;
+
+        ByteRef(int area, int n) {
+            this.area = area;
+            this.n = n;
+        }
+
+        @Override public com.jambonbeurre78.automation.iec.Type type() { return com.jambonbeurre78.automation.iec.Type.BYTE; }
+
+        @Override public double get() { return getL(); }
+
+        @Override public long getL() {
+            long v = 0;
+            for (int i = 0; i < 8; i++) if (bit(Operand.of(area, n * 8 + i))) v |= 1L << i;
+            return v;
+        }
+
+        @Override public boolean writable() { return area != Operand.I; }
+
+        @Override public void set(double v) { setL((long) v); }
+
+        @Override public void setL(long v) {
+            for (int i = 0; i < 8; i++) setBit(Operand.of(area, n * 8 + i), (v >> i & 1) != 0);
         }
     }
 
@@ -702,7 +880,10 @@ public final class Plc {
         net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
         for (String x : b.titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
         t.put("Titles", ti);
-        if (b.st != null) t.putString("St", b.st);
+        if (b.st != null) {
+            t.putString("St", b.st);
+            t.putInt("StVer", b.stLegacy ? 1 : 2);
+        }
     }
 
     private static void loadBlock(Block b, CompoundTag t) {
@@ -716,6 +897,7 @@ public final class Plc {
         net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
         for (int r = 0; r < RUNGS; r++) b.titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
         b.st = t.contains("St") ? cleanSt(t.getString("St")) : null;
+        b.stLegacy = b.st != null && t.getInt("StVer") < 2;   // saved before the IEC types: compatibility mode
     }
 
     /** ST text as typed, without control characters other than new lines and tabs, at most MAX_ST long. */
@@ -855,7 +1037,7 @@ public final class Plc {
     public void loadProgram(CompoundTag t) {
         int keep = active;
         // variables of ST blocks live on through a new download of the program (by block and variable name)
-        java.util.Map<String, java.util.Map<String, Double>> stKeep = new java.util.HashMap<>();
+        java.util.Map<String, java.util.Map<String, Object>> stKeep = new java.util.HashMap<>();
         for (Block b : blocks) {
             var m = b.compiled != null ? b.compiled.saveState() : b.stState;
             if (m != null) stKeep.put(b.name, m);
@@ -919,7 +1101,7 @@ public final class Plc {
         t.putInt("X", pack(x));
         net.minecraft.nbt.ListTag sts = new net.minecraft.nbt.ListTag();
         for (Block b : blocks) {
-            java.util.Map<String, Double> m = b.compiled != null ? b.compiled.saveState() : b.stState;
+            java.util.Map<String, Object> m = b.compiled != null ? b.compiled.saveState() : b.stState;
             boolean edge = false;
             for (int r = 0; r < RUNGS; r++) for (int c = 0; c < 2 * COLS; c++) edge |= kind(b.contacts[r][c]) >= POS;
             if (m == null && !edge) continue;
@@ -927,7 +1109,11 @@ public final class Plc {
             c.putString("Block", b.name);
             if (m != null) {
                 CompoundTag v = new CompoundTag();
-                m.forEach(v::putDouble);
+                m.forEach((k, o) -> {
+                    if (o instanceof Long l) v.putLong(k, l);
+                    else if (o instanceof Double d) v.putDouble(k, d);
+                    else if (o instanceof String str) v.putString(k, str);
+                });
                 c.put("Vars", v);
             }
             if (b.compiled != null && b.compiled.fault() != null) {
@@ -980,9 +1166,7 @@ public final class Plc {
             if (bi < 0) continue;
             Block b = blocks.get(bi);
             if (c.contains("Vars")) {
-                java.util.Map<String, Double> m = new java.util.HashMap<>();
-                CompoundTag vt = c.getCompound("Vars");
-                for (String k : vt.getAllKeys()) m.put(k, vt.getDouble(k));
+                java.util.Map<String, Object> m = varsFromTag(c.getCompound("Vars"));
                 if (b.compiled != null) b.compiled.loadState(m);
                 else b.stState = m;
             }
@@ -990,6 +1174,22 @@ public final class Plc {
             for (int r = 0; r < RUNGS && r < e.length; r++) unpack(e[r], b.edgeMem[r]);
             b.edgeSeeded = false;
         }
+    }
+
+    /** The saved variables of an ST block (Long, Double or String values; saves of the first versions hold doubles only). */
+    public static java.util.Map<String, Object> varsFromTag(CompoundTag vt) {
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        for (String k : vt.getAllKeys()) {
+            net.minecraft.nbt.Tag tg = vt.get(k);
+            if (tg == null) continue;
+            switch (tg.getId()) {
+                case net.minecraft.nbt.Tag.TAG_LONG -> m.put(k, vt.getLong(k));
+                case net.minecraft.nbt.Tag.TAG_STRING -> m.put(k, vt.getString(k));
+                case net.minecraft.nbt.Tag.TAG_DOUBLE -> m.put(k, vt.getDouble(k));
+                default -> { }
+            }
+        }
+        return m;
     }
 
     private static int[] bits(float[] f) {
