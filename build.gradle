@@ -100,6 +100,11 @@ dependencies {
     // (several jars separated by commas: MDG itself needs Create Deco and Copycats+)
     if (project.hasProperty('mdg')) {
         project.property('mdg').toString().split(',').each { localRuntime files(it) }
+        if (!project.property('mdg').toString().contains(',')) {
+            // MDG's required block mods (when only its jar is given)
+            localRuntime("maven.modrinth:create-deco:2.1.3") { transitive = false }
+            localRuntime("maven.modrinth:copycats:3.0.9+mc.1.21.1-neoforge") { transitive = false }
+        }
     }
     // Applied Energistics 2 (optional): the ME coupler. -Pae2=true runs the dev game with it (and GuideME, which it needs)
     // AE2 is required now: the whole automation bus is the ME network. The full jar is needed to extend AEBasePart.

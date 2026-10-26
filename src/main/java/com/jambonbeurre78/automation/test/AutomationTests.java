@@ -883,8 +883,22 @@ public final class AutomationTests {
         return (net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket) be.getUpdatePacket();
     }
 
-    private static net.minecraft.server.level.ServerPlayer player(GameTestHelper h) {
-        return h.makeMockServerPlayerInLevel();
+    private static int mockPlayers;
+
+    /**
+     * A server player that is not in the level (bare connection): GameTestHelper.makeMockServerPlayerInLevel() would add it
+     * to the level, where other mods (Create, Copycats+, MDG...) send it payloads its bare test connection refuses, which
+     * crashes the tick loop as soon as one of them is on the classpath.
+     */
+    public static net.minecraft.server.level.ServerPlayer player(GameTestHelper h) {
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("mock" + mockPlayers).getBytes()), "mock-" + mockPlayers++);
+        var p = new net.minecraft.server.level.ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile, net.minecraft.server.level.ClientInformation.createDefault());
+        p.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(1, 2, 1)));
+        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(conn);
+        p.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(), conn, p,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        return p;
     }
 
     /** The first player to place a cabinet owns the PLC; locked, only the owner (or an operator) commands it, others still look. */

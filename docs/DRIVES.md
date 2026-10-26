@@ -60,3 +60,5 @@ speed and takes the energy out of the motor each tick (`brake`).
 
 ## Compatibility
 Projects and worlds with the VF-1 card keep working. Operand `IW` / `QW` grew from 8 to 32 words: older saves load with zeros.
+
+Hand-wired control panels (DOL starters, relays, contactors; a future hand-wired VFD): `docs/ELECTROTECH.md`. Its motor bridge `MdgBridge.setSpeed` shares `MdgMotors` with the drives.

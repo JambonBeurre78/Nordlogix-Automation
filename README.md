@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.23.0-proto** (playable prototype).
+**0.24.0-proto** (playable prototype).
 
 ## Features
 
@@ -38,6 +38,10 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   enumerations, subranges, user functions and function blocks, RETAIN / CONSTANT, warm and cold restarts, the standard library
   (conversions, strings, dates, scaling, TON / TOF / TP / CTU / CTD / CTUD / PID / BLINK ...), faults that stop the CPU, BOX outputs
   that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
+- **Electrotechnics** (`docs/ELECTROTECH.md`): hand-wired control panels, an alternative to (or partner of) the PLC. Wiring cabinets
+  in four sizes, DIN-rail devices (relays, contactors, overload relays, timers, E-stop, pushbuttons, lamps...), a wiring tool and
+  wires, a circuit solver, a direct-on-line motor starter on FE. The PLC's own cards go on the same rails, wired by hand.
+  Lives in its own package (`...automation.electrotech`) and reaches the PLC through one class, so it can become a separate mod.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
 Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.
@@ -45,14 +49,15 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 ## Build and test
 
 `./gradlew build` (jar in `build/libs`), `./gradlew test` (unit tests of the PLC engine, the scales, the lang files),
-`./gradlew runGameTestServer` (game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
+`./gradlew runGameTestServer` (add `-Pcreate=true -Pmdg=<mdg jar>` to run the MDG motor tests; game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
 `docs/TEST_GUIDE.md` (`/mca demo w50_kit|refinery_plant` builds ready installations).
 
 ## Documentation
 
 `docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`, `docs/ST_LANGUAGE.md`,
-`docs/COMPUTERCRAFT.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
+`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/ELECTROTECH.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
 
 ## Credits
 
 Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).
+Hand-wired control panels idea: Ratrix1234 (Discord).

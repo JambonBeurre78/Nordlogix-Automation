@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/handheld",
+ "textures": {
+  "layer0": "mcautomation:item/electrotech/configurator"
+ }
+}

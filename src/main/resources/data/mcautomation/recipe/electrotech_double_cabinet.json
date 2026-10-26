@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "FF"
+ ],
+ "key": {
+  "F": {
+   "item": "mcautomation:electrotech_floor_cabinet"
+  }
+ },
+ "result": {
+  "id": "mcautomation:electrotech_double_cabinet",
+  "count": 1
+ }
+}

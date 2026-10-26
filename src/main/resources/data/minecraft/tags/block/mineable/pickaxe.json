@@ -10,6 +10,10 @@
   "mcautomation:analog_output_module",
   "mcautomation:light_controller",
   "mcautomation:drive",
-  "mcautomation:brake_resistor"
+  "mcautomation:brake_resistor",
+  "mcautomation:electrotech_wall_box",
+  "mcautomation:electrotech_wall_cabinet",
+  "mcautomation:electrotech_floor_cabinet",
+  "mcautomation:electrotech_double_cabinet"
  ]
 }
