@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "III",
+  "ITI",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "T": {
+   "item": "minecraft:iron_trapdoor"
+  }
+ },
+ "result": {
+  "id": "mcautomation:electrotech_wall_box",
+  "count": 1
+ }
+}

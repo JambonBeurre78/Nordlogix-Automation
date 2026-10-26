@@ -8,6 +8,10 @@
   "mcautomation:motor_terminal",
   "mcautomation:analog_input_module",
   "mcautomation:analog_output_module",
-  "mcautomation:light_controller"
+  "mcautomation:light_controller",
+  "mcautomation:electrotech_wall_box",
+  "mcautomation:electrotech_wall_cabinet",
+  "mcautomation:electrotech_floor_cabinet",
+  "mcautomation:electrotech_double_cabinet"
  ]
 }

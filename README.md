@@ -26,6 +26,10 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   and edits are size checked and rate limited.
 - **Server config** (`serverconfig/mcautomation-server.toml`): PLCs per network, FE costs, sync intervals, Structured Text scan
   budget, project size limit, rate limits, lock new PLCs by default. The defaults are the original behaviour.
+- **Electrotechnics** (`docs/ELECTROTECH.md`): hand-wired control panels, an alternative to (or partner of) the PLC. Wiring cabinets
+  in four sizes, DIN-rail devices (relays, contactors, overload relays, timers, E-stop, pushbuttons, lamps...), a wiring tool and
+  wires, a circuit solver, a direct-on-line motor starter on FE. The PLC's own cards go on the same rails, wired by hand.
+  Lives in its own package (`...automation.electrotech`) and reaches the PLC through one class, so it can become a separate mod.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
 Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.
@@ -44,3 +48,4 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 ## Credits
 
 Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).
+Hand-wired control panels idea: Ratrix1234 (Discord).
