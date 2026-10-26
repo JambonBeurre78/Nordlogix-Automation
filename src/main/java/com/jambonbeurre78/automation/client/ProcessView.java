@@ -73,21 +73,21 @@ public final class ProcessView {
             buttons.add(new Button(cx, y + 2, cx + sw, y + 12, i, -1, false));
             cx += sw + 4;
         }
-        if (plcs.isEmpty()) g.text(f, "No PLC on this network", cx, y + 3, DIM);
+        if (plcs.isEmpty()) g.text(f, Tx.t("pv.no_plc"), cx, y + 3, DIM);
         // alarm banner
         int by = y + h - 13;
         box(g, x, by, x + w, y + h, alarms.isEmpty() ? PANEL : 0xFF5A1E1E);
-        g.text(f, alarms.isEmpty() ? "No active alarm" : fit(f, "ALARM  " + alarms.getString(0) + (alarms.size() > 1 ? "  (+" + (alarms.size() - 1) + ")" : ""), w - 8),
+        g.text(f, alarms.isEmpty() ? Tx.t("alarm.none") : fit(f, Tx.t("pv.alarm", alarms.getString(0)) + (alarms.size() > 1 ? "  (+" + (alarms.size() - 1) + ")" : ""), w - 8),
                 x + 4, by + 3, alarms.isEmpty() ? DIM : 0xFFFFC0C0);
         int top = y + 18, bottom = by - 4;
         int split = scada ? x + w * 45 / 100 : x + w * 55 / 100;
         // left: synoptic of the machines watched by couplers
-        g.text(f, "Plant", x + 4, top, DIM);
+        g.text(f, Tx.t("pv.plant"), x + 4, top, DIM);
         int uy = top + 11;
         int rows = Math.max(1, (bottom - uy) / 21);
         unitScroll = Math.max(0, Math.min(unitScroll, units.size() - rows));
         if (units.size() > rows) {
-            String more = (unitScroll + 1) + "-" + Math.min(units.size(), unitScroll + rows) + " / " + units.size() + " (wheel)";
+            String more = (unitScroll + 1) + "-" + Math.min(units.size(), unitScroll + rows) + " / " + units.size() + " " + Tx.t("pv.wheel");
             g.text(f, more, split - 6 - f.width(more), top, DIM);
         }
         for (int i = unitScroll; i < units.size() && uy + 18 <= bottom; i++) {
@@ -107,7 +107,7 @@ public final class ProcessView {
             if (sup) g.text(f, "+40%", split - 6 - f.width("+40%"), uy + 9, OK);
             uy += 21;
         }
-        if (units.isEmpty()) g.text(f, "Clip a network coupler on an ME cable", x + 4, uy, DIM);
+        if (units.isEmpty()) g.text(f, Tx.t("pv.clip"), x + 4, uy, DIM);
         // right: the selected PLC's tags
         int rx = split + 4, rw = x + w - 4 - rx;
         int tagBottom = scada ? top + (bottom - top) / 2 - 4 : bottom;
@@ -140,12 +140,12 @@ public final class ProcessView {
                 }
                 if (++col >= cols) { col = 0; ty += 16; }
             }
-            if (tags.isEmpty()) g.text(f, "Name tags in NX Studio to see them here", rx, top + 11, DIM);
+            if (tags.isEmpty()) g.text(f, Tx.t("pv.name_tags"), rx, top + 11, DIM);
         }
         if (!scada) return;
         // SCADA: trend of %MW0..3 of PLC 1 and the alarm log
         int gy = tagBottom + 6, gh = (bottom - gy) / 2 - 2;
-        g.text(f, "Trend: fill %, last 60 s", rx, gy, DIM);
+        g.text(f, Tx.t("pv.trend"), rx, gy, DIM);
         int g0 = gy + 10, g1 = g0 + gh - 10;
         box(g, rx, g0, rx + rw, g1, PANEL);
         ListTag tr = d.getList("Trend", Tag.TAG_COMPOUND);
@@ -165,7 +165,7 @@ public final class ProcessView {
             }
         g.text(f, num(max), rx + rw - f.width(num(max)) - 2, g0 + 2, DIM);
         int ly = g1 + 4;
-        g.text(f, "Alarm log", rx, ly, DIM);
+        g.text(f, Tx.t("pv.alarm_log"), rx, ly, DIM);
         ly += 10;
         ListTag log = d.getList("Log", Tag.TAG_COMPOUND);
         for (int i = 0; i < log.size() && ly + 9 <= bottom; i++, ly += 9) {
@@ -173,7 +173,7 @@ public final class ProcessView {
             boolean on = l.getBoolean("On");
             g.text(f, fit(f, l.getString("T") + "  " + (on ? "ON   " : "OFF  ") + l.getString("A"), rw), rx, ly, on ? 0xFFFFA0A0 : DIM);
         }
-        if (log.isEmpty()) g.text(f, "(no alarm yet: tag comment #alarm)", rx, ly, DIM);
+        if (log.isEmpty()) g.text(f, Tx.t("pv.no_alarm_yet"), rx, ly, DIM);
     }
 
     /** Fault name for a chip tooltip. */

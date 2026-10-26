@@ -19,9 +19,7 @@ public class RackModuleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
-        tip.add(Component.translatable("item.mcautomation.module_" + kind.id + ".desc").withStyle(ChatFormatting.GRAY));
-        if (kind.supply > 0) tip.add(Component.translatable("tooltip.mcautomation.supply", kind.supply).withStyle(ChatFormatting.DARK_GREEN));
-        else tip.add(Component.translatable("tooltip.mcautomation.draw", kind.draw).withStyle(ChatFormatting.DARK_GRAY));
+        // what it does, its draw and channels: client/ItemTips (Shift for the details)
         if (kind == ModuleKind.CPU && Hardware.hasProgram(stack))
             tip.add(Component.translatable("tooltip.mcautomation.program").withStyle(ChatFormatting.AQUA));
     }

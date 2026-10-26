@@ -51,7 +51,7 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
     }
 
     private String tab() {
-        return editing ? "Back to the panel" : "Edit screens";
+        return editing ? Tx.t("hmi.back") : Tx.t("hmi.edit");
     }
 
     @Override

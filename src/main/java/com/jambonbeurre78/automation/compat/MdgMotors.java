@@ -1,5 +1,6 @@
 package com.jambonbeurre78.automation.compat;
 
+import com.jambonbeurre78.automation.Log;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -22,7 +23,9 @@ public final class MdgMotors {
                 set = c.getMethod("set", Level.class, BlockPos.class, int.class);
                 supervise = Class.forName("com.jambonbeurre78.mdg.api.PlantControl").getMethod("supervise", Level.class, BlockPos.class, int.class);
                 supervised = Class.forName("com.jambonbeurre78.mdg.api.PlantControl").getMethod("supervised", Level.class, BlockPos.class);
-            } catch (ReflectiveOperationException ignored) { }
+            } catch (ReflectiveOperationException | LinkageError e) {
+                Log.warnOnce("MdgMotors.init", "MDG API for MdgMotors not usable, the link is off", e);
+            }
         }
         return set != null;
     }
@@ -33,6 +36,7 @@ public final class MdgMotors {
         try {
             return driveEnd.invoke(null, level, pos) != null;
         } catch (ReflectiveOperationException e) {
+            Log.warnOnce("MdgMotors.isMotor", "MDG call MdgMotors.isMotor failed", e);
             return false;
         }
     }
@@ -42,6 +46,7 @@ public final class MdgMotors {
         try {
             return (boolean) set.invoke(null, level, pos, rpm);
         } catch (ReflectiveOperationException e) {
+            Log.warnOnce("MdgMotors.set", "MDG call MdgMotors.set failed", e);
             return false;
         }
     }
@@ -51,7 +56,7 @@ public final class MdgMotors {
         if (!ready() || supervise == null) return;
         try {
             supervise.invoke(null, level, pos, ticks);
-        } catch (ReflectiveOperationException ignored) { }
+        } catch (ReflectiveOperationException e) { Log.warnOnce("MdgMotors.supervise", "MDG call MdgMotors.supervise failed", e); }
     }
 
     public static boolean supervised(Level level, BlockPos pos) {
@@ -59,6 +64,7 @@ public final class MdgMotors {
         try {
             return (boolean) supervised.invoke(null, level, pos);
         } catch (ReflectiveOperationException e) {
+            Log.warnOnce("MdgMotors.supervised", "MDG call MdgMotors.supervised failed", e);
             return false;
         }
     }

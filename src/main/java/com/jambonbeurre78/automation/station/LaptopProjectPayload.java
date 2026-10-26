@@ -27,6 +27,14 @@ public record LaptopProjectPayload(BlockPos pos, String json) implements CustomP
             var level = player.level();
             if (player.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 64) return;
             if (!level.hasChunkAt(m.pos) || !(level.getBlockEntity(m.pos) instanceof LaptopBlockEntity be)) return;
+            if (m.json.length() > com.jambonbeurre78.automation.Config.maxProjectChars()) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mcautomation.too_big"), true);
+                return;
+            }
+            if (!com.jambonbeurre78.automation.security.PlcAccess.rate(player, "laptop_project", 1, Math.max(1, com.jambonbeurre78.automation.Config.cooldown()))) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mcautomation.too_fast"), true);
+                return;
+            }
             be.loadProjectText(m.json);
         });
     }

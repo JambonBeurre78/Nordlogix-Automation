@@ -357,7 +357,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 else if (k == 1 && bi > 0 && Screen.hasShiftDown()) send(LaptopBlockEntity.BLOCK_DEL, bi, 0, 0);
                 else send(LaptopBlockEntity.BLOCK_SELECT, bi, 0, 0);
                 view = V_MAIN;
-            }, null, List.of(Component.literal("Click: open   Right click: call it from the selected network   Shift + right click: delete")));
+            }, null, List.of(Component.translatable("ui.mcautomation.tree.block_hint")));
         }
         if (b.project.blocks.size() < Plc.MAX_BLOCKS) {
             int yy = y;
@@ -1261,7 +1261,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int sx = x0 + (sct % perRow) * (sw + 4), sy = y + (sct / perRow) * 36;
             fill(g, sx, sy, sx + sw, sy + 32, 0xFF8E9AA6);
             fill(g, sx + 1, sy + 1, sx + sw - 1, sy + 31, 0xFFC9D1D9);
-            small(g, "Rack " + sct, sx + 2, sy + 2, 0xFF34404A, false);
+            small(g, Tx.t("rack.n", sct), sx + 2, sy + 2, 0xFF34404A, false);
             for (int k = 0; k < 8; k++) {
                 int kind = rack[sct * 8 + k];
                 int mx = sx + 3 + k * 9, my = sy + 9;
@@ -1272,7 +1272,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     final int kk = kind - 1, slot = k, sec = sct;
                     hit(mx, my, mx + 8, my + 20, null, null, List.of(
                             Component.translatable("item.mcautomation.module_" + ModuleKind.values()[kk].id),
-                            Component.literal(ARTICLE[kk] + "   Rack " + sec + " / Slot " + slot).withStyle(net.minecraft.ChatFormatting.GRAY)));
+                            Component.literal(ARTICLE[kk] + "   " + Tx.t("rack.slot", sec, slot)).withStyle(net.minecraft.ChatFormatting.GRAY)));
                 } else {
                     fill(g, mx, my, mx + 8, my + 20, 0xFFB3BDC6);
                 }
@@ -1282,7 +1282,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y += ((secs + perRow - 1) / perRow) * 36 + 2;
         // device overview
         fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFF4F6F8);
-        String[] heads = {"nx.mcautomation.col.module", "Rack", "Slot", "nx.mcautomation.col.iaddr", "nx.mcautomation.col.qaddr", "nx.mcautomation.col.article"};
+        String[] heads = {"nx.mcautomation.col.module", "nx.mcautomation.col.rack", "nx.mcautomation.col.slot", "nx.mcautomation.col.iaddr", "nx.mcautomation.col.qaddr", "nx.mcautomation.col.article"};
         int[] cols = {0, 70, 92, 112, 152, 192};
         for (int c = 0; c < heads.length; c++) small(g, heads[c].startsWith("nx.") ? tr(heads[c]) : heads[c], x0 + cols[c], y + 2, 0xFF4A5560, false);
         y += 11;
@@ -1723,7 +1723,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         text(g, ft, x0, y, fault == Hardware.Fault.NONE ? TEXT : RED);
         y += 13;
         // energy
-        int e = b.online.getInt("Energy"), cap = com.jambonbeurre78.automation.cabinet.SectionBlockEntity.CAPACITY;
+        int e = b.online.getInt("Energy"), cap = com.jambonbeurre78.automation.Config.buffer();
         small(g, Component.translatable("nx.mcautomation.energy", e, cap, b.online.getInt("Usage")).getString(), x0, y, TEXT, false);
         y += 7;
         fill(g, x0, y, x0 + 160, y + 6, 0xFF3A4148);
@@ -1945,7 +1945,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     if (!c.getString("Block").equals(bl.name)) continue;
                     CompoundTag v = c.getCompound("Vars");
                     for (String k : v.getAllKeys()) m.put(k, v.getDouble(k));
-                    if (c.contains("Fault")) fault = c.getString("Fault");
+                    if (c.contains("Fault")) fault = Tx.stFault(c);
                 }
                 stLive.loadState(m);
                 liveMap = new java.util.HashMap<>();
@@ -1972,13 +1972,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         String head;
         int hc;
         if (fault != null) {
-            head = "FAULT: " + fault;
+            head = Tx.t("st.fault", fault);
             hc = RED;
         } else if (!errs.isEmpty()) {
-            head = errs.size() + " error(s) - " + errs.get(0);
+            head = Tx.t("st.errors", errs.size(), Tx.st(errs.get(0)));
             hc = RED;
         } else {
-            head = "No error  -  " + stCheck.vars().size() + " variables, " + stCheck.instances().size() + " blocks  -  line " + st.caretLine();
+            head = Tx.t("st.ok", stCheck.vars().size(), stCheck.instances().size(), st.caretLine());
             hc = monitoring() ? TRUE_C : GREY;
         }
         if (monitor && online && live != null && !equal) {
@@ -2004,11 +2004,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD", " MOD "}, {"ABS SQRT", "ABS()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
                     {"INT_TO_REAL", "INT_TO_REAL()"}, {"REAL_TO_INT", "REAL_TO_INT()"}, {"BOOL_TO_INT", "BOOL_TO_INT()"}}};
-    private static final String[] ST_GROUPS = {"Statements", "Blocks (VAR x : TON;)", "Operators / functions"};
+    private static final String[] ST_GROUPS = {"st.g_statements", "st.g_blocks", "st.g_operators"};
 
     private void drawStPalette(GuiGraphics g, int y) {
         for (int gi = 0; gi < ST_SNIPPETS.length; gi++) {
-            small(g, "▾ " + ST_GROUPS[gi], PAL_X0 + 4, y, 0xFF4A5560, false);
+            small(g, "▾ " + Tx.t(ST_GROUPS[gi]), PAL_X0 + 4, y, 0xFF4A5560, false);
             y += 8;
             for (String[] sn : ST_SNIPPETS[gi]) {
                 if (y > PANE_Y1 - 8) return;

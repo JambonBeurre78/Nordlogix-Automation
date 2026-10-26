@@ -35,6 +35,10 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
             var level = player.level();
             if (player.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 100) return;
             if (!level.hasChunkAt(m.pos) || !(level.getBlockEntity(m.pos) instanceof SectionBlockEntity be) || !be.isHead()) return;
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && !com.jambonbeurre78.automation.security.PlcAccess.rate(sp, "plc_action", com.jambonbeurre78.automation.Config.maxActionsPerSecond(), 20)) return;
+            // looking (opening the screens) is for everybody; every other action commands the PLC
+            if (m.action != OPEN_RACK && m.action != OPEN_PROGRAM && !com.jambonbeurre78.automation.security.PlcAccess.check(be, player)) return;
             Plc p = be.plc;
             boolean rungOk = m.rung >= 0 && m.rung < Plc.RUNGS;
             switch (m.action) {

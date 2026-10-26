@@ -86,7 +86,7 @@ public class RackScreen extends AbstractContainerScreen<RackMenu> {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null && level.getBlockEntity(menu.head) instanceof SectionBlockEntity head) {
             boolean ok = head.fault() != Hardware.Fault.NO_POWER;
-            g.drawString(font, ok ? Component.translatable("screen.mcautomation.power", head.energy(), SectionBlockEntity.CAPACITY, head.usage())
+            g.drawString(font, ok ? Component.translatable("screen.mcautomation.power", head.energy(), com.jambonbeurre78.automation.Config.buffer(), head.usage())
                     : Component.translatable("screen.mcautomation.fault.no_power"), 8, 116, ok ? 0xFF505050 : 0xFFC02020, false);
         }
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);

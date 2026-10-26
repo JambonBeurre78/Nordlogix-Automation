@@ -60,7 +60,16 @@ public class RackMenu extends AbstractContainerMenu {
         int x0 = (320 - sections * COL_W) / 2;
         for (int s = 0; s < secs.size(); s++)
             for (int j = 0; j < SectionBlockEntity.SLOTS; j++)
-                addSlot(new SlotItemHandler(secs.get(s), j, x0 + s * COL_W + 2 + (j % 2) * 18, SLOT_Y0 + (j / 2) * 18 + (j >= 4 ? 6 : 0)));
+                addSlot(new SlotItemHandler(secs.get(s), j, x0 + s * COL_W + 2 + (j % 2) * 18, SLOT_Y0 + (j / 2) * 18 + (j >= 4 ? 6 : 0)) {
+                    // a locked PLC keeps its hardware for its owner
+                    @Override
+                    public boolean mayPlace(ItemStack stack) { return open() && super.mayPlace(stack); }
+
+                    @Override
+                    public boolean mayPickup(Player p) { return open() && super.mayPickup(p); }
+
+                    private boolean open() { return be == null || com.jambonbeurre78.automation.security.PlcAccess.mayControl(be, inv.player); }
+                });
         rackSlots = slots.size();
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, 80 + c * 18, INV_Y + r * 18));

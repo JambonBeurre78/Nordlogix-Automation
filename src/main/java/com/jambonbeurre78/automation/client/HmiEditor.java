@@ -132,17 +132,17 @@ public final class HmiEditor {
                 changed();
             });
         // download button and state, top right
-        int dw = f.width("Download to panel") + 10;
+        int dw = f.width(Tx.t("hmi.download")) + 10;
         g.fill(x1 - dw - 2, y0 + 1, x1 - 2, y0 + TAB_H, dirty ? ORANGE : 0xFF12B03A);
-        g.drawString(f, "Download to panel", x1 - dw + 3, y0 + 3, WHITE, false);
+        g.drawString(f, Tx.t("hmi.download"), x1 - dw + 3, y0 + 3, WHITE, false);
         hits.add(new Hit(x1 - dw - 2, y0 + 1, x1 - 2, y0 + TAB_H, () -> {
             commit();
             upload.accept(cfg.copy());
             dirty = false;
-            status = "Downloaded";
+            status = Tx.t("hmi.downloaded");
         }));
         if (!status.isEmpty() || dirty) {
-            String s = dirty ? "* not on the panel yet" : status;
+            String s = dirty ? Tx.t("hmi.not_on_panel") : status;
             g.drawString(f, s, x1 - dw - 6 - f.width(s), y0 + 3, dirty ? ORANGE : 0xFF12B03A, false);
         }
         int top = y0 + TAB_H + 3;
@@ -150,13 +150,13 @@ public final class HmiEditor {
         g.fill(x0 + 1, top, x0 + TOOL_W, y1 - 1, WHITE);
         frame(g, x0 + 1, top, x0 + TOOL_W, y1 - 1, EDGE);
         g.fill(x0 + 2, top + 1, x0 + TOOL_W - 1, top + 11, HEAD);
-        g.drawString(f, "Toolbox", x0 + 4, top + 2, TEXT, false);
+        g.drawString(f, Tx.t("hmi.toolbox"), x0 + 4, top + 2, TEXT, false);
         int ty = top + 13;
         for (int t = 0; t < HmiConfig.TYPES; t++) {
             final int tt = t;
             boolean on = tool == t;
             if (on) g.fill(x0 + 2, ty - 1, x0 + TOOL_W - 1, ty + 9, SEL);
-            String n = HmiConfig.TYPE_NAMES[t];
+            String n = Tx.t("hmi.type." + t);
             while (n.length() > 1 && f.width(n) > TOOL_W - 6) n = n.substring(0, n.length() - 1);
             g.drawString(f, n, x0 + 4, ty, TEXT, false);
             hits.add(new Hit(x0 + 2, ty - 1, x0 + TOOL_W - 1, ty + 9, () -> { commit(); tool = tool == tt ? -1 : tt; }));
@@ -167,7 +167,7 @@ public final class HmiEditor {
             g.pose().translate(x0 + 4, ty + 4, 0);
             g.pose().scale(0.65f, 0.65f, 1);
             int ly = 0;
-            for (String line : new String[]{"Pick a tool, click", "on the screen.", "Drag: move", "Corner: resize", "Del: remove"}) {
+            for (String line : new String[]{Tx.t("hmi.hint1"), Tx.t("hmi.hint2"), Tx.t("hmi.hint3"), Tx.t("hmi.hint4"), Tx.t("hmi.hint5")}) {
                 g.drawString(f, line, 0, ly, GREY, false);
                 ly += 10;
             }
@@ -180,7 +180,7 @@ public final class HmiEditor {
         sc = Math.max(0.2f, Math.min(3f, sc));
         cx = px0 + ((px1 - px0) - W * sc) / 2f;
         cy = py0 + 10;
-        g.drawString(f, cols + " x " + rows + " panels, " + W + " x " + H + " px", px0, py0, GREY, false);
+        g.drawString(f, Tx.t("hmi.size", cols, rows, W, H), px0, py0, GREY, false);
         g.fill(Math.round(cx) - 2, Math.round(cy) - 2, Math.round(cx + W * sc) + 2, Math.round(cy + H * sc) + 2, 0xFF101317);
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
@@ -210,9 +210,9 @@ public final class HmiEditor {
         if (els().isEmpty()) {
             int my0 = Math.round(cy + H * sc / 2);
             g.fill(px0, my0 - 12, px1, my0 + 12, 0xD0000000);
-            String s1 = "Empty screen = automatic plant overview";
+            String s1 = Tx.t("hmi.empty1");
             g.drawString(f, s1, (px0 + px1) / 2 - f.width(s1) / 2, my0 - 9, WHITE, false);
-            String s2 = "Pick a tool on the left to design it";
+            String s2 = Tx.t("hmi.empty2");
             g.drawString(f, s2, (px0 + px1) / 2 - f.width(s2) / 2, my0 + 1, 0xFFB8C4CF, false);
         }
         // the tool's outline under the mouse
@@ -249,10 +249,10 @@ public final class HmiEditor {
         CompoundTag e = selected();
         int x = a + 3, w = c - a - 6, y = b + 13;
         if (e == null) {
-            g.drawString(f, "Screen", a + 3, b + 2, TEXT, false);
-            y = field(g, f, x, y, w, "Name", "screen.N", HmiConfig.screens(cfg).getCompound(screen).getString("N"));
+            g.drawString(f, Tx.t("hmi.screen"), a + 3, b + 2, TEXT, false);
+            y = field(g, f, x, y, w, Tx.t("hmi.f_name"), "screen.N", HmiConfig.screens(cfg).getCompound(screen).getString("N"));
             if (HmiConfig.screens(cfg).size() > 1)
-                button(g, f, x, y, x + w, y + 12, "Delete screen", false, () -> {
+                button(g, f, x, y, x + w, y + 12, Tx.t("hmi.delete_screen"), false, () -> {
                     HmiConfig.screens(cfg).remove(screen);
                     screen = Math.max(0, screen - 1);
                     sel = -1;
@@ -263,8 +263,7 @@ public final class HmiEditor {
             g.pose().translate(x, y, 0);
             g.pose().scale(0.65f, 0.65f, 1);
             int ly = 0;
-            for (String line : new String[]{"Tags: PLC.Tag, a tag name,", "PLC.%MW2, or UNIT.KEY of a", "network coupler (read only).",
-                    "Buttons and set points write", "%M / %MW tags of the PLC."}) {
+            for (String line : new String[]{Tx.t("hmi.tags1"), Tx.t("hmi.tags2"), Tx.t("hmi.tags3"), Tx.t("hmi.tags4"), Tx.t("hmi.tags5")}) {
                 g.drawString(f, line, 0, ly, GREY, false);
                 ly += 10;
             }
@@ -272,24 +271,24 @@ public final class HmiEditor {
             return;
         }
         int t = e.getInt("T");
-        g.drawString(f, HmiConfig.TYPE_NAMES[t], a + 3, b + 2, TEXT, false);
+        g.drawString(f, Tx.t("hmi.type." + t), a + 3, b + 2, TEXT, false);
         boolean text = t != HmiConfig.RECT;
         boolean tag = HmiConfig.bound(t);
         boolean range = t == HmiConfig.BAR || t == HmiConfig.SETPOINT || t == HmiConfig.TREND;
-        if (text) y = field(g, f, x, y, w, t == HmiConfig.VALUE || t == HmiConfig.SETPOINT ? "Unit" : "Text", "S", e.getString("S"));
+        if (text) y = field(g, f, x, y, w, t == HmiConfig.VALUE || t == HmiConfig.SETPOINT ? Tx.t("hmi.f_unit") : Tx.t("hmi.f_text"), "S", e.getString("S"));
         int tagY = y;
-        if (tag) y = field(g, f, x, y, w, t == HmiConfig.UNIT ? "Unit" : "Tag", "G", e.getString("G"));
+        if (tag) y = field(g, f, x, y, w, t == HmiConfig.UNIT ? Tx.t("hmi.f_unit") : Tx.t("hmi.f_tag"), "G", e.getString("G"));
         if (range) {
-            y = field(g, f, x, y, w, "Min", "A", HmiDraw.num(e.getFloat("A")));
-            y = field(g, f, x, y, w, "Max", "B", HmiDraw.num(e.getFloat("B")));
+            y = field(g, f, x, y, w, Tx.t("hmi.f_min"), "A", HmiDraw.num(e.getFloat("A")));
+            y = field(g, f, x, y, w, Tx.t("hmi.f_max"), "B", HmiDraw.num(e.getFloat("B")));
         }
-        if (t == HmiConfig.SETPOINT) y = field(g, f, x, y, w, "Step", "P", HmiDraw.num(e.getFloat("P")));
+        if (t == HmiConfig.SETPOINT) y = field(g, f, x, y, w, Tx.t("hmi.f_step"), "P", HmiDraw.num(e.getFloat("P")));
         if (t == HmiConfig.BUTTON)
-            button(g, f, x, y, x + w, y + 12, "Mode: " + HmiConfig.MODE_NAMES[e.getInt("M")], false, () -> { e.putInt("M", (e.getInt("M") + 1) % 4); changed(); });
+            button(g, f, x, y, x + w, y + 12, Tx.t("hmi.mode", Tx.t("hmi.mode." + e.getInt("M"))), false, () -> { e.putInt("M", (e.getInt("M") + 1) % 4); changed(); });
         if (t == HmiConfig.NAV) {
             ListTag scr = HmiConfig.screens(cfg);
             int k = Math.min(e.getInt("K"), scr.size() - 1);
-            button(g, f, x, y, x + w, y + 12, "Go to: " + scr.getCompound(Math.max(0, k)).getString("N"), false,
+            button(g, f, x, y, x + w, y + 12, Tx.t("hmi.goto", scr.getCompound(Math.max(0, k)).getString("N")), false,
                     () -> { e.putInt("K", (e.getInt("K") + 1) % HmiConfig.screens(cfg).size()); changed(); });
         }
         if (t == HmiConfig.BUTTON || t == HmiConfig.NAV) y += 14;
@@ -312,13 +311,13 @@ public final class HmiEditor {
             hits.add(new Hit(sx, y, sx + sw - 1, y + 9, () -> { e.putInt("C", col); changed(); }));
         }
         y += 13;
-        button(g, f, x, y, x + w / 2 - 1, y + 12, "Copy", false, () -> {
+        button(g, f, x, y, x + w / 2 - 1, y + 12, Tx.t("hmi.copy"), false, () -> {
             CompoundTag n = e.copy();
             n.putInt("X", e.getInt("X") + 4);
             n.putInt("Y", e.getInt("Y") + 4);
             if (els().size() < HmiConfig.MAX_ELEMENTS) { els().add(n); sel = els().size() - 1; changed(); }
         });
-        button(g, f, x + w / 2 + 1, y, x + w, y + 12, "Delete", false, this::delete);
+        button(g, f, x + w / 2 + 1, y, x + w, y + 12, Tx.t("hmi.delete"), false, this::delete);
         // tag picker under the tag field while it is typed
         if (focus.equals("G")) {
             picks.clear();
@@ -402,7 +401,7 @@ public final class HmiEditor {
         if (!inScreen(mx, my)) return true;
         float[] p = screenPx(mx, my);
         if (tool >= 0 && button == 0) {
-            if (els().size() >= HmiConfig.MAX_ELEMENTS) { status = "64 elements max"; return true; }
+            if (els().size() >= HmiConfig.MAX_ELEMENTS) { status = Tx.t("hmi.max_elements", HmiConfig.MAX_ELEMENTS); return true; }
             els().add(HmiConfig.element(tool, Math.round(p[0] / 2) * 2, Math.round(p[1] / 2) * 2));
             sel = els().size() - 1;
             if (!Screen.hasShiftDown()) tool = -1;

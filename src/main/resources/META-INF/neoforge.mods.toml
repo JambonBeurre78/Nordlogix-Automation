@@ -7,6 +7,7 @@ modId="mcautomation"
 version="${file.jarVersion}"
 displayName="Nordlogix Automation (prototype)"
 authors="JambonBeurre78"
+credits="Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI)"
 description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, redstone and analog I/O, the whole bus runs on the AE2 (ME) network. Prototype.'''
 
 [[dependencies.mcautomation]]
@@ -27,5 +28,40 @@ description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, 
     modId="ae2"
     type="required"
     versionRange="[19.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="mekanismdieselgenerators"
+    type="optional"
+    versionRange="[1.4,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="create"
+    type="optional"
+    versionRange="[6.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="computercraft"
+    type="optional"
+    versionRange="[1.115,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="mekanism"
+    type="optional"
+    versionRange="[10.7,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mcautomation]]
+    modId="jade"
+    type="optional"
+    versionRange="[15,)"
     ordering="AFTER"
     side="BOTH"

@@ -1,6 +1,7 @@
 package com.jambonbeurre78.automation.cabinet;
 
 import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.Config;
 import appeng.api.networking.pathing.ControllerState;
 import com.jambonbeurre78.automation.grid.GridBlockEntity;
 import com.jambonbeurre78.automation.part.*;
@@ -46,8 +47,30 @@ import java.util.WeakHashMap;
  */
 public class SectionBlockEntity extends GridBlockEntity {
     public static final int SLOTS = 8;
-    /** PLC cabinets one ME network (one patch cabinet's sub-network) can run. */
-    public static final int MAX_PLC = 4;
+    /** PLC cabinets one ME network (one patch cabinet's sub-network) can run: {@link Config#maxPlc()}. */
+
+    /** Bumped when any rack slot changes or a section loads / unloads: the cached hardware of every cabinet is then rebuilt. */
+    private static long RACK_EPOCH;
+    /** Hardware and rack list of the last tick, valid while the epoch and the section count are the same. */
+    private Hardware hwCache;
+    private List<ItemStack> rackCache = List.of();
+    private long hwEpoch = -1;
+    private int hwSections = -1;
+    /** ME network membership of the last tick: valid while it is the same grid with the same number of nodes (and for 100 ticks at most). */
+    private appeng.api.networking.IGrid memGrid;
+    private int memSize = -1;
+    private long memTime = -100;
+    private final List<AutoPart> memParts = new ArrayList<>();
+    private final List<SectionBlockEntity> memHeads = new ArrayList<>();
+    private final List<com.jambonbeurre78.automation.io.ModuleNode> memModules = new ArrayList<>();
+    /** What the next client update must carry besides the I/O state (see {@link #getUpdatePacket()}). */
+    private boolean slotsDirty = true, programDirty = true;
+    /** Duration of the last scan in microseconds, ME channels the cabinet uses: shown by Jade (kept in the updates, not saved). */
+    private int scanMicros, channelsUsed;
+
+    public int scanMicros() { return scanMicros; }
+
+    public int channelsUsed() { return channelsUsed; }
 
     public final ItemStackHandler slots = new ItemStackHandler(SLOTS) {
         @Override
@@ -62,7 +85,9 @@ public class SectionBlockEntity extends GridBlockEntity {
 
         @Override
         protected void onContentsChanged(int slot) {
+            RACK_EPOCH++;
             setChanged();
+            slotsDirty = true;
             if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     };
@@ -216,7 +241,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     public final IEnergyStorage energyIn = new IEnergyStorage() {
         @Override
         public int receiveEnergy(int max, boolean simulate) {
-            int n = Math.max(0, Math.min(max, CAPACITY - energy));
+            int n = Math.max(0, Math.min(max, Config.buffer() - energy));
             if (!simulate && n > 0) {
                 energy += n;
                 setChanged();
@@ -226,7 +251,7 @@ public class SectionBlockEntity extends GridBlockEntity {
 
         @Override public int extractEnergy(int max, boolean simulate) { return 0; }
         @Override public int getEnergyStored() { return energy; }
-        @Override public int getMaxEnergyStored() { return CAPACITY; }
+        @Override public int getMaxEnergyStored() { return Config.buffer(); }
         @Override public boolean canExtract() { return false; }
         @Override public boolean canReceive() { return true; }
     };
@@ -237,6 +262,42 @@ public class SectionBlockEntity extends GridBlockEntity {
     private ItemStack lastCpu;
     /** Was in RUN when the power failed: goes back to RUN when it returns (like a PLC set to restart after a power loss). */
     private boolean resumeAfterPower;
+    /** Who placed the cabinet, and whether only they (and their team, and operators) may command the PLC. */
+    @Nullable
+    private java.util.UUID ownerId;
+    private String ownerName = "";
+    private boolean locked;
+
+    @Nullable
+    public java.util.UUID ownerId() { return ownerId; }
+
+    public String ownerName() { return ownerName; }
+
+    public boolean isLocked() { return locked; }
+
+    /** The first player to place a cabinet section owns the PLC. */
+    public void claim(Player p) {
+        if (ownerId != null) return;
+        // a section added to a cabinet that already has an owner (it may become the new head) joins that owner's PLC
+        for (SectionBlockEntity s : sectionEntities())
+            if (s != this && s.ownerId != null) {
+                ownerId = s.ownerId;
+                ownerName = s.ownerName;
+                locked = s.locked;
+                sync();
+                return;
+            }
+        ownerId = p.getUUID();
+        ownerName = p.getGameProfile().getName();
+        locked = Config.lockNew();
+        sync();
+    }
+
+    public void setLocked(boolean l) {
+        locked = l;
+        sync();
+    }
+
     /** The PLC's name (renamed with a name tag, an anvil-named cabinet or the engineering tool); empty = PLC_n. */
     private String plcName = "";
 
@@ -373,34 +434,59 @@ public class SectionBlockEntity extends GridBlockEntity {
         sectionCount = secs.size();
         // doors close a little after the last screen, so switching screens does not flap them
         if (closeDelay > 0 && --closeDelay == 0 && viewers == 0) CabinetSectionBlock.setOpen(level, secs, false);
-        List<ItemStack> rack = rack();
-        Hardware hw = new Hardware(rack);
+        // the hardware only changes with the rack: rebuilt when a slot or a section changed, not every tick
+        if (hwCache == null || hwEpoch != RACK_EPOCH || hwSections != secs.size()) {
+            rackCache = rack();
+            hwCache = new Hardware(rackCache);
+            hwEpoch = RACK_EPOCH;
+            hwSections = secs.size();
+        }
+        List<ItemStack> rack = rackCache;
+        Hardware hw = hwCache;
         // the ME network the cabinet is on: devices clipped on its cables, the other PLCs, the rules of the network
         var grid = grid();
-        List<AutoPart> parts = new ArrayList<>();
-        List<SectionBlockEntity> heads = new ArrayList<>();
         boolean controlled = false;
-        List<com.jambonbeurre78.automation.io.ModuleNode> modules = new ArrayList<>();
         if (grid != null) {
-            // AE2 indexes machines by their exact class
-            for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, NetworkAdapterPart.class, StockPart.class))
-                parts.addAll(grid.getMachines(c));
-            for (var m : grid.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class)) modules.add(m);
-            for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) heads.add(h);
-            heads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
+            long now = level.getGameTime();
+            boolean stale = grid != memGrid || grid.size() != memSize || now - memTime >= 100 || now < memTime;
+            if (!stale) for (SectionBlockEntity h : memHeads) if (h.isRemoved()) { stale = true; break; }
+            if (stale) {
+                memGrid = grid;
+                memSize = grid.size();
+                memTime = now;
+                memParts.clear();
+                memHeads.clear();
+                memModules.clear();
+                // AE2 indexes machines by their exact class
+                for (Class<? extends AutoPart> c : java.util.List.of(DigitalPart.class, NetworkAdapterPart.class, StockPart.class))
+                    memParts.addAll(grid.getMachines(c));
+                memModules.addAll(grid.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class));
+                for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) memHeads.add(h);
+                memHeads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
+                memParts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
+                memModules.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.io.ModuleNode::getBlockPos));
+            }
             controlled = grid.getPathingService().getControllerState() != ControllerState.NO_CONTROLLER;
+        } else if (memGrid != null) {
+            memGrid = null;
+            memSize = -1;
+            memParts.clear();
+            memHeads.clear();
+            memModules.clear();
         }
-        parts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
+        List<AutoPart> parts = memParts;
+        List<SectionBlockEntity> heads = memHeads;
+        List<com.jambonbeurre78.automation.io.ModuleNode> modules = memModules;
         int rank = heads.indexOf(this);
         chain = heads;
         // PoE: the first cabinet hands energy on to the machines through the network adapters
         if (rank == 0) for (AutoPart q : parts) if (q instanceof NetworkAdapterPart a) a.powerTarget(this);
-        int need = hw.draw * Hardware.FE_PER_AMP;
-        for (int k = 0; k < 8; k++) need += Math.round(Math.abs(driveActual[k]) / 256f * Hardware.DRIVE_FE);
+        int need = hw.draw * Config.fePerAmp();
+        for (int k = 0; k < 8; k++) need += Math.round(Math.abs(driveActual[k]) / 256f * Config.driveFe());
         boolean powered = hw.supply > 0 && energy >= need;
         if (powered) energy -= need;
         usage = powered ? need : 0;
-        fault = hw.fault != Hardware.Fault.NONE ? hw.fault : controlled ? Hardware.Fault.ON_CONTROLLER : rank >= MAX_PLC ? Hardware.Fault.TOO_MANY
+        fault = hw.fault != Hardware.Fault.NONE ? hw.fault : controlled ? Hardware.Fault.ON_CONTROLLER : rank >= Config.maxPlc() ? Hardware.Fault.TOO_MANY
                 : powered ? Hardware.Fault.NONE : Hardware.Fault.NO_POWER;
         // the program lives on the CPU: load it when the CPU changes
         ItemStack cpu = hw.cpuSlot >= 0 ? rack.get(hw.cpuSlot) : ItemStack.EMPTY;
@@ -411,6 +497,7 @@ public class SectionBlockEntity extends GridBlockEntity {
                 boolean run = plc.running;
                 Hardware.readProgram(cpu, plc);
                 plc.running = run;
+                programDirty = true;
             }
         }
         if (fault != Hardware.Fault.NONE && plc.running) {
@@ -439,7 +526,6 @@ public class SectionBlockEntity extends GridBlockEntity {
                 for (int i = 0; i < w.length; i++) plc.mw[8 + i] = w[i];
             }
         }
-        modules.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.io.ModuleNode::getBlockPos));
         for (var m : modules) {
             if (m.isLightController()) lights.add(m);
             else if (m.isDigital()) {
@@ -447,7 +533,7 @@ public class SectionBlockEntity extends GridBlockEntity {
                 else if (fault == Hardware.Fault.NONE && m.channel() < hw.inputs && m.signal()) inputs[m.channel()] = true;
             } else if (m.isAnalog()) {
                 if (m.isOutput()) aOuts.add(m);
-                else if (fault == Hardware.Fault.NONE && m.channel() < hw.analogIn) plc.iw[m.channel()] = Math.max(plc.iw[m.channel()], m.strength());
+                else if (fault == Hardware.Fault.NONE && m.channel() < hw.analogIn) plc.iw[m.channel()] = Math.max(plc.iw[m.channel()], m.reading());
             } else terms.add(m);
         }
         // the first adapters also give energy / fluid / item levels as words: %MW16.. (4 words each)
@@ -502,11 +588,13 @@ public class SectionBlockEntity extends GridBlockEntity {
                 if (a != null) a.command(key, value);
             }
         };
+        long t0 = System.nanoTime();
         boolean[] out = plc.scan(inputs);
+        scanMicros = (int) Math.min(Integer.MAX_VALUE, (System.nanoTime() - t0) / 1000);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
         // a PLC drives only the channels its own modules give: with several PLCs on one network, the others leave them alone
         for (var a : aOuts)
-            if (a.channel() < hw.analogOut) a.setPower(fault == Hardware.Fault.NONE ? Math.round(plc.qw[a.channel()]) : 0);
+            if (a.channel() < hw.analogOut) a.setPower(fault == Hardware.Fault.NONE ? a.scaleOut(plc.qw[a.channel()]) : 0);
         for (DigitalPart d : dOuts) if (d.channel() < hw.outputs) d.setOutput(fault == Hardware.Fault.NONE && out[d.channel()]);
         for (var d : dModOuts) if (d.channel() < hw.outputs) d.setLit(fault == Hardware.Fault.NONE && out[d.channel()]);
         // wireless light controllers: their 8 outputs to the light channels of Mekanism Diesel Generators
@@ -543,9 +631,11 @@ public class SectionBlockEntity extends GridBlockEntity {
         for (int i = 0; i < 8; i++) sig = sig * 31 + Float.floatToIntBits(plc.iw[i]) + Float.floatToIntBits(plc.qw[i]);
         for (int i = 0; i < 16; i++) sig = sig * 31 + Float.floatToIntBits(plc.mw[i]);
         for (int k = 0; k < 8; k++) sig = sig * 31 + plc.driveSpeed[k];
-        if (sig != lastSig || ++syncTimer >= (viewers > 0 ? 2 : 20)) {
+        if (sig != lastSig || ++syncTimer >= (viewers > 0 ? Config.syncWatched() : Config.syncIdle())) {
             lastSig = sig;
             syncTimer = 0;
+            var gn = node.getNode();
+            channelsUsed = gn == null ? 0 : gn.getUsedChannels();
             sync();
         }
     }
@@ -554,6 +644,7 @@ public class SectionBlockEntity extends GridBlockEntity {
 
     /** Applies a program edit: the program goes back onto the CPU module. */
     public void programChanged() {
+        programDirty = true;
         List<ItemStack> rack = rack();
         Hardware hw = new Hardware(rack);
         if (hw.cpuSlot >= 0) {
@@ -583,6 +674,8 @@ public class SectionBlockEntity extends GridBlockEntity {
     }
 
     public void openProgram(Player player) {
+        programDirty = true;
+        sync();
         if (player instanceof ServerPlayer sp)
             sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new CabinetMenu(id, inv, worldPosition), Component.translatable("screen.mcautomation.title")),
                     buf -> buf.writeBlockPos(worldPosition));
@@ -602,8 +695,12 @@ public class SectionBlockEntity extends GridBlockEntity {
     // ---- NBT
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider reg) {
+        save(tag, reg, true);
+    }
+
+    private void save(CompoundTag tag, HolderLookup.Provider reg, boolean withSlots) {
         super.saveAdditional(tag, reg);
-        tag.put("Slots", slots.serializeNBT(reg));
+        if (withSlots) tag.put("Slots", slots.serializeNBT(reg));
         CompoundTag st = new CompoundTag();
         plc.saveState(st);
         tag.put("State", st);
@@ -611,6 +708,13 @@ public class SectionBlockEntity extends GridBlockEntity {
         tag.putInt("Fault", fault.ordinal());
         tag.putInt("Energy", energy);
         if (!plcName.isEmpty()) tag.putString("PlcName", plcName);
+        if (ownerId != null) {
+            tag.putUUID("Owner", ownerId);
+            tag.putString("OwnerName", ownerName);
+        }
+        tag.putBoolean("Locked", locked);
+        tag.putInt("ScanUs", scanMicros);
+        tag.putInt("Channels", channelsUsed);
         tag.putBoolean("Resume", resumeAfterPower);
         tag.putInt("Usage", usage);
         tag.putInt("Sections", sectionCount);
@@ -619,7 +723,8 @@ public class SectionBlockEntity extends GridBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
-        slots.deserializeNBT(reg, tag.getCompound("Slots"));
+        // a client update without the rack slots (see getUpdatePacket) keeps the ones it has
+        if (tag.contains("Slots")) slots.deserializeNBT(reg, tag.getCompound("Slots"));
         plc.loadState(tag.getCompound("State"));
         if (tag.contains("Program")) plc.loadProgram(tag.getCompound("Program"));
 
@@ -627,6 +732,11 @@ public class SectionBlockEntity extends GridBlockEntity {
         sectionCount = Math.max(1, tag.getInt("Sections"));
         energy = tag.getInt("Energy");
         plcName = tag.getString("PlcName");
+        ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        ownerName = tag.getString("OwnerName");
+        locked = tag.getBoolean("Locked");
+        scanMicros = tag.getInt("ScanUs");
+        channelsUsed = tag.getInt("Channels");
         resumeAfterPower = tag.getBoolean("Resume");
         usage = tag.getInt("Usage");
     }
@@ -642,8 +752,44 @@ public class SectionBlockEntity extends GridBlockEntity {
         return t;
     }
 
+    /**
+     * The updates that follow a change of outputs / values (several a second while someone watches) carry the I/O and
+     * memory state, not the program nor the rack slots: those go with the update that follows a change of either, when a
+     * screen opens, and with the chunk (getUpdateTag).
+     */
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        return ClientboundBlockEntityDataPacket.create(this, (be, reg) -> ((SectionBlockEntity) be).leanTag(reg));
+    }
+
+    private CompoundTag leanTag(HolderLookup.Provider reg) {
+        CompoundTag t = new CompoundTag();
+        save(t, reg, slotsDirty);
+        if (programDirty) {
+            CompoundTag prog = new CompoundTag();
+            plc.saveProgram(prog);
+            t.put("Program", prog);
+        }
+        slotsDirty = false;
+        programDirty = false;
+        return t;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        RACK_EPOCH++;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        RACK_EPOCH++;
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        RACK_EPOCH++;
     }
 }

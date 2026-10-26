@@ -930,7 +930,17 @@ public final class Plc {
                 m.forEach(v::putDouble);
                 c.put("Vars", v);
             }
-            if (b.compiled != null && b.compiled.fault() != null) c.putString("Fault", b.compiled.fault().toString());
+            if (b.compiled != null && b.compiled.fault() != null) {
+                var fe = b.compiled.fault();
+                c.putString("Fault", fe.toString());
+                // key and arguments too, so the engineering tool shows the fault in the player's language
+                c.putString("FaultKey", fe.key);
+                c.putInt("FaultLine", fe.line);
+                c.putInt("FaultCol", fe.col);
+                net.minecraft.nbt.ListTag fa = new net.minecraft.nbt.ListTag();
+                for (Object o : fe.args) fa.add(net.minecraft.nbt.StringTag.valueOf(String.valueOf(o)));
+                c.put("FaultArgs", fa);
+            }
             if (edge) {
                 int[] e = new int[RUNGS];
                 for (int r = 0; r < RUNGS; r++) e[r] = pack(b.edgeMem[r]);

@@ -123,7 +123,11 @@ public final class Automation {
                 out.accept(HMI_ITEM.get());
             }).build());
 
-    public Automation(IEventBus modBus) {
+    public Automation(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, Config.SPEC);
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent e) -> {
+            if (e.getConfig().getSpec() == Config.SPEC) Config.apply();
+        });
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

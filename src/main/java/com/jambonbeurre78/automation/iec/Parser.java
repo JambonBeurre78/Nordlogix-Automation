@@ -26,11 +26,11 @@ final class Parser {
         return false;
     }
 
-    private StError err(Lexer.Tok t, String m) { return new StError(t.line(), t.col(), m); }
+    private StError err(Lexer.Tok t, String key, Object... args) { return new StError(t.line(), t.col(), key, args); }
 
     private Lexer.Tok expect(String s) {
         Lexer.Tok t = peek();
-        if (!t.is(s)) throw err(t, "expected " + s + " but found " + t.text() + (s.equals(";") ? " (missing ; at the end of the line before?)" : ""));
+        if (!t.is(s)) throw err(t, s.equals(";") ? "expected_found_semi" : "expected_found", s, t.text());
         return take();
     }
 
@@ -40,8 +40,8 @@ final class Parser {
 
     private String ident() {
         Lexer.Tok t = peek();
-        if (t.k() != Lexer.K.IDENT || KEYWORDS.contains(t.up())) throw err(t, "expected a name but found " + t.text());
-        if (t.text().startsWith("\"")) throw err(t, "a \"quoted\" name is a PLC tag: declare local variables without quotes");
+        if (t.k() != Lexer.K.IDENT || KEYWORDS.contains(t.up())) throw err(t, "expected_name", t.text());
+        if (t.text().startsWith("\"")) throw err(t, "quoted_name");
         return take().text();
     }
 
@@ -54,14 +54,14 @@ final class Parser {
             take();
             while (accept("RETAIN") || accept("CONSTANT") || accept("PERSISTENT")) { }
             while (!peek().is("END_VAR")) {
-                if (peek().k() == Lexer.K.EOF) throw err(peek(), "missing END_VAR");
+                if (peek().k() == Lexer.K.EOF) throw err(peek(), "missing_end_var");
                 decls.addAll(decl());
             }
             take();
         }
         List<Ast.Stmt> body = stmts(prog ? "END_PROGRAM" : null);
         if (prog) expect("END_PROGRAM");
-        if (peek().k() != Lexer.K.EOF) throw err(peek(), "unexpected " + peek().text());
+        if (peek().k() != Lexer.K.EOF) throw err(peek(), "unexpected", peek().text());
         return new Ast.Unit(name, decls, body);
     }
 
@@ -75,7 +75,7 @@ final class Parser {
         String at = null;
         if (accept("AT")) {
             Lexer.Tok a = take();
-            if (a.k() != Lexer.K.ADDR) throw err(a, "expected an address like %I0.0 after AT");
+            if (a.k() != Lexer.K.ADDR) throw err(a, "expected_addr");
             at = a.text();
         }
         expect(":");
@@ -86,7 +86,7 @@ final class Parser {
         expect(";");
         List<Ast.Decl> out = new ArrayList<>();
         for (Lexer.Tok n : names) out.add(new Ast.Decl(n.text(), type, at, init).at(n));
-        if (at != null && names.size() > 1) throw err(tt, "AT gives one address: declare one variable per line");
+        if (at != null && names.size() > 1) throw err(tt, "at_one");
         return out;
     }
 
@@ -95,7 +95,7 @@ final class Parser {
         while (true) {
             Lexer.Tok t = peek();
             if (t.k() == Lexer.K.EOF) {
-                for (String e : ends) if (e != null) throw err(t, "missing " + e);
+                for (String e : ends) if (e != null) throw err(t, "missing", e);
                 return out;
             }
             for (String e : ends) if (e != null && t.is(e)) return out;
@@ -169,7 +169,7 @@ final class Parser {
                 List<Ast.Arm> arms = new ArrayList<>();
                 List<Ast.Stmt> els = List.of();
                 while (!peek().is("END_CASE") && !peek().is("ELSE")) {
-                    if (peek().k() == Lexer.K.EOF) throw err(peek(), "missing END_CASE");
+                    if (peek().k() == Lexer.K.EOF) throw err(peek(), "missing_end_case");
                     List<Ast.Expr[]> labels = new ArrayList<>();
                     do {
                         Ast.Expr lo = expr();
@@ -196,18 +196,18 @@ final class Parser {
             }
             default -> { }
         }
-        if (t.k() == Lexer.K.IDENT && KEYWORDS.contains(u)) throw err(t, "unexpected " + t.text());
+        if (t.k() == Lexer.K.IDENT && KEYWORDS.contains(u)) throw err(t, "unexpected", t.text());
         Ast.Expr target = primary();
         if (target instanceof Ast.Call c) {
             expect(";");
             return new Ast.CallStmt(c).at(t);
         }
         Lexer.Tok as = peek();
-        if (as.is("=")) throw err(as, "use := to assign (= compares)");
+        if (as.is("=")) throw err(as, "use_assign");
         expect(":=");
         Ast.Expr v = expr();
         expect(";");
-        if (!(target instanceof Ast.Name) && !(target instanceof Ast.Member)) throw err(t, "can only assign to a variable");
+        if (!(target instanceof Ast.Name) && !(target instanceof Ast.Member)) throw err(t, "assign_var");
         return new Ast.Assign(target, v).at(as);
     }
 
@@ -325,7 +325,7 @@ final class Parser {
             expect(")");
             return e;
         }
-        if (t.k() != Lexer.K.IDENT) throw err(t, "expected a value but found " + t.text());
+        if (t.k() != Lexer.K.IDENT) throw err(t, "expected_value", t.text());
         if (t.text().startsWith("\"")) {
             take();
             return new Ast.Name(t.text().substring(1), false, true).at(t);

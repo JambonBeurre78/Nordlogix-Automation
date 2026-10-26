@@ -81,7 +81,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     }
 
     /** The cabinets reachable on the ME network: one entry per cabinet head, sorted by position. */
-    private void refreshStations() {
+    public void refreshStations() {
         if (level == null) return;
         stations.clear();
         var g = grid();
@@ -117,7 +117,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         if (level != null && (level.getGameTime() + worldPosition.hashCode()) % 40 == 0) syncFiles();
         if (viewers <= 0) return;
         if (timer % 20 == 0) refreshStations();
-        if (++timer % 4 == 0) sync();
+        if (++timer % com.jambonbeurre78.automation.Config.laptopSync() == 0) sync();
     }
 
     public void open(Player player) {
@@ -165,7 +165,24 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         if (!project.programTag().equals(before)) fileDirty = true;
     }
 
+    /** Actions that command the controller itself (the laptop's own project is anybody's). */
+    private static boolean commandsController(int action) {
+        return action == DOWNLOAD || action == RUN || action == DRIVE_PARAM || action == PLC_RENAME || action == VALUE_WRITE || action == MODIFY;
+    }
+
     private void applyAction(ServerPlayer player, int action, int a, int b, int c, String text) {
+        if (player != null && commandsController(action)) {
+            SectionBlockEntity h = null;
+            if (action == PLC_RENAME) {
+                if (a >= 0 && a < stations.size() && level != null && level.hasChunkAt(stations.get(a)) && level.getBlockEntity(stations.get(a)) instanceof SectionBlockEntity s) h = s;
+            } else h = head();
+            if (h != null && !com.jambonbeurre78.automation.security.PlcAccess.mayControl(h, player)) {
+                message(true, "info.mcautomation.locked", h.ownerName());
+                player.displayClientMessage(Component.translatable("message.mcautomation.locked", h.ownerName()), true);
+                sync();
+                return;
+            }
+        }
         Plc p = project;
         boolean rungOk = a >= 0 && a < Plc.RUNGS;
         switch (action) {

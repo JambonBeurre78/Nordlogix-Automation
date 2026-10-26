@@ -81,7 +81,7 @@ public final class HmiDraw {
         ListTag alarms = data.getList("Alarms", Tag.TAG_STRING);
         int by = h - FOOT_H;
         c.fill(0, by, w, h, alarms.isEmpty() ? HEAD : 0xFF8A1E1E);
-        String a = alarms.isEmpty() ? (panelName.isEmpty() ? "No active alarm" : panelName + "   No active alarm")
+        String a = alarms.isEmpty() ? (panelName.isEmpty() ? Tx.t("alarm.none") : panelName + "   " + Tx.t("alarm.none"))
                 : "! " + alarms.getString(0) + (alarms.size() > 1 ? "  (+" + (alarms.size() - 1) + ")" : "");
         c.text(f, fit(f, a, w - 6, 0.75f), 3, by + 3, alarms.isEmpty() ? 0xFFB8C4CF : 0xFFFFE0E0, 0.75f);
     }
@@ -171,7 +171,7 @@ public final class HmiDraw {
                 c.fill(x, y, x + w, y + h, FIELD);
                 frame(c, x, y, x + w, y + h, EDGE);
                 c.fill(x + 1, y + 1, x + w - 1, y + 8, BTN);
-                c.text(f, s.isEmpty() ? "Alarms" : s, x + 3, y + 2, INK, 0.65f);
+                c.text(f, s.isEmpty() ? Tx.t("hmi.alarms") : s, x + 3, y + 2, INK, 0.65f);
                 ListTag log = data.getList("Log", Tag.TAG_COMPOUND);
                 float ly = y + 10;
                 for (int i = 0; i < log.size() && ly + 6 <= y + h; i++, ly += 7) {
@@ -180,7 +180,7 @@ public final class HmiDraw {
                     String txt = l.getString("T") + " " + (on ? "ON  " : "OFF ") + l.getString("A");
                     c.text(f, fit(f, txt, w - 6, 0.65f), x + 3, ly, on ? BAD : 0xFF7D8892, 0.65f);
                 }
-                if (log.isEmpty()) c.text(f, "(no alarm)", x + 3, ly, 0xFF7D8892, 0.65f);
+                if (log.isEmpty()) c.text(f, Tx.t("hmi.no_alarm"), x + 3, ly, 0xFF7D8892, 0.65f);
             }
             case HmiConfig.UNIT -> {
                 CompoundTag u = null;
@@ -194,7 +194,7 @@ public final class HmiDraw {
                 String un = s.isEmpty() ? g : s;
                 float nsc = f.width(un) * sc > w - 8 ? Math.max(0.45f, (w - 8) / (float) Math.max(1, f.width(un))) : sc;
                 c.text(f, fit(f, un, w - 8, nsc), x + 5, y + 1.5f + (sc - nsc) * 4, 0xFFFFFFFF, nsc);
-                String val2 = u == null ? (edit ? "machine" : "not found") : trip ? "TRIPPED" : u.getString("V");
+                String val2 = u == null ? (edit ? Tx.t("hmi.machine") : Tx.t("hmi.not_found")) : trip ? Tx.t("hmi.tripped") : u.getString("V");
                 if (f.width(val2) * vs > w - 8) vs = Math.max(0.45f, (w - 8) / (float) Math.max(1, f.width(val2)));
                 c.text(f, fit(f, val2, w - 8, vs), x + 5, y + 2.5f + 8 * sc, trip ? 0xFFFFA0A0 : 0xFFB8C4CF, vs);
                 float p = u == null ? 0 : Math.max(0, Math.min(1, u.getFloat("P") / 100f));

@@ -786,4 +786,247 @@ public final class AutomationTests {
             h.succeed();
         });
     }
+
+    // ---- lot 1: analog scaling, protection, caches, lean updates
+
+    private static final net.minecraft.world.level.block.state.properties.IntegerProperty POWER = net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER;
+
+    /** Analog input: a source at 7 reads 7 raw, 46.7 percent and 140 in the range 100..200 (a chest and a comparator make the 7). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void analogScaleIn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 2);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        mount(level, o.east(), ModuleKind.AI4);
+        cable(level, o, 0, 8, true);
+        BlockPos in = o.offset(4, 0, 2);
+        level.setBlock(in, Automation.ANALOG_IN.get().defaultBlockState(), Block.UPDATE_ALL);
+        // a source at 7: an analog output module of an unused channel (no card behind it keeps it as placed)
+        BlockPos src = in.above();
+        level.setBlock(src, Automation.ANALOG_OUT.get().defaultBlockState().setValue(com.jambonbeurre78.automation.io.AnalogBlock.CHANNEL, 6)
+                .setValue(POWER, 7), Block.UPDATE_ALL);
+        // and a vanilla one: a chest 13/27 full read by a comparator that touches the module
+        BlockPos cmp = in.west(), chest = in.west(2);
+        level.setBlock(chest.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(cmp.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        var inv = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chest);
+        for (int i = 0; i < 13; i++) inv.setItem(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        level.setBlock(cmp, Blocks.COMPARATOR.defaultBlockState().setValue(net.minecraft.world.level.block.ComparatorBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        var node = (com.jambonbeurre78.automation.io.ModuleNode) level.getBlockEntity(in);
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(node.strength() == 7, "strength " + node.strength());
+            h.assertTrue(cab.plc.iw[0] == 7f, "raw IW0 = " + cab.plc.iw[0] + " fault " + cab.fault());
+            node.setScale(com.jambonbeurre78.automation.io.ModuleNode.PERCENT, 0, 100);
+        });
+        h.runAtTickTime(35, () -> {
+            h.assertTrue(Math.abs(cab.plc.iw[0] - 700f / 15f) < 0.01f, "percent IW0 = " + cab.plc.iw[0]);
+            node.setScale(com.jambonbeurre78.automation.io.ModuleNode.RANGE, 100, 200);
+        });
+        h.runAtTickTime(45, () -> {
+            h.assertTrue(Math.abs(cab.plc.iw[0] - (100f + 7f * 100f / 15f)) < 0.01f, "range IW0 = " + cab.plc.iw[0]);
+            // the saved module keeps its scale
+            var tag = node.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(tag.getInt("Mode") == com.jambonbeurre78.automation.io.ModuleNode.RANGE && tag.getFloat("Hi") == 200f, "scale not saved");
+            // vanilla source: remove the analog one, the comparator (chest at 7) still gives 7
+            level.setBlock(src, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            node.setScale(com.jambonbeurre78.automation.io.ModuleNode.RAW, 0, 100);
+        });
+        h.runAtTickTime(70, () -> {
+            h.assertTrue(node.strength() == 7, "chest comparator strength " + node.strength());
+            h.assertTrue(cab.plc.iw[0] == 7f, "IW0 from the comparator = " + cab.plc.iw[0]);
+            h.succeed();
+        });
+    }
+
+    /** Analog output: QW0 = 12 gives a redstone signal 12 (a comparator beside it reads 12); percent 50 gives 8; out of range is clamped. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void analogScaleOut(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 2);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        mount(level, o.east(), ModuleKind.AQ4);
+        cable(level, o, 0, 8, true);
+        BlockPos out = o.offset(4, 0, 2), cmp = out.east();
+        level.setBlock(out, Automation.ANALOG_OUT.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(cmp.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(cmp, Blocks.COMPARATOR.defaultBlockState().setValue(net.minecraft.world.level.block.ComparatorBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+        var node = (com.jambonbeurre78.automation.io.ModuleNode) level.getBlockEntity(out);
+        h.runAtTickTime(2, () -> {
+            cab.plc.calcOp[0] = com.jambonbeurre78.automation.plc.Plc.MOVE;
+            cab.plc.calcDst[0] = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.QW, 0);
+            cab.plc.calcAVal[0] = 12f;
+            cab.programChanged();
+            cab.plc.running = true;
+        });
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(level.getBlockState(out).getValue(POWER) == 12, "power " + level.getBlockState(out).getValue(POWER) + " fault " + cab.fault());
+            var cb = level.getBlockEntity(cmp);
+            h.assertTrue(cb instanceof net.minecraft.world.level.block.entity.ComparatorBlockEntity c && c.getOutputSignal() == 12,
+                    "comparator " + (cb instanceof net.minecraft.world.level.block.entity.ComparatorBlockEntity c2 ? c2.getOutputSignal() : -1));
+            node.setScale(com.jambonbeurre78.automation.io.ModuleNode.PERCENT, 0, 100);
+            cab.plc.calcAVal[0] = 50f;
+        });
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(level.getBlockState(out).getValue(POWER) == 8, "50 percent gave " + level.getBlockState(out).getValue(POWER));
+            cab.plc.calcAVal[0] = 400f;
+        });
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(level.getBlockState(out).getValue(POWER) == 15, "clamped value gave " + level.getBlockState(out).getValue(POWER));
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet(SectionBlockEntity be) {
+        return (net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket) be.getUpdatePacket();
+    }
+
+    private static net.minecraft.server.level.ServerPlayer player(GameTestHelper h) {
+        return h.makeMockServerPlayerInLevel();
+    }
+
+    /** The first player to place a cabinet owns the PLC; locked, only the owner (or an operator) commands it, others still look. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void lockedPlcObeysItsOwner(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+        var owner = player(h);
+        var other = player(h);
+        BlockPos lp = o.offset(0, 0, 1);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(5, () -> {
+            h.assertTrue(cab.ownerId() == null, "owner before placement");
+            cab.claim(owner);
+            h.assertTrue(owner.getUUID().equals(cab.ownerId()), "owner not set");
+            cab.claim(other);
+            h.assertTrue(owner.getUUID().equals(cab.ownerId()), "the owner changed");
+            h.assertTrue(com.jambonbeurre78.automation.security.PlcAccess.mayControl(cab, other), "an unlocked PLC is open to all");
+            cab.setLocked(true);
+            h.assertFalse(com.jambonbeurre78.automation.security.PlcAccess.mayControl(cab, other), "locked PLC open to another player");
+            h.assertTrue(com.jambonbeurre78.automation.security.PlcAccess.mayControl(cab, owner), "owner shut out");
+            lap.refreshStations();
+            // the other player cannot run it from the laptop, the owner can
+            lap.apply(other, com.jambonbeurre78.automation.station.LaptopBlockEntity.RUN, 0, 0, 1, "");
+            h.assertFalse(cab.plc.running, "another player started a locked PLC");
+            lap.apply(owner, com.jambonbeurre78.automation.station.LaptopBlockEntity.RUN, 0, 0, 1, "");
+            h.assertTrue(cab.plc.running, "the owner could not start it: " + lap.messageText().getString() + " fault " + cab.fault());
+            lap.apply(other, com.jambonbeurre78.automation.station.LaptopBlockEntity.RUN, 0, 0, 0, "");
+            h.assertTrue(cab.plc.running, "another player stopped a locked PLC");
+            cab.setLocked(false);
+            lap.apply(other, com.jambonbeurre78.automation.station.LaptopBlockEntity.RUN, 0, 0, 0, "");
+            h.assertFalse(cab.plc.running, "unlocked PLC cannot be stopped");
+            // owner and lock survive a save
+            var tag = cab.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(tag.hasUUID("Owner") && tag.getString("OwnerName").equals(owner.getGameProfile().getName()), "owner not saved");
+            h.succeed();
+        });
+    }
+
+    /** The rate limit lets `limit` calls through per window, per player and key. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void rateLimit(GameTestHelper h) {
+        var p = player(h);
+        com.jambonbeurre78.automation.security.PlcAccess.reset();
+        h.assertTrue(com.jambonbeurre78.automation.security.PlcAccess.rate(p, "k", 2, 100), "1st");
+        h.assertTrue(com.jambonbeurre78.automation.security.PlcAccess.rate(p, "k", 2, 100), "2nd");
+        h.assertFalse(com.jambonbeurre78.automation.security.PlcAccess.rate(p, "k", 2, 100), "3rd must be refused");
+        h.assertTrue(com.jambonbeurre78.automation.security.PlcAccess.rate(p, "other", 2, 100), "another key has its own window");
+        h.assertTrue(com.jambonbeurre78.automation.Config.maxPlc() == com.jambonbeurre78.automation.Config.DEF_MAX_PLC || com.jambonbeurre78.automation.Config.SPEC.isLoaded(), "default max PLCs");
+        h.succeed();
+    }
+
+    /** The cached hardware / network membership follow the rack and the cables: a card or a module added later is seen. */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void cachesFollowChanges(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        cable(level, o, 0, 8, true);
+        BlockPos in = o.offset(4, 0, 2);
+        level.setBlock(in.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        h.runAtTickTime(10, () -> {
+            h.assertFalse(cab.plc.in[0], "I0 read without a DI card");
+            // a module joins the network after the cabinet cached it, a card is put in later still
+            module(level, in, false, 0, cab);
+        });
+        h.runAtTickTime(20, () -> {
+            h.assertFalse(cab.plc.in[0], "I0 read without a DI card (module added)");
+            cab.slots.setStackInSlot(2, new ItemStack(Automation.module(ModuleKind.DI8)));
+        });
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(cab.plc.in[0], "I0 not read after the DI card was inserted: fault " + cab.fault());
+            // the card goes again: the input is dropped
+            cab.slots.setStackInSlot(2, ItemStack.EMPTY);
+            level.destroyBlock(in, false);
+        });
+        h.runAtTickTime(45, () -> {
+            h.assertFalse(cab.plc.in[0], "I0 still read after the card and the module are gone");
+            h.succeed();
+        });
+    }
+
+    /** Updates to the clients carry the I/O state; the program and the rack slots go only after they changed (and with the chunk). */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void leanUpdates(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        Templates.load(cab.plc, 0);
+        h.runAtTickTime(5, () -> {
+            var reg = level.registryAccess();
+            cab.getUpdatePacket();   // the first update carries everything and clears the marks
+            var p2 = packet(cab);
+            h.assertTrue(p2 != null && p2.getTag() != null && p2.getTag().contains("State"), "no state in a lean update");
+            h.assertFalse(p2.getTag().contains("Program"), "program resent in a lean update");
+            h.assertFalse(p2.getTag().contains("Slots"), "rack slots resent in a lean update");
+            cab.programChanged();
+            var p3 = packet(cab);
+            h.assertTrue(p3.getTag().contains("Program") && !p3.getTag().contains("Slots"), "program not sent after a change");
+            cab.slots.setStackInSlot(5, new ItemStack(Automation.module(ModuleKind.DI8)));
+            var p4 = packet(cab);
+            h.assertTrue(p4.getTag().contains("Slots"), "slots not sent after a change");
+            var full = cab.getUpdateTag(reg);
+            h.assertTrue(full.contains("Program") && full.contains("Slots") && full.contains("State"), "chunk update incomplete");
+            try {
+                cab.openProgram(player(h));   // the menu packet of a mock player is refused; the program mark is set before
+            } catch (RuntimeException ignored) { }
+            h.assertTrue(packet(cab).getTag().contains("Program"), "program not sent when a screen opens");
+            h.succeed();
+        });
+    }
+
+    /** Every item of the mod has its tooltip lines in en_us and fr_fr; every ST error key is translated. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void tooltipsAndMessagesTranslated(GameTestHelper h) {
+        for (String lang : new String[]{"en_us", "fr_fr"}) {
+            com.google.gson.JsonObject j;
+            try (var in = AutomationTests.class.getResourceAsStream("/assets/mcautomation/lang/" + lang + ".json")) {
+                j = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (java.io.IOException | RuntimeException e) {
+                h.fail(lang + ": " + e);
+                return;
+            }
+            for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet()) {
+                if (!id.getNamespace().equals(Automation.MODID)) continue;
+                String path = id.getPath();
+                if (path.startsWith("module_")) {
+                    h.assertTrue(j.has("tip.mcautomation." + path + ".channels") && j.has("item.mcautomation." + path + ".desc"), lang + ": module tooltip " + path);
+                } else {
+                    for (String part : new String[]{"what", "power", "channels"})
+                        h.assertTrue(j.has("tip.mcautomation." + path + "." + part), lang + ": tooltip " + path + "." + part);
+                }
+            }
+            for (String key : com.jambonbeurre78.automation.iec.StMsgs.EN.keySet())
+                h.assertTrue(j.has("st.mcautomation." + key), lang + ": ST message " + key);
+        }
+        h.succeed();
+    }
 }

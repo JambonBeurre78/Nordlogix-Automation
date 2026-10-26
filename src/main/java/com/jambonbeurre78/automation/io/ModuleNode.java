@@ -37,6 +37,13 @@ public class ModuleNode extends GridBlockEntity {
 
     public boolean isLightController() { return block() instanceof LightControllerBlock; }
 
+    /** DI, DQ, AI, AQ, TERM or LIGHT: what Jade and the tooltips call this module. */
+    public String kindName() {
+        if (isLightController()) return "LIGHT";
+        if (isTerminal()) return "TERM";
+        return (isAnalog() ? "A" : "D") + (isOutput() ? "Q" : "I");
+    }
+
     public boolean isOutput() {
         return block() instanceof IoBlock io ? io.output : block() instanceof AnalogBlock an && an.output;
     }
@@ -51,6 +58,60 @@ public class ModuleNode extends GridBlockEntity {
     /** Digital input: any redstone signal around the module. */
     public boolean signal() {
         return level != null && level.hasNeighborSignal(worldPosition);
+    }
+
+    // ---- analog scaling: RAW = the redstone strength 0..15 as it is, PERCENT = 0..100, RANGE = lo..hi (engineering units)
+    public static final int RAW = AnalogScale.RAW, PERCENT = AnalogScale.PERCENT, RANGE = AnalogScale.RANGE;
+    private int mode = RAW;
+    private float lo = 0f, hi = 100f;
+
+    public int mode() { return mode; }
+
+    public float lo() { return lo; }
+
+    public float hi() { return hi; }
+
+    public void setScale(int mode, float lo, float hi) {
+        this.mode = Math.max(RAW, Math.min(RANGE, mode));
+        if (Float.isFinite(lo) && Float.isFinite(hi) && lo != hi) {
+            this.lo = lo;
+            this.hi = hi;
+        }
+        setChanged();
+    }
+
+    /** Redstone strength 0..15 as the PLC value of an input module. */
+    public float scaleIn(int power) {
+        return AnalogScale.in(mode, lo, hi, power);
+    }
+
+    /** PLC value as the redstone strength 0..15 of an output module (clamped to the range, rounded). */
+    public int scaleOut(float v) {
+        return AnalogScale.out(mode, lo, hi, v);
+    }
+
+    /** Analog input: the PLC value (scaled) of the strongest redstone signal around. */
+    public float reading() {
+        return scaleIn(strength());
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider reg) {
+        super.saveAdditional(tag, reg);
+        if (mode != RAW) {
+            tag.putInt("Mode", mode);
+            tag.putFloat("Lo", lo);
+            tag.putFloat("Hi", hi);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider reg) {
+        super.loadAdditional(tag, reg);
+        mode = tag.contains("Mode") ? Math.max(RAW, Math.min(RANGE, tag.getInt("Mode"))) : RAW;
+        lo = tag.contains("Lo") ? tag.getFloat("Lo") : 0f;
+        hi = tag.contains("Hi") ? tag.getFloat("Hi") : 100f;
+        if (lo == hi) hi = lo + 1f;
     }
 
     /** Analog input: the strongest redstone signal around (0..15). */

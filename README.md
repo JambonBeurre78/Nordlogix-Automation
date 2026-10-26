@@ -1,20 +1,46 @@
 # Nordlogix Automation (working name)
 
-Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix: rack, power supply,
-CPU, I/O cards, ladder programming, RUN/STOP with online view, public tag API, optional CC:Tweaked integration.
+Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
+**0.21.0-proto** (playable prototype).
 
-Playable prototype (0.6.0-proto): modular cabinet sections, rack hardware (power supply, CPU, DI / DQ cards,
-variable speed drives), redstone I/O modules, motor terminals (Create speed, optional),
-field cables carrying power + I/O + bus, wireless modems, FE-powered cabinets, engineering laptop with NX Studio
-(TIA-like: project tree, LAD / FBD gates, tag table, device view, compile / download / upload, online monitoring),
-AE2-style thin / dense cables in 16 colours, and project files an AI assistant can write (`docs/AI_PROGRAMMING.md`), simple-mode ladder editor with
-online view. Numeric words, comparisons, calculations and a ComputerCraft bridge to any peripheral (`docs/COMPUTERCRAFT.md`). How to test: `docs/TEST_GUIDE.md` (`/mca demo traffic_light|conveyor|mdg_motors` builds ready installations). Build: `./gradlew build`; tests: `./gradlew runGameTestServer`.
+## Features
 
-Concept: `docs/CONCEPT.md` (game design: cabinet, hardware, tags, engineering station, cooling, Create links) and `docs/AVIS_CONCEPT.md` (review), both in French.
+- **PLC cabinets**: modular sections (8 rack slots each, up to 8 sections per cabinet) with a power supply, a CPU that holds
+  the program, DI / DQ cards, AI / AQ analog cards and variable speed drives. FE-powered, RUN / STOP, faults, power-loss restart.
+- **The bus is the AE2 (ME) network**: cabinets, field modules, the patch cabinet, network couplers, HMI panels and the
+  laptop are all nodes of an ME network (AE2 is required). A patch cabinet carries a field network over a controlled ME network.
+- **Field modules**: digital input / output (`%I` / `%Q`), analog input / output (`%IW` / `%QW`, redstone 0-15 read raw,
+  as percent 0-100 or in an engineering range; redstone dust on the module cycles the scale, `/plc analog range <lo> <hi>`),
+  motor terminals (Create speed or analog redstone), a wireless light controller (Mekanism Diesel Generators lights).
+- **NX Studio** on the engineering laptop (TIA-like): project tree, LAD / FBD / Structured Text editors, tag table, device view,
+  compile / download / upload, online monitoring, TIA-style addressing, project files an AI assistant can write
+  (`docs/AI_PROGRAMMING.md`). Numeric words, comparisons, calculations, timers, counters, edge contacts.
+- **Network couplers** read and command machines of other mods by name (`UNIT.KEY`), with PoE; a **ComputerCraft** bridge to
+  any peripheral (`docs/COMPUTERCRAFT.md`); **ME stock reader**.
+- **HMI operator panels** (in-world touch screens, side by side make one screen, with a screen editor) and a SCADA overview
+  with trends and an alarm log.
+- **Jade** (optional): looking at a cabinet shows its name, RUN / STOP, fault, scan time and ME channels used; a field module
+  shows its channel and its value.
+- **Multiplayer**: the player who places a cabinet owns the PLC; `/plc lock` restricts RUN / STOP, download, drive and value
+  writes and the rack to the owner, the owner's team and operators (others can still look); `/plc unlock`, `/plc owner`. Uploads
+  and edits are size checked and rate limited.
+- **Server config** (`serverconfig/mcautomation-server.toml`): PLCs per network, FE costs, sync intervals, Structured Text scan
+  budget, project size limit, rate limits, lock new PLCs by default. The defaults are the original behaviour.
+- Shift tooltips on every item (what it does, power draw, channels); English and French.
 
-## Preview (concept, nothing in game yet)
+Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.
 
-`preview/`: block renders (cabinet closed / open, air conditioner, air / water exchanger, engineering station, remote I/O
-island, Redwell rack, a full installation), `architecture.png` (power, FieldNet bus, redstone, CC, Create links, cooling
-water), GUI mockups (`gui_cabinet.png`, `gui_ide.png`, `gui_grafcet.png`). Made by `tools/preview/` (the 3D renders reuse
-the voxel pipeline of Mekanism Diesel Generators, `pack/src`).
+## Build and test
+
+`./gradlew build` (jar in `build/libs`), `./gradlew test` (unit tests of the PLC engine, the scales, the lang files),
+`./gradlew runGameTestServer` (game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
+`docs/TEST_GUIDE.md` (`/mca demo w50_kit|refinery_plant` builds ready installations).
+
+## Documentation
+
+`docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`,
+`docs/COMPUTERCRAFT.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
+
+## Credits
+
+Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).

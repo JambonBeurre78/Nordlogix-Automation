@@ -87,7 +87,7 @@ public final class NativePeripherals implements Peripherals.Access {
             for (int i = 1; i < path.length; i++) v = v instanceof Map<?, ?> m ? m.get(path[i]) : null;
             return v;
         } catch (Throwable t) {
-            org.slf4j.LoggerFactory.getLogger("mcautomation").warn("peripheral call {} failed", method, t);
+            com.jambonbeurre78.automation.Log.LOGGER.warn("peripheral call {} failed", method, t);
             return null;
         }
     }

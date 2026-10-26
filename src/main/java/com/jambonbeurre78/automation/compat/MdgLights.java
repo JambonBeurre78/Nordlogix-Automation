@@ -1,5 +1,6 @@
 package com.jambonbeurre78.automation.compat;
 
+import com.jambonbeurre78.automation.Log;
 import java.lang.reflect.Method;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
@@ -18,7 +19,9 @@ public final class MdgLights {
                 Class<?> c = Class.forName("com.jambonbeurre78.mdg.api.LightChannels");
                 set = c.getMethod("setChannel", Level.class, int.class, boolean.class);
                 isOn = c.getMethod("isOn", Level.class, int.class);
-            } catch (ReflectiveOperationException ignored) { }
+            } catch (ReflectiveOperationException | LinkageError e) {
+                Log.warnOnce("MdgLights.init", "MDG API for MdgLights not usable, the link is off", e);
+            }
         }
         return set != null;
     }
@@ -34,6 +37,7 @@ public final class MdgLights {
         try {
             return (boolean) set.invoke(null, level, channel, on);
         } catch (ReflectiveOperationException e) {
+            Log.warnOnce("MdgLights.set", "MDG call MdgLights.set failed", e);
             return false;
         }
     }
@@ -43,6 +47,7 @@ public final class MdgLights {
         try {
             return (boolean) isOn.invoke(null, level, channel);
         } catch (ReflectiveOperationException e) {
+            Log.warnOnce("MdgLights.isOn", "MDG call MdgLights.isOn failed", e);
             return false;
         }
     }

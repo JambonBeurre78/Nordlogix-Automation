@@ -95,6 +95,10 @@ public class CabinetSectionBlock extends HorizontalDirectionalBlock implements E
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         BlockState up = state.setValue(HALF, DoubleBlockHalf.UPPER);
         level.setBlock(pos.above(), connect(up, level, pos.above()), Block.UPDATE_ALL);
+        if (!level.isClientSide && placer instanceof Player pl) {
+            SectionBlockEntity own = SectionBlockEntity.headOf(level, pos);
+            if (own != null) own.claim(pl);
+        }
         // a cabinet renamed in an anvil names its PLC
         if (!level.isClientSide && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
             SectionBlockEntity head = SectionBlockEntity.headOf(level, pos);

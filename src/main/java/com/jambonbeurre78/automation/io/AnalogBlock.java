@@ -64,6 +64,29 @@ public class AnalogBlock extends HorizontalDirectionalBlock implements net.minec
         if (!level.isClientSide && placer instanceof Player p) p.displayClientMessage(describe(state), true);
     }
 
+    private static Component scaleText(ModuleNode n) {
+        return switch (n.mode()) {
+            case ModuleNode.PERCENT -> Component.translatable("message.mcautomation.analog.percent");
+            case ModuleNode.RANGE -> Component.translatable("message.mcautomation.analog.range", n.lo(), n.hi());
+            default -> Component.translatable("message.mcautomation.analog.raw");
+        };
+    }
+
+    /** Redstone dust: next scale (raw 0-15, percent 0-100, engineering range set with /plc analog range). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                  net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.REDSTONE) && level.getBlockEntity(pos) instanceof ModuleNode n) {
+            if (!level.isClientSide) {
+                n.setScale((n.mode() + 1) % 3, n.lo(), n.hi());
+                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, 1.0f);
+                player.displayClientMessage(scaleText(n), true);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;

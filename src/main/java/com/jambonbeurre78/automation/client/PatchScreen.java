@@ -34,14 +34,14 @@ public class PatchScreen extends AbstractContainerScreen<PatchMenu> {
         g.drawString(font, title, 8, 7, INK, false);
         int y = 22;
         boolean up = d.getBoolean("UpOnline"), ctrl = d.getBoolean("UpController");
-        line(g, 8, y, "ME network (uplink)", INK);
-        line(g, 110, y, up ? (d.getInt("UpNodes") + " nodes" + (ctrl ? ", controller" : "")) : "not connected", up ? OK : BAD);
+        line(g, 8, y, Tx.t("patch.uplink"), INK);
+        line(g, 110, y, up ? Tx.t(ctrl ? "patch.nodes_ctrl" : "patch.nodes", d.getInt("UpNodes")) : Tx.t("patch.not_connected"), up ? OK : BAD);
         y += 12;
         g.fill(18, y, 20, y + 10, GREY);
         y += 12;
         var list = d.getList("Cabinets", Tag.TAG_COMPOUND);
-        line(g, 8, y, "Automation sub-network", INK);
-        line(g, 110, y, list.size() + " PLC cabinet(s), max 4", list.size() > 4 ? BAD : OK);
+        line(g, 8, y, Tx.t("patch.subnet"), INK);
+        line(g, 110, y, Tx.t("patch.cabinets", list.size(), com.jambonbeurre78.automation.Config.maxPlc()), list.size() > com.jambonbeurre78.automation.Config.maxPlc() ? BAD : OK);
         y += 12;
         for (int i = 0; i < list.size(); i++) {
             CompoundTag c = list.getCompound(i);
@@ -49,23 +49,23 @@ public class PatchScreen extends AbstractContainerScreen<PatchMenu> {
             Hardware.Fault f = Hardware.Fault.values()[Math.max(0, Math.min(c.getInt("Fault"), Hardware.Fault.values().length - 1))];
             g.fill(18, y, 20, y + 12, GREY);
             g.fill(18, y + 5, 28, y + 7, GREY);
-            line(g, 32, y + 2, "PLC " + (i + 1) + "  " + p.getX() + " " + p.getY() + " " + p.getZ(), INK);
+            line(g, 32, y + 2, Tx.t("patch.plc", i + 1, p.getX(), p.getY(), p.getZ()), INK);
             boolean run = c.getBoolean("Run");
             line(g, 130, y + 2, f != Hardware.Fault.NONE ? f.name() : run ? "RUN" : "STOP", f != Hardware.Fault.NONE ? BAD : run ? OK : GREY);
             y += 13;
             if (y > H - 60) break;
         }
-        if (list.isEmpty()) line(g, 32, y + 2, "(no cabinet yet)", GREY);
+        if (list.isEmpty()) line(g, 32, y + 2, Tx.t("patch.none"), GREY);
         y = Math.max(y + 8, 128);
         int[] n = d.getIntArray("Counts");
         if (n.length >= 7) {
-            line(g, 8, y, "Devices on the sub-network", INK);
+            line(g, 8, y, Tx.t("patch.devices"), INK);
             y += 12;
-            line(g, 14, y, "Digital in " + n[0] + "   out " + n[1], INK);
+            line(g, 14, y, Tx.t("patch.digital", n[0], n[1]), INK);
             y += 11;
-            line(g, 14, y, "Analog in " + n[2] + "   out " + n[3], INK);
+            line(g, 14, y, Tx.t("patch.analog", n[2], n[3]), INK);
             y += 11;
-            line(g, 14, y, "Motor terminals " + n[4] + "   adapters " + n[5] + "   stock " + n[6], INK);
+            line(g, 14, y, Tx.t("patch.others", n[4], n[5], n[6]), INK);
         }
     }
 

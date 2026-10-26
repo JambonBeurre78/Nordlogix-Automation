@@ -1,7 +1,9 @@
 package com.jambonbeurre78.automation.command;
 
 import com.jambonbeurre78.automation.demo.Demos;
+import com.jambonbeurre78.automation.io.ModuleNode;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -11,7 +13,74 @@ import net.minecraft.network.chat.Component;
 public final class AutomationCommands {
     private AutomationCommands() {}
 
+    /** The head cabinet the player looks at (6 blocks), or null. */
+    private static com.jambonbeurre78.automation.cabinet.SectionBlockEntity lookedAt(CommandSourceStack s) {
+        if (!(s.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return null;
+        if (!(p.pick(6, 0, false) instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        var st = p.level().getBlockState(hit.getBlockPos());
+        if (!(st.getBlock() instanceof com.jambonbeurre78.automation.cabinet.CabinetSectionBlock)) return null;
+        return com.jambonbeurre78.automation.cabinet.SectionBlockEntity.headOf(p.level(), com.jambonbeurre78.automation.cabinet.CabinetSectionBlock.lower(hit.getBlockPos(), st));
+    }
+
+    private static int lock(CommandContext<CommandSourceStack> c, boolean lock) {
+        var s = c.getSource();
+        var head = lookedAt(s);
+        if (head == null) {
+            s.sendFailure(Component.translatable("command.mcautomation.no_cabinet"));
+            return 0;
+        }
+        if (head.ownerId() != null && !com.jambonbeurre78.automation.security.PlcAccess.mayControl(head, s.getPlayer()) && !s.hasPermission(2)) {
+            s.sendFailure(Component.translatable("message.mcautomation.locked", head.ownerName()));
+            return 0;
+        }
+        if (head.ownerId() == null && s.getPlayer() != null) head.claim(s.getPlayer());
+        head.setLocked(lock);
+        s.sendSuccess(() -> Component.translatable(lock ? "command.mcautomation.locked" : "command.mcautomation.unlocked", head.ownerName()), false);
+        return 1;
+    }
+
+    /** Sets the scale of the analog module the player looks at. */
+    private static int analog(CommandContext<CommandSourceStack> c, int mode, float lo, float hi) {
+        var s = c.getSource();
+        if (!(s.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)
+                || !(p.pick(6, 0, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                || !(p.level().getBlockEntity(hit.getBlockPos()) instanceof ModuleNode n) || !n.isAnalog()) {
+            s.sendFailure(Component.translatable("command.mcautomation.no_analog"));
+            return 0;
+        }
+        if (mode == ModuleNode.RANGE && lo == hi) {
+            s.sendFailure(Component.translatable("command.mcautomation.bad_range"));
+            return 0;
+        }
+        n.setScale(mode, lo, hi);
+        s.sendSuccess(() -> mode == ModuleNode.RANGE ? Component.translatable("message.mcautomation.analog.range", lo, hi)
+                : Component.translatable(mode == ModuleNode.PERCENT ? "message.mcautomation.analog.percent" : "message.mcautomation.analog.raw"), false);
+        return 1;
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
+        // /plc lock | unlock | owner: the cabinet you look at (its owner, the owner's team and operators)
+        d.register(Commands.literal("plc")
+                .then(Commands.literal("lock").executes(c -> lock(c, true)))
+                .then(Commands.literal("unlock").executes(c -> lock(c, false)))
+                .then(Commands.literal("analog")
+                        .then(Commands.literal("raw").executes(c -> analog(c, ModuleNode.RAW, 0, 0)))
+                        .then(Commands.literal("percent").executes(c -> analog(c, ModuleNode.PERCENT, 0, 0)))
+                        .then(Commands.literal("range")
+                                .then(Commands.argument("lo", com.mojang.brigadier.arguments.FloatArgumentType.floatArg())
+                                        .then(Commands.argument("hi", com.mojang.brigadier.arguments.FloatArgumentType.floatArg())
+                                                .executes(c -> analog(c, ModuleNode.RANGE, com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "lo"),
+                                                        com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "hi")))))))
+                .then(Commands.literal("owner").executes(c -> {
+                    var head = lookedAt(c.getSource());
+                    if (head == null) {
+                        c.getSource().sendFailure(Component.translatable("command.mcautomation.no_cabinet"));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> head.ownerId() == null ? Component.translatable("command.mcautomation.no_owner")
+                            : Component.translatable(head.isLocked() ? "command.mcautomation.owner_locked" : "command.mcautomation.owner", head.ownerName()), false);
+                    return 1;
+                })));
         d.register(Commands.literal("mca").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("bridge")
                         .then(Commands.argument("computer", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
@@ -59,7 +128,7 @@ public final class AutomationCommands {
                     int cables = seen.size(), found = adapters;
                     StringBuilder dump = new StringBuilder("NETCHECK");
                     for (var q : seen) dump.append(' ').append(q.getX()).append(',').append(q.getY()).append(',').append(q.getZ());
-                    org.slf4j.LoggerFactory.getLogger("mcautomation").info(dump.toString());
+                    com.jambonbeurre78.automation.Log.LOGGER.info(dump.toString());
                     s.sendSuccess(() -> Component.literal("ME walk from here: " + cables + " cable / device blocks, " + found + " couplers"), false);
                     return 1;
                 }))

@@ -176,7 +176,7 @@ public class NetworkAdapterPart extends AutoPart {
         IEnergyStorage e = level.getCapability(Capabilities.EnergyStorage.BLOCK, t, faceOfTarget());
         if (e == null) e = level.getCapability(Capabilities.EnergyStorage.BLOCK, t, null);
         if (e == null || !e.canReceive()) return 0;
-        int want = e.receiveEnergy(POE_FE_PER_TICK, true);
+        int want = e.receiveEnergy(com.jambonbeurre78.automation.Config.poe(), true);
         if (want <= 0) return 0;
         int got = cabinet.drawPoe(want);
         return got <= 0 ? 0 : e.receiveEnergy(got, false);

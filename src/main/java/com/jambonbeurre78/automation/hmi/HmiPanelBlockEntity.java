@@ -1,6 +1,7 @@
 package com.jambonbeurre78.automation.hmi;
 
 import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.Config;
 import com.jambonbeurre78.automation.grid.GridBlockEntity;
 import com.jambonbeurre78.automation.scada.PlantData;
 import net.minecraft.core.BlockPos;
@@ -148,7 +149,7 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
         }
         // the face is rebuilt and sent while someone is near (values twice a second, the plant snapshot once a second);
         // nobody near: the trends and the alarm log still go on, every 5 s
-        boolean w = now % 10 == 0 && watched();
+        boolean w = now % Config.hmiSync() == 0 && watched();
         if (grid() != null && (now % 20 == 0 && (w || now % 100 == 0))) {
             data = PlantData.build(grid(), level, history);
             dataFresh = true;

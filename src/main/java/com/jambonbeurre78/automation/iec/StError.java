@@ -1,13 +1,24 @@
 package com.jambonbeurre78.automation.iec;
 
-/** A program error with its place in the source (line and column from 1; 0 when unknown). */
+/**
+ * A program error with its place in the source (line and column from 1; 0 when unknown). The message is a key and its
+ * arguments: the English text is {@link StMsgs}'s (what plain tests and the server files show), the game translates the
+ * key ("st.mcautomation.&lt;key&gt;" in the lang files, same %s arguments).
+ */
 public final class StError extends RuntimeException {
-    public final int line, col;
+    /** A message inside a message (the hint of a type mismatch). */
+    public record Msg(String key, Object... args) {}
 
-    public StError(int line, int col, String message) {
-        super(message);
+    public final int line, col;
+    public final String key;
+    public final Object[] args;
+
+    public StError(int line, int col, String key, Object... args) {
+        super(StMsgs.format(key, args));
         this.line = line;
         this.col = col;
+        this.key = key;
+        this.args = args;
     }
 
     @Override

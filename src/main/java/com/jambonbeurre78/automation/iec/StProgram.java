@@ -117,7 +117,7 @@ public final class StProgram {
         } catch (StError e) {
             fault = e;
         } catch (RuntimeException e) {
-            fault = new StError(0, 0, "internal error: " + e);
+            fault = new StError(0, 0, "internal", e.toString());
         }
         lastSteps = steps;
         scans++;
@@ -175,7 +175,7 @@ public final class StProgram {
 
     private void step(Ast.Node n) {
         if (++steps > STEP_LIMIT || (steps & 1023) == 0 && System.nanoTime() > deadline)
-            throw new StError(n.line, n.col, "watchdog: the scan took too long (endless loop?) - program stopped");
+            throw new StError(n.line, n.col, "watchdog");
     }
 
     private void exec(List<Ast.Stmt> list) {
@@ -210,7 +210,7 @@ public final class StProgram {
             } while (eval(r.until) == 0);
         } else if (s instanceof Ast.For f) {
             double from = eval(f.from), to = eval(f.to), by = f.by == null ? 1 : eval(f.by);
-            if (by == 0) throw new StError(f.line, f.col, "FOR ... BY 0 never ends");
+            if (by == 0) throw new StError(f.line, f.col, "for_by0");
             store(f.var, from);
             while (by > 0 ? eval(f.var) <= to : eval(f.var) >= to) {
                 step(f);
@@ -268,7 +268,7 @@ public final class StProgram {
         }
         if (e instanceof Ast.Binary b) return binary(b);
         if (e instanceof Ast.Call c) return call(c);
-        throw new StError(e.line, e.col, "cannot evaluate");
+        throw new StError(e.line, e.col, "cannot_eval");
     }
 
     private double binary(Ast.Binary b) {
@@ -290,15 +290,15 @@ public final class StProgram {
             case "-" -> t.norm(x - y);
             case "*" -> t.norm(x * y);
             case "/" -> {
-                if (y == 0) throw new StError(b.line, b.col, "division by zero - program stopped");
+                if (y == 0) throw new StError(b.line, b.col, "div0");
                 yield ints ? (int) x / (int) y : t.norm(x / y);
             }
             case "MOD" -> {
-                if (y == 0) throw new StError(b.line, b.col, "MOD by zero - program stopped");
+                if (y == 0) throw new StError(b.line, b.col, "mod0");
                 yield (int) x % (int) y;
             }
             case "**" -> t.norm(Math.pow(x, y));
-            default -> throw new StError(b.line, b.col, "unknown operator " + b.op);
+            default -> throw new StError(b.line, b.col, "unknown_op", b.op);
         };
     }
 
@@ -307,7 +307,7 @@ public final class StProgram {
             double[] a = new double[c.args.size()];
             for (int i = 0; i < a.length; i++) a[i] = eval(c.args.get(c.pins[i]).e());
             double r = c.fn.eval().apply(a);
-            if (Double.isNaN(r)) throw new StError(c.line, c.col, c.fn.name() + ": result is not a number (bad argument) - program stopped");
+            if (Double.isNaN(r)) throw new StError(c.line, c.col, "nan", c.fn.name());
             return c.type.norm(r);
         }
         Fb fb = insts.get(c.fb).fb;
@@ -325,23 +325,25 @@ public final class StProgram {
 
     // ------------------------------------------------------------------ check
 
-    private void error(Ast.Node n, String m) { errors.add(new StError(n.line, n.col, m)); }
+    private void error(Ast.Node n, String key, Object... args) { errors.add(new StError(n.line, n.col, key, args)); }
+
+    private void error(Ast.Node n, StError.Msg m) { errors.add(new StError(n.line, n.col, m.key(), m.args())); }
 
     private void declare(List<Ast.Decl> decls) {
         List<Double> init = new ArrayList<>();
         for (Ast.Decl d : decls) {
             String key = d.name.toUpperCase(Locale.ROOT);
             if (symbols.containsKey(key)) {
-                error(d, d.name + " is declared twice");
+                error(d, "declared_twice", d.name);
                 continue;
             }
             if (Fb.def(d.name) != null || Funcs.find(d.name) != null) {
-                error(d, d.name + " is the name of a standard block or function");
+                error(d, "reserved_name", d.name);
                 continue;
             }
             Fb.Def fd = Fb.def(d.typeName);
             if (fd != null) {
-                if (d.at != null || d.init != null) error(d, "a " + fd.name() + " instance takes no AT or := value");
+                if (d.at != null || d.init != null) error(d, "inst_no_init", fd.name());
                 Inst i = new Inst(d.name, fd.make().get(), false);
                 insts.add(i);
                 symbols.put(key, i);
@@ -349,23 +351,23 @@ public final class StProgram {
             }
             Type t = Type.parse(d.typeName);
             if (t == null) {
-                error(d, "unknown type " + d.typeName + " (BOOL, INT, REAL, TIME or a block: TON, TOF, TP, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS)");
+                error(d, "unknown_type", d.typeName);
                 continue;
             }
             IoBridge.Ref ref = null;
             if (d.at != null) {
                 ref = io.address(d.at);
                 if (ref == null) {
-                    error(d, "address %" + d.at + " does not exist on this controller");
+                    error(d, "no_address", d.at);
                     continue;
                 }
-                if ((ref.type() == Type.BOOL) != (t == Type.BOOL)) error(d, "%" + d.at + " is " + ref.type() + ", not " + t);
-                if (d.init != null) error(d, "a variable AT an address takes its value from there: no := value");
+                if ((ref.type() == Type.BOOL) != (t == Type.BOOL)) error(d, "addr_type", d.at, ref.type(), t);
+                if (d.init != null) error(d, "addr_no_init");
             }
             double v = 0;
             if (d.init != null && ref == null) {
                 Double c = constant(d.init);
-                if (c == null) error(d.init, "the start value must be a constant");
+                if (c == null) error(d.init, "init_const");
                 else {
                     if (!assignable(t, d.init.type)) error(d.init, typeMismatch(t, d.init.type));
                     v = t.norm(c);
@@ -401,10 +403,10 @@ public final class StProgram {
 
     private static boolean assignable(Type to, Type from) { return to == from || to == Type.REAL && from == Type.INT; }
 
-    private static String typeMismatch(Type to, Type from) {
-        String hint = to == Type.INT && from == Type.REAL ? " (use REAL_TO_INT)" : to == Type.INT && from == Type.BOOL ? " (use BOOL_TO_INT)"
-                : to == Type.BOOL && from == Type.INT ? " (compare it, e.g. x <> 0, or INT_TO_BOOL)" : to == Type.TIME ? " (write a time like T#5s)" : "";
-        return "cannot put a " + from + " into a " + to + hint;
+    private static StError.Msg typeMismatch(Type to, Type from) {
+        String hint = to == Type.INT && from == Type.REAL ? "hint_real_int" : to == Type.INT && from == Type.BOOL ? "hint_bool_int"
+                : to == Type.BOOL && from == Type.INT ? "hint_int_bool" : to == Type.TIME ? "hint_time" : "hint_none";
+        return new StError.Msg("mismatch", from, to, new StError.Msg(hint));
     }
 
     private void checkBlock(List<Ast.Stmt> list, boolean inLoop) {
@@ -419,7 +421,7 @@ public final class StProgram {
             writable(a.target);
         } else if (s instanceof Ast.CallStmt c) {
             check(c.call);
-            if (c.call.fn != null) error(c.call, c.call.fn.name() + " returns a value: assign it, e.g. x := " + c.call.fn.name() + "(...);");
+            if (c.call.fn != null) error(c.call, "fn_returns", c.call.fn.name());
         } else if (s instanceof Ast.If f) {
             for (Ast.Expr c : f.conds) bool(c, "IF");
             for (List<Ast.Stmt> b : f.bodies) checkBlock(b, inLoop);
@@ -432,14 +434,14 @@ public final class StProgram {
             bool(r.until, "UNTIL");
         } else if (s instanceof Ast.For f) {
             Type t = check(f.var);
-            if (t != null && t != Type.INT) error(f.var, "a FOR counter must be an INT");
+            if (t != null && t != Type.INT) error(f.var, "for_counter");
             writable(f.var);
             for (Ast.Expr e : new Ast.Expr[] {f.from, f.to, f.by})
-                if (e != null && check(e) != null && e.type != Type.INT) error(e, "FOR bounds must be INT");
+                if (e != null && check(e) != null && e.type != Type.INT) error(e, "for_bounds");
             checkBlock(f.body, true);
         } else if (s instanceof Ast.Case c) {
             Type t = check(c.sel);
-            if (t != null && t != Type.INT) error(c.sel, "CASE needs an INT selector");
+            if (t != null && t != Type.INT) error(c.sel, "case_sel");
             c.ranges = new double[c.arms.size()][][];
             for (int i = 0; i < c.arms.size(); i++) {
                 Ast.Arm arm = c.arms.get(i);
@@ -448,7 +450,7 @@ public final class StProgram {
                     Ast.Expr[] lab = arm.labels().get(k);
                     Double lo = constant(lab[0]), hi = constant(lab[1]);
                     if (lo == null || hi == null) {
-                        error(lab[0], "CASE labels must be constants");
+                        error(lab[0], "case_labels");
                         lo = hi = 0.0;
                     }
                     c.ranges[i][k] = new double[] {lo, hi};
@@ -456,18 +458,18 @@ public final class StProgram {
                 checkBlock(arm.body(), inLoop);
             }
             checkBlock(c.els, inLoop);
-        } else if (s instanceof Ast.Exit && !inLoop) error(s, "EXIT outside a loop");
+        } else if (s instanceof Ast.Exit && !inLoop) error(s, "exit_outside");
     }
 
     private void bool(Ast.Expr e, String what) {
         Type t = check(e);
-        if (t != null && t != Type.BOOL) error(e, what + " needs a BOOL condition, not " + t);
+        if (t != null && t != Type.BOOL) error(e, "needs_bool", what, t);
     }
 
     private void writable(Ast.Expr target) {
-        if (target instanceof Ast.Name n && n.ref != null && !n.ref.writable()) error(n, n.name + " is read-only (an input)");
-        if (target instanceof Ast.Member m && m.ref != null && !m.ref.writable()) error(m, m.inst + "." + m.field + " is a measure: read it, do not write it");
-        if (target instanceof Ast.Member m && m.ref == null && m.output) error(m, m.inst + "." + m.field + " is an output of the block: read it, do not write it");
+        if (target instanceof Ast.Name n && n.ref != null && !n.ref.writable()) error(n, "read_only", n.name);
+        if (target instanceof Ast.Member m && m.ref != null && !m.ref.writable()) error(m, "measure", m.inst, m.field);
+        if (target instanceof Ast.Member m && m.ref == null && m.output) error(m, "block_output", m.inst, m.field);
     }
 
     /** Types an expression (and resolves its names); null after an error. */
@@ -483,7 +485,7 @@ public final class StProgram {
             if (n.address) {
                 n.ref = io.address(n.name);
                 if (n.ref == null) {
-                    error(n, "address %" + n.name + " does not exist on this controller");
+                    error(n, "no_address", n.name);
                     return null;
                 }
                 return n.ref.type();
@@ -495,12 +497,12 @@ public final class StProgram {
                 return v.type;
             }
             if (s instanceof Inst i) {
-                error(n, n.name + " is a " + i.fb.def.name() + " block: use " + n.name + "." + i.fb.def.out()[0]);
+                error(n, "block_use", n.name, i.fb.def.name(), n.name, i.fb.def.out()[0]);
                 return null;
             }
             n.ref = io.tag(n.name);
             if (n.ref != null) return n.ref.type();
-            error(n, n.tag ? "no PLC tag \"" + n.name + "\" (add it to the tag table)" : "unknown variable " + n.name + " (declare it between VAR and END_VAR, or name a PLC tag)");
+            error(n, n.tag ? "no_tag" : "unknown_var", n.name);
             return null;
         }
         if (e instanceof Ast.Member m) {
@@ -508,7 +510,7 @@ public final class StProgram {
             if (!(s instanceof Inst i)) {
                 m.ref = s == null ? io.tag(m.inst + "." + m.field) : null;
                 if (m.ref != null) return m.ref.type();
-                error(m, m.inst + " is not a block instance" + (s == null ? " nor a named machine" : ""));
+                error(m, s == null ? "not_instance_machine" : "not_instance", m.inst);
                 return null;
             }
             m.fb = insts.indexOf(i);
@@ -523,19 +525,18 @@ public final class StProgram {
                 m.pin = in;
                 return i.fb.def.inT()[in];
             }
-            error(m, i.fb.def.name() + " has no pin " + m.field + " (inputs " + String.join(", ", i.fb.def.in()) + "; outputs "
-                    + String.join(", ", i.fb.def.out()) + ")");
+            error(m, "no_pin", i.fb.def.name(), m.field, String.join(", ", i.fb.def.in()), String.join(", ", i.fb.def.out()));
             return null;
         }
         if (e instanceof Ast.Unary u) {
             Type x = check(u.e);
             if (x == null) return null;
             if (u.op.equals("-")) {
-                if (x == Type.BOOL) error(u, "cannot negate a BOOL (use NOT)");
+                if (x == Type.BOOL) error(u, "negate_bool");
                 return x == Type.BOOL ? null : x;
             }
             if (x == Type.REAL || x == Type.TIME) {
-                error(u, "NOT works on BOOL (or INT bits)");
+                error(u, "not_type");
                 return null;
             }
             return x;
@@ -576,7 +577,7 @@ public final class StProgram {
             }
             default -> { }
         }
-        error(b, "cannot use " + op + " between " + x + " and " + y);
+        error(b, "op_between", op, x, y);
         return null;
     }
 
@@ -588,7 +589,7 @@ public final class StProgram {
         if (inst == null) {
             Fb.Def def = Fb.def(c.name);
             if (def == null) {
-                error(c, (s instanceof Var ? c.name + " is a variable, not a block" : "unknown function or block " + c.name));
+                error(c, s instanceof Var ? "var_not_block" : "unknown_fn", c.name);
                 return null;
             }
             // an inline call: its own hidden instance for this place in the program
@@ -605,7 +606,7 @@ public final class StProgram {
             Type at = a.out() ? null : check(a.e());
             if (a.name() == null) {
                 if (named || i >= def.in().length) {
-                    error(a.e(), "too many inputs for " + def.name() + " (" + String.join(", ", def.in()) + ")");
+                    error(a.e(), "too_many_inputs", def.name(), String.join(", ", def.in()));
                     continue;
                 }
                 c.pins[i] = i;
@@ -613,21 +614,20 @@ public final class StProgram {
                 named = true;
                 int pin = a.out() ? def.outPin(a.name()) : def.inPin(a.name());
                 if (pin < 0) {
-                    error(a.e(), def.name() + " has no " + (a.out() ? "output " : "input ") + a.name() + " ("
-                            + String.join(", ", a.out() ? def.out() : def.in()) + ")");
+                    error(a.e(), a.out() ? "no_output" : "no_input", def.name(), a.name(), String.join(", ", a.out() ? def.out() : def.in()));
                     continue;
                 }
                 c.pins[i] = pin;
                 if (a.out()) {
                     Type tt = check(a.e());
-                    if (!(a.e() instanceof Ast.Name) && !(a.e() instanceof Ast.Member)) error(a.e(), "=> needs a variable");
+                    if (!(a.e() instanceof Ast.Name) && !(a.e() instanceof Ast.Member)) error(a.e(), "arrow_var");
                     else if (tt != null && !assignable(tt, def.outT()[pin])) error(a.e(), typeMismatch(tt, def.outT()[pin]));
                     writable(a.e());
                     continue;
                 }
             }
             Type want = def.inT()[c.pins[i]];
-            if (at != null && !assignable(want, at)) error(a.e(), def.name() + "." + def.in()[c.pins[i]] + ": " + typeMismatch(want, at));
+            if (at != null && !assignable(want, at)) error(a.e(), "prefixed", def.name() + "." + def.in()[c.pins[i]], typeMismatch(want, at));
         }
         return def.outT()[0];
     }
@@ -635,8 +635,7 @@ public final class StProgram {
     private Type functionType(Ast.Call c, Funcs.Fn fn) {
         int n = c.args.size();
         if (n == 0 || !fn.variadic() && n != fn.params().length || fn.variadic() && n < fn.params().length) {
-            error(c, fn.name() + " takes " + (fn.variadic() ? "at least " : "") + fn.params().length + " argument(s): "
-                    + fn.name() + "(" + String.join(", ", fn.params()) + (fn.variadic() ? ", ..." : "") + ")");
+            error(c, fn.variadic() ? "fn_args_min" : "fn_args", fn.name(), fn.params().length, fn.name(), String.join(", ", fn.params()));
             for (Ast.Arg a : c.args) check(a.e());
             return null;
         }
@@ -649,7 +648,7 @@ public final class StProgram {
                 int found = -1;
                 for (int k = 0; k < n; k++) if (fn.params()[i].equalsIgnoreCase(String.valueOf(c.args.get(k).name()))) found = k;
                 if (found < 0) {
-                    error(c, fn.name() + " needs " + fn.params()[i]);
+                    error(c, "fn_needs", fn.name(), fn.params()[i]);
                     return null;
                 }
                 c.pins[i] = found;
@@ -667,7 +666,7 @@ public final class StProgram {
             Type want = fn.types()[Math.min(i, fn.types().length - 1)];
             if (want != null) {
                 if (!assignable(want, t)) {
-                    error(e, fn.name() + ": " + typeMismatch(want, t));
+                    error(e, "prefixed", fn.name(), typeMismatch(want, t));
                     bad = true;
                 }
             } else if (i >= fn.commonFrom()) {
@@ -675,7 +674,7 @@ public final class StProgram {
                 else if (common != t) {
                     if (common.numeric() && t.numeric()) common = Type.REAL;
                     else {
-                        error(e, fn.name() + ": cannot mix " + common + " and " + t);
+                        error(e, "fn_mix", fn.name(), common, t);
                         bad = true;
                     }
                 }
@@ -684,7 +683,7 @@ public final class StProgram {
         if (bad) return null;
         Type r = fn.result() != null ? fn.result() : common;
         if (fn.result() == null && r == Type.BOOL && !fn.name().equals("SEL") && !fn.name().equals("MUX")) {
-            error(c, fn.name() + " needs numbers");
+            error(c, "fn_numbers", fn.name());
             return null;
         }
         return r;

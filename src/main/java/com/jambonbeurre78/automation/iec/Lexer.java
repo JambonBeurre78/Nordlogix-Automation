@@ -38,7 +38,7 @@ final class Lexer {
         pos++;
     }
 
-    private StError err(String m) { return new StError(line, col, m); }
+    private StError err(String key, Object... args) { return new StError(line, col, key, args); }
 
     private Tok next() {
         skip();
@@ -49,14 +49,14 @@ final class Lexer {
             int s = pos;
             adv();
             while (Character.isLetterOrDigit(ch(0)) || ch(0) == '.') adv();
-            if (pos - s < 3) throw err("bad address");
+            if (pos - s < 3) throw err("bad_address");
             return new Tok(K.ADDR, src.substring(s + 1, pos).toUpperCase(Locale.ROOT), null, 0, l, c);
         }
         if (h == '"') {   // "Tag name" as in TIA Portal
             adv();
             int s = pos;
             while (pos < src.length() && ch(0) != '"' && ch(0) != '\n') adv();
-            if (ch(0) != '"') throw err("missing closing \"");
+            if (ch(0) != '"') throw err("missing_quote");
             String name = src.substring(s, pos);
             adv();
             return new Tok(K.IDENT, "\"" + name, null, 0, l, c);   // the quote marks a PLC tag
@@ -70,7 +70,7 @@ final class Lexer {
                 adv();
                 if (u.equals("T") || u.equals("TIME")) return time(l, c);
                 Type ty = Type.parse(u);
-                if (ty == null) throw err("unknown literal type " + w);
+                if (ty == null) throw err("unknown_literal", w);
                 Tok n = number(l, c, false);
                 return new Tok(K.NUM, n.text, ty, ty.norm(n.value), l, c);
             }
@@ -89,7 +89,7 @@ final class Lexer {
             adv();
             return new Tok(K.SYM, String.valueOf(h), null, 0, l, c);
         }
-        throw err("unexpected character '" + h + "'");
+        throw err("unexpected_char", h);
     }
 
     private void skip() {
@@ -103,7 +103,7 @@ final class Lexer {
                 adv();
                 adv();
                 while (pos < src.length() && !(ch(0) == '*' && ch(1) == close)) adv();
-                if (pos >= src.length()) throw new StError(l, c, "comment never closed");
+                if (pos >= src.length()) throw new StError(l, c, "comment_open");
                 adv();
                 adv();
             } else break;
@@ -118,14 +118,14 @@ final class Lexer {
         if (ch(0) == '#') {
             adv();
             int base = Integer.parseInt(head);
-            if (base != 2 && base != 8 && base != 16) throw err("base must be 2, 8 or 16");
+            if (base != 2 && base != 8 && base != 16) throw err("base_range");
             int s2 = pos;
             while (Character.isLetterOrDigit(ch(0)) || ch(0) == '_') adv();
             try {
                 long v = Long.parseLong(src.substring(s2, pos).replace("_", ""), base);
                 return new Tok(K.NUM, src.substring(s, pos), Type.INT, (int) v, l, c);
             } catch (NumberFormatException e) {
-                throw err("bad base " + base + " number");
+                throw err("bad_base_number", base);
             }
         }
         boolean real = false;
@@ -143,7 +143,7 @@ final class Lexer {
         String t = src.substring(s, pos).replace("_", "");
         double v = Double.parseDouble(t);
         if (real && !allowReal) return new Tok(K.NUM, t, Type.REAL, v, l, c);
-        if (!real && Math.abs(v) > Integer.MAX_VALUE) throw err("integer too big (max 2147483647)");
+        if (!real && Math.abs(v) > Integer.MAX_VALUE) throw err("int_too_big");
         return new Tok(K.NUM, t, real ? Type.REAL : Type.INT, v, l, c);
     }
 
@@ -170,13 +170,13 @@ final class Lexer {
                 case "m" -> 60_000;
                 case "s" -> 1000;
                 case "ms" -> 1;
-                default -> throw err("time unit must be d, h, m, s or ms");
+                default -> throw err("time_unit");
             };
             ms += n * f;
             any = true;
             if (ch(0) == '_') adv();
         }
-        if (!any) throw err("bad time literal (example: T#2s, T#1m30s, T#500ms)");
+        if (!any) throw err("bad_time");
         return new Tok(K.NUM, "T#" + src.substring(s, pos), Type.TIME, Math.round(neg ? -ms : ms), l, c);
     }
 }
