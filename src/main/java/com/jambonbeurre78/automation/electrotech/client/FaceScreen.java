@@ -27,7 +27,7 @@ public class FaceScreen extends AbstractContainerScreen<FaceMenu> {
     public FaceScreen(FaceMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 320;
-        imageHeight = 180;
+        imageHeight = 208;
         inventoryLabelY = 10000;
         titleLabelY = 6;
     }
@@ -77,7 +77,7 @@ public class FaceScreen extends AbstractContainerScreen<FaceMenu> {
         for (Face f : Face.values()) {
             int i = f.ordinal(), y = topPos + 24 + i * 24;
             FaceMode m = be.mode(f);
-            addRenderableWidget(new Button(leftPos + 78, y, 88, 20, Component.translatable("electrotech.mode." + m.name().toLowerCase()), b -> {}, s -> Component.empty()) {
+            addRenderableWidget(new Button(leftPos + 96, y, 88, 20, Component.translatable("electrotech.mode." + m.name().toLowerCase()), b -> {}, s -> Component.empty()) {
                 @Override
                 public void onPress() {
                 }
@@ -95,7 +95,7 @@ public class FaceScreen extends AbstractContainerScreen<FaceMenu> {
             });
             if (m == FaceMode.FE_OUT || m == FaceMode.CONTROL || m.needsTerminal()) {
                 int cur = be.faceComp[i];
-                addRenderableWidget(new Button(leftPos + 170, y, 90, 20, compName(be, cur), b -> {}, s -> Component.empty()) {
+                addRenderableWidget(new Button(leftPos + 188, y, 76, 20, compName(be, cur), b -> {}, s -> Component.empty()) {
                     @Override
                     public boolean mouseClicked(double x, double yy, int button) {
                         if (!clicked(x, yy) || button > 1) return false;
@@ -111,7 +111,7 @@ public class FaceScreen extends AbstractContainerScreen<FaceMenu> {
             Comp tc = be.comp(be.faceComp[i]);
             if (m.needsTerminal() && tc != null) {
                 int cur = be.faceTerm[i];
-                addRenderableWidget(new Button(leftPos + 264, y, 50, 20, Component.literal(tc.terminalName(Math.min(cur, tc.type.terms.length - 1))), b -> {}, s -> Component.empty()) {
+                addRenderableWidget(new Button(leftPos + 268, y, 46, 20, Component.literal(tc.terminalName(Math.min(cur, tc.type.terms.length - 1))), b -> {}, s -> Component.empty()) {
                     @Override
                     public boolean mouseClicked(double x, double yy, int button) {
                         if (!clicked(x, yy) || button > 1) return false;
@@ -124,6 +124,11 @@ public class FaceScreen extends AbstractContainerScreen<FaceMenu> {
         }
         addRenderableWidget(Button.builder(Component.translatable("electrotech.screen.reset"), b -> PacketDistributor.sendToServer(new FacePayload(be.getBlockPos(), -1, 0, 0, 0)))
                 .bounds(leftPos + 8, topPos + imageHeight - 26, 120, 20).build());
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mx, int my) {
+        g.drawString(font, title, 8, 8, 0xFFFFFF, false);
     }
 
     @Override

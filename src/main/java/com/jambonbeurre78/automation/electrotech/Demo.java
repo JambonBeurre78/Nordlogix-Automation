@@ -95,7 +95,7 @@ public final class Demo {
             }
             case "dol" -> {
                 Rig r = new Rig(level, at, CabinetKind.DOUBLE_CABINET, facing);
-                Comp psu = r.add(PSU24, 0, 3), start = r.add(PB_START, 4, 3), stop = r.add(PB_STOP, 7, 3), run = r.add(LAMP_GREEN, 10, 3), fault = r.add(LAMP_RED, 12, 3);
+                Comp psu = r.add(PSU24, 0, 3), start = r.add(PB_START, 4, 3), stop = r.add(PB_STOP, 7, 3), run = r.add(LAMP_GREEN, 10, 3), fault = r.add(LAMP_RED, 9, 0);
                 Comp mains = r.add(MAINS, 0, 2), motor = r.add(MOTOR, 5, 2), k1 = r.add(CONTACTOR, 0, 0), ol = r.add(OVERLOAD, 4, 0);
                 r.ctl(psu, "L+", stop, "11");
                 r.ctl(stop, "12", start, "13");

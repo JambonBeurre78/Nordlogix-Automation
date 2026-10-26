@@ -22,4 +22,9 @@ public final class MdgBridge {
         if (m.isEmpty() || !m.containsKey("WINDING_C")) return null;
         return new float[]{m.getOrDefault("RPM", 0.0).floatValue(), m.get("WINDING_C").floatValue(), m.getOrDefault("TRIPPED", 0.0) != 0 ? 1f : 0f};
     }
+
+    /** Sets the speed setpoint of an MDG motor (rpm, -256..256, any value): the hook of a later drive / soft starter. */
+    public static boolean setSpeed(Level level, BlockPos pos, int rpm) {
+        return com.jambonbeurre78.automation.compat.MdgMotors.set(level, pos, rpm);
+    }
 }

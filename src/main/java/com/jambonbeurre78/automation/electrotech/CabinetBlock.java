@@ -151,6 +151,7 @@ public class CabinetBlock extends HorizontalDirectionalBlock implements EntityBl
     // ---- clicks
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof ConfiguratorItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (!Interact.handles(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         CabinetBlockEntity be = originEntity(level, pos, state);
