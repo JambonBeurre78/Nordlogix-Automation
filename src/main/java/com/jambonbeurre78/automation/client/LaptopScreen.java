@@ -46,9 +46,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
-            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16;
+            T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
     private static final String[] TOOL_TEXT = {"", "-| |-", "-|/|-", "-( )-", "-(S)-", "-(R)-", "TON", "TOF", "CTU", "RES", "&", ">=1", "X",
-            "-|P|-", "-|N|-", "TP", "CTD"};
+            "-|P|-", "-|N|-", "TP", "CTD", "BOX"};
     private static final int[] CONTACT_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.X};
     private static final int[] NUM_AREAS = {Operand.MW, Operand.IW, Operand.QW};
     private static final int[] DST_AREAS = {Operand.MW, Operand.QW};
@@ -68,7 +68,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -94,8 +94,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     protected void init() {
         super.init();
         float availW = width - 4, availH = height - 4;
-        s = Math.min(1f, Math.min(availW / 480f, availH / 262f));
-        W = Math.max(480, Math.round(availW / s));
+        float minW = 480f + Math.max(0, Plc.COLS - 6) * 30f;
+        s = Math.min(1f, Math.min(availW / minW, availH / 262f));
+        W = Math.max(Math.round(minW), Math.round(availW / s));
         H = Math.max(262, Math.round(availH / s));
         imageWidth = W;
         imageHeight = H;
@@ -221,12 +222,16 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     /** A toolbar style button; returns its right edge. */
     private int button(GuiGraphics g, int x, int y, String label, boolean enabled, boolean active, Runnable action) {
+        return button(g, x, y, label, enabled, active, action, null);
+    }
+
+    private int button(GuiGraphics g, int x, int y, String label, boolean enabled, boolean active, Runnable action, @Nullable List<Component> tip) {
         int w = font.width(label) + 8;
         boolean h = enabled && hover(x, y, x + w, y + 12);
         fill(g, x, y, x + w, y + 12, active ? 0xFFB9D6F2 : h ? 0xFFDDE9F5 : 0xFFF7F8FA);
         frame(g, x, y, x + w, y + 12, active ? 0xFF3A7BC8 : 0xFFB5BEC8);
         text(g, label, x + 4, y + 2, enabled ? TEXT : 0xFFA8B0B8);
-        if (enabled) hit(x, y, x + w, y + 12, b -> { if (b == 0) action.run(); }, null, null);
+        if (enabled) hit(x, y, x + w, y + 12, b -> { if (b == 0) action.run(); }, null, tip);
         return x + w + 3;
     }
 
@@ -316,7 +321,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         x = button(g, x, 13, tr("nx.mcautomation.monitor"), dev && online, monitor, () -> monitor = !monitor);
         x += 4;
         boolean run = live != null && live.running;
-        x = button(g, x, 13, "RUN", dev, run, () -> send(LaptopBlockEntity.RUN, 0, 0, 1));
+        x = button(g, x, 13, "RUN", dev, run, () -> send(LaptopBlockEntity.RUN, 0, 0, 1), List.of(Component.translatable("nx.mcautomation.tip.run_warm")));
+        x = button(g, x, 13, tr("nx.mcautomation.run_cold"), dev, false, () -> send(LaptopBlockEntity.RUN, 0, 0, 2), List.of(Component.translatable("nx.mcautomation.tip.run_cold")));
         x = button(g, x, 13, "STOP", dev, live != null && !run, () -> send(LaptopBlockEntity.RUN, 0, 0, 0));
         // CPU mode lamp
         if (dev) {
@@ -359,7 +365,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 view = V_MAIN;
             }, null, List.of(Component.translatable("ui.mcautomation.tree.block_hint")));
         }
-        if (b.project.blocks.size() < Plc.MAX_BLOCKS) {
+        if (b.project.blocks.size() < b.project.maxBlocks) {
             int yy = y;
             y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_block"), -1, -1, b);
             hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 0, 0, 0); view = V_MAIN; }, null, null);
@@ -573,8 +579,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static List<Integer> fbdSlots(Plc p, int r, int row) {
         List<Integer> l = new ArrayList<>();
         int free = -1;
-        for (int c = 0; c < Plc.COLS; c++) {
-            int i = row * Plc.COLS + c;
+        for (int c = 0; c < p.cols; c++) {
+            int i = row * p.cols + c;
             if (Plc.kind(p.contacts[r][i]) != Plc.EMPTY) l.add(i);
             else if (free < 0) free = i;
         }
@@ -594,14 +600,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         else small(g, tr("nx.mcautomation.block_title"), EX0 + 4, PANE_Y0 + 14, GREY, false);
         if (monitoring()) small(g, tr("nx.mcautomation.monitoring"), EX1 - 4 - smallWidth(tr("nx.mcautomation.monitoring")), PANE_Y0 + 14, TRUE_C, false);
         int total = 0;
-        for (int r = 0; r < Plc.RUNGS; r++) total += netHeight(p, r);
+        for (int r = 0; r < p.rungs; r++) total += netHeight(p, r);
         int view = PANE_Y1 - 1 - NET_Y0;
         scroll = Math.max(0, Math.min(scroll, total - view));
         hit(EX0 + 1, NET_Y0, EX1 - 1, PANE_Y1 - 1, null, d -> scroll -= d * 18, null);
         scissor(g, EX0 + 1, NET_Y0, EX1 - 1, PANE_Y1 - 1);
         int y = NET_Y0 - scroll;
         int hitsBefore = hits.size();
-        for (int r = 0; r < Plc.RUNGS; r++) {
+        for (int r = 0; r < p.rungs; r++) {
             int h = netHeight(p, r);
             if (y + h > NET_Y0 && y < PANE_Y1) drawNetwork(g, b, p, r, y);
             y += h;
@@ -691,13 +697,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int rowY0 = y + 14, rowY1 = y + 34;
         fill(g, x0, y + 2, x0 + 2, y + 40, mon ? TRUE_C : INK);
         boolean usedB = p.rowUsed(r, 1);
-        int outX = x0 + 6 + Plc.COLS * CELL_W;
+        int outX = x0 + 6 + p.cols * CELL_W;
         for (int row = 0; row < 2; row++) {
             int ry = row == 0 ? rowY0 : rowY1;
             boolean pw = true;
             int cx = x0 + 2;
-            for (int c = 0; c < Plc.COLS; c++) {
-                int idx = row * Plc.COLS + c;
+            for (int c = 0; c < p.cols; c++) {
+                int idx = row * p.cols + c;
                 int cell = p.contacts[r][idx];
                 int sx = x0 + 6 + c * CELL_W;
                 int k = Plc.kind(cell);
@@ -768,7 +774,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             fill(g, bx, y - 8, bx + bw, y + 22, power && mon ? 0xFFE3F6E7 : WHITE);
             frame(g, bx, y - 8, bx + bw, y + 22, INK);
             small(g, Plc.OUT_NAME[t], bx + bw / 2, y - 6, INK, true);
-            small(g, fit(t == Plc.CALL ? p.blockName(op) : addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
+            small(g, fit(t == Plc.CALL ? p.blockName(op) : t == Plc.BOX ? p.boxes[r] : addr(p, op), 46), bx + bw / 2, y - 15, q ? TRUE_C : TEXT, true);
             int i = Operand.index(op);
             if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "IN", bx + 2, y + 1, GREY, false);
@@ -787,13 +793,19 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
                 hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, Integer.toString(b.project.preset[r])), null,
                         List.of(Component.translatable("nx.mcautomation.tip.preset_count")));
+            } else if (t == Plc.BOX) {
+                small(g, "EN", bx + 2, y + 1, GREY, false);
+                String code = p.boxes[r];
+                small(g, fit(code, bw - 4), bx + 2, y + 8, 0xFF2B4A5E, false);
+                if (code.length() > 10) small(g, fit(code.substring(Math.min(code.length(), 9)), bw - 4), bx + 2, y + 15, 0xFF2B4A5E, false);
             } else {
                 small(g, "R", bx + 2, y + 1, GREY, false);
             }
         }
         if (selected(r, 12)) frame(g, x + 2, y - 16, x + 54, y + 24, 0xFF3A7BC8);
         hit(x + 2, y - 16, x + 54, y + 24, k -> clickOutput(b, r, k), d -> wheelOutput(b, r, d),
-                t == Plc.NONE ? List.of(Component.translatable("nx.mcautomation.tip.output")) : opTip(b.project, op));
+                t == Plc.NONE ? List.of(Component.translatable("nx.mcautomation.tip.output")) : t == Plc.BOX
+                        ? List.of(Component.translatable("nx.mcautomation.tip.box"), Component.literal(p.boxes[r]).withStyle(net.minecraft.ChatFormatting.GRAY)) : opTip(b.project, op));
     }
 
     private static String secs(int ticks) {
@@ -1091,7 +1103,27 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         Plc p = b.project;
         int t = p.outType[r], op = p.outOp[r];
         if (button == 1) {
-            if (t != Plc.NONE) send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, areasFor(t))));
+            if (t != Plc.NONE && t != Plc.BOX) send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(t, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, areasFor(t))));
+            return;
+        }
+        if (tool == T_BOX) {
+            send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(Plc.BOX, 0));
+            if (p.boxes[r].isEmpty()) {
+                String code = "TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)";
+                send(LaptopBlockEntity.BOX_SET, r, 0, 0, code);
+                p.boxes[r] = code;
+            }
+            selNet = r;
+            selCell = 12;
+            selTag = -1;
+            startEdit(E_BOX, r, p.boxes[r]);
+            return;
+        }
+        if (t == Plc.BOX) {
+            selNet = r;
+            selCell = 12;
+            selTag = -1;
+            startEdit(E_BOX, r, p.boxes[r]);
             return;
         }
         if (tool >= T_COIL && tool <= T_CRES || tool == T_TP || tool == T_CTD) {
@@ -1123,7 +1155,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int area = areas[0];
             for (int i = 0; i < Operand.SIZE[area]; i++) {
                 boolean used = false;
-                for (int q = 0; q < Plc.RUNGS; q++) if (q != r && p.outOp[q] == Operand.of(area, i) && p.outType[q] >= Plc.TON) used = true;
+                for (int q = 0; q < p.rungs; q++) if (q != r && p.outOp[q] == Operand.of(area, i) && p.outType[q] >= Plc.TON) used = true;
                 if (!used) return Operand.of(area, i);
             }
         }
@@ -1132,7 +1164,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     private void wheelOutput(LaptopBlockEntity b, int r, int d) {
         Plc p = b.project;
-        if (p.outType[r] == Plc.NONE) {
+        if (p.outType[r] == Plc.NONE || p.outType[r] == Plc.BOX) {
             scroll -= d * 18;
             return;
         }
@@ -1720,7 +1752,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y += 11;
         Component ft = fault == Hardware.Fault.NONE ? Component.translatable("nx.mcautomation.no_fault")
                 : Component.translatable("screen.mcautomation.fault." + fault.name().toLowerCase());
-        text(g, ft, x0, y, fault == Hardware.Fault.NONE ? TEXT : RED);
+        if (fault == Hardware.Fault.NONE && !run && b.online.getCompound("State").contains("FaultBlock"))
+            ft = Component.translatable("screen.mcautomation.program_fault", b.online.getCompound("State").getString("FaultBlock"));
+        text(g, ft, x0, y, ft.getString().equals(Component.translatable("nx.mcautomation.no_fault").getString()) ? TEXT : RED);
         y += 13;
         // energy
         int e = b.online.getInt("Energy"), cap = com.jambonbeurre78.automation.Config.buffer();
@@ -1759,6 +1793,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             y = palGroup(g, y, "nx.mcautomation.pal.fbd", T_AND, T_OR, T_XOR);
             y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF, T_TP);
             y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CTD, T_CRES);
+            y = palGroup(g, y, "nx.mcautomation.pal.call", T_BOX);
             y += 2;
             for (var line : font.split(Component.translatable(tool == T_NONE ? "nx.mcautomation.pal.hint" : "nx.mcautomation.pal.hint_tool"), 130)) {
                 if (y > PANE_Y1 - 8) break;
@@ -1826,11 +1861,31 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 if (k != Plc.EMPTY) op = Plc.op(c);
             }
             small(g, Component.translatable("nx.mcautomation.network", selNet + 1).getString() + "  -  " + what, x, y, TEXT, false);
+            if (selCell == 12 && p.outType[selNet] == Plc.BOX) {
+                // the Structured Text of a BOX output: click to edit, the end of the text stays in view
+                small(g, tr("nx.mcautomation.box_code"), x, y + 8, GREY, false);
+                int fx1 = mid - 6;
+                final int rr = selNet;
+                if (editKind == E_BOX && editIndex == selNet) drawEditField(g, x, y + 15, fx1, true);
+                else {
+                    fill(g, x, y + 15, fx1, y + 25, WHITE);
+                    frame(g, x, y + 15, fx1, y + 25, EDGE);
+                    small(g, fit(p.boxes[selNet], fx1 - x - 4), x + 2, y + 17, TEXT, false);
+                    hit(x, y + 15, fx1, y + 25, k -> startEdit(E_BOX, rr, b.project.boxes[rr]), null, List.of(Component.translatable("nx.mcautomation.tip.box")));
+                }
+                op = -1;
+                if (!p.boxes[selNet].equals(boxChecked)) {
+                    boxChecked = p.boxes[selNet];
+                    var errs = com.jambonbeurre78.automation.iec.StProgram.compile(Plc.boxSource(boxChecked), p.stBridge(p.blocks.get(p.active))).errors();
+                    boxError = errs.isEmpty() ? "" : Tx.st(errs.get(0));
+                }
+                if (!boxError.isEmpty()) small(g, fit(boxError, mid - x - 6), x, y + 27, RED, false);
+            }
             if (op >= 0) {
                 small(g, Operand.address(op) + "   " + Operand.type(op) + "   " + addr(p, op), x, y + 8, TEXT, false);
                 if (!p.tagComment(op).isEmpty()) small(g, fit(p.tagComment(op), mid - x - 6), x, y + 15, GREY, false);
             }
-            small(g, tr("nx.mcautomation.prop_hint"), x, y + 23, 0xFF8A949E, false);
+            if (!(selCell == 12 && p.outType[selNet] == Plc.BOX)) small(g, tr("nx.mcautomation.prop_hint"), x, y + 23, 0xFF8A949E, false);
         } else if (view == V_TAGS && selTag >= 0 && p.tags.containsKey(selTag)) {
             small(g, "\"" + p.tagName(selTag) + "\"  " + Operand.address(selTag) + "  " + Operand.type(selTag), x, y, TEXT, false);
             small(g, fit(p.tagComment(selTag), mid - x - 6), x, y + 8, GREY, false);
@@ -2112,10 +2167,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (editKind == E_PRESET) {
             editKind = 0;
             LaptopBlockEntity b = be();
-            if (b == null || editIndex < 0 || editIndex >= Plc.RUNGS) return;
+            if (b == null || editIndex < 0 || editIndex >= b.project.rungs) return;
             boolean timer = b.project.outType[editIndex] != Plc.CTU && b.project.outType[editIndex] != Plc.CTD;
             int v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(edit.toString()) : parseCount(edit.toString());
             if (v >= 0) send(LaptopBlockEntity.PRESET, editIndex, 0, v);
+            return;
+        }
+        if (editKind == E_BOX) {
+            editKind = 0;
+            send(LaptopBlockEntity.BOX_SET, editIndex, 0, 0, edit.toString());
+            LaptopBlockEntity b = be();
+            if (b != null && editIndex >= 0 && editIndex < b.project.rungs) b.project.boxes[editIndex] = Plc.cleanBox(edit.toString());
             return;
         }
         int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME
@@ -2132,12 +2194,20 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
     }
 
-    private void drawEditField(GuiGraphics g, int x0, int y0, int x1) {
+    /** The last BOX code checked in the inspector, and its first error. */
+    private String boxChecked = "", boxError = "";
+
+    private void drawEditField(GuiGraphics g, int x0, int y0, int x1) { drawEditField(g, x0, y0, x1, false); }
+
+    /** tail: a long text shows its end (where the caret is). */
+    private void drawEditField(GuiGraphics g, int x0, int y0, int x1, boolean tail) {
         fill(g, x0, y0, x1, y0 + 10, WHITE);
         frame(g, x0, y0, x1, y0 + 10, 0xFF3A7BC8);
         String t = edit.toString();
         boolean caret = (System.currentTimeMillis() / 400) % 2 == 0;
-        small(g, t + (caret ? "_" : ""), x0 + 2, y0 + 2, TEXT, false);
+        String shown = t + (caret ? "_" : "");
+        if (tail) while (shown.length() > 1 && smallWidth(shown) > x1 - x0 - 4) shown = shown.substring(1);
+        small(g, shown, x0 + 2, y0 + 2, TEXT, false);
     }
 
     @Override
@@ -2152,7 +2222,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (stEditing() && st.charTyped(c)) return true;
         if (hmiEditing() && hmi.charTyped(c)) return true;
         if (editKind != 0) {
-            if (c >= 32 && c != 127 && c != '"' && edit.length() < Plc.MAX_TEXT) edit.append(c);
+            if (c >= 32 && c != 127 && (c != '"' || editKind == E_BOX) && edit.length() < (editKind == E_BOX ? Plc.MAX_BOX : Plc.MAX_TEXT)) edit.append(c);
             return true;
         }
         return super.charTyped(c, mods);

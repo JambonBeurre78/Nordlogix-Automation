@@ -505,7 +505,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             plc.stop();
         } else if (fault == Hardware.Fault.NONE && resumeAfterPower) {
             resumeAfterPower = false;
-            plc.running = true;
+            plc.start(false);   // power is back: a warm restart, like a real CPU
         }
 
         boolean stockDone = false;
@@ -589,6 +589,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             }
         };
         long t0 = System.nanoTime();
+        plc.dayTime = level == null ? 0 : level.getDayTime();
         boolean[] out = plc.scan(inputs);
         scanMicros = (int) Math.min(Integer.MAX_VALUE, (System.nanoTime() - t0) / 1000);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();

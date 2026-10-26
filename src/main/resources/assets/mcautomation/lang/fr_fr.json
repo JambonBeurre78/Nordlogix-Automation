@@ -564,5 +564,17 @@
   "st.mcautomation.too_big": "programme trop gros (plus de %s valeurs de mémoire)",
   "st.mcautomation.too_deep": "appels imbriqués trop profondément - programme arrêté",
   "st.mcautomation.const_range": "la constante %s ne rentre pas dans le type %s",
-  "st.mcautomation.hint_conv": " (utilise %s_TO_%s)"
+  "st.mcautomation.hint_conv": " (utilise %s_TO_%s)",
+  "nx.mcautomation.run_cold": "RUN à froid",
+  "nx.mcautomation.tip.run_warm": "RUN avec un redémarrage à chaud : les variables RETAIN gardent leur valeur, les autres variables des blocs Structured Text reprennent leur valeur de départ.",
+  "nx.mcautomation.tip.run_cold": "RUN avec un redémarrage à froid : toutes les variables reprennent leur valeur de départ (RETAIN aussi), les bits, mots mémoire et compteurs sont effacés.",
+  "info.mcautomation.run_cold": "%s passé en RUN (redémarrage à froid).",
+  "screen.mcautomation.run_tip": "Clic : RUN (redémarrage à chaud) / STOP",
+  "screen.mcautomation.run_cold_tip": "Maj + clic : RUN avec redémarrage à froid",
+  "screen.mcautomation.program_fault": "STOP : défaut dans le bloc %s",
+  "nx.mcautomation.pal.call": "Appel",
+  "nx.mcautomation.tool.17": "fonction / bloc",
+  "nx.mcautomation.box_code": "Code de la BOX (Structured Text, exécuté tant que le réseau est alimenté) :",
+  "nx.mcautomation.tip.box": "Sortie BOX : du Structured Text exécuté tant que le réseau est alimenté. Appelle un bloc fonctionnel (TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)), une fonction ou la bibliothèque standard. Clic pour modifier.",
+  "info.mcautomation.compile.box_empty": "La sortie BOX n'a pas de code"
 }

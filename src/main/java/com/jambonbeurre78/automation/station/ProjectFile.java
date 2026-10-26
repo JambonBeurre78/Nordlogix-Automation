@@ -104,7 +104,7 @@ public final class ProjectFile {
 
     private static JsonArray writeNets(Plc p) {
         JsonArray nets = new JsonArray();
-        for (int r = 0; r < Plc.RUNGS; r++) {
+        for (int r = 0; r < p.rungs; r++) {
             boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1) || p.outType[r] != Plc.NONE || !p.titles[r].isEmpty();
             if (!used) continue;
             JsonObject n = new JsonObject();
@@ -118,8 +118,8 @@ public final class ProjectFile {
             }
             for (int row = 0; row < 2; row++) {
                 JsonArray a = new JsonArray();
-                for (int c = 0; c < Plc.COLS; c++) {
-                    int cell = p.contacts[r][row * Plc.COLS + c];
+                for (int c = 0; c < p.cols; c++) {
+                    int cell = p.contacts[r][row * p.cols + c];
                     if (Plc.kind(cell) == Plc.EMPTY) continue;
                     int k = Plc.kind(cell);
                     a.add((k == Plc.NC ? "/" : k == Plc.POS ? "P:" : k == Plc.NEG ? "N:" : "") + symbol(p, Plc.op(cell)));
@@ -129,8 +129,9 @@ public final class ProjectFile {
             if (p.outType[r] != Plc.NONE) {
                 JsonObject o = new JsonObject();
                 int t = p.outType[r];
-                o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : t == Plc.CTD ? "CTD" : OUT[t]);
-                o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
+                o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : t == Plc.CTD ? "CTD" : t == Plc.BOX ? "BOX" : OUT[t]);
+                if (t == Plc.BOX) o.addProperty("code", p.boxes[r]);
+                else o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
                 if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
                 if (t == Plc.CTU || t == Plc.CTD) o.addProperty("preset", p.preset[r]);
                 n.add("out", o);
@@ -200,7 +201,7 @@ public final class ProjectFile {
                 if (name.isEmpty() || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { err.add("blocks[" + i + "].name: letters, digits, _ only"); continue; }
                 if (p.blockIndex(name) >= 0) { err.add("blocks[" + i + "].name: '" + name + "' used twice"); continue; }
                 int idx = p.addBlock();
-                if (idx < 0) { err.add("blocks[" + i + "]: more than " + (Plc.MAX_BLOCKS - 1) + " function blocks"); break; }
+                if (idx < 0) { err.add("blocks[" + i + "]: more than " + (p.maxBlocks - 1) + " function blocks"); break; }
                 p.blocks.get(idx).name = name;
             }
         }
@@ -233,7 +234,7 @@ public final class ProjectFile {
     }
 
     private static void readNets(Plc p, JsonArray nets, String base, List<String> err) {
-        boolean[] taken = new boolean[Plc.RUNGS];
+        boolean[] taken = new boolean[p.rungs];
         int next = 0;
         for (int i = 0; nets != null && i < nets.size(); i++) {
             String path = base + "[" + i + "]";
@@ -245,15 +246,15 @@ public final class ProjectFile {
             int r;
             if (n.has("n")) {
                 r = intOf(n.get("n"), -1) - 1;
-                if (r < 0 || r >= Plc.RUNGS) {
-                    err.add(path + ".n: network numbers go from 1 to " + Plc.RUNGS);
+                if (r < 0 || r >= p.rungs) {
+                    err.add(path + ".n: network numbers go from 1 to " + p.rungs);
                     continue;
                 }
             } else {
-                while (next < Plc.RUNGS && taken[next]) next++;
+                while (next < p.rungs && taken[next]) next++;
                 r = next;
-                if (r >= Plc.RUNGS) {
-                    err.add(path + ": more than " + Plc.RUNGS + " networks");
+                if (r >= p.rungs) {
+                    err.add(path + ": more than " + p.rungs + " networks");
                     continue;
                 }
             }
@@ -285,8 +286,8 @@ public final class ProjectFile {
                 if (!n.has(key)) continue;
                 JsonArray a = arr(n.get(key), path + "." + key, err);
                 if (a == null) continue;
-                if (a.size() > Plc.COLS) err.add(path + "." + key + ": at most " + Plc.COLS + " contacts per row");
-                for (int c = 0; c < Math.min(a.size(), Plc.COLS); c++) {
+                if (a.size() > p.cols) err.add(path + "." + key + ": at most " + p.cols + " contacts per row");
+                for (int c = 0; c < Math.min(a.size(), p.cols); c++) {
                     String s = str(a.get(c)).trim();
                     int edge = s.toUpperCase(Locale.ROOT).startsWith("P:") ? Plc.POS : s.toUpperCase(Locale.ROOT).startsWith("N:") ? Plc.NEG : 0;
                     if (edge != 0) s = s.substring(2).trim();
@@ -297,7 +298,7 @@ public final class ProjectFile {
                         err.add(path + "." + key + "[" + c + "]: unknown tag or address '" + s + "'");
                         continue;
                     }
-                    p.contacts[r][row * Plc.COLS + c] = Plc.cell(edge != 0 ? edge : neg ? Plc.NC : Plc.NO, op);
+                    p.contacts[r][row * p.cols + c] = Plc.cell(edge != 0 ? edge : neg ? Plc.NC : Plc.NO, op);
                 }
             }
             if (n.has("out")) readOut(p, r, n.get("out"), path + ".out", err);
@@ -398,14 +399,15 @@ public final class ProjectFile {
     }
 
     private static void readOut(Plc p, int r, JsonElement e, String path, List<String> err) {
-        String opName = "COIL", operand;
+        String opName = "COIL", operand, boxCode = null;
         JsonElement preset = null;
         if (e.isJsonPrimitive()) operand = str(e);
         else if (e.isJsonObject()) {
             JsonObject o = e.getAsJsonObject();
             if (o.has("op")) opName = str(o.get("op")).toUpperCase(Locale.ROOT);
-            operand = str(o.get("operand"));
+            operand = o.has("operand") ? str(o.get("operand")) : "";
             preset = o.get("preset");
+            if (o.has("code")) boxCode = str(o.get("code"));
         } else {
             err.add(path + ": a tag name, or {\"op\", \"operand\", \"preset\"}");
             return;
@@ -421,10 +423,23 @@ public final class ProjectFile {
             case "CTD" -> Plc.CTD;
             case "RES", "CRES", "CTU_RESET" -> Plc.CRES;
             case "CALL" -> Plc.CALL;
+            case "BOX" -> Plc.BOX;
             default -> -1;
         };
         if (t < 0) {
-            err.add(path + ".op: COIL, SET, RESET, TON, TOF, TP, CTU, CTD, RES or CALL");
+            err.add(path + ".op: COIL, SET, RESET, TON, TOF, TP, CTU, CTD, RES, CALL or BOX");
+            return;
+        }
+        if (t == Plc.BOX) {
+            if (boxCode == null || boxCode.isBlank()) {
+                err.add(path + ".code: the Structured Text of a BOX output, e.g. \"MyBlock(IN := %I0.0)\"");
+                return;
+            }
+            if (boxCode.length() > Plc.MAX_BOX) err.add(path + ".code: at most " + Plc.MAX_BOX + " characters");
+            p.outType[r] = t;
+            p.outOp[r] = 0;
+            p.boxes[r] = Plc.cleanBox(boxCode);
+            for (var e2 : com.jambonbeurre78.automation.iec.StProgram.compile(Plc.boxSource(p.boxes[r]), p.stBridge(p.blocks.get(p.active))).errors()) err.add(path + ".code " + e2);
             return;
         }
         if (t == Plc.CALL) {

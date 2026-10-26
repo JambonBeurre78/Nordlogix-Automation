@@ -621,7 +621,7 @@ public final class AutomationTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void functionBlocks(GameTestHelper h) throws Exception {
         var p = new com.jambonbeurre78.automation.plc.Plc();
-        h.assertTrue(com.jambonbeurre78.automation.plc.Plc.RUNGS == 30, "30 networks");
+        h.assertTrue(new com.jambonbeurre78.automation.plc.Plc().rungs == com.jambonbeurre78.automation.plc.Plc.RUNGS, "networks follow the config");
         h.assertTrue(p.blocks.size() == 3 && p.blockName(1).equals("PROGRAM") && p.blockName(2).equals("OUTPUT"), "default blocks " + p.blocks.size());
         h.assertTrue(p.blocks.get(0).outType[28] == com.jambonbeurre78.automation.plc.Plc.CALL && p.blocks.get(0).outOp[29] == 2, "OB1 does not call them");
         // PROGRAM latches %M0, OUTPUT copies it to %Q0: the scan runs both through OB1 without any contact on the call networks

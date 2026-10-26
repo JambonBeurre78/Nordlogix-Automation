@@ -46,7 +46,7 @@ public final class Compiler {
     }
 
     private static void checkBlock(Plc p, Result res) {
-        for (int r = 0; r < Plc.RUNGS; r++) {
+        for (int r = 0; r < p.rungs; r++) {
             boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1);
             int t = p.outType[r], op = p.outOp[r], a = Operand.area(op);
             if (t == Plc.NONE) {
@@ -54,6 +54,12 @@ public final class Compiler {
                 continue;
             }
             if (t == Plc.CALL) continue;
+            if (t == Plc.BOX) {
+                if (p.boxes[r].isBlank()) res.error(r, "info.mcautomation.compile.box_empty", "");
+                else for (var e : com.jambonbeurre78.automation.iec.StProgram.compile(Plc.boxSource(p.boxes[r]), p.stBridge(p.blocks.get(p.active))).errors())
+                    res.error(r, "info.mcautomation.compile.st", p.blocks.get(p.active).name + ": " + e.getMessage());
+                continue;
+            }
             if (!used) res.warning(r, "info.mcautomation.compile.no_input", Plc.OUT_NAME[t]);
             switch (t) {
                 case Plc.TON, Plc.TOF, Plc.TP -> {
@@ -70,8 +76,8 @@ public final class Compiler {
             }
         }
         // the same timer or counter driven by two networks
-        for (int r = 0; r < Plc.RUNGS; r++)
-            for (int s = r + 1; s < Plc.RUNGS; s++)
+        for (int r = 0; r < p.rungs; r++)
+            for (int s = r + 1; s < p.rungs; s++)
                 if ((p.outType[r] >= Plc.TON && p.outType[r] <= Plc.CTU || p.outType[r] == Plc.TP || p.outType[r] == Plc.CTD) && p.outType[s] == p.outType[r] && p.outOp[s] == p.outOp[r])
                     res.warning(s, "info.mcautomation.compile.twice", Operand.address(p.outOp[s]));
     }

@@ -40,16 +40,16 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
             // looking (opening the screens) is for everybody; every other action commands the PLC
             if (m.action != OPEN_RACK && m.action != OPEN_PROGRAM && !com.jambonbeurre78.automation.security.PlcAccess.check(be, player)) return;
             Plc p = be.plc;
-            boolean rungOk = m.rung >= 0 && m.rung < Plc.RUNGS;
+            boolean rungOk = m.rung >= 0 && m.rung < p.rungs;
             switch (m.action) {
                 case CONTACT -> {
                     int k = Plc.kind(m.value), op = Plc.op(m.value);
-                    if (!rungOk || m.index < 0 || m.index >= 2 * Plc.COLS || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
+                    if (!rungOk || m.index < 0 || m.index >= 2 * p.cols || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
                     p.contacts[m.rung][m.index] = k == Plc.EMPTY ? 0 : m.value;
                 }
                 case OUTPUT -> {
                     int t = Plc.kind(m.value), op = Plc.op(m.value);
-                    if (!rungOk || t > Plc.CRES && t != Plc.TP || !Operand.valid(op)) return;
+                    if (!rungOk || t > Plc.CRES && t != Plc.TP && t != Plc.CTD || !Operand.valid(op)) return;
                     p.outType[m.rung] = t;
                     p.outOp[m.rung] = op;
                 }
@@ -58,7 +58,8 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
                     p.preset[m.rung] = Math.max(0, Math.min(m.value, 20 * 3600));
                 }
                 case RUN -> {
-                    if (m.value != 0 && be.hardware().ok()) p.running = true;
+                    // value: 0 STOP, 1 RUN (warm restart), 2 RUN cold
+                    if (m.value != 0 && be.hardware().ok()) p.start(m.value == 2);
                     else p.stop();
                     level.playSound(null, m.pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6f, m.value != 0 ? 1.2f : 0.9f);
                 }

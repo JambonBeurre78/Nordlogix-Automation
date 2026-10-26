@@ -31,6 +31,9 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
     private static final int ON = 0xFF20C04A, OFF = 0xFF505458, INK = 0xFF202020, PAPER = 0xFFF2F2EE;
     private int scroll;
 
+    /** Width of a contact slot: 28, narrower when the ladder has more than 6 columns. */
+    private static int colW(Plc p) { return Math.min(COL_W, (OUT_X - COL0 - 2) / Math.max(1, p.cols)); }
+
     public CabinetScreen(CabinetMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = W;
@@ -95,15 +98,19 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
         g.fill(x + (run ? 263 : 293), y + 5, x + (run ? 293 : 323), y + 17, run ? 0xFF20B048 : 0xFFB03028);
         g.drawCenteredString(font, run ? "RUN" : "STOP", x + (run ? 278 : 308), y + 7, 0xFFFFFFFF);
         g.drawString(font, run ? "STOP" : "RUN", x + (run ? 296 : 268), y + 7, 0xFF8A8E94, false);
+        if (mx >= x + 262 && mx < x + 324 && my >= y + 4 && my < y + 18)
+            g.renderTooltip(font, java.util.List.of(Component.translatable("screen.mcautomation.run_tip"), Component.translatable("screen.mcautomation.run_cold_tip").withStyle(net.minecraft.ChatFormatting.GRAY)).stream()
+                    .map(Component::getVisualOrderText).toList(), mx, my);
+        if (!run && p.faultBlock != null) g.drawString(font, Component.translatable("screen.mcautomation.program_fault", p.faultBlock), x + 8, y + H - 12, 0xFFC02020, false);
 
         for (int i = 0; i < SHOWN; i++) {
             int r = scroll + i;
-            if (r >= Plc.RUNGS) break;
+            if (r >= p.rungs) break;
             drawRung(g, p, r, x + LAD_X, y + LAD_Y + 1 + i * RUNG_H);
         }
         // scroll marks
         g.drawString(font, "▲", x + 8, y + LAD_Y + SHOWN * RUNG_H + 4, scroll > 0 ? INK : 0xFF9A9A9A, false);
-        g.drawString(font, "▼", x + 20, y + LAD_Y + SHOWN * RUNG_H + 4, scroll < Plc.RUNGS - SHOWN ? INK : 0xFF9A9A9A, false);
+        g.drawString(font, "▼", x + 20, y + LAD_Y + SHOWN * RUNG_H + 4, scroll < p.rungs - SHOWN ? INK : 0xFF9A9A9A, false);
         g.drawString(font, Component.translatable("screen.mcautomation.help"), x + 34, y + LAD_Y + SHOWN * RUNG_H + 4, 0xFF5A5A5A, false);
 
         drawStatus(g, p, x + 260, y + 24);
@@ -133,14 +140,14 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             int ry = y + 15 + row * 18;
             if (row == 1 && !usedB) {
                 // ghost slots of the parallel row
-                for (int c = 0; c < Plc.COLS; c++) g.fill(x + COL0 + c * COL_W + 8, ry, x + COL0 + c * COL_W + 20, ry + 1, 0xFFD6D6D2);
+                for (int c = 0; c < p.cols; c++) g.fill(x + COL0 + c * colW(p) + 8, ry, x + COL0 + c * colW(p) + 20, ry + 1, 0xFFD6D6D2);
                 continue;
             }
             boolean pw = run;
             int cx = x + RAIL_L + 2;
-            for (int c = 0; c < Plc.COLS; c++) {
-                int cell = p.contacts[r][row * Plc.COLS + c];
-                int sx = x + COL0 + c * COL_W;
+            for (int c = 0; c < p.cols; c++) {
+                int cell = p.contacts[r][row * p.cols + c];
+                int sx = x + COL0 + c * colW(p);
                 wire(g, cx, sx + 8, ry, pw);
                 int k = Plc.kind(cell);
                 boolean after = pw && p.closed(cell);
@@ -161,7 +168,7 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             if (row == 1) {
                 // join the parallel row to the main line at both ends
                 g.fill(x + RAIL_L + 2, y + 15, x + RAIL_L + 3, ry + 1, run ? ON : OFF);
-                boolean bp = run && p.powerAfter(r, 1, Plc.COLS - 1);
+                boolean bp = run && p.powerAfter(r, 1, p.cols - 1);
                 g.fill(x + OUT_X - 6, y + 15, x + OUT_X - 5, ry + 1, bp ? ON : OFF);
             }
         }
@@ -185,8 +192,12 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             // function box: TON / TOF / CTU / RES
             g.fill(x + OUT_X + 2, oy - 6, x + OUT_X + 40, oy + 22, INK);
             g.fill(x + OUT_X + 3, oy - 5, x + OUT_X + 39, oy + 21, out ? 0xFFDDF5E2 : 0xFFFFFFFF);
-            small(g, Plc.OUT_NAME[t] + " " + Operand.name(op), x + OUT_X + 21, oy - 3, INK);
+            small(g, t == Plc.BOX ? "BOX" : Plc.OUT_NAME[t] + " " + (t == Plc.CALL ? p.blockName(op) : Operand.name(op)), x + OUT_X + 21, oy - 3, INK);
             int i = Operand.index(op);
+            if (t == Plc.BOX) {
+                String code = p.boxes[r];
+                small(g, code.length() > 12 ? code.substring(0, 12) : code, x + OUT_X + 21, oy + 5, INK);
+            }
             if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "PT " + secs(p.preset[r]), x + OUT_X + 21, oy + 5, INK);
                 small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), x + OUT_X + 21, oy + 12, 0xFF108838);
@@ -261,17 +272,19 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
     /** {rung, slot}: slot 0..11 = contact, -1 = output, -2 = preset; null if nothing. */
     @Nullable
     private int[] hit(double mx, double my) {
+        Plc pl = plc();
+        if (pl == null) return null;
         int x = leftPos + LAD_X, y = topPos + LAD_Y + 1;
         if (mx < x || mx >= x + LAD_W || my < y || my >= y + SHOWN * RUNG_H) return null;
         int i = (int) ((my - y) / RUNG_H);
         int r = scroll + i;
-        if (r >= Plc.RUNGS) return null;
+        if (r >= pl.rungs) return null;
         double ly = my - y - i * RUNG_H, lx = mx - x;
         if (lx >= OUT_X && lx < OUT_X + 42) return new int[]{r, ly > 22 ? -2 : -1};
-        if (lx < COL0 || lx >= COL0 + Plc.COLS * COL_W) return null;
-        int c = (int) ((lx - COL0) / COL_W);
+        if (lx < COL0 || lx >= COL0 + pl.cols * colW(pl)) return null;
+        int c = (int) ((lx - COL0) / colW(pl));
         int row = ly < 24 ? 0 : 1;
-        return new int[]{r, row * Plc.COLS + c};
+        return new int[]{r, row * pl.cols + c};
     }
 
     /** Drive row under the mouse in the drives box, or -1. */
@@ -323,7 +336,8 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
         if (p != null) {
             int x = leftPos, y = topPos;
             if (mx >= x + 262 && mx < x + 324 && my >= y + 4 && my < y + 18) {
-                send(PlcActionPayload.RUN, 0, 0, p.running ? 0 : 1);
+                // click: RUN (warm restart) or STOP; shift + click: RUN with a cold restart
+                send(PlcActionPayload.RUN, 0, 0, p.running ? 0 : net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 2 : 1);
                 return true;
             }
             if (mx >= x + 214 && mx < x + 256 && my >= y + 4 && my < y + 18) {
@@ -341,7 +355,7 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             }
             int sy = y + LAD_Y + SHOWN * RUNG_H + 4;
             if (my >= sy && my < sy + 9 && mx >= x + 6 && mx < x + 30) {
-                scroll = Math.max(0, Math.min(Plc.RUNGS - SHOWN, scroll + (mx < x + 18 ? -1 : 1)));
+                scroll = Math.max(0, Math.min(p.rungs - SHOWN, scroll + (mx < x + 18 ? -1 : 1)));
                 return true;
             }
             int[] h = hit(mx, my);
@@ -387,7 +401,7 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             return true;
         }
         if (mx >= leftPos + LAD_X && mx < leftPos + LAD_X + LAD_W) {
-            scroll = Math.max(0, Math.min(Plc.RUNGS - SHOWN, scroll - dir));
+            scroll = Math.max(0, Math.min((plc() == null ? Plc.RUNGS : plc().rungs) - SHOWN, scroll - dir));
             return true;
         }
         return super.mouseScrolled(mx, my, sx, sy);

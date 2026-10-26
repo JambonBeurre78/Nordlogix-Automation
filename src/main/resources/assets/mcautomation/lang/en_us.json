@@ -564,5 +564,17 @@
   "st.mcautomation.too_big": "program too big (more than %s values of memory)",
   "st.mcautomation.too_deep": "calls nested too deeply - program stopped",
   "st.mcautomation.const_range": "constant %s does not fit the type %s",
-  "st.mcautomation.hint_conv": " (use %s_TO_%s)"
+  "st.mcautomation.hint_conv": " (use %s_TO_%s)",
+  "nx.mcautomation.run_cold": "RUN cold",
+  "nx.mcautomation.tip.run_warm": "RUN with a warm restart: RETAIN variables keep their value, the other variables of Structured Text blocks get their start value.",
+  "nx.mcautomation.tip.run_cold": "RUN with a cold restart: every variable gets its start value (RETAIN too), the memory bits, words and counters are cleared.",
+  "info.mcautomation.run_cold": "%s set to RUN (cold restart).",
+  "screen.mcautomation.run_tip": "Click: RUN (warm restart) / STOP",
+  "screen.mcautomation.run_cold_tip": "Shift + click: RUN with a cold restart",
+  "screen.mcautomation.program_fault": "STOP: fault in block %s",
+  "nx.mcautomation.pal.call": "Call",
+  "nx.mcautomation.tool.17": "function / block",
+  "nx.mcautomation.box_code": "Code of the BOX (Structured Text, runs while the network has power):",
+  "nx.mcautomation.tip.box": "BOX output: Structured Text run while the network has power. Call a function block (TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)), a function, or the standard library. Click to edit.",
+  "info.mcautomation.compile.box_empty": "BOX output has no code"
 }

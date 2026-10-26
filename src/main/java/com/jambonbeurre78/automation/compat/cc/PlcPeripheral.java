@@ -52,14 +52,23 @@ public class PlcPeripheral implements IPeripheral {
         return plc().running ? "RUN" : "STOP";
     }
 
-    /** Puts the controller to RUN (refused with a fault) or STOP. */
+    /** Puts the controller to RUN (a warm restart: RETAIN variables are kept) or STOP; refused with a fault. */
     @LuaFunction(mainThread = true)
     public final boolean setRun(boolean run) {
         if (run && !head.hardware().ok()) return false;
-        if (run) plc().running = true;
+        if (run) plc().start(false);
         else plc().stop();
         head.sync();
         return plc().running == run;
+    }
+
+    /** Puts the controller to RUN with a cold restart: every variable of the programs, RETAIN ones too, gets its start value. */
+    @LuaFunction(mainThread = true)
+    public final boolean runCold() {
+        if (!head.hardware().ok()) return false;
+        plc().start(true);
+        head.sync();
+        return plc().running;
     }
 
     /** NONE, NO_PSU, NO_CPU, TWO_CPU, OVERLOAD or NO_POWER. */

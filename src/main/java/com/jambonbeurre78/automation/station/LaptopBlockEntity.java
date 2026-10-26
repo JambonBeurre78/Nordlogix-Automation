@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -184,16 +184,16 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             }
         }
         Plc p = project;
-        boolean rungOk = a >= 0 && a < Plc.RUNGS;
+        boolean rungOk = a >= 0 && a < p.rungs;
         switch (action) {
             case CONTACT -> {
                 int k = Plc.kind(c), op = Plc.op(c);
-                if (!rungOk || b < 0 || b >= 2 * Plc.COLS || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
+                if (!rungOk || b < 0 || b >= 2 * p.cols || k > Plc.NEG || (k != Plc.EMPTY && !Operand.valid(op))) return;
                 p.contacts[a][b] = k == Plc.EMPTY ? 0 : c;
             }
             case OUTPUT -> {
                 int t = Plc.kind(c), op = Plc.op(c);
-                if (!rungOk || t > Plc.CRES && t != Plc.TP || !Operand.valid(op)) return;
+                if (!rungOk || t > Plc.CRES && t != Plc.TP && t != Plc.CTD && t != Plc.BOX || !Operand.valid(op)) return;
                 p.outType[a] = t;
                 p.outOp[a] = op;
             }
@@ -297,10 +297,10 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     message(true, "info.mcautomation.cannot_run");
                     break;
                 }
-                if (c != 0) h.plc.running = true;
+                if (c != 0) h.plc.start(c == 2);   // 1 warm restart, 2 cold restart
                 else h.plc.stop();
                 h.sync();
-                message(false, c != 0 ? "info.mcautomation.run" : "info.mcautomation.stop", plcName());
+                message(false, c == 2 ? "info.mcautomation.run_cold" : c != 0 ? "info.mcautomation.run" : "info.mcautomation.stop", plcName());
             }
             case FILE_WRITE -> {
                 fileDirty = true;
@@ -341,7 +341,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             case BLOCK_SELECT -> p.select(a);
             case BLOCK_ADD -> {
                 int i = p.addBlock();
-                if (i < 0) message(true, "info.mcautomation.too_many_blocks", Plc.MAX_BLOCKS - 1);
+                if (i < 0) message(true, "info.mcautomation.too_many_blocks", p.maxBlocks - 1);
                 else {
                     if (a == 1) p.blocks.get(i).st = Plc.ST_TEMPLATE;
                     p.select(i);
@@ -353,6 +353,9 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     h.setPlcName(text);
                     message(false, "info.mcautomation.plc_renamed", stationName(a));
                 }
+            }
+            case BOX_SET -> {
+                if (rungOk && p.outType[a] == Plc.BOX) p.boxes[a] = Plc.cleanBox(text);
             }
             case ST_SET -> {
                 if (a > 0 && a < p.blocks.size() && p.blocks.get(a).st != null && text.length() <= Plc.MAX_ST) p.blocks.get(a).st = Plc.cleanSt(text);

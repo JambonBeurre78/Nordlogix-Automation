@@ -64,7 +64,7 @@ public final class Templates {
 
     /** Contacts of one row: kind, operand, kind, operand... */
     private static void row(Plc p, int rung, int row, int... ko) {
-        for (int i = 0; i + 1 < ko.length; i += 2) p.contacts[rung][row * COLS + i / 2] = cell(ko[i], ko[i + 1]);
+        for (int i = 0; i + 1 < ko.length; i += 2) p.contacts[rung][row * p.cols + i / 2] = cell(ko[i], ko[i + 1]);
     }
 
     private static void out(Plc p, int rung, int type, int op, int preset) {
