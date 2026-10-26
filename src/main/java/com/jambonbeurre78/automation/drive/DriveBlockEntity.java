@@ -28,9 +28,10 @@ public class DriveBlockEntity extends GridBlockEntity {
     public final DriveLogic logic = new DriveLogic();
     /** The keypad: run, reverse, preset and speed typed in. */
     public boolean keyRun, keyReverse;
-    public int keyPreset, keyRpm;
+    /** Keypad preset of a new drive: P8 (half speed), so run on a fresh drive turns the motor (P0 is 0 rpm). */
+    public int keyPreset = 8, keyRpm = DriveConfig.MAX_RPM * 8 / 15;
     private boolean keyReset;
-    private int energy;
+    int energy;
     private int ctrl, word;
     private long busTick = -1000;
     @Nullable
@@ -226,8 +227,8 @@ public class DriveBlockEntity extends GridBlockEntity {
         logic.load(Math.round(tag.getFloat("Actual")), tag.getInt("Fault"), tag.getFloat("Heat"));
         keyRun = tag.getBoolean("KRun");
         keyReverse = tag.getBoolean("KRev");
-        keyPreset = tag.getInt("KPre") & 15;
-        keyRpm = DriveConfig.clampRpm(tag.getInt("KRpm"));
+        keyPreset = tag.contains("KPre") ? tag.getInt("KPre") & 15 : 8;
+        keyRpm = tag.contains("KRpm") ? DriveConfig.clampRpm(tag.getInt("KRpm")) : cfg.presets[keyPreset];
         sentRpm = Integer.MIN_VALUE;
         rampKey = -1;
     }

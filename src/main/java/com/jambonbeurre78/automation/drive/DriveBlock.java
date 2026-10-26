@@ -77,7 +77,11 @@ public class DriveBlock extends HorizontalDirectionalBlock implements EntityBloc
             msg = Component.translatable("message.mcautomation.drive.preset", be.displayName(), be.keyPreset, be.cfg.presets[be.keyPreset]);
         } else {
             be.keyRun = !be.keyRun;
-            msg = Component.translatable(be.keyRun ? "message.mcautomation.drive.run" : "message.mcautomation.drive.stop", be.displayName());
+            if (!be.keyRun) msg = Component.translatable("message.mcautomation.drive.stop", be.displayName());
+            else if (!be.hasMotor()) msg = Component.translatable("message.mcautomation.drive.run_no_motor", be.displayName());
+            else if (be.energy <= 0) msg = Component.translatable("message.mcautomation.drive.run_no_power", be.displayName());
+            else msg = Component.translatable("message.mcautomation.drive.run_at", be.displayName(),
+                    be.cfg.source == DriveConfig.SRC_ANALOG ? be.keyRpm : be.cfg.presets[be.keyPreset]);
         }
         level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.5f, 1.2f);
         player.displayClientMessage(msg, true);

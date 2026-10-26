@@ -1430,8 +1430,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     // ---- device configuration
-    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30"};
-    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0};
+    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30", "6NX7 545-5DA00"};
+    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0, 0xFF3A8FD0};
+
+    /** Colour / article of a module kind (index = ordinal), safe if a kind is added without its entry. */
+    static int modCol(int k) { return k >= 0 && k < MOD_COL.length ? MOD_COL[k] : 0xFF808080; }
+
+    static String article(int k) { return k >= 0 && k < ARTICLE.length ? ARTICLE[k] : "-"; }
 
     private void drawDevice(GuiGraphics g, LaptopBlockEntity b) {
         int x0 = EX0 + 4, y = PANE_Y0 + 14;
@@ -1456,12 +1461,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 int mx = sx + 3 + k * 9, my = sy + 9;
                 if (kind > 0) {
                     fill(g, mx, my, mx + 8, my + 20, 0xFF2C3338);
-                    fill(g, mx + 1, my + 1, mx + 7, my + 4, MOD_COL[kind - 1]);
+                    fill(g, mx + 1, my + 1, mx + 7, my + 4, modCol(kind - 1));
                     fill(g, mx + 3, my + 8, mx + 5, my + 10, 0xFF58E070);
                     final int kk = kind - 1, slot = k, sec = sct;
                     hit(mx, my, mx + 8, my + 20, null, null, List.of(
                             Component.translatable("item.mcautomation.module_" + ModuleKind.values()[kk].id),
-                            Component.literal(ARTICLE[kk] + "   " + Tx.t("rack.slot", sec, slot)).withStyle(net.minecraft.ChatFormatting.GRAY)));
+                            Component.literal(article(kk) + "   " + Tx.t("rack.slot", sec, slot)).withStyle(net.minecraft.ChatFormatting.GRAY)));
                 } else {
                     fill(g, mx, my, mx + 8, my + 20, 0xFFB3BDC6);
                 }
@@ -1487,7 +1492,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (mk == ModuleKind.VFD) qa = "%D" + dv++;
             if (mk == ModuleKind.AI4) ia = "%IW" + 4 * ai + "-" + (4 * ai++ + 3);
             if (mk == ModuleKind.AQ4) qa = "%QW" + 4 * aq + "-" + (4 * aq++ + 3);
-            rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, ARTICLE[kind - 1]});
+            rows.add(new String[]{Component.translatable("item.mcautomation.module_" + mk.id).getString(), String.valueOf(i / 8), String.valueOf(i % 8), ia, qa, article(kind - 1)});
         }
         int nd = dv, reserve = nd > 0 ? 22 + 11 * Math.min(nd, 4) : 0;
         int shown = (PANE_Y1 - y - 2 - reserve) / 9;
@@ -1963,9 +1968,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             }
         } else if (view == V_DEVICE) {
             for (int k = 0; k < ModuleKind.values().length; k++) {
-                fill(g, PAL_X0 + 4, y + 1, PAL_X0 + 10, y + 7, MOD_COL[k]);
+                fill(g, PAL_X0 + 4, y + 1, PAL_X0 + 10, y + 7, modCol(k));
                 small(g, fit(Component.translatable("item.mcautomation.module_" + ModuleKind.values()[k].id).getString(), PAL_X1 - PAL_X0 - 16), PAL_X0 + 13, y, TEXT, false);
-                small(g, ARTICLE[k], PAL_X0 + 13, y + 7, GREY, false);
+                small(g, article(k), PAL_X0 + 13, y + 7, GREY, false);
                 y += 16;
             }
         } else {
