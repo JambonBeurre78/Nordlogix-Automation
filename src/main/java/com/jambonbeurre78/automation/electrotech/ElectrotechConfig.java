@@ -28,7 +28,7 @@ public final class ElectrotechConfig {
         return switch (m) {
             case ON -> true;
             case OFF -> false;
-            case AUTO -> !power || !ModList.get().isLoaded("mekanismdieselgenerators");
+            case AUTO -> !power || ModList.get() == null || !ModList.get().isLoaded("mekanismdieselgenerators");
         };
     }
 }

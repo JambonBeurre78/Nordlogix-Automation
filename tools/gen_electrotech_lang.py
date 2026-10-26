@@ -33,6 +33,14 @@ DEV = {
               "Puits du circuit de puissance : U V W envoient des FE aux blocs autour de l'armoire (un moteur) quand ils sont aliment\\u00e9s par des p\\u00f4les ferm\\u00e9s", ("Up to 2000 FE/t per phase", "Jusqu'\\u00e0 2000 FE/t par phase")),
     "motor6": ("Motor Output, 6 terminals (FE)", "Sortie moteur 6 bornes (FE)", "Like the motor output but with both ends of the windings: U2 V2 W2 joined (star) give a third of the power, each end on the next phase (delta) all of it: star-delta starting",
                "Comme la sortie moteur mais avec les deux extr\\u00e9mit\\u00e9s des enroulements : U2 V2 W2 reli\\u00e9s (\\u00e9toile) donnent un tiers de la puissance, chaque extr\\u00e9mit\\u00e9 sur la phase suivante (triangle) toute la puissance : d\\u00e9marrage \\u00e9toile-triangle", ("Up to 2000 FE/t per phase", "Jusqu'\\u00e0 2000 FE/t par phase")),
+    "cores": ("Cable Gland Strip (8 cores)", "Bornier de presse-\\u00e9toupe (8 conducteurs)", "The cores of the control cables on the faces set to control: core k of every strip on the same cable is one wire",
+              "Les conducteurs des c\\u00e2bles de commande sur les faces r\\u00e9gl\\u00e9es en commande : le conducteur k de chaque bornier d'un m\\u00eame c\\u00e2ble est un seul fil", NOPOW),
+    "configurator": ("Cabinet Configurator", "Configurateur d'armoire", "Right click a cabinet: map its outer faces (FE in / out, control cable, redstone) to the devices inside. Holding it, the faces show their colours",
+                     "Clic droit sur une armoire : associe ses faces ext\\u00e9rieures (FE entr\\u00e9e / sortie, c\\u00e2ble de commande, redstone) aux appareils \\u00e0 l'int\\u00e9rieur. En main, les faces montrent leur couleur", NOPOW),
+    "control_cable": ("Control Cable (8 cores)", "C\\u00e2ble de commande (8 conducteurs)", "Thin multicore cable between the control faces of cabinets and field stations; follows walls and joins itself like a pipe",
+                      "C\\u00e2ble multiconducteur fin entre les faces de commande des armoires et des coffrets de terrain ; suit les murs et se raccorde comme un tuyau", NOPOW),
+    "power_cable": ("Power Cable", "C\\u00e2ble de puissance", "Thin cable that carries FE from a motor output (or any source) to a motor box or a motor, never back. Off by default when Mekanism Diesel Generators is loaded (use its cables)",
+                    "C\\u00e2ble fin qui porte les FE d'une sortie moteur (ou de toute source) vers un coffret moteur ou un moteur, jamais en retour. D\\u00e9sactiv\\u00e9 par d\\u00e9faut avec Mekanism Diesel Generators (utilisez ses c\\u00e2bles)", ("Up to 8000 FE/t", "Jusqu'\\u00e0 8000 FE/t")),
     "pb_start": ("Start Pushbutton (NO)", "Bouton marche (NO)", "Normally open: closes while pressed. Click it, even with the door closed", "Normalement ouvert : se ferme tant qu'il est press\\u00e9. Clic, m\\u00eame porte ferm\\u00e9e", NOPOW),
     "pb_stop": ("Stop Pushbutton (NC)", "Bouton arr\\u00eat (NC)", "Normally closed: opens while pressed", "Normalement ferm\\u00e9 : s'ouvre tant qu'il est press\\u00e9", NOPOW),
     "estop": ("Emergency Stop", "Arr\\u00eat d'urgence", "Mushroom button, NC contact: click to latch, click again to twist-release", "Coup de poing, contact NC : clic pour verrouiller, clic pour d\\u00e9verrouiller", NOPOW),
@@ -68,6 +76,14 @@ MSG = {
     "electrotech.demo.sealin": ("Seal-in start / stop circuit with an E-stop: press the green button on the open plate (or use the tester)", "Circuit marche / arr\\u00eat \\u00e0 auto-maintien avec arr\\u00eat d'urgence : appuyez sur le bouton vert de la platine ouverte (ou utilisez le testeur)"),
     "electrotech.demo.dol": ("Direct-on-line starter: put an FE consumer (a motor) next to the cabinet's side; the buffer is full", "D\\u00e9part moteur direct : placez un consommateur de FE (un moteur) contre le c\\u00f4t\\u00e9 de l'armoire ; le tampon est plein"),
     "electrotech.demo.plc": ("PLC in a wiring cabinet: the hand-wired start button drives Q0.0 through the CPU, which drives the contactor coil", "Automate dans une armoire de c\\u00e2blage : le bouton marche c\\u00e2bl\\u00e9 \\u00e0 la main pilote Q0.0 par la CPU, qui commande la bobine du contacteur"),
+    "electrotech.screen.faces": ("Cabinet faces", "Faces de l'armoire"),
+    "electrotech.screen.any": ("any", "tous"),
+    "electrotech.screen.reset": ("Default mapping", "R\\u00e9glage par d\\u00e9faut"),
+    "electrotech.face.front": ("Front (door)", "Avant (porte)"), "electrotech.face.back": ("Back", "Arri\\u00e8re"), "electrotech.face.left": ("Left", "Gauche"),
+    "electrotech.face.right": ("Right", "Droite"), "electrotech.face.top": ("Top", "Dessus"), "electrotech.face.bottom": ("Bottom", "Dessous"),
+    "electrotech.mode.none": ("Wall", "Paroi"), "electrotech.mode.fe_in": ("FE in", "Entr\\u00e9e FE"), "electrotech.mode.fe_out": ("FE out (motor)", "Sortie FE (moteur)"),
+    "electrotech.mode.control": ("Control cable", "C\\u00e2ble de commande"), "electrotech.mode.rs_in": ("Redstone in", "Redstone entr\\u00e9e"),
+    "electrotech.mode.rs_out": ("Redstone out", "Redstone sortie"),
     "electrotech.msg.estop_pressed": ("Emergency stop pressed", "Arr\\u00eat d'urgence enfonc\\u00e9"),
     "electrotech.msg.estop_released": ("Emergency stop released", "Arr\\u00eat d'urgence d\\u00e9verrouill\\u00e9"),
     "electrotech.msg.position": ("%s: position %s", "%s : position %s"),
@@ -135,7 +151,7 @@ def build(types):
     en, fr = {}, {}
     for id_, d in DEV.items():
         ne, nf, we, wf, (pe, pf) = d
-        if id_ in ("wall_box", "wall_cabinet", "floor_cabinet", "double_cabinet"):
+        if id_ in ("wall_box", "wall_cabinet", "floor_cabinet", "double_cabinet", "control_cable", "power_cable"):
             key_item = "electrotech_" + id_
             en["block.mcautomation." + key_item], fr["block.mcautomation." + key_item] = ne, nf
         else:
@@ -148,7 +164,7 @@ def build(types):
         if id_ in types:
             names = ", ".join(n for n, u, v in types[id_]["terms"])
             ch_e, ch_f = "Terminals: " + names, "Bornes : " + names
-        elif id_.endswith("cabinet") or id_ == "wall_box":
+        elif id_.endswith("cabinet") and id_ not in ("control_cable", "power_cable") or id_ == "wall_box":
             k = G.KINDS[id_]
             ch_e = "Plate: %d cells x %d levels (a device is 1-6 cells wide)" % (k[9], k[11])
             ch_f = "Platine : %d cellules x %d niveaux (un appareil fait 1 \\u00e0 6 cellules)" % (k[9], k[11])

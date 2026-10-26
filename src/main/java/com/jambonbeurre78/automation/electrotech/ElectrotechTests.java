@@ -66,6 +66,11 @@ public final class ElectrotechTests {
             if (!ha.addWire(Wire.of(ha.id(), a.id, x, hb.id(), b.id, y, Wire.BLUE))) throw new IllegalStateException("wire refused " + ta + " " + tb);
         }
 
+        /** Maps a face to FE out (the motor outputs push through it). */
+        void out(Face f) {
+            be.setFace(f, FaceMode.FE_OUT, 0, 0);
+        }
+
         void run(int ticks) {
             // the cabinet is fed all the time (a motor takes 6000 FE/t, more than its buffer holds)
             for (int i = 0; i < ticks; i++) {
@@ -240,6 +245,7 @@ public final class ElectrotechTests {
         Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
         // seen from the front (south) the cabinet grows to the east: the load goes on its west side
         SectionBlockEntity motor = load(level, o.west());
+        p.out(Face.LEFT);
         Comp[] c = dol(p);
         Comp start = c[0], stop = c[1], k1 = c[2], ol = c[3];
         ol.setting = 4000;
@@ -271,6 +277,7 @@ public final class ElectrotechTests {
         BlockPos o = h.absolutePos(new BlockPos(3, 2, 2));
         Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
         SectionBlockEntity motor = load(level, o.west());
+        p.out(Face.LEFT);
         Comp[] c = dol(p);
         Comp start = c[0], k1 = c[2], ol = c[3];
         ol.setting = 250;       // the load takes 2000 FE per phase: eight times the setting
@@ -305,6 +312,7 @@ public final class ElectrotechTests {
         BlockPos o = h.absolutePos(new BlockPos(3, 2, 2));
         Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
         SectionBlockEntity motor = load(level, o.west());
+        p.out(Face.LEFT);
         Comp psu = p.add(PSU24, 0, 3), start = p.add(PB_START, 4, 3), stop = p.add(PB_STOP, 7, 3), tm = p.add(TIMER, 11, 2);
         Comp mains = p.add(MAINS, 0, 2), m6 = p.add(MOTOR6, 5, 2), k1 = p.add(CONTACTOR, 0, 0), k2 = p.add(CONTACTOR, 4, 0), k3 = p.add(CONTACTOR, 8, 0);
         tm.setting = 1;
@@ -368,6 +376,7 @@ public final class ElectrotechTests {
         Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
         // the small motor to the west of the cabinet, its energy inlet (the back of the motor) towards the cabinet
         BlockPos at = o.west(2);
+        p.out(Face.LEFT);
         BlockState st = block.defaultBlockState();
         var facing = st.getBlock().getStateDefinition().getProperty("facing");
         if (facing instanceof net.minecraft.world.level.block.state.properties.DirectionProperty dp) st = st.setValue(dp, Direction.WEST);
@@ -525,6 +534,154 @@ public final class ElectrotechTests {
             Interact.useItem(p.be, player, net.minecraft.world.InteractionHand.MAIN_HAND, tool);
             h.assertTrue(p.be.comps.size() == 1, "device not removed: " + p.be.comps.size());
             h.succeed();
+        });
+    }
+
+    /** The faces are mapped by hand: FE out only through the mapped face (and device), FE in only where mapped, redstone in and out on terminals. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void remappedFacesRouteFePowerAndRedstone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
+        Panel p = new Panel(level, o, CabinetKind.FLOOR_CABINET, Direction.SOUTH);
+        SectionBlockEntity west = load(level, o.west()), east = load(level, o.east());
+        Comp mains = p.add(MAINS, 0, 3), m1 = p.add(MOTOR, 0, 2), m2 = p.add(MOTOR, 0, 1);
+        for (int k = 0; k < 3; k++) p.wire(mains, "L" + (k + 1), m1, k == 0 ? "U" : k == 1 ? "V" : "W");
+        h.runAtTickTime(2, () -> {
+            p.run(5);
+            h.assertTrue(west.energy() == 0 && east.energy() == 0, "FE leaves by the default mapping (top only)");
+            p.out(Face.LEFT);
+            p.run(5);
+            h.assertTrue(west.energy() > 0 && east.energy() == 0, "FE out on the left face: west " + west.energy() + " east " + east.energy());
+            // moved to the right face, bound to the other motor output (which is not wired): nothing flows
+            p.be.setFace(Face.LEFT, FaceMode.NONE, 0, 0);
+            p.be.setFace(Face.RIGHT, FaceMode.FE_OUT, m2.id, 0);
+            int w = west.energy();
+            p.run(5);
+            h.assertTrue(east.energy() == 0 && west.energy() == w, "the face bound to another output still got FE");
+            p.be.setFace(Face.RIGHT, FaceMode.FE_OUT, m1.id, 0);
+            p.run(5);
+            h.assertTrue(east.energy() > 0 && west.energy() == w, "FE out on the right face for motor 1: east " + east.energy());
+            // current comes in only through FE-in faces (default: the back, north of a south facing cabinet)
+            var cap = net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK;
+            h.assertTrue(level.getCapability(cap, o, Direction.NORTH) != null, "no inlet on the default FE-in face");
+            h.assertTrue(level.getCapability(cap, o, Direction.EAST) == null && level.getCapability(cap, o, Direction.WEST) == null, "inlet on a wall face");
+            p.be.setFace(Face.BACK, FaceMode.NONE, 0, 0);
+            p.be.setFace(Face.LEFT, FaceMode.FE_IN, 0, 0);
+            h.assertTrue(level.getCapability(cap, o, Direction.NORTH) == null && level.getCapability(cap, o, Direction.WEST) != null, "the inlet did not move with the mapping");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void redstoneOnFacesDrivesTerminalsBothWays(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(4, 2, 2));
+        Panel p = new Panel(level, o, CabinetKind.FLOOR_CABINET, Direction.SOUTH);
+        Comp psu = p.add(PSU24, 0, 3), t = p.add(TERMINAL, 5, 3), t2 = p.add(TERMINAL, 6, 3), lamp = p.add(LAMP_RED, 0, 2), pot = p.add(POT, 3, 2), aq = p.add(TERMINAL, 6, 2);
+        p.wire(lamp, "X1", t, "2");
+        p.wire(lamp, "X2", psu, "M");
+        p.wire(psu, "L+", t2, "1");
+        // right face (east): redstone in -> terminal 1 of the first block; top: redstone out <- terminal 1 of the second block
+        p.be.setFace(Face.RIGHT, FaceMode.RS_IN, t.id, 0);
+        p.be.setFace(Face.TOP, FaceMode.RS_OUT, t2.id, 0);
+        h.runAtTickTime(2, () -> {
+            p.run(4);
+            h.assertFalse(lamp.coil, "lamp lit without redstone");
+            level.setBlock(o.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            p.be.markDirty();
+            p.run(4);
+            h.assertTrue(lamp.coil, "redstone on the face did not put 24 V on the terminal");
+            level.setBlock(o.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            p.be.markDirty();
+            p.run(4);
+            h.assertFalse(lamp.coil, "lamp still lit");
+            h.assertTrue(level.getSignal(o.above(), Direction.DOWN) == 15, "the terminal on 24 V gives no redstone on the top face");
+            p.be.setFace(Face.TOP, FaceMode.NONE, 0, 0);
+            h.assertTrue(level.getSignal(o.above(), Direction.DOWN) == 0, "redstone left after the face was unmapped");
+            h.succeed();
+        });
+    }
+
+    private static void cableLine(ServerLevel level, BlockPos from, Direction d, int n, net.minecraft.world.level.block.Block cable) {
+        for (int i = 0; i < n; i++) level.setBlock(from.relative(d, i), cable.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** A pushbutton station five blocks away, joined by a control cable, starts the motor: its cores are the wires of the circuit. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void controlCableStationStartsTheMotor(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
+        BlockPos sp = o.offset(5, 1, 0);
+        Panel st = new Panel(level, sp, CabinetKind.WALL_BOX, Direction.SOUTH);
+        SectionBlockEntity motor = load(level, o.west());
+        p.out(Face.LEFT);
+        for (Panel x : new Panel[]{p, st}) {
+            x.be.setFace(Face.BOTTOM, FaceMode.NONE, 0, 0);
+            x.be.setFace(Face.TOP, FaceMode.CONTROL, 0, 0);
+        }
+        Comp[] c = dol(p);
+        Comp k1 = c[2], ol = c[3], stop = c[1];
+        ol.setting = 4000;
+        Comp cores = p.add(CORES, 10, 2);
+        // core 1 carries the live control feed (after the stop button) out, core 2 brings it back to the coil
+        p.wire(stop, "12", cores, "1");
+        p.wire(cores, "2", k1, "A1");
+        Comp sstart = st.add(PB_START, 0, 1), scores = st.add(CORES, 0, 0);
+        st.wire(sstart, "13", scores, "1");
+        st.wire(sstart, "14", scores, "2");
+        // the cable: from above the cabinet's top (y + 2) to above the station
+        cableLine(level, o.above(2), Direction.EAST, 6, Electrotech.CONTROL_CABLE.get());
+        h.runAtTickTime(2, () -> {
+            p.run(6);
+            h.assertTrue(motor.energy() == 0 && !k1.coil, "running before the start");
+            st.press(sstart);
+            p.run(8);
+            h.assertTrue(k1.coil, "the station's button, five blocks away, did not start K1");
+            p.run(10);
+            h.assertTrue(k1.coil && motor.energy() > 0, "K1 not sealed / no FE: " + motor.energy());
+            Comp stopB = c[1];
+            p.press(stopB);
+            p.run(8);
+            h.assertFalse(k1.coil, "K1 did not stop");
+            // a gap in the cable: the station is cut off
+            level.setBlock(o.above(2).east(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            st.press(sstart);
+            p.run(10);
+            h.assertFalse(k1.coil, "the station started K1 through a broken cable");
+            h.succeed();
+        });
+    }
+
+    /** A power cable carries the contactor's FE to a motor three blocks away, only while K1 is closed, and never back. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void powerCableCarriesTheMotorFe(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(6, 2, 2));
+        Panel p = new Panel(level, o, CabinetKind.DOUBLE_CABINET, Direction.SOUTH);
+        p.out(Face.LEFT);
+        cableLine(level, o.west(1), Direction.WEST, 3, Electrotech.POWER_CABLE.get());
+        SectionBlockEntity motor = load(level, o.west(4));
+        Comp[] c = dol(p);
+        Comp start = c[0], stop = c[1], k1 = c[2];
+        c[3].setting = 4000;
+        h.runAtTickTime(4, () -> {
+            h.assertTrue(level.getBlockState(o.west(1)).getValue(CableBlock.SIDE.get(Direction.EAST)), "the cable does not join the cabinet's FE-out face");
+            h.assertTrue(level.getBlockState(o.west(3)).getValue(CableBlock.SIDE.get(Direction.WEST)), "the cable does not join the motor side");
+            p.press(start);
+        });
+        for (int t = 5; t < 150; t++) h.runAtTickTime(t, () -> p.be.energyIn.receiveEnergy(CabinetBlockEntity.CAPACITY, false));
+        h.runAtTickTime(60, () -> {
+            h.assertTrue(k1.coil && motor.energy() > 1000, "no FE at the end of the cable: " + motor.energy() + " cable " + (level.getBlockEntity(o.west(1)) instanceof PowerCableBlockEntity pc ? pc.energy() : -1) + " " + level.getBlockState(o.west(1)) + " K1 " + k1.coil + " cabinet " + p.be.energy() + " c2 " + level.getBlockState(o.west(2)) + " c3 " + level.getBlockState(o.west(3)));
+            p.press(stop);
+        });
+        h.runAtTickTime(100, () -> h.assertFalse(k1.coil, "K1 still closed"));
+        h.runAtTickTime(110, () -> {
+            int e = motor.energy();
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(motor.energy() == e, "FE still flows with K1 open");
+                h.succeed();
+            });
         });
     }
 

@@ -438,6 +438,10 @@ def icons(types):
 
 # ------------------------------------------------------------------------------------------------ recipes and tags
 RECIPES = {
+    "cores": (["NCN", "CNC"], {"N": "minecraft:iron_nugget", "C": "minecraft:copper_ingot"}, 1),
+    "configurator": (["NC", "IR"], {"N": "minecraft:iron_nugget", "C": "minecraft:copper_ingot", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"}, 1),
+    "control_cable": (["CCC", "GGG"], {"C": "minecraft:copper_ingot", "G": "minecraft:light_gray_dye"}, 8),
+    "power_cable": (["III", "CCC"], {"C": "minecraft:copper_ingot", "I": "minecraft:iron_ingot"}, 4),
     "wall_box": (["III", "ITI", "III"], {"I": "minecraft:iron_ingot", "T": "minecraft:iron_trapdoor"}, 1),
     "wall_cabinet": (["III", "IGI", "III"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass_pane"}, 1),
     "floor_cabinet": (["IDI", "III", "III"], {"I": "minecraft:iron_ingot", "D": "minecraft:iron_door"}, 1),
@@ -470,11 +474,56 @@ for _c in ("red", "green", "yellow", "white", "blue"):
     RECIPES["lamp_" + _c] = (["P", "D", "I"], {"P": "minecraft:glass_pane", "D": "minecraft:%s_dye" % _c, "I": "minecraft:iron_ingot"}, 2)
 
 
+# ------------------------------------------------------------------------------------------------ cable blocks
+CABLES = {"control_cable": (3, "c", "u"), "power_cable": (4, "wblk", "k")}
+DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
+
+
+def cables():
+    for name, (t, arm, core) in CABLES.items():
+        lo, hi = 8 - t / 2.0, 8 + t / 2.0
+        write(os.path.join(A, "models", "block", "electrotech", name + "_core.json"), {"textures": textures(), "elements": [el(lo, lo, lo, hi, hi, hi, core)]})
+        parts = [{"apply": {"model": "%s:block/electrotech/%s_core" % (M, name)}}]
+        for d, (x, y, z) in DIRS.items():
+            f = [lo, lo, lo]
+            to = [hi, hi, hi]
+            for i, v in enumerate((x, y, z)):
+                if v < 0:
+                    f[i] = 0
+                if v > 0:
+                    to[i] = 16
+            write(os.path.join(A, "models", "block", "electrotech", "%s_arm_%s.json" % (name, d)), {"textures": textures(), "elements": [el(f[0], f[1], f[2], to[0], to[1], to[2], arm)]})
+            parts.append({"when": {d: "true"}, "apply": {"model": "%s:block/electrotech/%s_arm_%s" % (M, name, d)}})
+        write(os.path.join(A, "blockstates", "electrotech_%s.json" % name), {"multipart": parts})
+        write(os.path.join(D, "loot_table", "blocks", "electrotech_%s.json" % name), {
+            "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "%s:electrotech_%s" % (M, name)}],
+                                                   "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        write(os.path.join(A, "models", "item", "electrotech_%s.json" % name), {"parent": "minecraft:item/generated", "textures": {"layer0": "%s:item/electrotech/%s" % (M, name)}})
+    from PIL import Image, ImageDraw
+    d = os.path.join(A, "textures", "item", "electrotech")
+    for name, (t, arm, core) in CABLES.items():
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        g = ImageDraw.Draw(im)
+        for i in range(12):
+            g.rectangle([2 + i, 12 - i - 1, 3 + i, 12 - i + 1], fill=PAL[arm] + (255,))
+        g.rectangle([2, 11, 3, 13], fill=PAL[core] + (255,))
+        g.rectangle([12, 1, 13, 3], fill=PAL[core] + (255,))
+        im.save(os.path.join(d, name + ".png"))
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    g = ImageDraw.Draw(im)
+    g.rectangle([3, 3, 12, 12], fill=PAL["b"] + (255,), outline=PAL["k"] + (255,))
+    for i, mcol in enumerate(("lred", "lgrn", "lblu", "lyel")):
+        g.rectangle([4 + 4 * (i % 2), 4 + 4 * (i // 2), 6 + 4 * (i % 2), 6 + 4 * (i // 2)], fill=PAL[mcol] + (255,))
+    im.save(os.path.join(d, "configurator.png"))
+    write(os.path.join(A, "models", "item", "electrotech_configurator.json"), {"parent": "minecraft:item/handheld", "textures": {"layer0": "%s:item/electrotech/configurator" % M}})
+
+
 def recipes():
     for id_, (pat, key, n) in RECIPES.items():
         write(os.path.join(D, "recipe", "electrotech_%s.json" % id_), {
             "type": "minecraft:crafting_shaped", "category": "redstone", "pattern": pat,
-            "key": {k: {"item": v} for k, v in key.items()}, "result": {"id": "%s:electrotech_%s" % (M, id_), "count": n}})
+            "key": {k: {"item": v} for k, v in key.items()}, "result": {"id": "%s:electrotech_%s" % (M, id_), "count": n}}
+              | ({"neoforge:conditions": [{"type": "%s:electrotech_cable" % M, "cable": id_.split("_")[0]}]} if id_ in ("control_cable", "power_cable") else {}))
 
 
 def tags():
@@ -493,6 +542,7 @@ if __name__ == "__main__":
     block_models()
     device_models(types)
     icons(types)
+    cables()
     recipes()
     tags()
     print("electrotech assets: %d device types" % len(types))

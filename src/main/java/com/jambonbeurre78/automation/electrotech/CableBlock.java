@@ -64,7 +64,7 @@ public abstract class CableBlock extends Block {
         super.onPlace(state, level, pos, old, moved);
         if (level.isClientSide) return;
         BlockState n = connections(level, pos, state);
-        if (n != state) level.setBlock(pos, n, Block.UPDATE_CLIENTS);
+        if (n != state) level.setBlock(pos, n, Block.UPDATE_ALL);
         changed(level);
     }
 
@@ -78,7 +78,7 @@ public abstract class CableBlock extends Block {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         if (level.isClientSide) return;
         BlockState n = connections(level, pos, state);
-        if (n != state) level.setBlock(pos, n, Block.UPDATE_CLIENTS);
+        if (n != state) level.setBlock(pos, n, Block.UPDATE_ALL);
         changed(level);
     }
 

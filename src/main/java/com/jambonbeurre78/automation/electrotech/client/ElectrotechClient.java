@@ -25,6 +25,11 @@ public final class ElectrotechClient {
     }
 
     @SubscribeEvent
+    public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) {
+        e.register(Electrotech.FACE_MENU.get(), FaceScreen::new);
+    }
+
+    @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerBlockEntityRenderer(Electrotech.CABINET_BE.get(), CabinetRenderer::new);
     }

@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The solver (no Minecraft level needed), the geometry of clicks, and the tables the assets and texts are generated from. */
 class ElectrotechTest {
     /** A cabinet without a level: devices, wires, a number of FE. */
-    static final class Fake implements Site {
+    static class Fake implements Site {
         final long id;
         final List<Comp> comps = new ArrayList<>();
         final List<Wire> wires = new ArrayList<>();
@@ -43,7 +43,7 @@ class ElectrotechTest {
         @Override public List<Wire> wires() { return wires; }
         @Override public int energy() { return energy; }
         @Override public int extract(int max) { int n = Math.min(max, energy); energy -= n; return n; }
-        @Override public int push(int max) { taken += max; return max; }
+        @Override public int push(int comp, int max) { taken += max; return max; }
         @Override public PlcPort plc() { return null; }
     }
 
@@ -159,6 +159,39 @@ class ElectrotechTest {
             assertEquals(t, ComponentType.byId(t.id));
         }
         for (CabinetKind k : CabinetKind.values()) assertTrue(k.cells >= 6 && k.levels >= 2);
+    }
+
+    @Test
+    void facesTurnWithTheCabinet() {
+        for (Direction f : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST})
+            for (Face face : Face.values()) assertEquals(face, Face.of(f, face.global(f)));
+        assertEquals(Direction.WEST, Face.LEFT.global(Direction.SOUTH));
+        assertTrue(Face.LEFT.outer(CabinetKind.DOUBLE_CABINET, 0, 1) && !Face.LEFT.outer(CabinetKind.DOUBLE_CABINET, 1, 1));
+        assertTrue(Face.TOP.outer(CabinetKind.FLOOR_CABINET, 0, 1) && !Face.TOP.outer(CabinetKind.FLOOR_CABINET, 0, 0));
+    }
+
+    @Test
+    void ownCablesFollowTheConfigDefaults() {
+        assertTrue(ElectrotechConfig.enabled("control"));
+        assertTrue(ElectrotechConfig.enabled("power"), "no MDG here: the own power cable is on");
+    }
+
+    @Test
+    void controlCoresJoinAcrossCabinetsOfOneCable() {
+        Fake a = new Fake(1) {
+            @Override public long[] coreNets(int comp) { return new long[]{77}; }
+        }, b = new Fake(2) {
+            @Override public long[] coreNets(int comp) { return new long[]{77}; }
+        };
+        Comp psu = a.add(PSU24), ca = a.add(CORES), lamp = b.add(LAMP_RED), cb = b.add(CORES);
+        a.wire(psu, "L+", ca, "1");
+        b.wire(cb, "1", lamp, "X1");
+        // the lamp's other leg to the supply's 0 V through core 2
+        a.wire(psu, "M", ca, "2");
+        b.wire(lamp, "X2", cb, "2");
+        Solver.evaluate(List.of(a, b));
+        Solver.evaluate(List.of(a, b));
+        assertTrue(lamp.coil, "24 V went through the cable cores");
     }
 
     private static JsonObject json(String path) throws Exception {

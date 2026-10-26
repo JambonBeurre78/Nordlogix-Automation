@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "CCC",
+  "GGG"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:copper_ingot"
+  },
+  "G": {
+   "item": "minecraft:light_gray_dye"
+  }
+ },
+ "result": {
+  "id": "mcautomation:electrotech_control_cable",
+  "count": 8
+ },
+ "neoforge:conditions": [
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "control"
+  }
+ ]
+}

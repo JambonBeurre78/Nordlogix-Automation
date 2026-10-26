@@ -66,11 +66,46 @@ public class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEntity> 
             renderer.renderModel(pose.last(), solid, null, model, 1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.solid());
             pose.popPose();
         }
+        if (holdsFaceTool()) overlay(be, pose, buffers.getBuffer(RenderType.lines()));
         if (!all) return;
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (Wire w : be.wires) if (w.hostA() == be.id()) drawWire(be, w, pose, lines);
         if (holdsTool() && be.getBlockPos().distToCenterSqr(Minecraft.getInstance().player.position()) < 36) labels(be, pose, buffers, light, theta);
         if (!be.highlight.isEmpty()) marks(be, pose, lines);
+    }
+
+    /** The configurator or the wiring tool in a hand: the faces show what they are mapped to. */
+    private static boolean holdsFaceTool() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return false;
+        for (var st : new net.minecraft.world.item.ItemStack[]{p.getMainHandItem(), p.getOffhandItem()})
+            if (st.getItem() instanceof com.jambonbeurre78.automation.electrotech.ConfiguratorItem || st.getItem() instanceof WiringToolItem) return true;
+        return false;
+    }
+
+    /** Coloured frames on the outer faces (like Mekanism's configurator overlay): the colour is what the face is wired to. */
+    private void overlay(CabinetBlockEntity be, PoseStack pose, VertexConsumer lines) {
+        BlockPos o = be.getBlockPos();
+        for (var f : com.jambonbeurre78.automation.electrotech.Face.values()) {
+            var m = be.mode(f);
+            int[] col = {(m.color >> 16) & 255, (m.color >> 8) & 255, m.color & 255};
+            for (Object[] c : be.contacts(f)) {
+                BlockPos part = (BlockPos) c[0];
+                Direction g = (Direction) c[2];
+                Vec3 ctr = new Vec3(part.getX() - o.getX() + .5 + g.getStepX() * .505, part.getY() - o.getY() + .5 + g.getStepY() * .505, part.getZ() - o.getZ() + .5 + g.getStepZ() * .505);
+                Vec3 a = g.getAxis() == Direction.Axis.Y ? new Vec3(.42, 0, 0) : new Vec3(0, .42, 0);
+                Vec3 b = g.getAxis() == Direction.Axis.Y ? new Vec3(0, 0, .42) : new Vec3(g.getStepZ() * .42, 0, -g.getStepX() * .42);
+                Vec3 p1 = ctr.add(a).add(b), p2 = ctr.add(a).subtract(b), p3 = ctr.subtract(a).subtract(b), p4 = ctr.subtract(a).add(b);
+                line(pose, lines, p1, p2, col);
+                line(pose, lines, p2, p3, col);
+                line(pose, lines, p3, p4, col);
+                line(pose, lines, p4, p1, col);
+                if (m != com.jambonbeurre78.automation.electrotech.FaceMode.NONE) {
+                    line(pose, lines, p1, p3, col);
+                    line(pose, lines, p2, p4, col);
+                }
+            }
+        }
     }
 
     private static boolean holdsTool() {

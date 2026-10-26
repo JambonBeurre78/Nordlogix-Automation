@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "III",
+  "CCC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:copper_ingot"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "mcautomation:electrotech_power_cable",
+  "count": 4
+ },
+ "neoforge:conditions": [
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "power"
+  }
+ ]
+}
