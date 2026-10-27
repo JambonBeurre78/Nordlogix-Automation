@@ -1,5 +1,7 @@
 # Electrotechnics: hand-wired control panels
 
+> **On hold (0.25.1):** the module is off by default (`electrotech.enabled = false` in `config/mcautomation-electrotech.toml`): not craftable, not in the creative tab, no `/electrotech` command. Blocks already placed keep working. Set it to `true` to try it.
+
 A module of its own (`com.jambonbeurre78.automation.electrotech`, creative tab "Nordlogix Electrotechnics"). It needs nothing of the
 PLC but its rack modules, reached through `PlcBridge`. Idea of hand-wired control panels: Ratrix1234 (Discord).
 

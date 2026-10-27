@@ -15,14 +15,19 @@ public final class ElectrotechConfig {
     public enum Mode { AUTO, ON, OFF }
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.BooleanValue MODULE = B.comment("The hand-wired control panels (wiring cabinets, DIN-rail devices, wires, tools, cables). Off (default, on hold",
+                    "while it is redesigned): not craftable, not in the creative tab, no /electrotech command; blocks already placed keep working")
+            .define("electrotech.enabled", false);
     private static final ModConfigSpec.EnumValue<Mode> POWER = B.comment("The Nordlogix thin power cable. auto = off when Mekanism Diesel Generators is loaded (use its power cables), on otherwise")
             .defineEnum("electrotech.ownPowerCable", Mode.AUTO);
     private static final ModConfigSpec.EnumValue<Mode> CONTROL = B.comment("The Nordlogix multicore control cable. auto = on")
             .defineEnum("electrotech.ownControlCable", Mode.AUTO);
     public static final ModConfigSpec SPEC = B.build();
 
-    /** Whether the cable ("power" or "control") is available: craftable and in the creative tab. */
+    /** Whether the module ("module") or a cable ("power" or "control", needs the module) is available: craftable and in the creative tab. */
     public static boolean enabled(String cable) {
+        boolean module = SPEC.isLoaded() && MODULE.get();
+        if (cable.equals("module") || !module) return module;
         boolean power = cable.equals("power");
         Mode m = !SPEC.isLoaded() ? Mode.AUTO : (power ? POWER : CONTROL).get();
         return switch (m) {

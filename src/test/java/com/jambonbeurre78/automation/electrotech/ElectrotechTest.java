@@ -171,9 +171,11 @@ class ElectrotechTest {
     }
 
     @Test
-    void ownCablesFollowTheConfigDefaults() {
-        assertTrue(ElectrotechConfig.enabled("control"));
-        assertTrue(ElectrotechConfig.enabled("power"), "no MDG here: the own power cable is on");
+    void moduleAndCablesOffByDefault() {
+        // the module is on hold: off by default, and its cables with it
+        assertFalse(ElectrotechConfig.enabled("module"));
+        assertFalse(ElectrotechConfig.enabled("control"));
+        assertFalse(ElectrotechConfig.enabled("power"));
     }
 
     @Test

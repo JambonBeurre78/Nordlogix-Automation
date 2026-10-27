@@ -1,4 +1,14 @@
 {
+ "neoforge:conditions": [
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "module"
+  },
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "power"
+  }
+ ],
  "type": "minecraft:crafting_shaped",
  "category": "redstone",
  "pattern": [
@@ -16,11 +26,5 @@
  "result": {
   "id": "mcautomation:electrotech_power_cable",
   "count": 4
- },
- "neoforge:conditions": [
-  {
-   "type": "mcautomation:electrotech_cable",
-   "cable": "power"
-  }
- ]
+ }
 }

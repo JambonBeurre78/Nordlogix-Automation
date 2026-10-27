@@ -90,6 +90,7 @@ public final class Electrotech {
             .title(Component.translatable("itemGroup.mcautomation.electrotech"))
             .icon(() -> new ItemStack(CABINET_ITEMS.get(CabinetKind.FLOOR_CABINET).get()))
             .displayItems((p, out) -> {
+                if (!ElectrotechConfig.enabled("module")) return;      // module off: the tab is empty, so hidden
                 for (var i : CABINET_ITEMS.values()) out.accept(i.get());
                 out.accept(TOOL.get());
                 out.accept(CONFIGURATOR.get());
@@ -111,7 +112,9 @@ public final class Electrotech {
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
         modBus.addListener(Electrotech::capabilities);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Demo.register(e.getDispatcher()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> {
+            if (ElectrotechConfig.enabled("module")) Demo.register(e.getDispatcher());
+        });
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

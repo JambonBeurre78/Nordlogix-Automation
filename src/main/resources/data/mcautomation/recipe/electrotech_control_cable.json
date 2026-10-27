@@ -1,4 +1,14 @@
 {
+ "neoforge:conditions": [
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "module"
+  },
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "control"
+  }
+ ],
  "type": "minecraft:crafting_shaped",
  "category": "redstone",
  "pattern": [
@@ -16,11 +26,5 @@
  "result": {
   "id": "mcautomation:electrotech_control_cable",
   "count": 8
- },
- "neoforge:conditions": [
-  {
-   "type": "mcautomation:electrotech_cable",
-   "cable": "control"
-  }
- ]
+ }
 }

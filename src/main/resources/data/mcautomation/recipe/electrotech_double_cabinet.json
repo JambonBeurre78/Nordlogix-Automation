@@ -1,4 +1,10 @@
 {
+ "neoforge:conditions": [
+  {
+   "type": "mcautomation:electrotech_cable",
+   "cable": "module"
+  }
+ ],
  "type": "minecraft:crafting_shaped",
  "category": "redstone",
  "pattern": [
