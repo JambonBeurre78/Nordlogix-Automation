@@ -306,4 +306,72 @@ final class DemoHmi {
         e(a, HmiConfig.VALUE, 210, 92, 40, 12, "", "Moved");
         return finish(screens);
     }
+
+    private static void factoryTop(ListTag a, String title) {
+        e(a, HmiConfig.LABEL, 6, 15, 240, 9, title, "").putInt("C", INK);
+        e(a, HmiConfig.BUTTON, 6, 27, 46, 16, "Start", "HMI_Start").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 56, 27, 46, 16, "Stop", "HMI_Stop").putInt("C", ORANGE);
+        e(a, HmiConfig.BUTTON, 106, 27, 60, 16, "E-STOP", "HMI_EStop").putInt("C", RED);
+        e(a, HmiConfig.BUTTON, 170, 27, 46, 16, "Reset", "HMI_Reset").putInt("C", BLUE);
+    }
+
+    private static void robotRows(ListTag a, String[] names, int n) {
+        for (int i = 0; i < n; i++) {
+            int y = 50 + i * 22;
+            e(a, HmiConfig.LABEL, 6, y, 80, 8, names[i], "").putInt("C", INK);
+            e(a, HmiConfig.LAMP, 6, y + 9, 38, 9, "Run", "R" + (i + 1) + "_Run").putInt("C", GREEN);
+            e(a, HmiConfig.LAMP, 48, y + 9, 40, 9, "Wait", "R" + (i + 1) + "_Wait").putInt("C", ORANGE);
+        }
+    }
+
+    private static void value(ListTag a, int x, int y, String label, String tag) {
+        e(a, HmiConfig.LABEL, x, y + 2, 56, 8, label, "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, x + 58, y, 38, 12, "", tag);
+    }
+
+    private static CompoundTag alarmsPage(ListTag screens) {
+        ListTag c = screen(screens, "Alarms");
+        e(c, HmiConfig.ALARMS, 6, 16, 244, 140, "Alarm log", "");
+        e(c, HmiConfig.NAV, 6, 165, 80, 14, "Overview", "").putInt("K", 0);
+        return finish(screens);
+    }
+
+    /** Showcase robot_factory, 4 x 3 panels: overview page (control, four robots, counters, alarms, trend) and an alarm page. */
+    static CompoundTag factory() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Overview");
+        factoryTop(a, "ROBOT FACTORY  (PLC FACTORY1, four robots on the NET card)");
+        robotRows(a, new String[]{"R1 loads furnaces", "R2 unloads", "R3 sorts", "R4 palletizes"}, 4);
+        value(a, 100, 50, "Loaded", "Loaded");
+        value(a, 100, 64, "On the line", "Unloaded");
+        value(a, 100, 78, "Iron bin", "Iron_Bin");
+        value(a, 100, 92, "Gold bin", "Gold_Bin");
+        value(a, 100, 106, "Palletized", "Pallets_Done");
+        value(a, 100, 120, "Per minute", "Per_Minute");
+        e(a, HmiConfig.LAMP, 6, 142, 88, 9, "Line running", "Line_Run").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 6, 153, 88, 9, "Pallets full", "Pallet_Full").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 202, 50, 48, 9, "E-stop", "Al_EStop").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 202, 61, 48, 9, "Fault", "Al_Fault").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 202, 72, 48, 9, "Iron full", "Al_BinIron").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 202, 83, 48, 9, "Gold full", "Al_BinGold").putInt("C", RED);
+        e(a, HmiConfig.TREND, 100, 138, 148, 24, "Parts per minute", "Per_Minute").putInt("C", GREEN);
+        e(a, HmiConfig.NAV, 6, 165, 80, 14, "Alarms", "").putInt("K", 1);
+        return alarmsPage(screens);
+    }
+
+    /** Showcase mega_factory, 4 x 3 panels. */
+    static CompoundTag mega() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Overview");
+        factoryTop(a, "MEGA FACTORY  (PLC MEGA1, three robots on the NET card)");
+        robotRows(a, new String[]{"R1 feeds machines", "R2 unloads, press", "R3 palletizes"}, 3);
+        value(a, 100, 50, "Palletized", "Palletized");
+        value(a, 100, 64, "Per minute", "Per_Minute");
+        e(a, HmiConfig.LAMP, 6, 120, 88, 9, "Line running", "Line_Run").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 202, 50, 48, 9, "E-stop", "Al_EStop").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 202, 61, 48, 9, "Fault", "Al_Fault").putInt("C", RED);
+        e(a, HmiConfig.TREND, 100, 86, 148, 50, "Items per minute", "Per_Minute").putInt("C", GREEN);
+        e(a, HmiConfig.NAV, 6, 165, 80, 14, "Alarms", "").putInt("K", 1);
+        return alarmsPage(screens);
+    }
 }

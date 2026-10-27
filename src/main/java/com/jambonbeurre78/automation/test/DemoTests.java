@@ -3,7 +3,9 @@ package com.jambonbeurre78.automation.test;
 import com.jambonbeurre78.automation.Automation;
 import com.jambonbeurre78.automation.cabinet.Hardware;
 import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
+import com.jambonbeurre78.automation.demo.CompleteDemo;
 import com.jambonbeurre78.automation.demo.Demos;
+import com.jambonbeurre78.automation.demo.FactoryDemos;
 import com.jambonbeurre78.automation.demo.Lessons;
 import com.jambonbeurre78.automation.drive.DriveBlockEntity;
 import com.jambonbeurre78.automation.plc.Operand;
@@ -30,7 +32,7 @@ public final class DemoTests {
     private DemoTests() {}
 
     private static BlockPos at(GameTestHelper h, String name) {
-        return h.absolutePos(new BlockPos(Lessons.width(name) / 2, 2, 8));
+        return h.absolutePos(new BlockPos(Lessons.width(name) / 2, 2, 3 + Lessons.depth(name)));
     }
 
     private static List<Component> build(GameTestHelper h, String name) {
@@ -50,7 +52,7 @@ public final class DemoTests {
         ServerLevel level = h.getLevel();
         int w = Lessons.width(name);
         for (int x = -3; x <= w + 3; x++)
-            for (int z = -3; z <= 6; z++)
+            for (int z = -3; z <= Lessons.depth(name) + 1; z++)
                 for (int y = -1; y <= 7; y++) level.setBlock(p(h, name, x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         h.succeed();
     }
@@ -531,12 +533,146 @@ public final class DemoTests {
         });
     }
 
+    // ---- showcases
+    private static String diag(net.minecraft.world.level.Level level, com.jambonbeurre78.automation.robot.RobotBlockEntity[] robots) {
+        StringBuilder b = new StringBuilder();
+        for (var f : FactoryDemos.furnaces)
+            if (level.getBlockEntity(f) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity fe) b.append("F[").append(fe.getItem(0)).append(" ").append(fe.getItem(2)).append("] ");
+        for (var r : robots) b.append("R pc=").append(r.logic.pc).append(" fault=").append(r.logic.faultCode()).append(" ");
+        for (var r : robots) b.append("held=").append(r.heldCount()).append(" ");
+        for (int x = 0; x < 8; x++) {
+            var pos = FactoryDemos.lineStart.east(x);
+            var hc = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, net.minecraft.core.Direction.UP);
+            if (hc != null && !(level.getBlockEntity(pos) instanceof net.minecraft.world.Container)) b.append("B").append(x).append("=").append(hc.getStackInSlot(0)).append(" ");
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container c) b.append("L").append(x).append("=").append(c.getItem(0)).append(c.getItem(1)).append(" ");
+        }
+        b.append("raw=").append(items(level, FactoryDemos.rawChest));
+        return b.toString();
+    }
+
+    /** The robot factory: raw chest to pallets through four robots, one PLC; E-stop in the middle; stack light follows. */
+    @GameTest(template = "empty", timeoutTicks = 1500, batch = "demo_robot_factory")
+    public static void demoRobotFactory(GameTestHelper h) {
+        String n = "robot_factory";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var iron = net.minecraft.world.item.Items.IRON_INGOT;
+        var robots = new com.jambonbeurre78.automation.robot.RobotBlockEntity[4];
+        for (int i = 0; i < 4; i++) {
+            robots[i] = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(FactoryDemos.robots[i]);
+            h.assertTrue(robots[i] != null && robots[i].cfg.address == i + 1, "robot " + (i + 1));
+        }
+        BlockPos[] pal = FactoryDemos.pallets.clone(), bins = {FactoryDemos.ironBin, FactoryDemos.goldBin};
+        BlockPos raw = FactoryDemos.rawChest;
+        h.assertTrue(!FactoryDemos.lineKind.equals("none"), "no transport line");
+        BlockPos red = p(h, n, 24, 2, 3), amber = p(h, n, 24, 1, 3), green = p(h, n, 24, 0, 3);
+        h.runAtTickTime(80, () -> {
+            running(h, head);
+            for (var r : robots) h.assertTrue(r.networked() && r.energy() > 0, "robot not on the network or not powered");
+            h.assertTrue(!lit(h, green) && lit(h, amber) && !lit(h, red), "stack light before the start: amber only");
+        });
+        pulse(h, head, 0, 84);
+        h.runAtTickTime(170, () -> {
+            h.assertTrue(lit(h, green) && !lit(h, amber), "green while running");
+            pulse(h, head, 2, 171);   // E-STOP
+        });
+        h.runAtTickTime(200, () -> {
+            for (var r : robots) h.assertTrue(!r.isRunning(), "robot running during the E-stop");
+            h.assertTrue(lit(h, red) && !lit(h, green), "red during the E-stop");
+        });
+        pulse(h, head, 3, 210);   // Reset
+        pulse(h, head, 0, 220);   // Start
+        h.runAtTickTime(1400, () -> {
+            for (int i = 0; i < 4; i++) h.assertTrue(held(level, pal[i], iron) == 2, "pallet " + (i + 1) + " holds " + held(level, pal[i], iron) + " (raw " + items(level, raw) + ", line " + FactoryDemos.lineKind + ", iron bin " + items(level, bins[0]) + ", gold bin " + items(level, bins[1]) + ", mw " + head.plc.mw[0] + " " + head.plc.mw[1] + " " + head.plc.mw[4] + ") " + diag(level, robots));
+            h.assertTrue(held(level, bins[1], net.minecraft.world.item.Items.GOLD_INGOT) == 2 && items(level, bins[0]) == 0 && items(level, raw) == 0, "bins: iron " + items(level, bins[0]) + " gold " + items(level, bins[1]) + " | " + diag(level, robots));
+            h.assertTrue(Math.round(head.plc.mw[4]) == 8 && Math.round(head.plc.mw[0]) == 10, "counters pallets " + head.plc.mw[4] + " loaded " + head.plc.mw[0]);
+            h.assertTrue(head.plc.mem[13], "pallets full bit");
+            h.assertTrue(lit(h, amber) && !lit(h, red) && !lit(h, green), "amber when the pallets are full");
+            for (var r : robots) h.assertTrue(r.logic.faultCode() == 0, "fault " + r.logic.faultCode());
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(p(h, n, 8, 1, 0));
+            h.assertTrue(hmi != null && hmi.master().layout().cols() == 4 && hmi.grid() != null, "HMI wall on the network");
+            finish(h, n);
+        });
+    }
+
+    /** The mega factory builds with whatever is loaded, says what it skipped, and its PLC runs without error. */
+    @GameTest(template = "empty", timeoutTicks = 1300, batch = "demo_mega_factory")
+    public static void demoMegaFactory(GameTestHelper h) {
+        String n = "mega_factory";
+        var lines = build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        h.assertTrue(!FactoryDemos.built.isEmpty(), "nothing built");
+        h.assertTrue(!ModList.get().isLoaded("mekanism") == FactoryDemos.skipped.contains("mekanism"), "skipped list: " + FactoryDemos.skipped);
+        for (int i = 0; i < 3; i++) {
+            var r = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(FactoryDemos.robots[i]);
+            h.assertTrue(r != null && r.cfg.address == i + 1, "robot " + (i + 1));
+        }
+        h.runAtTickTime(80, () -> {
+            running(h, head);
+            for (int i = 0; i < 3; i++) h.assertTrue(((com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(FactoryDemos.robots[i])).networked(), "robot not on the network");
+        });
+        pulse(h, head, 0, 84);
+        h.runAtTickTime(1200, () -> {
+            running(h, head);
+            int pallets = 0;
+            for (int i = 0; i < 3; i++) pallets += items(level, FactoryDemos.pallets[i]);
+            if (FactoryDemos.built.contains("create:mechanical_press")) {
+                var dep = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, p(h, n, 10, 0, 5), net.minecraft.core.Direction.UP);
+                org.slf4j.LoggerFactory.getLogger("mcautomation").info("mega_factory press: depot {} press speed {} motor speed {}", dep == null ? "none" : dep.getStackInSlot(0), motorSpeed(level.getBlockEntity(p(h, n, 10, 2, 5))), motorSpeed(level.getBlockEntity(p(h, n, 11, 2, 5))));
+            }
+            for (int x = 4; x <= 6; x += 2) {
+                var cap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, p(h, n, x, 0, 5), null);
+                StringBuilder sb = new StringBuilder();
+                if (cap != null) for (int i = 0; i < cap.getSlots(); i++) sb.append(cap.getStackInSlot(i)).append(" ");
+                org.slf4j.LoggerFactory.getLogger("mcautomation").info("mega_factory machine x={}: {}", x, sb);
+            }
+            org.slf4j.LoggerFactory.getLogger("mcautomation").info("mega_factory: built {} skipped {} line {} pallets {} mw {}", FactoryDemos.built, FactoryDemos.skipped, FactoryDemos.lineKind, pallets, head.plc.mw[0]);
+            h.assertTrue(pallets > 0, "nothing reached the pallets (line " + FactoryDemos.lineKind + ", built " + FactoryDemos.built + ")");
+            for (int i = 0; i < 3; i++) {
+                var r = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(FactoryDemos.robots[i]);
+                org.slf4j.LoggerFactory.getLogger("mcautomation").info("mega_factory robot {} fault {} step {}", i + 1, r.logic.faultCode(), r.logic.pc);
+                h.assertTrue(r.logic.faultCode() == 0, "mega_factory robot " + (i + 1) + " fault " + r.logic.faultCode() + " step " + r.logic.pc);
+            }
+            finish(h, n);
+        });
+    }
+
+    /** complete_demo: the plots do not overlap, every demo is built in its plot, and every PLC is in RUN. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "demo_complete")
+    public static void demoComplete(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(0, 2, 0)).offset(3000, 0, 3000);
+        var plots = CompleteDemo.plan(at);
+        h.assertTrue(plots.size() >= 12, "plots " + plots.size());
+        h.assertTrue(CompleteDemo.noOverlap(plots), "plots overlap");
+        var lines = Demos.build(h.getLevel(), at, "complete_demo");
+        h.assertTrue(lines.size() == plots.size() + 2, "chat lines " + lines.size());
+        h.assertTrue(lines.get(1).getString().contains("basics") && lines.get(plots.size()).getString().contains("robot_factory") || FactoryDemos.megaAvailable(), "chat order");
+        h.runAtTickTime(plots.size() + 60, () -> {
+            for (var p : plots) {
+                var be = h.getLevel().getBlockEntity(Lessons.origin(p.at(), p.name()));
+                if (p.name().equals("drive_keypad")) {
+                    h.assertTrue(h.getLevel().getBlockState(p.at().offset(0, 1, 0)).is(Blocks.POLISHED_BLACKSTONE_BRICKS), "drive_keypad: no title board");
+                    continue;
+                }
+                h.assertTrue(be instanceof SectionBlockEntity, p.name() + ": no cabinet");
+                var head = (SectionBlockEntity) be;
+                if (p.name().equals("drive_keypad")) continue;   // no PLC in that lesson
+                h.assertTrue(head.plc.running, p.name() + ": PLC not in RUN");
+                h.assertTrue(head.plc.stErrors().isEmpty(), p.name() + ": ST errors " + head.plc.stErrors());
+                h.assertTrue(h.getLevel().getBlockState(p.at().offset(0, 1, 0)).is(Blocks.POLISHED_BLACKSTONE_BRICKS), p.name() + ": no title board");
+            }
+            h.succeed();
+        });
+    }
+
     /** The listing names every lesson in order and every demo text exists. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void demoListing(GameTestHelper h) {
         var list = Demos.listing();
         h.assertTrue(list.size() == 1 + Demos.NAMES.size(), "listing " + list.size());
-        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - ") && list.get(7).getString().startsWith("7. /mca demo robot - ") && list.get(11).getString().startsWith("11. /mca demo robot_cell - "), "order: " + list.get(1).getString());
+        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - ") && list.get(7).getString().startsWith("7. /mca demo robot - ") && list.get(11).getString().startsWith("11. /mca demo robot_cell - ") && list.size() == 1 + Demos.NAMES.size(), "order: " + list.get(1).getString());
         h.assertTrue(Demos.build(h.getLevel(), at(h, "basics"), "nope") == null, "unknown demo");
         h.succeed();
     }

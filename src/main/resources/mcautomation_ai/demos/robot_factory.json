@@ -1,0 +1,163 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_EStop",
+      "address": "%M0.2",
+      "comment": "HMI emergency stop"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.3",
+      "comment": "HMI reset, E-stop off"
+    },
+    {
+      "name": "EStop_PB",
+      "address": "%I0.0",
+      "comment": "red mushroom button"
+    },
+    {
+      "name": "Light_Red",
+      "address": "%Q0.0",
+      "comment": "stack light red"
+    },
+    {
+      "name": "Light_Amber",
+      "address": "%Q0.1",
+      "comment": "stack light amber"
+    },
+    {
+      "name": "Light_Green",
+      "address": "%Q0.2",
+      "comment": "stack light green"
+    },
+    {
+      "name": "Line_Run",
+      "address": "%M1.0",
+      "comment": "line running"
+    },
+    {
+      "name": "Al_EStop",
+      "address": "%M1.1",
+      "comment": "#alarm E-stop"
+    },
+    {
+      "name": "Al_Fault",
+      "address": "%M1.2",
+      "comment": "#alarm robot fault"
+    },
+    {
+      "name": "Al_BinIron",
+      "address": "%M1.3",
+      "comment": "#alarm iron bin full"
+    },
+    {
+      "name": "Al_BinGold",
+      "address": "%M1.4",
+      "comment": "#alarm gold bin full"
+    },
+    {
+      "name": "Pallet_Full",
+      "address": "%M1.5",
+      "comment": "all pallets full"
+    },
+    {
+      "name": "R1_Run",
+      "address": "%M1.6",
+      "comment": "robot 1 running"
+    },
+    {
+      "name": "R1_Wait",
+      "address": "%M1.7",
+      "comment": "robot 1 waiting"
+    },
+    {
+      "name": "R2_Run",
+      "address": "%M2.0",
+      "comment": "robot 2 running"
+    },
+    {
+      "name": "R2_Wait",
+      "address": "%M2.1",
+      "comment": "robot 2 waiting"
+    },
+    {
+      "name": "R3_Run",
+      "address": "%M2.2",
+      "comment": "robot 3 running"
+    },
+    {
+      "name": "R3_Wait",
+      "address": "%M2.3",
+      "comment": "robot 3 waiting"
+    },
+    {
+      "name": "R4_Run",
+      "address": "%M2.4",
+      "comment": "robot 4 running"
+    },
+    {
+      "name": "R4_Wait",
+      "address": "%M2.5",
+      "comment": "robot 4 waiting"
+    },
+    {
+      "name": "Loaded",
+      "address": "%MW0",
+      "comment": "raw items in furnaces"
+    },
+    {
+      "name": "Unloaded",
+      "address": "%MW1",
+      "comment": "ingots on the line"
+    },
+    {
+      "name": "Iron_Bin",
+      "address": "%MW2",
+      "comment": "ingots in the iron bin"
+    },
+    {
+      "name": "Gold_Bin",
+      "address": "%MW3",
+      "comment": "ingots in the gold bin"
+    },
+    {
+      "name": "Pallets_Done",
+      "address": "%MW4",
+      "comment": "parts palletized"
+    },
+    {
+      "name": "Per_Minute",
+      "address": "%MW5",
+      "comment": "parts per minute"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls FACTORY1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "FACTORY1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "FACTORY1",
+      "st": "(* SHOWCASE - block FACTORY1\n   One PLC runs a four-robot production line through the NET card (devices 1-4, words %QW8..%QW15 out, %IW8..%IW19 in).\n     Robot 1 loads three blast furnaces in turn from the raw chest      (program: PICK raw, PLACE furnace 1/2/3, repeat)\n     Robot 2 unloads the furnaces onto the transport line               (PICK_SKIP furnace output, PLACE line start, next furnace)\n     Robot 3 sorts what arrives at the end of the line by filter        (iron ingots to the iron bin, gold ingots to the gold bin)\n     Robot 4 palletizes the iron ingots, 2 per pallet, into four chests  (programs 1-4: the PLC picks the pallet, as in lesson 9)\n   Start-up is sequenced from the end of the line backwards (4, 3, 2, 1, one second apart) so that nothing arrives where nobody listens.\n   E-stop: RESET on all four robots, they stop at once; Reset releases it. Alarms: a bin with 10 or more items, a robot fault, the E-stop.\n   Stack light (DO-8): Q0.0 red, Q0.1 amber, Q0.2 green. Physical E-stop button: I0.0. *)\nVAR\n  r1 : ROBOT_CTRL;\n  r2 : ROBOT_CTRL;\n  r3 : ROBOT_CTRL;\n  r4 : ROBOT_CTRL;\n  run : BOOL;\n  estop : BOOL;\n  stage : INT;          (* how many robots have been started, 0..4 *)\n  stageT : TON;\n  sec : TON;            (* one-second tick for the throughput *)\n  secs : INT;\n  p1 : INT;             (* step of the previous scan, per robot *)\n  p2 : INT;\n  p3 : INT;\n  p4 : INT;\n  c1 : INT;             (* items in the gripper while the arm is putting them down *)\n  c2 : INT;\n  c3 : INT;\n  c4 : INT;\n  loaded : INT;\n  unloaded : INT;\n  iron : INT;\n  gold : INT;\n  pallets : INT;        (* the pallet being filled 0..3 *)\n  palletsDone : INT;\n  inPallet : INT;       (* parts in the pallet being filled *)\n  full : BOOL;\n  alarm : BOOL;\n  r1on : BOOL;\n  r2on : BOOL;\n  r3on : BOOL;\n  r4on : BOOL;\n  prog4 : INT;\n  rate : REAL;\nEND_VAR\n\nIF \"HMI_Start\" AND NOT estop THEN\n  run := TRUE;\nEND_IF\nIF \"HMI_Stop\" THEN\n  run := FALSE;\nEND_IF\nIF \"HMI_EStop\" OR \"EStop_PB\" THEN\n  estop := TRUE;\n  run := FALSE;\nEND_IF\nIF \"HMI_Reset\" THEN\n  estop := FALSE;\n  IF full THEN\n    full := FALSE;        (* new pallets: empty the four chests first *)\n    pallets := 0;\n    inPallet := 0;\n  END_IF\nEND_IF\n\n(* ---- start-up sequence: one more robot every second, downstream first; stopping drops everything *)\nstageT(IN := run AND stage < 4, PT := T#1s);\nIF stageT.Q THEN\n  stage := stage + 1;\nEND_IF\nIF NOT run THEN\n  stage := 0;\nEND_IF\nr4on := run AND stage >= 1 AND NOT full;   (* the palletizer stops when the four pallets are full, the others finish their work *)\nr3on := run AND stage >= 2;\nr2on := run AND stage >= 3;\nr1on := run AND stage >= 4;\n\n(* ---- the four robots *)\nr1(RUN := r1on, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);\nr2(RUN := r2on, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12);\nr3(RUN := r3on, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15);\nprog4 := pallets;\nr4(RUN := r4on, RESET := estop OR \"HMI_Reset\", PROGRAM := prog4, STEP := FALSE, INPUTS := 0, STATUS := %IW17, STEPW := %IW18);\n%QW8 := r1.CTRL;\n%QW9 := 200;\n%QW10 := r2.CTRL;\n%QW11 := 200;\n%QW12 := r3.CTRL;\n%QW13 := 200;\n%QW14 := r4.CTRL;\n%QW15 := 200;\n\n(* ---- counters: an item is counted when the arm has put it down (the PLACE step has just ended) *)\nIF r1.STEP_NO = 2 OR r1.STEP_NO = 4 OR r1.STEP_NO = 6 THEN\n  c1 := %IW10;\nEND_IF\nIF p1 <> r1.STEP_NO AND (p1 = 2 OR p1 = 4 OR p1 = 6) THEN\n  loaded := loaded + c1;\nEND_IF\np1 := r1.STEP_NO;\n\nIF r2.STEP_NO = 2 OR r2.STEP_NO = 5 OR r2.STEP_NO = 8 THEN\n  c2 := %IW13;\nEND_IF\nIF p2 <> r2.STEP_NO AND (p2 = 2 OR p2 = 5 OR p2 = 8) THEN\n  unloaded := unloaded + c2;\nEND_IF\np2 := r2.STEP_NO;\n\nIF r3.STEP_NO = 2 OR r3.STEP_NO = 5 THEN\n  c3 := %IW16;\nEND_IF\nIF p3 <> r3.STEP_NO THEN\n  IF p3 = 2 THEN\n    iron := iron + c3;\n  END_IF\n  IF p3 = 5 THEN\n    gold := gold + c3;\n  END_IF\nEND_IF\np3 := r3.STEP_NO;\n\n(* pallets: a part is in its chest when step 2 of robot 4 is over; two parts fill a pallet, the PLC then picks the next program *)\nIF p4 = 2 AND r4.STEP_NO <> 2 THEN\n  palletsDone := palletsDone + 1;\n  inPallet := inPallet + 1;\n  IF inPallet >= 2 THEN\n    inPallet := 0;\n    IF pallets < 3 THEN\n      pallets := pallets + 1;\n    ELSE\n      full := TRUE;\n    END_IF\n  END_IF\nEND_IF\np4 := r4.STEP_NO;\n(* ---- throughput: finished pallets per minute since the start *)\nsec(IN := run AND NOT sec.Q, PT := T#1s);\nIF sec.Q THEN\n  secs := secs + 1;\nEND_IF\nIF secs > 0 THEN\n  rate := INT_TO_REAL(palletsDone) * 60.0 / INT_TO_REAL(secs);\nELSE\n  rate := 0.0;\nEND_IF\n\n(* ---- alarms and stack light *)\nalarm := estop OR r1.FAULT OR r2.FAULT OR r3.FAULT OR r4.FAULT OR (iron - palletsDone >= 10) OR (gold >= 10);\n\"Light_Red\" := alarm;\n\"Light_Amber\" := NOT alarm AND (NOT run OR full);\n\"Light_Green\" := NOT alarm AND run AND NOT full;\n\n\"Line_Run\" := run AND NOT estop;\n\"Al_EStop\" := estop;\n\"Al_Fault\" := r1.FAULT OR r2.FAULT OR r3.FAULT OR r4.FAULT;\n\"Al_BinIron\" := iron - palletsDone >= 10;\n\"Al_BinGold\" := gold >= 10;\n\"Pallet_Full\" := full;\n\"R1_Run\" := r1.RUNNING;\n\"R1_Wait\" := r1.WAITING;\n\"R2_Run\" := r2.RUNNING;\n\"R2_Wait\" := r2.WAITING;\n\"R3_Run\" := r3.RUNNING;\n\"R3_Wait\" := r3.WAITING;\n\"R4_Run\" := r4.RUNNING;\n\"R4_Wait\" := r4.WAITING;\n\"Loaded\" := INT_TO_REAL(loaded);\n\"Unloaded\" := INT_TO_REAL(unloaded);\n\"Iron_Bin\" := INT_TO_REAL(iron - palletsDone);\n\"Gold_Bin\" := INT_TO_REAL(gold);\n\"Pallets_Done\" := INT_TO_REAL(palletsDone);\n\"Per_Minute\" := rate;\n",
+      "stVersion": 2
+    }
+  ]
+}

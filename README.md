@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.28.0-proto** (playable prototype).
+**0.29.0-proto** (playable prototype).
 
 ## Features
 
@@ -63,6 +63,11 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   10. `robot_tending` - a blast furnace tended with a hand-shake: the robot waits at `WAIT_INPUT` until a PLC timer says the machine has finished, then unloads; part counter.
   11. `robot_cell` - two robots (devices 1 and 2) share a buffer barrel through a PLC interlock; HMI with Start / Stop / E-stop / Reset and both robots' status.
 
+  Showcases: `robot_factory` (vanilla + Nordlogix only: raw chest, 3 blast furnaces, a transport line, sorting by filter and palletizing with four
+  robots on one PLC, HMI overview + alarms, stack light, E-stop button, fences and safety stripes; the line is MDG item tubes with glass, else Create
+  belts, else hoppers), `mega_factory` (the same idea with Mekanism enrichment chamber + energized smelter, a Create press on a creative motor and MDG
+  tubes, built with whatever is loaded and saying in chat what was skipped) and `complete_demo` (all lessons and the showcases in numbered plots with
+  walkways, built one per tick, with a clickable teleport list).
   Also `w50_kit` and `refinery_plant` (MDG). The lessons are written up in `docs/TUTORIALS.md`.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
@@ -86,6 +91,11 @@ Hand-wired control panels idea: Ratrix1234 (Discord).
 
 ## Changelog
 
+- **0.29.0-proto**: showcase demos `/mca demo robot_factory` (four robots + one PLC, line of MDG tubes / Create belts / hoppers, HMI, stack light) and
+  `/mca demo mega_factory` (Mekanism + Create + MDG, soft dependencies by registry lookup), and `/mca demo complete_demo` (every demo in plots with
+  walkways, titles and teleports); game tests for all three; `docs/TUTORIALS.md` updated.
+  Also in 0.29: LAD/FBD parity with Structured Text (network conditions, long comments, box library with named typed pins, LAD/FBD lesson variants,
+  editor work in the laptop; see `docs/LAD_FBD.md`).
 - **0.28.0-proto**: four more robot lessons (`/mca demo robot_sort`, `robot_palletize`, `robot_tending`, `robot_cell`, lessons 8-11) with signs, chat tutorial, ST programs, HMI
   pages, laptop and a game test each; new robot step `PICK_SKIP` (like PICK, but when nothing matches the filter it skips the next two steps instead of waiting),
   with a JUnit test; `docs/TUTORIALS.md` and `docs/ROBOTS.md` updated.

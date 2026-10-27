@@ -220,6 +220,65 @@ projects["robot_cell"] = {
     "blocks": [block("CELL1", st("robot_cell"))],
 }
 
+
+def bits(names, first_byte):
+    out = []
+    for i, (n, c) in enumerate(names):
+        out.append(tag(n, "%%M%d.%d" % (first_byte + i // 8, i % 8), c))
+    return out
+
+
+projects["robot_factory"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_EStop", "%M0.2", "HMI emergency stop"),
+        tag("HMI_Reset", "%M0.3", "HMI reset, E-stop off"),
+        tag("EStop_PB", "%I0.0", "red mushroom button"),
+        tag("Light_Red", "%Q0.0", "stack light red"),
+        tag("Light_Amber", "%Q0.1", "stack light amber"),
+        tag("Light_Green", "%Q0.2", "stack light green"),
+    ] + bits([
+        ("Line_Run", "line running"), ("Al_EStop", "#alarm E-stop"), ("Al_Fault", "#alarm robot fault"),
+        ("Al_BinIron", "#alarm iron bin full"), ("Al_BinGold", "#alarm gold bin full"), ("Pallet_Full", "all pallets full"),
+        ("R1_Run", "robot 1 running"), ("R1_Wait", "robot 1 waiting"), ("R2_Run", "robot 2 running"), ("R2_Wait", "robot 2 waiting"),
+        ("R3_Run", "robot 3 running"), ("R3_Wait", "robot 3 waiting"), ("R4_Run", "robot 4 running"), ("R4_Wait", "robot 4 waiting"),
+    ], 1) + [
+        tag("Loaded", "%MW0", "raw items in furnaces"),
+        tag("Unloaded", "%MW1", "ingots on the line"),
+        tag("Iron_Bin", "%MW2", "ingots in the iron bin"),
+        tag("Gold_Bin", "%MW3", "ingots in the gold bin"),
+        tag("Pallets_Done", "%MW4", "parts palletized"),
+        tag("Per_Minute", "%MW5", "parts per minute"),
+    ],
+    "networks": [call("FACTORY1")],
+    "blocks": [block("FACTORY1", st("robot_factory"))],
+}
+
+projects["mega_factory"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_EStop", "%M0.2", "HMI emergency stop"),
+        tag("HMI_Reset", "%M0.3", "HMI reset, E-stop off"),
+        tag("EStop_PB", "%I0.0", "red mushroom button"),
+        tag("Light_Red", "%Q0.0", "stack light red"),
+        tag("Light_Amber", "%Q0.1", "stack light amber"),
+        tag("Light_Green", "%Q0.2", "stack light green"),
+    ] + bits([
+        ("Line_Run", "line running"), ("Al_EStop", "#alarm E-stop"), ("Al_Fault", "#alarm robot fault"),
+        ("R1_Run", "robot 1 running"), ("R1_Wait", "robot 1 waiting"), ("R2_Run", "robot 2 running"), ("R2_Wait", "robot 2 waiting"),
+        ("R3_Run", "robot 3 running"), ("R3_Wait", "robot 3 waiting"),
+    ], 1) + [
+        tag("Palletized", "%MW0", "items in the pallets"),
+        tag("Per_Minute", "%MW1", "items per minute"),
+    ],
+    "networks": [call("MEGA1")],
+    "blocks": [block("MEGA1", st("mega_factory"))],
+}
+
 os.makedirs(OUT, exist_ok=True)
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:

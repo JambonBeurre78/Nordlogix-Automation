@@ -41,14 +41,17 @@ public final class Lessons {
     private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6, 6, 6, 6, 6};
 
     /** Number of numbered steps (signs and chat lines) of a lesson. */
-    public static int steps(String name) { return STEPS[NAMES.indexOf(name)]; }
+    public static int steps(String name) { return NAMES.contains(name) ? STEPS[NAMES.indexOf(name)] : 6; }
 
     /** Width of a lesson's footprint, and where its local origin (the cabinet / drive row, west end) is for a player at at. */
-    public static int width(String name) { return WIDTH[NAMES.indexOf(name)]; }
+    public static int width(String name) { return NAMES.contains(name) ? WIDTH[NAMES.indexOf(name)] : FactoryDemos.WIDTH; }
+
+    /** The depth of the demo's footprint (z = 0..depth): 5 for the lessons, deeper for the factories. */
+    public static int depth(String name) { return NAMES.contains(name) ? 5 : FactoryDemos.DEPTH; }
 
     private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20, 20, 20, 20, 20};
 
-    public static BlockPos origin(BlockPos at, String name) { return at.offset(-width(name) / 2, 0, -6); }
+    public static BlockPos origin(BlockPos at, String name) { return at.offset(-width(name) / 2, 0, -depth(name) - 1); }
 
     /** The position of the drive and the kind of motor of the last drive demo (read by the game tests). */
     public static BlockPos lastDrive, lastMotor;
@@ -99,7 +102,7 @@ public final class Lessons {
         if (motor != null) out.add(motor);
         out.add(Component.translatable(p + "try").withStyle(ChatFormatting.YELLOW));
         if (idx + 1 < NAMES.size()) out.add(Component.translatable("demo.mcautomation.next", command(NAMES.get(idx + 1))));
-        else out.add(Component.translatable("demo.mcautomation.last"));
+        else out.add(Component.translatable("demo.mcautomation.next_showcase", command("robot_factory")));
         return out;
     }
 
@@ -351,12 +354,12 @@ public final class Lessons {
     public static BlockPos lastRobotB, lastBuffer, lastChestIn2;
     public static BlockPos[] lastBins = new BlockPos[4];
 
-    private static final int UP = Direction.UP.get3DDataValue(), DOWN = Direction.DOWN.get3DDataValue();
+    static final int UP = Direction.UP.get3DDataValue(), DOWN = Direction.DOWN.get3DDataValue();
 
-    private static RobotProgram.Step st(RobotProgram.Op op, int arg, String filter, int count) { return new RobotProgram.Step(op, arg, filter, count); }
+    static RobotProgram.Step st(RobotProgram.Op op, int arg, String filter, int count) { return new RobotProgram.Step(op, arg, filter, count); }
 
     /** Places a robot arm (cable behind it, a demo power block beside it), names it, numbers it and loads its points and program 1. */
-    private static RobotBlockEntity placeRobot(DemoKit k, int x, int powerX, String name, int address, RobotConfig.Point[] points, RobotProgram.Step... steps) {
+    static RobotBlockEntity placeRobot(DemoKit k, int x, int powerX, String name, int address, RobotConfig.Point[] points, RobotProgram.Step... steps) {
         k.cable(x, 0, 2);
         k.put(x, 0, 3, Automation.ROBOT_ARM.get());
         k.power(powerX, 0, 3);
@@ -370,19 +373,19 @@ public final class Lessons {
         return robot;
     }
 
-    private static RobotConfig.Point pt(BlockPos p, int face) { return new RobotConfig.Point(p, face); }
+    static RobotConfig.Point pt(BlockPos p, int face) { return new RobotConfig.Point(p, face); }
 
-    private static net.minecraft.world.level.block.entity.ChestBlockEntity chestAt(DemoKit k, int x, int z, Block tile) {
+    static net.minecraft.world.level.block.entity.ChestBlockEntity chestAt(DemoKit k, int x, int z, Block tile) {
         k.put(x, -1, z, tile);
         k.put(x, 0, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH));
         return (net.minecraft.world.level.block.entity.ChestBlockEntity) k.level.getBlockEntity(k.at(x, 0, z));
     }
 
-    private static void fill(net.minecraft.world.level.block.entity.ChestBlockEntity c, ItemStack... stacks) {
+    static void fill(net.minecraft.world.level.block.entity.ChestBlockEntity c, ItemStack... stacks) {
         for (int i = 0; i < stacks.length; i++) c.setItem(i, stacks[i]);
     }
 
-    private static ItemStack of(net.minecraft.world.item.Item item, int n) { return new ItemStack(item, n); }
+    static ItemStack of(net.minecraft.world.item.Item item, int n) { return new ItemStack(item, n); }
 
     // ---- 8. sorting
     private static DemoKit robotSort(ServerLevel level, BlockPos at) throws Exception {
