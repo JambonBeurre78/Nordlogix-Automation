@@ -38,10 +38,8 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   enumerations, subranges, user functions and function blocks, RETAIN / CONSTANT, warm and cold restarts, the standard library
   (conversions, strings, dates, scaling, TON / TOF / TP / CTU / CTD / CTUD / PID / BLINK ...), faults that stop the CPU, BOX outputs
   that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
-- **Electrotechnics** (`docs/ELECTROTECH.md`): hand-wired control panels, an alternative to (or partner of) the PLC. Wiring cabinets
-  in four sizes, DIN-rail devices (relays, contactors, overload relays, timers, E-stop, pushbuttons, lamps...), a wiring tool and
-  wires, a circuit solver, a direct-on-line motor starter on FE. The PLC's own cards go on the same rails, wired by hand.
-  Lives in its own package (`...automation.electrotech`) and reaches the PLC through one class, so it can become a separate mod.
+- **Electrotechnics** (hand-wired control panels): set aside in 0.26 and removed from the mod; the code stays on the `electrotech`
+  branch for a later redesign.
 - **Guided demos** (`/mca demo`, op): six small working installations placed north of you, to learn in order, each with numbered step
   signs, a chat tutorial (goal, steps, a "try changing" exercise, a clickable link to the next lesson), a commented program already in RUN
   and a laptop with the project open. `/mca demo` lists them; a demo-only *Demo Power Source* block gives them infinite FE.
@@ -66,7 +64,7 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 ## Documentation
 
 `docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`, `docs/ST_LANGUAGE.md`,
-`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/TUTORIALS.md`, `docs/ELECTROTECH.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
+`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/TUTORIALS.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
 
 ## Credits
 

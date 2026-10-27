@@ -1,19 +1,15 @@
 {
- "values": [
-  "mcautomation:cabinet_section",
-  "mcautomation:patch_cabinet",
-  "mcautomation:hmi_panel",
-  "mcautomation:input_module",
-  "mcautomation:output_module",
-  "mcautomation:motor_terminal",
-  "mcautomation:analog_input_module",
-  "mcautomation:analog_output_module",
-  "mcautomation:light_controller",
-  "mcautomation:drive",
-  "mcautomation:brake_resistor",
-  "mcautomation:electrotech_wall_box",
-  "mcautomation:electrotech_wall_cabinet",
-  "mcautomation:electrotech_floor_cabinet",
-  "mcautomation:electrotech_double_cabinet"
- ]
+  "values": [
+    "mcautomation:cabinet_section",
+    "mcautomation:patch_cabinet",
+    "mcautomation:hmi_panel",
+    "mcautomation:input_module",
+    "mcautomation:output_module",
+    "mcautomation:motor_terminal",
+    "mcautomation:analog_input_module",
+    "mcautomation:analog_output_module",
+    "mcautomation:light_controller",
+    "mcautomation:drive",
+    "mcautomation:brake_resistor"
+  ]
 }

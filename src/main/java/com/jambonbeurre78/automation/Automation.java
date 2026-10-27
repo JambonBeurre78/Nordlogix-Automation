@@ -153,7 +153,6 @@ public final class Automation {
         TABS.register(modBus);
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.io.Peripherals.ACCESS = new com.jambonbeurre78.automation.compat.cc.NativePeripherals();
         com.jambonbeurre78.automation.compat.ae2.Ae2Compat.init(modBus);
-        com.jambonbeurre78.automation.electrotech.Electrotech.init(modBus, container);
         modBus.addListener(Automation::registerPayloads);
         modBus.addListener(Automation::registerCapabilities);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
