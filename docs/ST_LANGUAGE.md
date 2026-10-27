@@ -124,6 +124,8 @@ has power, for example `TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)`, `Lamp(on := %
 ST block) or `%MD0 := Twice(%MD1)`. The box keeps its own instances; with no contact it always runs. Project files:
 `"out": {"op": "BOX", "code": "..."}`, `"stVersion": 2` on ST blocks, format `nx-studio-2` (`nx-studio-1` is still read).
 
+LAD / FBD boxes with named pins (block library, conditions, comments): see `LAD_FBD.md`.
+
 ## Not supported
 
 Methods, inheritance (EXTENDS), pointers / REF_TO, WCHAR, `VAR_ACCESS`, `%IL` addresses, EN / ENO, action blocks (SFC), time zones.

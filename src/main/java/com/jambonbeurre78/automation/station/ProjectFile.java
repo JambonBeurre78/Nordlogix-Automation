@@ -105,11 +105,14 @@ public final class ProjectFile {
     private static JsonArray writeNets(Plc p) {
         JsonArray nets = new JsonArray();
         for (int r = 0; r < p.rungs; r++) {
-            boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1) || p.outType[r] != Plc.NONE || !p.titles[r].isEmpty();
+            boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1) || p.outType[r] != Plc.NONE || !p.titles[r].isEmpty()
+                    || !p.comments[r].isEmpty() || !p.conds[r].isEmpty();
             if (!used) continue;
             JsonObject n = new JsonObject();
             n.addProperty("n", r + 1);
             if (!p.titles[r].isEmpty()) n.addProperty("title", p.titles[r]);
+            if (!p.comments[r].isEmpty()) n.addProperty("comment", p.comments[r]);
+            if (!p.conds[r].isEmpty()) n.addProperty("cond", p.conds[r]);
             n.addProperty("lang", p.isFbd(r) ? "FBD" : "LAD");
             if (p.isFbd(r)) {
                 n.addProperty("gateA", GATE[p.gate(r, 0)]);
@@ -263,7 +266,16 @@ public final class ProjectFile {
                 continue;
             }
             taken[r] = true;
-            p.titles[r] = Plc.clean(str(n.get("title")));
+            p.titles[r] = Plc.cleanNote(str(n.get("title")));
+            p.comments[r] = Plc.cleanNote(str(n.get("comment")));
+            if (n.has("cond")) {
+                String cond = str(n.get("cond")).strip();
+                if (cond.indexOf(';') >= 0) err.add(path + ".cond: one BOOL expression, no ;");
+                else {
+                    p.conds[r] = cond;
+                    for (var e2 : com.jambonbeurre78.automation.iec.StProgram.compile(Plc.condSource(cond), p.stBridge(p.blocks.get(p.active))).errors()) err.add(path + ".cond " + e2);
+                }
+            }
             String lang = n.has("lang") ? str(n.get("lang")).toUpperCase(Locale.ROOT) : "LAD";
             boolean fbd = lang.equals("FBD");
             if (!fbd && !lang.equals("LAD")) err.add(path + ".lang: LAD or FBD");

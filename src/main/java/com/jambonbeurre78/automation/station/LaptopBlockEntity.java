@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -216,7 +216,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             }
             case TITLE -> {
                 if (!rungOk) return;
-                p.titles[a] = Plc.clean(text);
+                p.titles[a] = Plc.cleanNote(text);
             }
             case TAG_NAME -> {
                 if (!Operand.valid(a)) return;
@@ -260,6 +260,9 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 p.preset[a] = 0;
                 p.gates[a] = 0;
                 p.titles[a] = "";
+                p.comments[a] = "";
+                p.conds[a] = "";
+                p.boxes[a] = "";
             }
             case NEW_PROJECT -> {
                 p.clearProgram();
@@ -394,6 +397,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             case ST_MODE -> {
                 // c = 1: compatibility mode (first language version), 2: IEC types
                 if (a > 0 && a < p.blocks.size() && p.blocks.get(a).st != null) p.blocks.get(a).stLegacy = c == 1;
+            }
+            case COND_SET -> {
+                if (rungOk) p.conds[a] = Plc.cleanBox(text).replace('\n', ' ').strip();
+            }
+            case COMMENT_SET -> {
+                if (rungOk) p.comments[a] = Plc.cleanNote(text);
             }
             case BOX_SET -> {
                 if (rungOk && p.outType[a] == Plc.BOX) p.boxes[a] = Plc.cleanBox(text);

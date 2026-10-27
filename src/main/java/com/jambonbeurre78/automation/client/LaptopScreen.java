@@ -148,6 +148,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 live = p;
             } else live = null;
         }
+        if (live != null) live.select(b.project.active);   // the block shown is the one monitored
         if (live != null) equal = live.codeTag().equals(b.project.codeTag());   // same normalisation on both sides (titles of every block)
         else equal = false;
         if (live == null) online = monitor = false;
@@ -280,6 +281,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             drawInspector(g, b);
         }
         drawStatus(g, b);
+        drawLibrary(g, b);
+        drawBoxDialog(g, b);
         drawPicker(g, b);
         g.pose().popPose();
         // tooltip of the hovered area
@@ -945,8 +948,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     private int netHeight(Plc p, int r) {
-        if (!p.isFbd(r)) return 12 + 42;
-        return 12 + Math.max(42, 6 + boxH(fbdSlots(p, r, 0).size()) + 6 + boxH(fbdSlots(p, r, 1).size()) + 6);
+        return 12 + noteHeight(p, r) + contentHeight(p, r) + (p.outType[r] == Plc.BOX ? 4 + boxHeight(p, r) : 0);
+    }
+
+    /** Height of the contacts / gates of a network (without the notes and without the box under them). */
+    private int contentHeight(Plc p, int r) {
+        if (!p.isFbd(r)) return 42;
+        return Math.max(42, 6 + boxH(fbdSlots(p, r, 0).size()) + 6 + boxH(fbdSlots(p, r, 1).size()) + 6);
     }
 
     private static int boxH(int n) {
@@ -1034,8 +1042,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         small(g, "x", EX1 - 7, y + 3, RED, true);
         hit(EX1 - 11, y + 1, EX1 - 3, y + 10, k -> send(LaptopBlockEntity.CLEAR_NET, r, 0, 0), null,
                 List.of(Component.translatable("nx.mcautomation.tip.clear")));
-        if (fbd) drawFbd(g, b, p, r, y + 12);
-        else drawLad(g, b, p, r, y + 12);
+        int cy = drawNotes(g, b, p, r, y + 12);
+        if (fbd) drawFbd(g, b, p, r, cy);
+        else drawLad(g, b, p, r, cy);
     }
 
     private boolean mon() {
@@ -1116,6 +1125,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             }
         }
         drawOutput(g, b, p, r, outX, rowY0, mon && p.rungPower(r), false);
+        if (p.outType[r] == Plc.BOX) drawBoxArea(g, b, p, r, outX, rowY0, y + 44, mon && p.rungPower(r));
     }
 
     /** The output instruction (LAD coil or box, FBD assignment box) at (x, y = signal line). */
@@ -1124,6 +1134,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int t = p.outType[r];
         int op = p.outOp[r];
         int x1 = EX1 - 8;
+        if (t == Plc.BOX) {
+            // the box itself is drawn under the contacts (drawBoxArea)
+            wire(g, x, x + 6, y, power, mon);
+            small(g, "v", x + 10, y - 3, mon && power ? TRUE_C : GREY, true);
+            return;
+        }
         if (t == Plc.NONE) {
             wire(g, x, x + 6, y, power, mon);
             fill(g, x + 6, y - 4, x + 30, y + 5, 0xFFF3F5F7);
@@ -1222,6 +1238,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             wire(g, bx1, cx1 + 8, outY, power, mon);
             drawOutput(g, b, p, r, cx1 + 8, outY, power, true);
         }
+        if (p.outType[r] == Plc.BOX) drawBoxArea(g, b, p, r, cx1 + 8, outY, y + contentHeight(p, r) + 2, power);
     }
 
     /** One gate box with its input lines; returns the y of its output. */
@@ -1281,6 +1298,700 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             else gate = (b.project.gate(r, which) + (k == 1 ? 2 : 1)) % 3;
             send(LaptopBlockEntity.GATE, r, which, gate);
         }, null, List.of(Component.translatable("nx.mcautomation.tip.gate")));
+    }
+
+    // ---- boxes: standard blocks, functions and the program's own blocks as LAD / FBD boxes with named, typed pins
+    private static final int E_NOTE = 10, E_COND = 11, E_PIN = 12;
+    private static final int BOX_PIN_H = 9;
+
+    /** A box as the editor reads it: its entry in the library (null when unknown), its pins, and the text it came from. */
+    private record BoxView(@Nullable com.jambonbeurre78.automation.iec.BlockCatalog.Entry entry, com.jambonbeurre78.automation.iec.BoxCall call) {}
+
+    private List<com.jambonbeurre78.automation.iec.BlockCatalog.Entry> userEntries = List.of();
+    private int userKey = Integer.MIN_VALUE;
+
+    /** The function blocks and functions the program defines in its Structured Text blocks (cached until they change). */
+    private List<com.jambonbeurre78.automation.iec.BlockCatalog.Entry> userBlocks(Plc p) {
+        List<String> lib = p.stBridge().library();
+        int key = lib.hashCode();
+        if (key != userKey) {
+            userKey = key;
+            userEntries = com.jambonbeurre78.automation.iec.BlockCatalog.user(lib);
+        }
+        return userEntries;
+    }
+
+    @Nullable
+    private com.jambonbeurre78.automation.iec.BlockCatalog.Entry entryFor(Plc p, String type) {
+        for (var e : userBlocks(p)) if (e.name().equalsIgnoreCase(type)) return e;
+        return com.jambonbeurre78.automation.iec.BlockCatalog.find(type);
+    }
+
+    /** The box of a text, or null when it is free Structured Text (several statements, positional arguments ...). */
+    @Nullable
+    private BoxView parseBox(Plc p, String text, boolean cond) {
+        var c = com.jambonbeurre78.automation.iec.BoxCall.parse(text, cond, null);
+        if (c == null && text.toUpperCase(java.util.Locale.ROOT).contains("MUX"))
+            c = com.jambonbeurre78.automation.iec.BoxCall.parse(text, cond, com.jambonbeurre78.automation.iec.BlockCatalog.find("MUX"));
+        if (c == null) return null;
+        var e = entryFor(p, c.type);
+        if (com.jambonbeurre78.automation.iec.BlockCatalog.positional(c.type)) {
+            var c2 = com.jambonbeurre78.automation.iec.BoxCall.parse(text, cond, e);
+            if (c2 != null) c = c2;
+        }
+        return new BoxView(e, c);
+    }
+
+    /** One row of a box: an input pin ('N'), an output pin ('O'), the result of a function ('R') or the instance name ('I'). */
+    private record PinRow(char kind, String name, String type, String value) {}
+
+    private List<PinRow> pinRows(BoxView v, boolean withInstance) {
+        List<PinRow> rows = new ArrayList<>();
+        var c = v.call();
+        var e = v.entry();
+        boolean fb = e != null ? e.kind() == com.jambonbeurre78.automation.iec.BlockCatalog.Kind.FB : !c.instance.isEmpty() || !c.out.isEmpty();
+        if (withInstance && fb) rows.add(new PinRow('I', "instance", "", c.instance));
+        java.util.LinkedHashSet<String> done = new java.util.LinkedHashSet<>();
+        if (e != null) for (var pin : e.pins()) if (!pin.out()) {
+            rows.add(new PinRow('N', pin.name(), pin.type(), c.in.getOrDefault(pin.name(), "")));
+            done.add(pin.name());
+        }
+        for (var en : c.in.entrySet()) if (!done.contains(en.getKey())) {
+            String t = e != null && !e.inputs().isEmpty() ? e.inputs().get(e.inputs().size() - 1).type() : "";
+            rows.add(new PinRow('N', en.getKey(), t, en.getValue()));
+        }
+        done.clear();
+        if (e != null) for (var pin : e.pins()) if (pin.out()) {
+            if (fb) rows.add(new PinRow('O', pin.name(), pin.type(), c.out.getOrDefault(pin.name(), "")));
+            else if (!c.cond) rows.add(new PinRow('R', pin.name(), pin.type(), c.target));
+            done.add(pin.name());
+        }
+        for (var en : c.out.entrySet()) if (!done.contains(en.getKey())) rows.add(new PinRow('O', en.getKey(), "", en.getValue()));
+        if (e == null && !fb && !c.cond) rows.add(new PinRow('R', "OUT", "", c.target));
+        return rows;
+    }
+
+    /** The live value of a pin (monitoring): from the instance of a function block, else the expression evaluated now. */
+    private String pinLive(Plc p, BoxView v, java.util.Map<String, String> vals, PinRow r) {
+        var c = v.call();
+        if (!c.instance.isEmpty() && r.kind() != 'R' && !r.name().isEmpty()) {
+            String s = vals.get((c.instance + "." + r.name()).toUpperCase(java.util.Locale.ROOT));
+            if (s != null) return s;
+        }
+        if (r.kind() == 'I' || r.value().isBlank()) return "";
+        return p.evalPin(r.value(), r.type());
+    }
+
+    private int boxRowsCount(BoxView v) {
+        int in = 0, out = 0;
+        for (PinRow r : pinRows(v, false)) {
+            if (r.kind() == 'N') in++;
+            else out++;
+        }
+        return Math.max(in, Math.max(out, 1));
+    }
+
+    /** Height of the box drawn under the contacts of a BOX network. */
+    private int boxHeight(Plc p, int r) {
+        BoxView v = parseBox(p, p.boxes[r], false);
+        return v == null ? 22 : 12 + BOX_PIN_H * (1 + boxRowsCount(v)) + 3;
+    }
+
+    /** Power (green) / no power (blue dashes) for a wire of the box area, like every other wire. */
+    private void boxWires(GuiGraphics g, int feedX, int feedY, int bx0, int enY, int topY, boolean power, boolean mon) {
+        // feed: from the end of the contacts down to the top of the box, left, down, then into EN
+        int xl = bx0 - 7;
+        vwire(g, feedX, feedY, topY, power, mon);
+        wire(g, xl, feedX, topY, power, mon);
+        vwire(g, xl, topY, enY, power, mon);
+        wire(g, xl, bx0, enY, power, mon);
+    }
+
+    /** The box of a BOX network under its contacts: named pins left (inputs) and right (outputs), values while monitoring. */
+    private void drawBoxArea(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int feedX, int feedY, int top, boolean power) {
+        boolean mon = mon();
+        int bx0 = EX0 + 14, bx1 = EX1 - 14, mid = (bx0 + bx1) / 2;
+        BoxView v = parseBox(p, p.boxes[r], false);
+        int h = boxHeight(p, r);
+        int boxTop = top + 3;
+        fill(g, bx0, boxTop, bx1, boxTop + h, power && mon ? 0xFFE9F7EC : WHITE);
+        frame(g, bx0, boxTop, bx1, boxTop + h, INK);
+        final int rr = r;
+        if (v == null) {
+            // free Structured Text
+            boxWires(g, feedX, feedY, bx0, boxTop + 15, top, power, mon);
+            small(g, "EN", bx0 + 3, boxTop + 12, GREY, false);
+            small(g, "ST", bx0 + 3, boxTop + 3, 0xFF2B4A5E, false);
+            small(g, fit(p.boxes[r].isBlank() ? tr("nx.mcautomation.box.empty") : p.boxes[r], bx1 - bx0 - 24), bx0 + 16, boxTop + 3, TEXT, false);
+            hit(bx0, boxTop, bx1, boxTop + h, k -> clickBox(b, rr, k, -1), null, List.of(Component.translatable("nx.mcautomation.tip.box")));
+            if (selected(r, 12)) frame(g, bx0 - 1, boxTop - 1, bx1 + 1, boxTop + h + 1, 0xFF3A7BC8);
+            return;
+        }
+        var e = v.entry();
+        var vals = mon ? p.boxValues(p.active, r) : java.util.Map.<String, String>of();
+        // title: block name, instance, short description
+        fill(g, bx0 + 1, boxTop + 1, bx1 - 1, boxTop + 10, 0xFFE4E9EE);
+        String title = v.call().type + (v.call().instance.isEmpty() ? "" : "   " + v.call().instance);
+        small(g, title, bx0 + 4, boxTop + 3, TEXT, false);
+        if (e != null) small(g, fit(e.doc(), bx1 - bx0 - 12 - smallWidth(title) - 8), bx1 - 4 - smallWidth(fit(e.doc(), bx1 - bx0 - 12 - smallWidth(title) - 8)), boxTop + 3, GREY, false);
+        // EN / ENO
+        int enY = boxTop + 10 + BOX_PIN_H / 2 + 1;
+        boxWires(g, feedX, feedY, bx0, enY, top, power, mon);
+        small(g, "EN", bx0 + 3, boxTop + 11, GREY, false);
+        small(g, "ENO", bx1 - 3 - smallWidth("ENO"), boxTop + 11, GREY, false);
+        wire(g, bx1, EX1 - 8, enY, power, mon);
+        fill(g, EX1 - 8, enY - 6, EX1 - 6, enY + 20, mon ? TRUE_C : INK);
+        List<PinRow> rows = pinRows(v, false);
+        int rowOff = pinRows(v, true).size() - rows.size();
+        int ni = 0, no = 0;
+        for (int ri = 0; ri < rows.size(); ri++) {
+            PinRow row = rows.get(ri);
+            boolean in = row.kind() == 'N';
+            int idx = in ? ni++ : no++;
+            int ry = boxTop + 10 + BOX_PIN_H * (1 + idx) + 1;
+            int x0 = in ? bx0 : mid, x1 = in ? mid : bx1;
+            String live = mon ? pinLive(p, v, vals, row) : "";
+            boolean on = live.equals("TRUE");
+            String name = row.name();
+            int nw = 34;
+            if (in) {
+                small(g, name, x0 + 3, ry, 0xFF4A5560, false);
+                String val = row.value().isBlank() ? "-" : row.value();
+                small(g, fit(val, x1 - x0 - nw - 4 - (live.isEmpty() ? 0 : smallWidth(live) + 4)), x0 + 3 + nw, ry, row.value().isBlank() ? 0xFFB0B8C0 : TEXT, false);
+                if (!live.isEmpty()) small(g, live, x1 - 3 - smallWidth(live), ry, on ? TRUE_C : live.equals("FALSE") ? FALSE_C : 0xFF8A4B00, false);
+            } else {
+                small(g, name, x1 - 3 - smallWidth(name), ry, 0xFF4A5560, false);
+                String val = row.value().isBlank() ? "-" : row.value();
+                small(g, fit(val, x1 - x0 - nw - 4 - (live.isEmpty() ? 0 : smallWidth(live) + 4)), x0 + 4 + (live.isEmpty() ? 0 : smallWidth(live) + 4), ry, row.value().isBlank() ? 0xFFB0B8C0 : TEXT, false);
+                if (!live.isEmpty()) small(g, live, x0 + 3, ry, on ? TRUE_C : live.equals("FALSE") ? FALSE_C : 0xFF8A4B00, false);
+            }
+            final int pinIdx = ri + rowOff;
+            hit(x0 + 1, ry - 1, x1 - 1, ry + BOX_PIN_H - 1, k -> clickBox(b, rr, k, pinIdx), null,
+                    List.of(Component.literal(row.name() + (row.type().isEmpty() ? "" : "  " + row.type())),
+                            Component.translatable("nx.mcautomation.tip.pin").withStyle(net.minecraft.ChatFormatting.DARK_GRAY)));
+        }
+        fill(g, mid, boxTop + 10, mid + 1, boxTop + h - 2, 0xFFE1E5E9);
+        hit(bx0, boxTop, bx1, boxTop + 10, k -> clickBox(b, rr, k, -1), null,
+                e == null ? List.of(Component.literal(v.call().type)) : List.of(Component.literal(e.name() + "  (" + e.category() + ")"), Component.literal(e.doc()).withStyle(net.minecraft.ChatFormatting.GRAY)));
+        if (selected(r, 12)) frame(g, bx0 - 1, boxTop - 1, bx1 + 1, boxTop + h + 1, 0xFF3A7BC8);
+    }
+
+    /** A click on a box: left opens its pin editor (on the pin that was hit), right selects it only. */
+    private void clickBox(LaptopBlockEntity b, int r, int button, int pin) {
+        commitEdit();
+        selNet = r;
+        selCell = 12;
+        selTag = -1;
+        if (button == 1) return;
+        if (parseBox(b.project, b.project.boxes[r], false) == null) {
+            startEdit(E_BOX, r, b.project.boxes[r]);
+            return;
+        }
+        openBoxDialog(r, false, pin);
+    }
+
+    // ---- notes of a network: condition and comment
+    private static final int NOTE_GREEN = 0xFF4E7D4E;
+
+    private List<String> wrap(String t, int px) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String w : t.split(" ", -1)) {
+            String next = line.length() == 0 ? w : line + " " + w;
+            if (smallWidth(next) > px && line.length() > 0) {
+                out.add(line.toString());
+                line.setLength(0);
+                next = w;
+            }
+            while (smallWidth(next) > px && next.length() > 1) {
+                int cut = next.length();
+                while (cut > 1 && smallWidth(next.substring(0, cut)) > px) cut--;
+                out.add(next.substring(0, cut));
+                next = next.substring(cut);
+            }
+            line.setLength(0);
+            line.append(next);
+        }
+        out.add(line.toString());
+        return out;
+    }
+
+    private int condRowH(Plc p, int r) {
+        return p.hasCond(r) || selNet == r || editKind == E_COND && editIndex == r ? 11 : 0;
+    }
+
+    private int commentH(Plc p, int r) {
+        if (editKind == E_NOTE && editIndex == r) return 11;
+        if (!p.comments[r].isEmpty()) return 3 + 7 * wrap(p.comments[r], EX1 - EX0 - 20).size();
+        return selNet == r ? 11 : 0;
+    }
+
+    private int noteHeight(Plc p, int r) {
+        return condRowH(p, r) + commentH(p, r);
+    }
+
+    /** Draws the condition and comment rows under the header of a network; returns the y where the contacts start. */
+    private int drawNotes(GuiGraphics g, LaptopBlockEntity b, Plc p, int r, int y) {
+        int x0 = EX0 + 6, x1 = EX1 - 6;
+        int ch = condRowH(p, r);
+        if (ch > 0) {
+            boolean mon = mon();
+            boolean has = p.hasCond(r);
+            boolean on = mon && has && p.condValue(r);
+            small(g, "IF", x0, y + 3, has ? 0xFF1F4FB5 : 0xFFB0B8C0, false);
+            int fx0 = x0 + 12, fx1 = x1 - 24;
+            if (editKind == E_COND && editIndex == r) drawEditField(g, fx0, y + 1, fx1, true);
+            else {
+                fill(g, fx0, y + 1, fx1, y + 10, has ? (on ? 0xFFE3F6E7 : 0xFFF4F6FA) : 0xFFFAFBFC);
+                frame(g, fx0, y + 1, fx1, y + 10, has ? 0xFFB5BEC8 : 0xFFE1E5E9);
+                small(g, fit(has ? p.conds[r] : tr("nx.mcautomation.cond.hint"), fx1 - fx0 - 4), fx0 + 2, y + 3, has ? (on ? TRUE_C : TEXT) : 0xFFB0B8C0, false);
+                hit(fx0, y + 1, fx1, y + 10, k -> {
+                    selNet = r;
+                    selCell = 12;
+                    startEdit(E_COND, r, b.project.conds[r]);
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.cond")));
+            }
+            // the condition as a library box (comparison): pin editor, when the text is one
+            if (has && parseBox(b.project, b.project.conds[r], true) != null) {
+                fill(g, fx1 + 2, y + 1, fx1 + 12, y + 10, 0xFFF7F8FA);
+                frame(g, fx1 + 2, y + 1, fx1 + 12, y + 10, 0xFFB5BEC8);
+                small(g, "...", fx1 + 7, y + 2, TEXT, true);
+                hit(fx1 + 2, y + 1, fx1 + 12, y + 10, k -> {
+                    selNet = r;
+                    openBoxDialog(r, true, -1);
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.cond_pins")));
+            }
+            fill(g, fx1 + 14, y + 1, fx1 + 22, y + 10, 0xFFEAF1F9);
+            frame(g, fx1 + 14, y + 1, fx1 + 22, y + 10, 0xFFB5BEC8);
+            small(g, "f", fx1 + 18, y + 2, 0xFF1F4FB5, true);
+            hit(fx1 + 14, y + 1, fx1 + 22, y + 10, k -> {
+                selNet = r;
+                openLibrary();
+                libCat = "compare";
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.cond_lib")));
+            y += ch;
+        }
+        int nh = commentH(p, r);
+        if (nh > 0) {
+            if (editKind == E_NOTE && editIndex == r) {
+                drawEditField(g, x0, y + 1, x1, true);
+            } else if (!p.comments[r].isEmpty()) {
+                int ly = y + 2;
+                for (String line : wrap(p.comments[r], EX1 - EX0 - 20)) {
+                    small(g, line, x0 + 2, ly, NOTE_GREEN, false);
+                    ly += 7;
+                }
+                hit(x0, y, x1, y + nh, k -> {
+                    selNet = r;
+                    startEdit(E_NOTE, r, b.project.comments[r]);
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.comment")));
+            } else {
+                small(g, tr("nx.mcautomation.comment.hint"), x0 + 2, y + 3, 0xFFB0B8C0, false);
+                hit(x0, y, x1, y + nh, k -> {
+                    selNet = r;
+                    startEdit(E_NOTE, r, "");
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.comment")));
+            }
+            y += nh;
+        }
+        return y;
+    }
+
+    // ---- box library (searchable palette of every standard and user block)
+    private boolean libOpen;
+    private final StringBuilder libQ = new StringBuilder();
+    private String libCat = "";
+    private int libScroll, libSel;
+
+    private void openLibrary() {
+        commitEdit();
+        picker = null;
+        boxDlg = false;
+        libOpen = true;
+        libQ.setLength(0);
+        libCat = "";
+        libScroll = libSel = 0;
+    }
+
+    private List<com.jambonbeurre78.automation.iec.BlockCatalog.Entry> libEntries(Plc p) {
+        List<com.jambonbeurre78.automation.iec.BlockCatalog.Entry> pool = new ArrayList<>(com.jambonbeurre78.automation.iec.BlockCatalog.standard());
+        pool.addAll(userBlocks(p));
+        List<com.jambonbeurre78.automation.iec.BlockCatalog.Entry> inCat = new ArrayList<>();
+        for (var e : pool) if (libCat.isEmpty() || e.category().equals(libCat)) inCat.add(e);
+        return com.jambonbeurre78.automation.iec.BlockCatalog.search(libQ.toString(), inCat);
+    }
+
+    private static String catName(String c) {
+        return Component.translatable("nx.mcautomation.cat." + c).getString();
+    }
+
+    private static final int LIB_ROWS = 15;
+
+    private void drawLibrary(GuiGraphics g, LaptopBlockEntity b) {
+        if (!libOpen) return;
+        Plc p = b.project;
+        int dw = Math.min(W - 16, 400), dh = Math.min(H - 16, 12 + 14 + LIB_ROWS * 10 + 36);
+        int x0 = (W - dw) / 2, y0 = (H - dh) / 2, x1 = x0 + dw, y1 = y0 + dh;
+        hit(0, 0, W, H, k -> libOpen = false, d -> libScroll -= d * 2, null);
+        hit(x0, y0, x1, y1, k -> { }, d -> libScroll -= d * 2, null);   // clicks inside do not close it
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        fill(g, x0 + 2, y0 + 2, x1 + 2, y1 + 2, 0x60000000);
+        fill(g, x0, y0, x1, y1, WHITE);
+        frame(g, x0, y0, x1, y1, 0xFF3A7BC8);
+        fill(g, x0 + 1, y0 + 1, x1 - 1, y0 + 11, HEAD);
+        text(g, tr("nx.mcautomation.lib.title"), x0 + 4, y0 + 2, TEXT);
+        fill(g, x1 - 12, y0 + 1, x1 - 2, y0 + 10, 0xFFF3D6D6);
+        small(g, "x", x1 - 7, y0 + 3, RED, true);
+        hit(x1 - 12, y0 + 1, x1 - 2, y0 + 10, k -> libOpen = false, null, null);
+        // search field
+        small(g, tr("nx.mcautomation.lib.search"), x0 + 4, y0 + 16, GREY, false);
+        fill(g, x0 + 42, y0 + 13, x1 - 4, y0 + 24, 0xFFFFFDE7);
+        frame(g, x0 + 42, y0 + 13, x1 - 4, y0 + 24, 0xFF97A3AF);
+        text(g, libQ + ((System.currentTimeMillis() / 400) % 2 == 0 ? "_" : ""), x0 + 45, y0 + 14, TEXT);
+        // categories
+        int cy = y0 + 28;
+        var cats = new ArrayList<String>();
+        cats.add("");
+        cats.addAll(com.jambonbeurre78.automation.iec.BlockCatalog.CATEGORIES);
+        for (String c : cats) {
+            boolean on = c.equals(libCat);
+            if (on) fill(g, x0 + 2, cy - 1, x0 + 92, cy + 9, SEL);
+            else if (hover(x0 + 2, cy - 1, x0 + 92, cy + 9)) fill(g, x0 + 2, cy - 1, x0 + 92, cy + 9, 0xFFE8F1FA);
+            small(g, c.isEmpty() ? tr("nx.mcautomation.cat.all") : catName(c), x0 + 6, cy + 1, TEXT, false);
+            hit(x0 + 2, cy - 1, x0 + 92, cy + 9, k -> {
+                libCat = c;
+                libScroll = libSel = 0;
+            }, null, null);
+            cy += 10;
+        }
+        // entries
+        var list = libEntries(p);
+        libSel = Math.max(0, Math.min(libSel, list.size() - 1));
+        if (libSel < libScroll) libScroll = libSel;
+        if (libSel >= libScroll + LIB_ROWS) libScroll = libSel - LIB_ROWS + 1;
+        libScroll = Math.max(0, Math.min(libScroll, Math.max(0, list.size() - LIB_ROWS)));
+        int ey = y0 + 28;
+        for (int i = libScroll; i < list.size() && i < libScroll + LIB_ROWS; i++) {
+            var e = list.get(i);
+            boolean on = i == libSel;
+            if (on) fill(g, x0 + 95, ey - 1, x1 - 3, ey + 9, SEL);
+            else if (hover(x0 + 95, ey - 1, x1 - 3, ey + 9)) fill(g, x0 + 95, ey - 1, x1 - 3, ey + 9, 0xFFE8F1FA);
+            int col = e.kind() == com.jambonbeurre78.automation.iec.BlockCatalog.Kind.FB ? 0xFF1F4FB5 : e.kind() == com.jambonbeurre78.automation.iec.BlockCatalog.Kind.COND ? 0xFF8E24AA : 0xFF2E7D32;
+            fill(g, x0 + 98, ey + 2, x0 + 102, ey + 6, col);
+            small(g, e.name(), x0 + 106, ey + 1, TEXT, false);
+            small(g, fit(e.doc(), x1 - x0 - 95 - 80), x0 + 172, ey + 1, GREY, false);
+            final int ii = i;
+            hit(x0 + 95, ey - 1, x1 - 3, ey + 9, k -> {
+                libSel = ii;
+                placeBlock(list.get(ii));
+            }, d -> libScroll -= d * 2, null);
+            ey += 10;
+        }
+        if (list.isEmpty()) small(g, tr("nx.mcautomation.lib.none"), x0 + 100, y0 + 32, GREY, false);
+        // description of the selected box
+        int dy = y1 - 32;
+        fill(g, x0 + 2, dy - 2, x1 - 2, dy - 1, EDGE);
+        if (!list.isEmpty()) {
+            var e = list.get(libSel);
+            StringBuilder pins = new StringBuilder();
+            for (var pin : e.pins()) {
+                if (e.kind() == com.jambonbeurre78.automation.iec.BlockCatalog.Kind.COND && pin.out()) continue;
+                pins.append(pin.out() ? " => " : " ").append(pin.name()).append(':').append(pin.type());
+            }
+            small(g, e.name() + "  (" + catName(e.category()) + ")", x0 + 4, dy, TEXT, false);
+            small(g, fit(e.doc(), dw - 10), x0 + 4, dy + 8, GREY, false);
+            small(g, fit(pins.toString().strip(), dw - 10), x0 + 4, dy + 16, 0xFF2B4A5E, false);
+        }
+        small(g, Component.translatable(selNet >= 0 ? "nx.mcautomation.lib.target_sel" : "nx.mcautomation.lib.target_free", selNet + 1).getString(), x0 + 4, y1 - 8, 0xFF8A949E, false);
+        g.pose().popPose();
+    }
+
+    private boolean libKey(int key) {
+        if (!libOpen) return false;
+        Plc p = be() == null ? null : be().project;
+        switch (key) {
+            case GLFW.GLFW_KEY_ESCAPE -> libOpen = false;
+            case GLFW.GLFW_KEY_UP -> libSel = Math.max(0, libSel - 1);
+            case GLFW.GLFW_KEY_DOWN -> libSel++;
+            case GLFW.GLFW_KEY_PAGE_UP -> libSel = Math.max(0, libSel - LIB_ROWS);
+            case GLFW.GLFW_KEY_PAGE_DOWN -> libSel += LIB_ROWS;
+            case GLFW.GLFW_KEY_BACKSPACE -> {
+                if (libQ.length() > 0) libQ.setLength(libQ.length() - 1);
+                libSel = 0;
+            }
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                if (p != null) {
+                    var list = libEntries(p);
+                    if (!list.isEmpty()) placeBlock(list.get(Math.max(0, Math.min(libSel, list.size() - 1))));
+                }
+            }
+            default -> { }
+        }
+        return true;
+    }
+
+    /** Puts a library box on the selected network (or the first network without an output) and opens its pins. */
+    private void placeBlock(com.jambonbeurre78.automation.iec.BlockCatalog.Entry e) {
+        LaptopBlockEntity b = be();
+        if (b == null) return;
+        Plc p = b.project;
+        int r = selNet;
+        boolean cond = e.kind() == com.jambonbeurre78.automation.iec.BlockCatalog.Kind.COND;
+        if (r < 0) {
+            for (int i = 0; i < p.rungs && r < 0; i++) if (p.outType[i] == Plc.NONE && p.boxes[i].isEmpty() && (cond ? p.conds[i].isEmpty() : true)) r = i;
+            if (r < 0) return;
+        }
+        selNet = r;
+        selCell = 12;
+        selTag = -1;
+        libOpen = false;
+        var call = com.jambonbeurre78.automation.iec.BoxCall.of(e, r);
+        if (cond) {
+            for (var pin : e.inputs()) call.in.put(pin.name(), call.in.getOrDefault(pin.name(), "").isEmpty() ? "0" : call.in.get(pin.name()));
+            String text = call.format(e);
+            send(LaptopBlockEntity.COND_SET, r, 0, 0, text);
+            p.conds[r] = text;
+            openBoxDialog(r, true, -1);
+            return;
+        }
+        String text = call.format(e);
+        send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(Plc.BOX, 0));
+        send(LaptopBlockEntity.BOX_SET, r, 0, 0, text);
+        p.outType[r] = Plc.BOX;
+        p.outOp[r] = 0;
+        p.boxes[r] = text;
+        openBoxDialog(r, false, -1);
+    }
+
+    // ---- the pin editor of a box (or of a condition): one row per named, typed pin
+    private boolean boxDlg, boxDlgCond;
+    private int boxDlgNet = -1;
+    /** Rows of the last frame of the pin editor (Tab moves from one to the next). */
+    private int boxDlgRows;
+    private int boxDlgFocus = -1;
+
+    private void openBoxDialog(int r, boolean cond, int pin) {
+        commitEdit();
+        picker = null;
+        libOpen = false;
+        boxDlg = true;
+        boxDlgCond = cond;
+        boxDlgNet = r;
+        boxDlgFocus = pin;
+        pendingPin = pin;
+    }
+
+    /** A pin to start typing in on the next frame (the rows exist only once drawn). */
+    private int pendingPin = -1;
+
+    private String dlgText(Plc p) {
+        return boxDlgCond ? p.conds[boxDlgNet] : p.boxes[boxDlgNet];
+    }
+
+    /** Writes the box text: to the server, and to the offline project at once (the server confirms). */
+    private void sendBoxText(Plc p, String text) {
+        if (boxDlgCond) {
+            send(LaptopBlockEntity.COND_SET, boxDlgNet, 0, 0, text);
+            p.conds[boxDlgNet] = text;
+        } else {
+            send(LaptopBlockEntity.BOX_SET, boxDlgNet, 0, 0, text);
+            p.boxes[boxDlgNet] = text;
+        }
+    }
+
+    private void applyPin(Plc p, int rowIdx, String value) {
+        BoxView v = parseBox(p, dlgText(p), boxDlgCond);
+        if (v == null) return;
+        List<PinRow> rows = pinRows(v, true);
+        if (rowIdx < 0 || rowIdx >= rows.size()) return;
+        PinRow row = rows.get(rowIdx);
+        var c = v.call();
+        String val = value.strip();
+        switch (row.kind()) {
+            case 'I' -> {
+                if (val.isEmpty() || val.matches("[A-Za-z_][A-Za-z0-9_]*")) c.instance = val;
+            }
+            case 'N' -> c.in.put(row.name(), val);
+            case 'O' -> c.out.put(row.name(), val);
+            default -> c.target = val;
+        }
+        sendBoxText(p, c.format(v.entry()));
+    }
+
+    /** What a picked operand becomes in the text of a pin: its tag name between quotes, else its address. */
+    private static String operandText(Plc p, int op) {
+        String n = p.tagName(op);
+        return n.isEmpty() ? Operand.address(op) : "\"" + n + "\"";
+    }
+
+    private static final int[] ALL_AREAS = {Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.D, Operand.S, Operand.MW, Operand.IW, Operand.QW, Operand.X};
+
+    private void drawBoxDialog(GuiGraphics g, LaptopBlockEntity b) {
+        if (!boxDlg) return;
+        Plc p = b.project;
+        if (boxDlgNet < 0 || boxDlgNet >= p.rungs) {
+            boxDlg = false;
+            return;
+        }
+        BoxView v = parseBox(p, dlgText(p), boxDlgCond);
+        if (v == null) {
+            boxDlg = false;
+            return;
+        }
+        List<PinRow> rows = pinRows(v, true);
+        boxDlgRows = rows.size();
+        int nIn = 0, nOut = 0;
+        for (PinRow r : rows) {
+            if (r.kind() == 'N' || r.kind() == 'I') nIn++;
+            else nOut++;
+        }
+        var e = v.entry();
+        boolean variadic = e != null && e.variadic();
+        int body = Math.max(nIn + (variadic ? 1 : 0), nOut + (boxDlgCond ? 1 : 0));
+        int dw = Math.min(W - 12, 460), dh = Math.min(H - 12, 14 + 24 + 11 * body + 30);
+        int x0 = (W - dw) / 2, y0 = (H - dh) / 2, x1 = x0 + dw, y1 = y0 + dh, mid = (x0 + x1) / 2;
+        hit(0, 0, W, H, k -> closeBoxDialog(), null, null);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        fill(g, x0 + 2, y0 + 2, x1 + 2, y1 + 2, 0x60000000);
+        fill(g, x0, y0, x1, y1, WHITE);
+        frame(g, x0, y0, x1, y1, 0xFF3A7BC8);
+        hit(x0, y0, x1, y1, k -> { }, null, null);
+        fill(g, x0 + 1, y0 + 1, x1 - 1, y0 + 11, HEAD);
+        text(g, Component.translatable(boxDlgCond ? "nx.mcautomation.box.dlg_cond" : "nx.mcautomation.box.dlg", boxDlgNet + 1, v.call().type).getString(), x0 + 4, y0 + 2, TEXT);
+        fill(g, x1 - 12, y0 + 1, x1 - 2, y0 + 10, 0xFFF3D6D6);
+        small(g, "x", x1 - 7, y0 + 3, RED, true);
+        hit(x1 - 12, y0 + 1, x1 - 2, y0 + 10, k -> closeBoxDialog(), null, null);
+        if (e != null) small(g, fit(e.doc(), dw - 10), x0 + 5, y0 + 14, GREY, false);
+        // errors of the text
+        String text = dlgText(p);
+        if (!text.equals(boxChecked)) {
+            boxChecked = text;
+            var src = boxDlgCond ? Plc.condSource(text) : Plc.boxSource(text);
+            var errs = com.jambonbeurre78.automation.iec.StProgram.compile(src, p.stBridge(p.blocks.get(p.active))).errors();
+            boxError = errs.isEmpty() ? "" : Tx.st(errs.get(0));
+        }
+        boolean mon = monitoring() && live.running;
+        Plc lp = mon ? live : null;
+        var vals = mon ? lp.boxValues(lp.active, boxDlgNet) : java.util.Map.<String, String>of();
+        int yIn = y0 + 25, yOut = y0 + 25;
+        small(g, tr("nx.mcautomation.box.inputs"), x0 + 5, yIn - 1, 0xFF4A5560, false);
+        small(g, tr(boxDlgCond ? "nx.mcautomation.box.result" : "nx.mcautomation.box.outputs"), mid + 5, yOut - 1, 0xFF4A5560, false);
+        yIn += 8;
+        yOut += 8;
+        for (int i = 0; i < rows.size(); i++) {
+            PinRow row = rows.get(i);
+            boolean left = row.kind() == 'N' || row.kind() == 'I';
+            int cx0 = left ? x0 + 4 : mid + 4, cx1 = left ? mid - 3 : x1 - 4;
+            int ry = left ? yIn : yOut;
+            if (left) yIn += 11;
+            else yOut += 11;
+            small(g, row.name(), cx0, ry + 2, row.kind() == 'I' ? 0xFF8A4B00 : TEXT, false);
+            if (!row.type().isEmpty()) small(g, row.type(), cx0 + 34, ry + 2, GREY, false);
+            int fx0 = cx0 + (row.kind() == 'I' ? 38 : 64), fx1 = cx1 - 12 - 38;
+            String live = mon ? pinLive(lp, v, vals, row) : "";
+            final int ri = i;
+            if (editKind == E_PIN && editIndex == i) drawEditField(g, fx0, ry, fx1, true);
+            else {
+                boolean empty = row.value().isBlank();
+                fill(g, fx0, ry, fx1, ry + 10, WHITE);
+                frame(g, fx0, ry, fx1, ry + 10, boxDlgFocus == i ? 0xFF3A7BC8 : 0xFFB5BEC8);
+                small(g, fit(empty ? "" : row.value(), fx1 - fx0 - 4), fx0 + 2, ry + 2, TEXT, false);
+                hit(fx0, ry, fx1, ry + 10, k -> {
+                    boxDlgFocus = ri;
+                    startEdit(E_PIN, ri, row.value());
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.pin_field")));
+            }
+            if (row.kind() != 'I') {
+                fill(g, fx1 + 1, ry, fx1 + 11, ry + 10, 0xFFF7F8FA);
+                frame(g, fx1 + 1, ry, fx1 + 11, ry + 10, 0xFFB5BEC8);
+                small(g, "...", fx1 + 6, ry + 2, TEXT, true);
+                hit(fx1 + 1, ry, fx1 + 11, ry + 10, k -> openPicker(-1, ALL_AREAS, o -> {
+                    applyPin(b.project, ri, operandText(b.project, o));
+                    boxChecked = "";
+                }), null, List.of(Component.translatable("nx.mcautomation.tip.pin_pick")));
+            }
+            if (!live.isEmpty()) small(g, fit(live, 36), fx1 + 14, ry + 2, live.equals("TRUE") ? TRUE_C : live.equals("FALSE") ? FALSE_C : 0xFF8A4B00, false);
+        }
+        if (boxDlgCond) {
+            String res = mon ? lp.evalPin(text, "BOOL") : "";
+            small(g, tr("nx.mcautomation.box.cond_is"), mid + 5, yOut + 3, GREY, false);
+            if (!res.isEmpty()) small(g, res, mid + 5 + smallWidth(tr("nx.mcautomation.box.cond_is")) + 4, yOut + 3, res.equals("TRUE") ? TRUE_C : FALSE_C, false);
+        }
+        if (variadic) {
+            int by = yIn;
+            int bw = smallWidth(tr("nx.mcautomation.box.add_pin")) + 8;
+            fill(g, x0 + 4, by, x0 + 4 + bw, by + 10, 0xFFF7F8FA);
+            frame(g, x0 + 4, by, x0 + 4 + bw, by + 10, 0xFFB5BEC8);
+            small(g, tr("nx.mcautomation.box.add_pin"), x0 + 8, by + 2, TEXT, false);
+            hit(x0 + 4, by, x0 + 4 + bw, by + 10, k -> {
+                var c = v.call();
+                String last = e.inputs().get(e.inputs().size() - 1).type();
+                c.in.put(com.jambonbeurre78.automation.iec.BlockCatalog.nextInput(new ArrayList<>(c.in.keySet())), com.jambonbeurre78.automation.iec.BlockCatalog.sample(last));
+                sendBoxText(b.project, c.format(e));
+                boxChecked = "";
+            }, null, null);
+        }
+        // text of the box and its errors
+        int ty = y1 - 24;
+        fill(g, x0 + 2, ty - 2, x1 - 2, ty - 1, EDGE);
+        small(g, fit(text, dw - 10), x0 + 5, ty + 1, 0xFF2B4A5E, false);
+        if (!boxError.isEmpty()) small(g, fit(boxError, dw - 10), x0 + 5, ty + 9, RED, false);
+        else small(g, tr("nx.mcautomation.box.keys"), x0 + 5, ty + 9, 0xFF8A949E, false);
+        int bx = x1 - 4;
+        String del = tr("nx.mcautomation.box.remove");
+        int dwid = font.width(del) + 8;
+        bx -= dwid;
+        fill(g, bx, y1 - 14, bx + dwid, y1 - 3, 0xFFF3D6D6);
+        frame(g, bx, y1 - 14, bx + dwid, y1 - 3, 0xFFD09A9A);
+        text(g, del, bx + 4, y1 - 13, RED);
+        hit(bx, y1 - 14, bx + dwid, y1 - 3, k -> {
+            if (boxDlgCond) {
+                send(LaptopBlockEntity.COND_SET, boxDlgNet, 0, 0, "");
+                b.project.conds[boxDlgNet] = "";
+            } else {
+                send(LaptopBlockEntity.OUTPUT, boxDlgNet, 0, Plc.cell(Plc.NONE, 0));
+                send(LaptopBlockEntity.BOX_SET, boxDlgNet, 0, 0, "");
+                b.project.outType[boxDlgNet] = Plc.NONE;
+                b.project.boxes[boxDlgNet] = "";
+            }
+            closeBoxDialog();
+        }, null, null);
+        String done = tr("nx.mcautomation.box.done");
+        int dnw = font.width(done) + 8;
+        bx -= dnw + 4;
+        fill(g, bx, y1 - 14, bx + dnw, y1 - 3, 0xFFDDEBDD);
+        frame(g, bx, y1 - 14, bx + dnw, y1 - 3, 0xFF6FA06F);
+        text(g, done, bx + 4, y1 - 13, TEXT);
+        hit(bx, y1 - 14, bx + dnw, y1 - 3, k -> closeBoxDialog(), null, null);
+        if (pendingPin >= 0 && pendingPin < rows.size()) {
+            startEdit(E_PIN, pendingPin, rows.get(pendingPin).value());
+        }
+        pendingPin = -1;
+        g.pose().popPose();
+    }
+
+    private void closeBoxDialog() {
+        commitEdit();
+        boxDlg = false;
+        boxDlgFocus = -1;
+        boxChecked = "";
+    }
+
+    /** Enter / Tab on a pin: stores the text and, for Tab, goes on to the next pin. */
+    private void commitPin(boolean next) {
+        LaptopBlockEntity b = be();
+        int row = editIndex;
+        String value = edit.toString();
+        editKind = 0;
+        if (b == null) return;
+        applyPin(b.project, row, value);
+        boxChecked = "";
+        if (next && row + 1 < boxDlgRows) {
+            boxDlgFocus = row + 1;
+            pendingPin = row + 1;
+        }
     }
 
     // ---- operand picker: click an operand, type a tag name or an address, pick from the list (like TIA Portal)
@@ -1485,23 +2196,16 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             return;
         }
         if (tool == T_BOX) {
-            send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(Plc.BOX, 0));
-            if (p.boxes[r].isEmpty()) {
-                String code = "TON(IN := %I0.0, PT := T#2s, Q => %Q0.0)";
-                send(LaptopBlockEntity.BOX_SET, r, 0, 0, code);
-                p.boxes[r] = code;
-            }
+            // the BOX tool opens the library for this network
+            tool = T_NONE;
             selNet = r;
             selCell = 12;
             selTag = -1;
-            startEdit(E_BOX, r, p.boxes[r]);
+            openLibrary();
             return;
         }
         if (t == Plc.BOX) {
-            selNet = r;
-            selCell = 12;
-            selTag = -1;
-            startEdit(E_BOX, r, p.boxes[r]);
+            clickBox(b, r, 0, -1);
             return;
         }
         if (tool >= T_COIL && tool <= T_CRES || tool == T_TP || tool == T_CTD) {
@@ -2177,6 +2881,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             y = palGroup(g, y, "nx.mcautomation.pal.timer", T_TON, T_TOF, T_TP);
             y = palGroup(g, y, "nx.mcautomation.pal.counter", T_CTU, T_CTD, T_CRES);
             y = palGroup(g, y, "nx.mcautomation.pal.call", T_BOX);
+            y = libraryButton(g, y);
             y += 2;
             for (var line : font.split(Component.translatable(tool == T_NONE ? "nx.mcautomation.pal.hint" : "nx.mcautomation.pal.hint_tool"), 130)) {
                 if (y > PANE_Y1 - 8) break;
@@ -2205,6 +2910,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 y += 7;
             }
         }
+    }
+
+    /** The button that opens the searchable library of boxes. */
+    private int libraryButton(GuiGraphics g, int y) {
+        int x0 = PAL_X0 + 3, x1 = PAL_X1 - 3;
+        boolean h = hover(x0, y, x1, y + 12);
+        fill(g, x0, y, x1, y + 12, h ? 0xFFDDE9F5 : 0xFFEAF1F9);
+        frame(g, x0, y, x1, y + 12, 0xFF3A7BC8);
+        text(g, tr("nx.mcautomation.lib.button"), x0 + 4, y + 2, 0xFF1F4FB5);
+        hit(x0, y, x1, y + 12, k -> openLibrary(), null, List.of(Component.translatable("nx.mcautomation.tip.lib")));
+        return y + 15;
     }
 
     private int palGroup(GuiGraphics g, int y, String key, int... tools) {
@@ -2608,6 +3324,25 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             robotCommit(editIndex, edit.toString());
             return;
         }
+        if (editKind == E_PIN) {
+            commitPin(false);
+            return;
+        }
+        if (editKind == E_NOTE || editKind == E_COND) {
+            int kind = editKind;
+            editKind = 0;
+            LaptopBlockEntity b = be();
+            if (b == null || editIndex < 0 || editIndex >= b.project.rungs) return;
+            if (kind == E_NOTE) {
+                send(LaptopBlockEntity.COMMENT_SET, editIndex, 0, 0, edit.toString());
+                b.project.comments[editIndex] = Plc.cleanNote(edit.toString());
+            } else {
+                String c = Plc.cleanBox(edit.toString()).replace('\n', ' ').strip();
+                send(LaptopBlockEntity.COND_SET, editIndex, 0, 0, c);
+                b.project.conds[editIndex] = c;
+            }
+            return;
+        }
         if (editKind == E_BOX) {
             editKind = 0;
             send(LaptopBlockEntity.BOX_SET, editIndex, 0, 0, edit.toString());
@@ -2654,18 +3389,39 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             }
             return true;
         }
+        if (libOpen) {
+            if (c >= 32 && c != 127 && libQ.length() < 40) {
+                libQ.append(c);
+                libSel = 0;
+            }
+            return true;
+        }
         if (stEditing() && st.charTyped(c)) return true;
         if (hmiEditing() && hmi.charTyped(c)) return true;
         if (editKind != 0) {
-            if (c >= 32 && c != 127 && (c != '"' || editKind == E_BOX) && edit.length() < (editKind == E_BOX ? Plc.MAX_BOX : Plc.MAX_TEXT)) edit.append(c);
+            boolean free = editKind == E_BOX || editKind == E_PIN || editKind == E_COND || editKind == E_NOTE || editKind == E_TITLE;
+            int cap = editKind == E_BOX || editKind == E_PIN || editKind == E_COND ? Plc.MAX_BOX : editKind == E_NOTE || editKind == E_TITLE ? Plc.MAX_NOTE : Plc.MAX_TEXT;
+            if (c >= 32 && c != 127 && (c != '"' || free) && edit.length() < cap) edit.append(c);
             return true;
         }
+        if (boxDlg) return true;
         return super.charTyped(c, mods);
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (picker != null && pickerKey(key)) return true;
+        if (libOpen && libKey(key)) return true;
+        if (boxDlg) {
+            if (editKind == E_PIN && key == GLFW.GLFW_KEY_TAB) {
+                commitPin(true);
+                return true;
+            }
+            if (editKind == 0) {
+                if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) closeBoxDialog();
+                return true;
+            }
+        }
         if (stEditing() && key != GLFW.GLFW_KEY_ESCAPE && st.keyPressed(key)) return true;
         if (hmiEditing() && editKind == 0) {
             boolean typing = hmi.typing();

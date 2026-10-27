@@ -24,7 +24,9 @@ public final class Plc {
     public static final int NONE = 0, COIL = 1, SET = 2, RESET = 3, TON = 4, TOF = 5, CTU = 6, CRES = 7, CALL = 8, TP = 9, CTD = 10, BOX = 11;
     public static final String[] OUT_NAME = {"", "( )", "(S)", "(R)", "TON", "TOF", "CTU", "RES", "CALL", "TP", "CTD", "BOX"};
     /** Longest text of a BOX output (Structured Text statements run while the network has power). */
-    public static final int MAX_BOX = 240;
+    public static final int MAX_BOX = 1200;
+    /** Longest network title / comment (texts of the networks are free text, long ones wrap in the editor). */
+    public static final int MAX_NOTE = 1000;
 
     // ---- program
     /**
@@ -42,6 +44,12 @@ public final class Plc {
         public final int[][] contacts;
         public final int[] outType, outOp, preset, gates;
         public final String[] titles;
+        /** Network comments (free text) and conditions (a BOOL Structured Text expression ANDed with the power of the contacts). */
+        public final String[] comments, conds;
+        public transient com.jambonbeurre78.automation.iec.StProgram[] condProg;
+        transient int[] condKey;
+        /** Last value of each condition (the scan's, or the engineering tool's own evaluation while monitoring). */
+        public final boolean[] condOk;
         /** BOX outputs: Structured Text run when the network has power (a call of a function block, a function, the standard library). */
         public final String[] boxes;
         public transient com.jambonbeurre78.automation.iec.StProgram[] boxProg;
@@ -77,6 +85,11 @@ public final class Plc {
             preset = new int[rungs];
             gates = new int[rungs];
             titles = new String[rungs];
+            comments = new String[rungs];
+            conds = new String[rungs];
+            condProg = new com.jambonbeurre78.automation.iec.StProgram[rungs];
+            condKey = new int[rungs];
+            condOk = new boolean[rungs];
             boxes = new String[rungs];
             boxProg = new com.jambonbeurre78.automation.iec.StProgram[rungs];
             boxKey = new int[rungs];
@@ -84,13 +97,15 @@ public final class Plc {
             edgeMem = new boolean[rungs][2 * cols];
             edgeQ = new boolean[rungs][2 * cols];
             java.util.Arrays.fill(titles, "");
+            java.util.Arrays.fill(comments, "");
+            java.util.Arrays.fill(conds, "");
             java.util.Arrays.fill(boxes, "");
         }
 
         public boolean empty() {
             if (st != null && !st.isBlank()) return false;
             for (int r = 0; r < rungs; r++) {
-                if (outType[r] != NONE || !titles[r].isEmpty() || !boxes[r].isEmpty()) return false;
+                if (outType[r] != NONE || !titles[r].isEmpty() || !boxes[r].isEmpty() || !comments[r].isEmpty() || !conds[r].isEmpty()) return false;
                 for (int c : contacts[r]) if (c != 0) return false;
             }
             return true;
@@ -113,6 +128,8 @@ public final class Plc {
     public String[] titles;
     /** Texts of the BOX outputs of the active block. */
     public String[] boxes;
+    /** Comments and conditions of the networks of the active block. */
+    public String[] comments, conds;
     private boolean[] lastPower;
 
     {
@@ -162,6 +179,8 @@ public final class Plc {
         gates = bl.gates;
         titles = bl.titles;
         boxes = bl.boxes;
+        comments = bl.comments;
+        conds = bl.conds;
         lastPower = bl.lastPower;
     }
 
@@ -434,8 +453,49 @@ public final class Plc {
         return rowGate(rung, row);
     }
 
-    /** Power reaching the output instruction. A rung without any contact and without output is dead. */
+    /** Power reaching the output instruction: the contacts, and the condition of the network when it has one. A network with neither is dead. */
     public boolean rungPower(int rung) {
+        boolean cond = !conds[rung].isBlank();
+        if (!cond) return contactPower(rung);
+        if (!rowUsed(rung, 0) && !rowUsed(rung, 1)) return condValue(rung);
+        return contactPower(rung) && condValue(rung);
+    }
+
+    /** Whether the network has a condition (a BOOL expression in series with the contacts). */
+    public boolean hasCond(int rung) {
+        return !conds[rung].isBlank();
+    }
+
+    /** The condition text as a program: one BOOL variable gets the expression. */
+    public static String condSource(String cond) {
+        return "VAR c__ : BOOL; END_VAR\nc__ := " + cond.strip() + ";";
+    }
+
+    /** Evaluates the condition of a network of the active block now (compiled once per text; a fault or an error reads FALSE). */
+    public boolean condValue(int rung) {
+        Block b = blocks.get(active);
+        String text = b.conds[rung];
+        if (text.isBlank()) return true;
+        StBridge io = new StBridge(b);
+        int key = text.hashCode() * 31 + io.libraryKey();
+        var prog = b.condProg[rung];
+        if (prog == null || b.condKey[rung] != key) {
+            prog = com.jambonbeurre78.automation.iec.StProgram.compile(condSource(text), io);
+            b.condProg[rung] = prog;
+            b.condKey[rung] = key;
+        }
+        boolean v = false;
+        if (prog.ok() && text.indexOf(';') < 0) {
+            prog.scan(50);
+            if (prog.fault() != null) stFault = true;
+            else v = prog.getBool("c__");
+        }
+        b.condOk[rung] = v;
+        return v;
+    }
+
+    /** Power of the contacts alone (see rungPower). */
+    public boolean contactPower(int rung) {
         boolean a = rowUsed(rung, 0), b = rowUsed(rung, 1);
         if (!a && !b) return false;
         if (isFbd(rung)) {
@@ -505,7 +565,7 @@ public final class Plc {
         for (int r = 0; r < rungs; r++) {
             if (outType[r] == NONE) continue;
             edges(r);
-            boolean p = (outType[r] == CALL || outType[r] == BOX) && rungEmpty(r) || rungPower(r);
+            boolean p = (outType[r] == CALL || outType[r] == BOX) && rungEmpty(r) && conds[r].isBlank() || rungPower(r);
             int op = outOp[r];
             int i = Operand.index(op);
             switch (outType[r]) {
@@ -639,6 +699,52 @@ public final class Plc {
         if (prog.fault() != null) stFault = true;
     }
 
+    /**
+     * The values a box shows while monitoring: every variable and instance pin of its program, by upper-case name
+     * ("TON_1.Q"). On the controller the program is the one that runs; in the engineering tool, which does not scan, the same
+     * program is compiled to read the state that came with the online data.
+     */
+    public java.util.Map<String, String> boxValues(int block, int r) {
+        if (block < 0 || block >= blocks.size()) return java.util.Map.of();
+        Block b = blocks.get(block);
+        if (r < 0 || r >= b.rungs || b.boxes[r].isBlank()) return java.util.Map.of();
+        StBridge io = new StBridge(b);
+        int key = b.boxes[r].hashCode() * 31 + io.libraryKey();
+        var prog = b.boxProg[r];
+        if (prog == null || b.boxKey[r] != key) {
+            java.util.Map<String, Object> keep = prog != null ? prog.saveState() : b.boxStates.get(r);
+            prog = com.jambonbeurre78.automation.iec.StProgram.compile(boxSource(b.boxes[r]), io);
+            b.boxProg[r] = prog;
+            b.boxKey[r] = key;
+            if (keep != null) prog.loadState(keep);
+        }
+        return prog.ok() ? prog.liveMap() : java.util.Map.of();
+    }
+
+    private transient java.util.Map<String, com.jambonbeurre78.automation.iec.StProgram> pinProgs;
+
+    /**
+     * The current value of an expression of a pin as text ("TRUE", "12.5", "T#2s"), or "" when it does not compile or fails.
+     * `type` is the type of the pin (REAL when unknown). Expressions are free of side effects; programs are cached.
+     */
+    public String evalPin(String expr, String type) {
+        String e = expr.strip();
+        if (e.isEmpty() || e.indexOf(';') >= 0) return "";
+        if (pinProgs == null) pinProgs = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, com.jambonbeurre78.automation.iec.StProgram> en) { return size() > 120; }
+        };
+        String t = type == null || type.isBlank() || type.startsWith("ANY") ? "REAL" : type;
+        String src = "VAR v__ : " + t + "; END_VAR\nv__ := " + e + ";";
+        var prog = pinProgs.get(src);
+        if (prog == null) {
+            prog = com.jambonbeurre78.automation.iec.StProgram.compile(src, stBridge());
+            pinProgs.put(src, prog);
+        }
+        if (!prog.ok()) return "";
+        prog.scan(50);
+        return prog.fault() != null ? "" : prog.liveMap().getOrDefault("V__", "");
+    }
+
     /** The text of a BOX as a program: a lone call may miss its final ;. */
     public static String boxSource(String text) {
         String t = text.stripTrailing();
@@ -664,6 +770,10 @@ public final class Plc {
         }
         for (Block b : blocks)
             for (int r = 0; r < b.rungs; r++) {
+                if (!b.conds[r].isBlank()) {
+                    if (b.conds[r].indexOf(';') >= 0) out.add(b.name + " #" + (r + 1) + " cond: ;");
+                    else for (var e : com.jambonbeurre78.automation.iec.StProgram.compile(condSource(b.conds[r]), new StBridge(b)).errors()) out.add(b.name + " #" + (r + 1) + " cond " + e);
+                }
                 if (b.outType[r] != BOX || b.boxes[r].isBlank()) continue;
                 var c = com.jambonbeurre78.automation.iec.StProgram.compile(boxSource(b.boxes[r]), new StBridge(b));
                 for (var e : c.errors()) out.add(b.name + " #" + (r + 1) + " " + e);
@@ -941,6 +1051,8 @@ public final class Plc {
         java.util.Arrays.fill(mw, 0); java.util.Arrays.fill(x, false);
         java.util.Arrays.fill(gates, 0);
         java.util.Arrays.fill(titles, "");
+        java.util.Arrays.fill(comments, "");
+        java.util.Arrays.fill(conds, "");
         java.util.Arrays.fill(boxes, "");
         java.util.Arrays.fill(blocks.get(0).boxProg, null);
         addDefaultBlocks();
@@ -965,6 +1077,8 @@ public final class Plc {
         net.minecraft.nbt.ListTag ti = new net.minecraft.nbt.ListTag();
         for (String x : b.titles) ti.add(net.minecraft.nbt.StringTag.valueOf(x));
         t.put("Titles", ti);
+        saveTexts(t, "Comments", b.comments);
+        saveTexts(t, "Conds", b.conds);
         boolean anyBox = false;
         for (String x : b.boxes) anyBox |= !x.isEmpty();
         if (anyBox) {
@@ -976,6 +1090,20 @@ public final class Plc {
             t.putString("St", b.st);
             t.putInt("StVer", b.stLegacy ? 1 : 2);
         }
+    }
+
+    private static void saveTexts(CompoundTag t, String key, String[] texts) {
+        boolean any = false;
+        for (String x : texts) any |= !x.isEmpty();
+        if (!any) return;
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (String x : texts) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+        t.put(key, l);
+    }
+
+    private static void loadTexts(CompoundTag t, String key, String[] texts) {
+        net.minecraft.nbt.ListTag l = t.getList(key, net.minecraft.nbt.Tag.TAG_STRING);
+        for (int r = 0; r < texts.length; r++) texts[r] = r < l.size() ? cleanNote(l.getString(r)) : "";
     }
 
     private static void loadBlock(Block b, CompoundTag t) {
@@ -996,7 +1124,10 @@ public final class Plc {
         copy(t.getIntArray("Preset"), b.preset);
         copy(t.getIntArray("Gates"), b.gates);
         net.minecraft.nbt.ListTag ti = t.getList("Titles", net.minecraft.nbt.Tag.TAG_STRING);
-        for (int r = 0; r < b.rungs; r++) b.titles[r] = r < ti.size() ? clean(ti.getString(r)) : "";
+        for (int r = 0; r < b.rungs; r++) b.titles[r] = r < ti.size() ? cleanNote(ti.getString(r)) : "";
+        loadTexts(t, "Comments", b.comments);
+        loadTexts(t, "Conds", b.conds);
+        java.util.Arrays.fill(b.condProg, null);
         net.minecraft.nbt.ListTag bx = t.getList("Boxes", net.minecraft.nbt.Tag.TAG_STRING);
         for (int r = 0; r < b.rungs; r++) {
             b.boxes[r] = r < bx.size() ? cleanBox(bx.getString(r)) : "";
@@ -1004,6 +1135,16 @@ public final class Plc {
         }
         b.st = t.contains("St") ? cleanSt(t.getString("St")) : null;
         b.stLegacy = b.st != null && t.getInt("StVer") < 2;   // saved before the IEC types: compatibility mode
+    }
+
+    /** A title or comment of a network: no control characters, at most MAX_NOTE long. */
+    public static String cleanNote(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (b.length() >= MAX_NOTE) break;
+            if (c >= 32 && c != 127) b.append(c);
+        }
+        return b.toString();
     }
 
     /** The text of a BOX: no control characters, at most MAX_BOX long. */

@@ -49,6 +49,11 @@ public final class Compiler {
         for (int r = 0; r < p.rungs; r++) {
             boolean used = p.rowUsed(r, 0) || p.rowUsed(r, 1);
             int t = p.outType[r], op = p.outOp[r], a = Operand.area(op);
+            if (p.hasCond(r)) {
+                var cs = com.jambonbeurre78.automation.iec.StProgram.compile(Plc.condSource(p.conds[r]), p.stBridge(p.blocks.get(p.active)));
+                if (p.conds[r].indexOf(';') >= 0) res.error(r, "info.mcautomation.compile.st", "; ?");
+                else for (var e : cs.errors()) res.error(r, "info.mcautomation.compile.st", p.blocks.get(p.active).name + ": " + e.getMessage());
+            }
             if (t == Plc.NONE) {
                 if (used) res.warning(r, "info.mcautomation.compile.no_output", "");
                 continue;
