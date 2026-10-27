@@ -1,0 +1,272 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Ped_PB",
+      "address": "%I0.0",
+      "comment": "blue: pedestrian"
+    },
+    {
+      "name": "Night",
+      "address": "%I0.1",
+      "comment": "lever: night mode"
+    },
+    {
+      "name": "Car_Red",
+      "address": "%Q0.0"
+    },
+    {
+      "name": "Car_Yellow",
+      "address": "%Q0.1"
+    },
+    {
+      "name": "Car_Green",
+      "address": "%Q0.2"
+    },
+    {
+      "name": "Ped_Red",
+      "address": "%Q0.3"
+    },
+    {
+      "name": "Ped_Green",
+      "address": "%Q0.4"
+    },
+    {
+      "name": "Req",
+      "address": "%M2.0",
+      "comment": "pedestrian request"
+    },
+    {
+      "name": "TQ",
+      "address": "%M2.1",
+      "comment": "phase timer done"
+    },
+    {
+      "name": "T3",
+      "address": "%M2.2",
+      "comment": "3 s into the phase"
+    },
+    {
+      "name": "Flash",
+      "address": "%M2.3",
+      "comment": "night blinker"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls TRAFFIC",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "TRAFFIC"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "TRAFFIC",
+      "networks": [
+        {
+          "title": "Pedestrian request",
+          "lang": "LAD",
+          "a": [
+            "Ped_PB"
+          ],
+          "comment": "Remembered until the pedestrians have had their green.",
+          "out": {
+            "op": "SET",
+            "operand": "Req"
+          },
+          "n": 1
+        },
+        {
+          "title": "Night starts",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Night\" AND %MW5 <> 4",
+          "comment": "Phase word %MW5: 0 green, 1 yellow, 2 red, 3 red+yellow, 4 night.",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 4);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Night ends: red",
+          "lang": "LAD",
+          "a": [],
+          "cond": "NOT \"Night\" AND %MW5 = 4",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 2);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Phase timer",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Runs while we stay in the same phase (%MW6 is the previous phase). PT depends on the phase: green 8 s, yellow 2 s, red 3 s (6 s with a request), 1 s otherwise.",
+          "out": {
+            "op": "BOX",
+            "code": "TON(IN := %MW5 = %MW6, PT := DINT_TO_TIME(MUX(%MW5, 8000, 2000, SEL(\"Req\", 3000, 6000), 1000, 1000)), Q => \"TQ\")"
+          },
+          "n": 4
+        },
+        {
+          "title": "3 s into the phase",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "TON(IN := %MW5 = %MW6, PT := T#3s, Q => \"T3\")"
+          },
+          "n": 5
+        },
+        {
+          "title": "Remember the phase",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW6 := MOVE(IN := %MW5);"
+          },
+          "n": 6
+        },
+        {
+          "title": "Green -> yellow",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 0 AND %MW5 = %MW6 AND (\"TQ\" OR (\"Req\" AND \"T3\"))",
+          "comment": "Green ends after 8 s, or 3 s after a pedestrian pressed the button. %MW5 = %MW6 means the phase did not change yet in this scan: one transition per scan.",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 1);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Yellow -> red",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 1 AND %MW5 = %MW6 AND \"TQ\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 2);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Red -> prepare",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 2 AND %MW5 = %MW6 AND \"TQ\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 3);"
+          },
+          "n": 9
+        },
+        {
+          "title": "Prepare -> green",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 3 AND %MW5 = %MW6 AND \"TQ\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW5 := MOVE(IN := 0);"
+          },
+          "n": 10
+        },
+        {
+          "title": "Request served",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 3 AND %MW6 = 2",
+          "out": {
+            "op": "RESET",
+            "operand": "Req"
+          },
+          "n": 11
+        },
+        {
+          "title": "No request at night",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 4",
+          "out": {
+            "op": "RESET",
+            "operand": "Req"
+          },
+          "n": 12
+        },
+        {
+          "title": "Night blinker",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "BLINK(ENABLE := %MW5 = 4, TIMEHIGH := T#500ms, TIMELOW := T#500ms, OUT => \"Flash\")"
+          },
+          "n": 13
+        },
+        {
+          "title": "Car red",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 2 OR %MW5 = 3",
+          "out": {
+            "op": "COIL",
+            "operand": "Car_Red"
+          },
+          "n": 14
+        },
+        {
+          "title": "Car yellow",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 1 OR %MW5 = 3 OR (%MW5 = 4 AND \"Flash\")",
+          "out": {
+            "op": "COIL",
+            "operand": "Car_Yellow"
+          },
+          "n": 15
+        },
+        {
+          "title": "Car green",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 0",
+          "out": {
+            "op": "COIL",
+            "operand": "Car_Green"
+          },
+          "n": 16
+        },
+        {
+          "title": "Pedestrians green",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW5 = 2 AND \"Req\"",
+          "out": {
+            "op": "COIL",
+            "operand": "Ped_Green"
+          },
+          "n": 17
+        },
+        {
+          "title": "Pedestrians red",
+          "lang": "LAD",
+          "a": [],
+          "cond": "NOT (\"Req\" AND %MW5 = 2) AND %MW5 <> 4",
+          "out": {
+            "op": "COIL",
+            "operand": "Ped_Red"
+          },
+          "n": 18
+        }
+      ]
+    }
+  ]
+}

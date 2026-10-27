@@ -1,0 +1,174 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI reset (fault, count)"
+    },
+    {
+      "name": "Rob_Running",
+      "address": "%M1.0",
+      "comment": "robot status bit 1"
+    },
+    {
+      "name": "Rob_Waiting",
+      "address": "%M1.1",
+      "comment": "robot status bit 4"
+    },
+    {
+      "name": "Rob_Holding",
+      "address": "%M1.2",
+      "comment": "robot status bit 5"
+    },
+    {
+      "name": "Rob_Fault",
+      "address": "%M1.3",
+      "comment": "robot status bit 3"
+    },
+    {
+      "name": "Step_No",
+      "address": "%MW0",
+      "comment": "program step 1..5"
+    },
+    {
+      "name": "Parts",
+      "address": "%MW1",
+      "comment": "ingots delivered"
+    },
+    {
+      "name": "Run",
+      "address": "%M2.0",
+      "comment": "run command (latched)"
+    },
+    {
+      "name": "Was4",
+      "address": "%M2.1",
+      "comment": "step 4 on the last scan"
+    },
+    {
+      "name": "Carried",
+      "address": "%MW2",
+      "comment": "items in the gripper"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls ROBOT1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "ROBOT1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "ROBOT1",
+      "networks": [
+        {
+          "title": "Run latch: Start sets, Stop clears",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/HMI_Stop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "Reset the count",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\"",
+          "out": {
+            "op": "BOX",
+            "code": "\"Parts\" := MOVE(IN := 0.0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Robot control word",
+          "lang": "LAD",
+          "a": [],
+          "comment": "ROBOT_CTRL packs the control word of the RA-6 robot (device 1: %QW8) and unpacks its status words (%IW8, %IW9). The step number goes to %MW4.",
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, CTRL => %QW8, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", HOLDING => \"Rob_Holding\", FAULT => \"Rob_Fault\", STEP_NO => %MW4)"
+          },
+          "n": 3
+        },
+        {
+          "title": "Speed override 100 %",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 100);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Step 4: remember what the gripper carries",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW4 = 4",
+          "out": {
+            "op": "BOX",
+            "code": "\"Carried\" := INT_TO_REAL(%IW10);"
+          },
+          "n": 5
+        },
+        {
+          "title": "Step 4 just ended: count the delivery",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was4\" AND %MW4 <> 4",
+          "out": {
+            "op": "BOX",
+            "code": "\"Parts\" := ADD(IN1 := \"Parts\", IN2 := \"Carried\");"
+          },
+          "n": 6
+        },
+        {
+          "title": "Remember step 4",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Was4\" := EQ(IN1 := %MW4, IN2 := 4);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Step number for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Step_No\" := INT_TO_REAL(%MW4);"
+          },
+          "n": 8
+        }
+      ]
+    }
+  ]
+}

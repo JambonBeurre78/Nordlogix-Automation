@@ -1,0 +1,116 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Use_Sun",
+      "address": "%I0.0",
+      "comment": "lever: daylight"
+    },
+    {
+      "name": "High_Alarm",
+      "address": "%Q0.0",
+      "comment": "red lamp, above 80 %"
+    },
+    {
+      "name": "Hopper_Raw",
+      "address": "%IW0",
+      "comment": "hopper, 0..15"
+    },
+    {
+      "name": "Sun_Raw",
+      "address": "%IW1",
+      "comment": "daylight, 0..15"
+    },
+    {
+      "name": "Out_Pct",
+      "address": "%QW0",
+      "comment": "to the AQ-4 lamp bar"
+    },
+    {
+      "name": "Level_Pct",
+      "address": "%MW0",
+      "comment": "scaled level, 0..100"
+    },
+    {
+      "name": "Raw",
+      "address": "%MW1",
+      "comment": "selected raw value"
+    },
+    {
+      "name": "Norm",
+      "address": "%MW2",
+      "comment": "same, 0.0 .. 1.0"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SCALE",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SCALE"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SCALE",
+      "networks": [
+        {
+          "title": "Select the raw value",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Analog inputs are redstone strengths 0..15. The lever picks the daylight sensor or the hopper.",
+          "out": {
+            "op": "BOX",
+            "code": "\"Raw\" := SEL(G := \"Use_Sun\", IN0 := \"Hopper_Raw\", IN1 := \"Sun_Raw\");"
+          },
+          "n": 1
+        },
+        {
+          "title": "Normalise 0..15 to 0..1",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Norm\" := NORM_X(MIN := 0.0, VALUE := \"Raw\", MAX := 15.0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Scale 0..1 to 0..100 %",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Level_Pct\" := SCALE_X(MIN := 0.0, VALUE := \"Norm\", MAX := 100.0);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Analog output: lamp bar",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Out_Pct\" := MOVE(IN := \"Level_Pct\");"
+          },
+          "n": 4
+        },
+        {
+          "title": "High alarm above 80 %",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Level_Pct\" > 80.0",
+          "comment": "A comparison gives a BOOL: a digital output.",
+          "out": {
+            "op": "COIL",
+            "operand": "High_Alarm"
+          },
+          "n": 5
+        }
+      ]
+    }
+  ]
+}

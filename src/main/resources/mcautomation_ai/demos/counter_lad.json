@@ -1,0 +1,145 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Part_PB",
+      "address": "%I0.0",
+      "comment": "green: +1 part"
+    },
+    {
+      "name": "Remove_PB",
+      "address": "%I0.1",
+      "comment": "yellow: -1 part"
+    },
+    {
+      "name": "Reset_PB",
+      "address": "%I0.2",
+      "comment": "red: reset"
+    },
+    {
+      "name": "Batch_Done",
+      "address": "%Q0.0",
+      "comment": "lime lamp"
+    },
+    {
+      "name": "Filling",
+      "address": "%Q0.1",
+      "comment": "red lamp"
+    },
+    {
+      "name": "HMI_Part",
+      "address": "%M0.0",
+      "comment": "HMI button +1"
+    },
+    {
+      "name": "HMI_Remove",
+      "address": "%M0.1",
+      "comment": "HMI button -1"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI button reset"
+    },
+    {
+      "name": "Count",
+      "address": "%MW0",
+      "comment": "parts counted"
+    },
+    {
+      "name": "Target",
+      "address": "%MW1",
+      "comment": "batch size (HMI)"
+    },
+    {
+      "name": "Down",
+      "address": "%M2.0",
+      "comment": "count down only above 0"
+    },
+    {
+      "name": "Cv",
+      "address": "%MW2",
+      "comment": "counter value (INT)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls COUNT_BATCH",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "COUNT_BATCH"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "COUNT_BATCH",
+      "networks": [
+        {
+          "title": "Default batch: 5 parts",
+          "lang": "LAD",
+          "a": [],
+          "cond": "FIRST_SCAN() AND \"Target\" < 1.0",
+          "comment": "First scan only. Afterwards the HMI set point owns Target.",
+          "out": {
+            "op": "BOX",
+            "code": "\"Target\" := MOVE(IN := 5.0);"
+          },
+          "n": 1
+        },
+        {
+          "title": "Remove a part (only above 0)",
+          "lang": "LAD",
+          "a": [
+            "Remove_PB"
+          ],
+          "b": [
+            "HMI_Remove"
+          ],
+          "cond": "\"Count\" > 0.0",
+          "out": {
+            "op": "COIL",
+            "operand": "Down"
+          },
+          "n": 2
+        },
+        {
+          "title": "Up / down counter",
+          "lang": "LAD",
+          "a": [],
+          "comment": "CU counts up on every rising edge, CD counts down, R resets. QU is TRUE when CV has reached PV: the batch is complete.",
+          "out": {
+            "op": "BOX",
+            "code": "CTUD(CU := \"Part_PB\" OR \"HMI_Part\", CD := \"Down\", R := \"Reset_PB\" OR \"HMI_Reset\", LD := FALSE, PV := REAL_TO_INT(\"Target\"), QU => \"Batch_Done\", CV => %MW2)"
+          },
+          "n": 3
+        },
+        {
+          "title": "Count for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Tags that hold numbers are REAL, so convert.",
+          "out": {
+            "op": "BOX",
+            "code": "\"Count\" := INT_TO_REAL(%MW2);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Filling lamp",
+          "lang": "LAD",
+          "a": [
+            "/Batch_Done"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Filling"
+          },
+          "n": 5
+        }
+      ]
+    }
+  ]
+}

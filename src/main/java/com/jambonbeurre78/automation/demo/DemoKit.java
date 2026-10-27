@@ -178,6 +178,11 @@ final class DemoKit {
 
     /** Loads a project resource (mcautomation_ai/demos/<name>.json) onto the CPU, in RUN. */
     void program(String resource, @Nullable String plcName) throws Exception {
+        LessonView.used = false;
+        if (!LessonView.view.equals("st") && DemoKit.class.getResource("/mcautomation_ai/demos/" + resource + "_" + LessonView.view + ".json") != null) {
+            resource = resource + "_" + LessonView.view;
+            LessonView.used = true;
+        }
         String text = new String(DemoKit.class.getResourceAsStream("/mcautomation_ai/demos/" + resource + ".json").readAllBytes(), StandardCharsets.UTF_8);
         program = ProjectFile.read(text);
         head.plc.loadProgram(program.programTag());

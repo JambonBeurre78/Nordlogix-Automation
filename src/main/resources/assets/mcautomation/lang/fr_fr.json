@@ -1106,5 +1106,8 @@
   "nx.mcautomation.cat.motion": "Mouvement (variateur, robot)",
   "nx.mcautomation.cat.strings": "Chaines",
   "nx.mcautomation.cat.time": "Temps / horloge",
-  "nx.mcautomation.cat.user": "Mes blocs"
+  "nx.mcautomation.cat.user": "Mes blocs",
+  "demo.mcautomation.bad_view": "Langage inconnu « %s » : utilisez st, lad ou fbd.",
+  "demo.mcautomation.view_used": "Le programme de cette leçon est en %s : ouvrez NX Studio pour le lire (pas besoin de Structured Text).",
+  "demo.mcautomation.view_missing": "Cette leçon n'a pas encore de version %s : son programme est en Structured Text. Leçons en LAD : counter, traffic, analog, drive, robot (basics est déjà en LAD)."
 }

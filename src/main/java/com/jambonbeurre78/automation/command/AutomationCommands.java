@@ -3,6 +3,7 @@ package com.jambonbeurre78.automation.command;
 import com.jambonbeurre78.automation.demo.Demos;
 import com.jambonbeurre78.automation.io.ModuleNode;
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.List;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -166,21 +167,39 @@ public final class AutomationCommands {
                 .then(Commands.literal("demo")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Demos.NAMES, b))
-                                .executes(c -> {
-                                    String name = StringArgumentType.getString(c, "name");
-                                    var s = c.getSource();
-                                    var lines = Demos.build(s.getLevel(), net.minecraft.core.BlockPos.containing(s.getPosition()), name);
-                                    if (lines == null) {
-                                        s.sendFailure(Component.translatable("demo.mcautomation.unknown", name));
-                                        for (Component l : Demos.listing()) s.sendSuccess(() -> l, false);
-                                        return 0;
-                                    }
-                                    for (Component l : lines) s.sendSuccess(() -> l, false);
-                                    return 1;
-                                }))
+                                .executes(c -> demo(c, "st"))
+                                .then(Commands.argument("view", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("st", "lad", "fbd"), b))
+                                        .executes(c -> demo(c, StringArgumentType.getString(c, "view")))))
                         .executes(c -> {
                             for (Component l : Demos.listing()) c.getSource().sendSuccess(() -> l, false);
                             return 1;
                         })));
+    }
+
+    /** /mca demo <name> [st|lad|fbd]: the lesson with its program in Structured Text, LAD or FBD (when the lesson has that version). */
+    private static int demo(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, String view) {
+        String name = StringArgumentType.getString(c, "name");
+        var s = c.getSource();
+        if (!List.of("st", "lad", "fbd").contains(view)) {
+            s.sendFailure(Component.translatable("demo.mcautomation.bad_view", view));
+            return 0;
+        }
+        com.jambonbeurre78.automation.demo.LessonView.view = view;
+        java.util.List<Component> lines;
+        try {
+            lines = Demos.build(s.getLevel(), net.minecraft.core.BlockPos.containing(s.getPosition()), name);
+        } finally {
+            com.jambonbeurre78.automation.demo.LessonView.view = "st";
+        }
+        if (lines == null) {
+            s.sendFailure(Component.translatable("demo.mcautomation.unknown", name));
+            for (Component l : Demos.listing()) s.sendSuccess(() -> l, false);
+            return 0;
+        }
+        for (Component l : lines) s.sendSuccess(() -> l, false);
+        if (!view.equals("st"))
+            s.sendSuccess(() -> Component.translatable(com.jambonbeurre78.automation.demo.LessonView.used ? "demo.mcautomation.view_used" : "demo.mcautomation.view_missing", view.toUpperCase(java.util.Locale.ROOT)), false);
+        return 1;
     }
 }

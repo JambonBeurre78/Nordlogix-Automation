@@ -1106,5 +1106,8 @@
   "nx.mcautomation.cat.motion": "Motion (drive, robot)",
   "nx.mcautomation.cat.strings": "Strings",
   "nx.mcautomation.cat.time": "Time / clock",
-  "nx.mcautomation.cat.user": "My blocks"
+  "nx.mcautomation.cat.user": "My blocks",
+  "demo.mcautomation.bad_view": "Unknown language '%s': use st, lad or fbd.",
+  "demo.mcautomation.view_used": "The program of this lesson is in %s: open NX Studio to read it (no Structured Text needed).",
+  "demo.mcautomation.view_missing": "This lesson has no %s version yet: its program is in Structured Text. Lessons with LAD: counter, traffic, analog, drive, robot (basics is LAD already)."
 }

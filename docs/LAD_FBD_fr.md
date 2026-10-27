@@ -42,3 +42,9 @@ PID : `PID  PV := Niveau, SP := 50.0, KP := 2.0, TI := 10.0, MIN := 0.0, MAX := 
 
 Variateur : `DRIVE_CTRL  RUN := Marche, PRESET := 3, STATUS := %IW8, CTRL => %QW8, RUNNING => Voyant`.
 Robot : `ROBOT_CTRL  RUN := Marche, PROGRAM := 0, STATUS := %IW8, STEPW := %IW9, CTRL => %QW8`.
+
+## Les leçons en LAD / FBD
+
+`/mca demo <leçon> lad` (ou `fbd`) construit la leçon avec son programme en LAD au lieu du Structured Text : counter, traffic, analog
+(aussi `fbd`), drive et robot (basics est déjà en LAD). L'IHM, les repères et le comportement sont les mêmes : `LessonLanguagesTest`
+fait tourner le programme ST et le programme LAD sur les mêmes entrées et compare toutes les sorties. Les autres leçons restent en ST pour l'instant.

@@ -1,0 +1,129 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI fault reset"
+    },
+    {
+      "name": "HMI_Reverse",
+      "address": "%M0.3",
+      "comment": "HMI reverse toggle"
+    },
+    {
+      "name": "Drv_Running",
+      "address": "%M1.0",
+      "comment": "drive status bit 1"
+    },
+    {
+      "name": "At_Speed",
+      "address": "%M1.1",
+      "comment": "drive status bit 2"
+    },
+    {
+      "name": "Drv_Fault",
+      "address": "%M1.2",
+      "comment": "drive status bit 3"
+    },
+    {
+      "name": "Drv_Braking",
+      "address": "%M1.3",
+      "comment": "drive status bit 4"
+    },
+    {
+      "name": "HMI_Preset",
+      "address": "%MW0",
+      "comment": "preset 0..15 (HMI)"
+    },
+    {
+      "name": "Speed_Rpm",
+      "address": "%MW1",
+      "comment": "actual speed"
+    },
+    {
+      "name": "Run",
+      "address": "%M2.0",
+      "comment": "run command (latched)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls DRIVE1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "DRIVE1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "DRIVE1",
+      "networks": [
+        {
+          "title": "First scan: preset 3 (96 rpm)",
+          "lang": "LAD",
+          "a": [],
+          "cond": "FIRST_SCAN()",
+          "out": {
+            "op": "BOX",
+            "code": "\"HMI_Preset\" := MOVE(IN := 3.0);"
+          },
+          "n": 1
+        },
+        {
+          "title": "Run latch: Start sets, Stop or a fault clears",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/HMI_Stop",
+            "/Drv_Fault"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop",
+            "/Drv_Fault"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 2
+        },
+        {
+          "title": "Drive control word",
+          "lang": "LAD",
+          "a": [],
+          "comment": "DRIVE_CTRL packs the control word of the VF-2 drive (device 1: %QW8) and unpacks its status word (%IW8).",
+          "out": {
+            "op": "BOX",
+            "code": "DRIVE_CTRL(RUN := \"Run\", REVERSE := \"HMI_Reverse\", RESET := \"HMI_Reset\", PRESET := REAL_TO_INT(\"HMI_Preset\"), STATUS := %IW8, CTRL => %QW8, RUNNING => \"Drv_Running\", AT_SPEED => \"At_Speed\", FAULT => \"Drv_Fault\", BRAKING => \"Drv_Braking\")"
+          },
+          "n": 3
+        },
+        {
+          "title": "Actual speed for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Speed_Rpm\" := INT_TO_REAL(%IW9);"
+          },
+          "n": 4
+        }
+      ]
+    }
+  ]
+}
