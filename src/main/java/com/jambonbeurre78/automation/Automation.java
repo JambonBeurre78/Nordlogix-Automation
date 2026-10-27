@@ -77,6 +77,15 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.drive.DriveBlockEntity>> DRIVE_BE =
             BLOCK_ENTITIES.register("drive", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.drive.DriveBlockEntity::new, DRIVE.get()).build(null));
 
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> ROBOT_ARM = BLOCKS.register("robot_arm",
+            () -> new com.jambonbeurre78.automation.robot.RobotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5f, 6f)
+                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+    public static final DeferredItem<BlockItem> ROBOT_ARM_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM);
+    public static final DeferredItem<com.jambonbeurre78.automation.robot.TeachPendantItem> TEACH_PENDANT = ITEMS.register("teach_pendant",
+            () -> new com.jambonbeurre78.automation.robot.TeachPendantItem(new net.minecraft.world.item.Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.robot.RobotBlockEntity>> ROBOT_BE =
+            BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get()).build(null));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.demo.DemoPowerBlock> DEMO_POWER = BLOCKS.register("demo_power",
             () -> new com.jambonbeurre78.automation.demo.DemoPowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.5f).sound(SoundType.METAL)));
     public static final DeferredItem<BlockItem> DEMO_POWER_ITEM = ITEMS.registerSimpleBlockItem(DEMO_POWER);
@@ -138,6 +147,8 @@ public final class Automation {
                 out.accept(HMI_ITEM.get());
                 out.accept(DRIVE_ITEM.get());
                 out.accept(BRAKE_RESISTOR_ITEM.get());
+                out.accept(ROBOT_ARM_ITEM.get());
+                out.accept(TEACH_PENDANT.get());
                 out.accept(DEMO_POWER_ITEM.get());
             }).build());
 
@@ -166,6 +177,8 @@ public final class Automation {
                 com.jambonbeurre78.automation.hmi.HmiConfigPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.drive.DrivePayload.TYPE, com.jambonbeurre78.automation.drive.DrivePayload.CODEC,
                 com.jambonbeurre78.automation.drive.DrivePayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.robot.RobotPayload.TYPE, com.jambonbeurre78.automation.robot.RobotPayload.CODEC,
+                com.jambonbeurre78.automation.robot.RobotPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);
@@ -181,6 +194,7 @@ public final class Automation {
             return head == null ? null : head.energyIn;
         }, SECTION.get());
         event.registerBlockEntity(energy, DRIVE_BE.get(), (be, side) -> be.energyIn);
+        event.registerBlockEntity(energy, ROBOT_BE.get(), (be, side) -> be.energyIn);
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.compat.cc.PlcCompat.register(event);
     }
 

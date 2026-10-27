@@ -317,12 +317,65 @@ public final class DemoTests {
         });
     }
 
+    // ---- 7. robot
+    /** HMI Start: the robot loads the furnace from chest 1 with the filter (cobblestone stays), unloads the ingots into chest 2, the PLC counts them. */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "demo_robot")
+    public static void demoRobot(GameTestHelper h) {
+        String n = "robot";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(p(h, n, 10, 0, 3));
+        var in = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(Lessons.lastChestIn);
+        var furnace = (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) level.getBlockEntity(Lessons.lastFurnace);
+        var out = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(Lessons.lastChestOut);
+        h.assertTrue(robot != null && robot.cfg.address == 1 && robot.cfg.points[3] != null, "no robot");
+        h.runAtTickTime(20, () -> {
+            running(h, head);
+            h.assertTrue(robot.networked(), "the NET card does not reach the robot");
+            h.assertTrue(robot.energy() > 0, "the demo power block does not feed the robot");
+            h.assertTrue(head.plc.iw[8] == robot.statusWord() && !robot.isRunning(), "idle status word " + head.plc.iw[8]);
+            head.plc.mem[0] = true;   // HMI_Start
+        });
+        h.runAtTickTime(24, () -> head.plc.mem[0] = false);
+        h.runAtTickTime(100, () -> {
+            h.assertTrue(robot.isRunning() && head.plc.mem[8], "not running: mem " + head.plc.mem[8]);
+            int raw = 0, cobble = 0;
+            for (int i = 0; i < in.getContainerSize(); i++) {
+                if (in.getItem(i).is(net.minecraft.world.item.Items.RAW_IRON)) raw += in.getItem(i).getCount();
+                if (in.getItem(i).is(net.minecraft.world.item.Items.COBBLESTONE)) cobble += in.getItem(i).getCount();
+            }
+            h.assertTrue(raw == 60 && cobble == 16, "chest 1: " + raw + " raw iron, " + cobble + " cobblestone (the filter takes 4 raw iron only)");
+            h.assertTrue(furnace.getItem(0).is(net.minecraft.world.item.Items.RAW_IRON) || furnace.getItem(2).is(net.minecraft.world.item.Items.IRON_INGOT), "furnace not loaded: " + furnace.getItem(0));
+        });
+        // smelting takes 10 s per ingot: hand the robot ingots instead of waiting
+        h.runAtTickTime(130, () -> furnace.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3)));
+        h.runAtTickTime(330, () -> {
+            int ingots = 0;
+            for (int i = 0; i < out.getContainerSize(); i++) if (out.getItem(i).is(net.minecraft.world.item.Items.IRON_INGOT)) ingots += out.getItem(i).getCount();
+            // the 3 handed over, plus the one the furnace smelted by itself since the first load
+            h.assertTrue(ingots >= 3 && ingots <= 4, "chest 2 has " + ingots + " ingots");
+            h.assertTrue(Math.round(head.plc.mw[1]) >= 3 && Math.round(head.plc.mw[1]) <= ingots, "part counter " + head.plc.mw[1] + " for " + ingots + " ingots");
+            h.assertTrue(robot.logic.faultCode() == 0, "fault " + robot.logic.faultCode());
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(p(h, n, 4, 1, 0));
+            h.assertTrue(hmi != null && hmi.master().layout().cols() == 3 && hmi.grid() != null, "HMI wall on the network");
+            var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(p(h, n, 2, 0, 2));
+            h.assertTrue(lap != null && lap.project.programTag().equals(head.plc.programTag()), "laptop does not hold the project");
+            head.plc.mem[1] = true;   // HMI_Stop
+        });
+        h.runAtTickTime(334, () -> head.plc.mem[1] = false);
+        h.runAtTickTime(420, () -> {
+            h.assertTrue(!robot.isRunning() && !head.plc.mem[8], "still running after Stop");
+            finish(h, n);
+        });
+    }
+
     /** The listing names every lesson in order and every demo text exists. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void demoListing(GameTestHelper h) {
         var list = Demos.listing();
         h.assertTrue(list.size() == 1 + Demos.NAMES.size(), "listing " + list.size());
-        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - "), "order: " + list.get(1).getString());
+        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - ") && list.get(7).getString().startsWith("7. /mca demo robot - "), "order: " + list.get(1).getString());
         h.assertTrue(Demos.build(h.getLevel(), at(h, "basics"), "nope") == null, "unknown demo");
         h.succeed();
     }

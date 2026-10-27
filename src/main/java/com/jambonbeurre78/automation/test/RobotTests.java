@@ -1,0 +1,426 @@
+package com.jambonbeurre78.automation.test;
+
+import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.cabinet.CabinetSectionBlock;
+import com.jambonbeurre78.automation.cabinet.ModuleKind;
+import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
+import com.jambonbeurre78.automation.drive.DriveBlockEntity;
+import com.jambonbeurre78.automation.robot.RobotBlockEntity;
+import com.jambonbeurre78.automation.robot.RobotConfig;
+import com.jambonbeurre78.automation.robot.RobotLogic;
+import com.jambonbeurre78.automation.robot.RobotProgram;
+import com.jambonbeurre78.automation.robot.RobotProgram.Op;
+import com.jambonbeurre78.automation.robot.RobotProgram.Step;
+import com.jambonbeurre78.automation.robot.TeachPendantItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Industrial robot arms: transfers between inventories, furnace tending, PLC control, faults, energy, the NET card shared with drives, the pendant. */
+@GameTestHolder(Automation.MODID)
+@PrefixGameTestTemplate(false)
+public final class RobotTests {
+    private RobotTests() {}
+
+    private static final int UP = Direction.UP.get3DDataValue(), DOWN = Direction.DOWN.get3DDataValue();
+
+    private static BlockPos origin(GameTestHelper h) { return h.absolutePos(new BlockPos(5, 2, 2)); }
+
+    private static RobotBlockEntity robot(ServerLevel level, BlockPos p) {
+        level.setBlock(p, Automation.ROBOT_ARM.get().defaultBlockState(), Block.UPDATE_ALL);
+        return (RobotBlockEntity) level.getBlockEntity(p);
+    }
+
+    private static ChestBlockEntity chest(ServerLevel level, BlockPos p) {
+        level.setBlock(p, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        return (ChestBlockEntity) level.getBlockEntity(p);
+    }
+
+    private static int count(ChestBlockEntity c, net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    private static void power(GameTestHelper h, RobotBlockEntity r, int until) {
+        for (int t = 1; t < until; t += 40) h.runAtTickTime(t, () -> r.energyIn.receiveEnergy(RobotBlockEntity.CAPACITY, false));
+    }
+
+    private static int iw(SectionBlockEntity cab, int i) { return Math.round(cab.plc.iw[i]); }
+
+    private static Step pick(int pt, String f, int n) { return new Step(Op.PICK, pt, f, n); }
+
+    private static Step place(int pt) { return new Step(Op.PLACE, pt, "", 0); }
+
+    private static Step end() { return new Step(Op.END, 0, "", 0); }
+
+    private static void program(RobotConfig c, int prog, Step... steps) {
+        for (int i = 0; i < steps.length; i++) c.program.steps[prog][i] = steps[i];
+    }
+
+    /** Takes up to a stack with a filter from chest A and puts it in chest B; the rest of chest A is left alone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void robotPicksAndPlacesTheRightCount(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+        a.setItem(1, new ItemStack(Items.IRON_INGOT, 10));
+        h.runAtTickTime(1, () -> r.energyIn.receiveEnergy(1000, false));
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 0, pick(1, "minecraft:iron_ingot", 7), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(25, () -> h.assertTrue(count(b, Items.IRON_INGOT) == 0, "placed before the arm arrived"));
+        h.runAtTickTime(120, () -> {
+            h.assertTrue(count(b, Items.IRON_INGOT) == 7 && count(b, Items.COBBLESTONE) == 0, "chest B: " + count(b, Items.IRON_INGOT) + " iron " + count(b, Items.COBBLESTONE) + " cobble");
+            h.assertTrue(count(a, Items.IRON_INGOT) == 3 && count(a, Items.COBBLESTONE) == 64, "chest A kept " + count(a, Items.IRON_INGOT) + " iron");
+            h.assertTrue(r.heldCount() == 0 && r.logic.atEnd && r.logic.faultCode() == 0, "state: held " + r.heldCount() + " fault " + r.logic.faultCode());
+            h.assertTrue(r.energy() == 1000 - 2 * com.jambonbeurre78.automation.Config.robotFe(), "two moves cost their FE: " + r.energy());
+            // the config and the program are kept in the block's NBT
+            var back = new RobotConfig();
+            back.load(r.saveWithFullMetadata(level.registryAccess()).getCompound("Cfg"));
+            h.assertTrue(back.points[1] != null && back.points[1].pos().equals(b.getBlockPos()) && back.program.steps[0][0].filter.equals("minecraft:iron_ingot"), "saved config");
+            h.succeed();
+        });
+    }
+
+    /** A furnace is loaded from the top and emptied from the bottom into a chest, with the default program replaced by a tending cycle. */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void robotTendsAFurnace(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var in = chest(level, o.offset(-2, 0, 2));
+        level.setBlock(o.offset(0, 0, 2), Blocks.FURNACE.defaultBlockState(), Block.UPDATE_ALL);
+        var furnace = (AbstractFurnaceBlockEntity) level.getBlockEntity(o.offset(0, 0, 2));
+        furnace.setItem(1, new ItemStack(Items.COAL, 8));
+        var out = chest(level, o.offset(2, 0, 2));
+        in.setItem(0, new ItemStack(Items.RAW_IRON, 2));
+        power(h, r, 700);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(in.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(furnace.getBlockPos(), UP);
+            c.points[2] = new RobotConfig.Point(furnace.getBlockPos(), DOWN);
+            c.points[3] = new RobotConfig.Point(out.getBlockPos(), UP);
+            c.moveTicks = 8;
+            program(c, 0, pick(1, "raw_iron", 1), place(2), pick(3, "", 0), place(4), new Step(Op.JUMP, 1, "", 0));
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(60, () -> h.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) || furnace.getItem(2).is(Items.IRON_INGOT) || furnace.getItem(0).isEmpty() && furnace.getItem(2).isEmpty()
+                && count(in, Items.RAW_IRON) == 0, "the furnace was not loaded: " + furnace.getItem(0) + " / " + furnace.getItem(2)));
+        h.runAtTickTime(600, () -> {
+            h.assertTrue(count(out, Items.IRON_INGOT) == 2, "ingots in the output chest: " + count(out, Items.IRON_INGOT) + " (furnace " + furnace.getItem(0) + " / " + furnace.getItem(2) + ", step " + r.logic.stepWord() + ")");
+            h.assertTrue(count(in, Items.RAW_IRON) == 0 && r.logic.faultCode() == 0, "input chest " + count(in, Items.RAW_IRON) + " fault " + r.logic.faultCode());
+            h.assertTrue(furnace.getItem(1).is(Items.COAL), "coal was taken out of the fuel slot");
+            r.keyRun = false;
+            h.succeed();
+        });
+    }
+
+    /** Ground points: pick up a dropped item and drop what the gripper holds on the ground. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void robotUsesGroundPoints(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        BlockPos from = o.offset(-2, 0, 1), to = o.offset(2, 0, 1);
+        level.setBlock(from.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(to.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.addFreshEntity(new ItemEntity(level, from.getX() + 0.5, from.getY() + 0.2, from.getZ() + 0.5, new ItemStack(Items.GOLD_INGOT, 5)));
+        power(h, r, 200);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(from, RobotConfig.GROUND);
+            c.points[1] = new RobotConfig.Point(to, RobotConfig.GROUND);
+            program(c, 0, pick(1, "", 3), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(3, () -> {
+            var all = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(10));
+            h.assertTrue(!all.isEmpty(), "no item entity at all");
+            h.assertTrue(all.get(0).getBoundingBox().intersects(new net.minecraft.world.phys.AABB(from).inflate(0.1)), "entity at " + all.get(0).position() + " cell " + from + " floor " + level.getBlockState(from.below()));
+        });
+        h.runAtTickTime(120, () -> {
+            int atFrom = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(from).inflate(0.5)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            int atTo = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(to).inflate(0.5)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            h.assertTrue(atFrom == 2 && atTo == 3, "ground: " + atFrom + " left, " + atTo + " dropped; fault " + r.logic.faultCode() + " pc " + r.logic.pc + " held " + r.heldCount() + " e " + r.energy() + " run " + r.keyRun);
+            h.succeed();
+        });
+    }
+
+    // ---- the PLC (NET card)
+    private static SectionBlockEntity rack(ServerLevel level, BlockPos o) {
+        CabinetSectionBlock b = Automation.SECTION.get();
+        BlockState s = b.defaultBlockState().setValue(CabinetSectionBlock.FACING, Direction.SOUTH).setValue(CabinetSectionBlock.LEFT, false).setValue(CabinetSectionBlock.RIGHT, false);
+        level.setBlock(o, s, Block.UPDATE_ALL);
+        level.setBlock(o.above(), s.setValue(CabinetSectionBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        var cab = (SectionBlockEntity) level.getBlockEntity(o);
+        ModuleKind[] kinds = {ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET};
+        for (int i = 0; i < kinds.length; i++) cab.slots.setStackInSlot(i, new ItemStack(Automation.module(kinds[i])));
+        for (int x = 0; x <= 8; x++) AutomationTests.meCable(level, o.offset(x, 0, 1));
+        cab.energyIn.receiveEnergy(SectionBlockEntity.CAPACITY, false);
+        return cab;
+    }
+
+    /** The control word picks program 2; the status, step and held words come back; the default program is not run. */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void plcControlWordRunsProgram2(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        var cab = rack(level, o);
+        var r = robot(level, o.offset(4, 0, 2));
+        var a = chest(level, o.offset(2, 0, 4));
+        var b = chest(level, o.offset(6, 0, 4));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+        a.setItem(1, new ItemStack(Items.GOLD_INGOT, 6));
+        power(h, r, 260);
+        h.runAtTickTime(4, () -> {
+            var c = r.cfg.copy();
+            c.address = 1;
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 2, pick(1, "minecraft:gold_ingot", 4), place(2), end());
+            r.setConfig(c.save());
+            cab.plc.start(false);
+        });
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(r.networked(), "the NET card does not reach the robot");
+            h.assertTrue(count(b, Items.GOLD_INGOT) == 0, "ran without the run bit");
+            cab.plc.qw[8] = RobotLogic.C_RUN | 2 << 4;
+            cab.plc.qw[9] = 200;   // speed override 200 %
+        });
+        h.runAtTickTime(15, () -> {
+            h.assertTrue((iw(cab, 8) & RobotLogic.S_RUNNING) != 0 && (iw(cab, 8) & RobotLogic.S_NET) != 0, "status word " + iw(cab, 8));
+            h.assertTrue(iw(cab, 9) >= 1 && iw(cab, 9) <= 2, "step word " + iw(cab, 9));
+        });
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(count(b, Items.GOLD_INGOT) == 4 && count(b, Items.IRON_INGOT) == 0, "chest B: " + count(b, Items.GOLD_INGOT) + " gold " + count(b, Items.IRON_INGOT) + " iron");
+            h.assertTrue((iw(cab, 8) & RobotLogic.S_DONE) != 0 && iw(cab, 9) == 0, "done: status " + iw(cab, 8) + " step " + iw(cab, 9));
+            h.assertTrue(r.heldCount() == 0 && iw(cab, 10) == 0, "held word");
+            cab.plc.qw[8] = 0;   // stop: the PLC is in charge, the keypad run is ignored
+            r.keyRun = true;
+        });
+        h.runAtTickTime(220, () -> {
+            h.assertTrue(count(b, Items.GOLD_INGOT) == 4, "ran with the run bit off");
+            h.succeed();
+        });
+    }
+
+    /** A point outside the reach faults at once (code 1 in the status word), nothing moves; a reset after the fix runs it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void outOfReachFaults(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        var cab = rack(level, o);
+        var r = robot(level, o.offset(4, 0, 2));
+        var a = chest(level, o.offset(4, 0, 6));   // 4 blocks away
+        var b = chest(level, o.offset(6, 0, 4));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 10));
+        power(h, r, 200);
+        h.runAtTickTime(4, () -> {
+            var c = r.cfg.copy();
+            c.address = 1;
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 0, pick(1, "", 0), place(2), end());
+            r.setConfig(c.save());
+            cab.plc.start(false);
+            cab.plc.qw[8] = RobotLogic.C_RUN;
+        });
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(r.logic.faultCode() == RobotLogic.F_REACH, "fault " + r.logic.faultCode());
+            int st = iw(cab, 8);
+            h.assertTrue((st & RobotLogic.S_FAULT) != 0 && st >> 8 == RobotLogic.F_REACH && (st & RobotLogic.S_RUNNING) == 0, "status word " + st);
+            h.assertTrue(count(a, Items.IRON_INGOT) == 10 && !r.logic.moving(), "something moved");
+            // taught closer: the fault stays until the reset bit
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(o.offset(2, 0, 4), UP);
+            level.setBlock(o.offset(2, 0, 4), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+            ((ChestBlockEntity) level.getBlockEntity(o.offset(2, 0, 4))).setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+            r.setConfig(c.save());
+        });
+        h.runAtTickTime(60, () -> {
+            h.assertTrue(r.logic.faultCode() == RobotLogic.F_REACH, "the fault is latched");
+            cab.plc.qw[8] = RobotLogic.C_RUN | RobotLogic.C_RESET;
+        });
+        h.runAtTickTime(64, () -> cab.plc.qw[8] = RobotLogic.C_RUN);
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(r.logic.faultCode() == 0 && count(b, Items.IRON_INGOT) == 3, "after the reset: fault " + r.logic.faultCode() + ", " + count(b, Items.IRON_INGOT) + " in B");
+            h.succeed();
+        });
+    }
+
+    /** No FE, no move (fault code 3 shows); the arm runs by itself once the cable brings energy. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void noEnergyNoMove(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        h.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, o, null) != null, "no energy capability");
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 0, pick(1, "", 0), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(r.energy() == 0 && count(a, Items.IRON_INGOT) == 5 && count(b, Items.IRON_INGOT) == 0 && !r.logic.moving(), "it moved without energy");
+            h.assertTrue(r.logic.faultCode() == RobotLogic.F_NO_ENERGY, "fault code " + r.logic.faultCode());
+            h.assertTrue(r.energyIn.receiveEnergy(RobotBlockEntity.CAPACITY, false) == RobotBlockEntity.CAPACITY, "the buffer does not take FE");
+        });
+        h.runAtTickTime(160, () -> {
+            h.assertTrue(count(b, Items.IRON_INGOT) == 5 && r.logic.faultCode() == 0, "did not resume: " + count(b, Items.IRON_INGOT));
+            h.succeed();
+        });
+    }
+
+    /** Drives and robots share the NET card: device numbers pick the slots, and the words of one never touch the other. */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void netCardServesADriveAndARobot(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        var cab = rack(level, o);
+        BlockPos dp = o.offset(2, 0, 2), rp = o.offset(5, 0, 2);
+        level.setBlock(dp, Automation.DRIVE.get().defaultBlockState(), Block.UPDATE_ALL);
+        var drive = (DriveBlockEntity) level.getBlockEntity(dp);
+        var r = robot(level, rp);
+        var a = chest(level, rp.offset(-2, 0, 2));
+        var b = chest(level, rp.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+        power(h, r, 260);
+        for (int t = 1; t < 260; t += 40) h.runAtTickTime(t, () -> drive.energyIn.receiveEnergy(DriveBlockEntity.CAPACITY, false));
+        h.runAtTickTime(4, () -> {
+            var dc = drive.cfg.copy();
+            dc.address = 0;   // auto: the first by position takes slot 1
+            dc.presets[8] = 128;
+            drive.setConfig(dc.save());
+            var c = r.cfg.copy();
+            c.address = 0;    // auto: the next free slot
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 0, pick(1, "", 0), place(2), end());
+            r.setConfig(c.save());
+            cab.plc.start(false);
+        });
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(drive.networked() && r.networked(), "both devices must be on the card: drive " + drive.networked() + " robot " + r.networked());
+            cab.plc.qw[8] = 1 | 8 << 4;   // slot 1 = the drive (first by position): run at preset 8
+            cab.plc.qw[10] = 0;           // slot 2 = the robot: not running
+        });
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(Math.abs(drive.logic.actual - 128) < 0.5f, "drive speed " + drive.logic.actual);
+            h.assertTrue(iw(cab, 9) == 128, "drive speed word " + iw(cab, 9));
+            h.assertTrue(count(b, Items.IRON_INGOT) == 0 && !r.isRunning(), "the drive's words ran the robot");
+            cab.plc.qw[10] = RobotLogic.C_RUN;   // slot 2 words: %QW10 control, %QW11 override
+        });
+        h.runAtTickTime(180, () -> {
+            h.assertTrue(count(b, Items.IRON_INGOT) == 4, "robot did not run from slot 2: " + count(b, Items.IRON_INGOT));
+            h.assertTrue(Math.abs(drive.logic.actual - 128) < 0.5f, "the robot's run bit stopped the drive: " + drive.logic.actual);
+            h.assertTrue((iw(cab, 11) & RobotLogic.S_DONE) != 0 && iw(cab, 12) == 0 && iw(cab, 13) == 0, "robot words %IW11.. " + iw(cab, 11) + " " + iw(cab, 12) + " " + iw(cab, 13));
+            h.assertTrue(iw(cab, 8) == drive.statusWord(), "drive status word moved");
+            cab.plc.qw[8] = 0;
+            cab.plc.qw[10] = 0;
+            h.succeed();
+        });
+    }
+
+    /** The teach pendant: select a robot, sneak + use on faces stores P1, P2... (inventory face or ground), far blocks are refused. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void pendantTeachesPoints(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var c1 = chest(level, o.offset(-2, 0, 2));
+        BlockPos floor = o.offset(2, -1, 1);
+        level.setBlock(floor, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        BlockPos far = o.offset(6, 0, 0);
+        level.setBlock(far, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack pendant = new ItemStack(Automation.TEACH_PENDANT.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, pendant);
+        h.runAtTickTime(2, () -> {
+            player.setShiftKeyDown(true);
+            var item = (TeachPendantItem) pendant.getItem();
+            // nothing selected yet: no point is stored
+            item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(c1.getBlockPos()), Direction.UP, c1.getBlockPos(), false)));
+            h.assertTrue(r.cfg.points[0] == null, "taught without a selection");
+            TeachPendantItem.touchRobot(pendant, level, o, player);
+            item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(c1.getBlockPos()), Direction.UP, c1.getBlockPos(), false)));
+            item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
+            item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(far), Direction.UP, far, false)));
+            var p1 = r.cfg.points[0];
+            h.assertTrue(p1 != null && p1.pos().equals(c1.getBlockPos()) && p1.side() == UP, "P1 " + p1);
+            var p2 = r.cfg.points[1];
+            h.assertTrue(p2 != null && p2.pos().equals(floor.above()) && p2.side() == RobotConfig.GROUND, "P2 (ground in front of the floor) " + p2);
+            h.assertTrue(r.cfg.points[2] == null, "the far chest was stored: " + r.cfg.points[2]);
+            // a second right click on the selected robot toggles run / stop (the keypad)
+            player.setShiftKeyDown(false);
+            TeachPendantItem.touchRobot(pendant, level, o, player);
+            h.assertTrue(r.keyRun, "the pendant does not start the selected robot");
+            r.keyRun = false;
+            h.succeed();
+        });
+    }
+
+    /** The default program (pick P1, place P2, repeat) runs when no program is written; the sides of a furnace are respected. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void defaultProgramLoops(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+        a.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+        power(h, r, 200);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.moveTicks = 6;
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            r.setConfig(c.save());
+            h.assertTrue(r.cfg.program.isEmpty(0), "a program was set");
+            r.keyRun = true;
+        });
+        h.runAtTickTime(170, () -> {
+            h.assertTrue(count(b, Items.COBBLESTONE) == 128 && count(a, Items.COBBLESTONE) == 0, "two stacks moved: " + count(b, Items.COBBLESTONE));
+            h.assertTrue(r.logic.waiting && r.logic.faultCode() == 0, "waiting for more items, not faulted");
+            h.assertTrue(r.logic.pc == 0, "pc " + r.logic.pc);
+            r.keyRun = false;
+            h.succeed();
+        });
+    }
+}

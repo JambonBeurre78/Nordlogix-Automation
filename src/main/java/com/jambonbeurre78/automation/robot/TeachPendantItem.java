@@ -1,0 +1,108 @@
+package com.jambonbeurre78.automation.robot;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.capabilities.Capabilities;
+
+/**
+ * The teach pendant. Right click a robot: select it (right click it again: run / stop). Sneak + right click a block face: teach
+ * the next point (P1..P8, then round again) at that face's inventory, or at the ground of the cell in front of a face without
+ * one. Right click in the air or on another block: one program step; sneak + right click in the air: next program.
+ */
+public class TeachPendantItem extends Item {
+    public TeachPendantItem(Properties p) {
+        super(p);
+    }
+
+    private static CompoundTag data(ItemStack s) {
+        CustomData d = s.get(DataComponents.CUSTOM_DATA);
+        return d == null ? new CompoundTag() : d.copyTag();
+    }
+
+    /** The selected robot, if it is in this level and loaded. */
+    static RobotBlockEntity selected(ItemStack s, Level level) {
+        CompoundTag t = data(s);
+        if (!t.contains("Robot") || !t.getString("Dim").equals(level.dimension().location().toString())) return null;
+        BlockPos p = BlockPos.of(t.getLong("Robot"));
+        return level.hasChunkAt(p) && level.getBlockEntity(p) instanceof RobotBlockEntity r ? r : null;
+    }
+
+    public static void touchRobot(ItemStack s, Level level, BlockPos pos, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof RobotBlockEntity r)) return;
+        CompoundTag t = data(s);
+        if (t.contains("Robot") && t.getLong("Robot") == pos.asLong() && t.getString("Dim").equals(level.dimension().location().toString())) {
+            player.displayClientMessage(RobotBlock.toggle(r, false), true);
+            return;
+        }
+        t.putLong("Robot", pos.asLong());
+        t.putString("Dim", level.dimension().location().toString());
+        t.putInt("Next", 1);
+        CustomData.set(DataComponents.CUSTOM_DATA, s, t);
+        player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.selected", r.displayName()));
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext ctx) {
+        Level level = ctx.getLevel();
+        Player player = ctx.getPlayer();
+        if (player == null || !player.isShiftKeyDown()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        ItemStack stack = ctx.getItemInHand();
+        RobotBlockEntity r = selected(stack, level);
+        if (r == null) {
+            player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.none"));
+            return InteractionResult.CONSUME;
+        }
+        BlockPos pos = ctx.getClickedPos();
+        Direction face = ctx.getClickedFace();
+        if (level.getBlockEntity(pos) instanceof RobotBlockEntity) return InteractionResult.PASS;
+        boolean inv = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null;
+        RobotConfig.Point p = inv ? new RobotConfig.Point(pos, face.get3DDataValue()) : new RobotConfig.Point(pos.relative(face), RobotConfig.GROUND);
+        if (!RobotConfig.inReach(r.getBlockPos(), p.pos())) {
+            player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.reach", r.displayName()));
+            return InteractionResult.CONSUME;
+        }
+        CompoundTag t = data(stack);
+        int n = Math.max(1, Math.min(RobotConfig.POINTS, t.getInt("Next")));
+        r.teach(n, p);
+        t.putInt("Next", n % RobotConfig.POINTS + 1);
+        CustomData.set(DataComponents.CUSTOM_DATA, stack, t);
+        player.sendSystemMessage(Component.translatable(inv ? "message.mcautomation.pendant.taught" : "message.mcautomation.pendant.taught_ground",
+                n, r.displayName(), p.pos().getX(), p.pos().getY(), p.pos().getZ(), Component.translatable("message.mcautomation.side." + face.getName())));
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) return InteractionResultHolder.success(stack);
+        RobotBlockEntity r = selected(stack, level);
+        if (r == null) {
+            player.displayClientMessage(Component.translatable("message.mcautomation.pendant.none"), true);
+            return InteractionResultHolder.consume(stack);
+        }
+        if (r.networked()) {
+            player.displayClientMessage(Component.translatable("message.mcautomation.robot.networked", r.displayName()), true);
+        } else if (player.isShiftKeyDown()) {
+            r.keyProgram(r.keyProgram + 1);
+            player.displayClientMessage(Component.translatable("message.mcautomation.robot.program", r.displayName(), r.keyProgram + 1), true);
+        } else {
+            r.keyStep();
+            player.displayClientMessage(Component.translatable("message.mcautomation.robot.step", r.displayName()), true);
+        }
+        r.setChanged();
+        return InteractionResultHolder.consume(stack);
+    }
+}

@@ -8,6 +8,8 @@ import com.jambonbeurre78.automation.io.IoBlock;
 import com.jambonbeurre78.automation.io.LightControllerBlock;
 import com.jambonbeurre78.automation.io.ModuleNode;
 import com.jambonbeurre78.automation.io.MotorTerminalBlock;
+import com.jambonbeurre78.automation.robot.RobotBlock;
+import com.jambonbeurre78.automation.robot.RobotBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -33,10 +35,12 @@ import java.util.Locale;
 public final class NxJadePlugin implements IWailaPlugin {
     static final ResourceLocation CABINET_UID = Automation.id("cabinet");
     static final ResourceLocation MODULE_UID = Automation.id("module");
+    static final ResourceLocation ROBOT_UID = Automation.id("robot");
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(ModuleData.INSTANCE, ModuleNode.class);
+        registration.registerBlockDataProvider(RobotData.INSTANCE, RobotBlockEntity.class);
     }
 
     @Override
@@ -46,6 +50,7 @@ public final class NxJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(Module.INSTANCE, AnalogBlock.class);
         registration.registerBlockComponent(Module.INSTANCE, MotorTerminalBlock.class);
         registration.registerBlockComponent(Module.INSTANCE, LightControllerBlock.class);
+        registration.registerBlockComponent(Robot.INSTANCE, RobotBlock.class);
     }
 
     /** What a cabinet shows, from its head section (either half of any section of the cabinet). */
@@ -131,6 +136,50 @@ public final class NxJadePlugin implements IWailaPlugin {
                 }
                 default -> tooltip.add(Component.translatable("jade.mcautomation.module.LIGHT", ch));
             }
+        }
+    }
+
+    /** Server side: state, program, step, gripper content and energy of a robot. */
+    enum RobotData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public ResourceLocation getUid() { return ROBOT_UID; }
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof RobotBlockEntity r)) return;
+            data.putString("Name", r.displayName());
+            data.putInt("Status", r.statusWord());
+            data.putInt("Prog", r.program());
+            data.putInt("Step", r.logic.stepWord());
+            data.putInt("Held", r.heldCount());
+            data.putString("HeldName", r.heldName());
+            data.putInt("Energy", r.energy());
+            data.putBoolean("Net", r.networked());
+        }
+    }
+
+    enum Robot implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public ResourceLocation getUid() { return ROBOT_UID; }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            var d = accessor.getServerData();
+            if (!d.contains("Status")) return;
+            int st = d.getInt("Status"), code = st >> 8 & 0xFF;
+            tooltip.add(Component.translatable("jade.mcautomation.robot", d.getString("Name")));
+            if (code != 0) tooltip.add(Component.translatable("nx.mcautomation.robot.fault." + code).withStyle(ChatFormatting.RED));
+            else tooltip.add(Component.translatable((st & 4) != 0 ? "nx.mcautomation.robot.state.done" : (st & 16) != 0 ? "nx.mcautomation.robot.state.waiting"
+                    : (st & 2) != 0 ? "nx.mcautomation.robot.state.running" : "nx.mcautomation.robot.state.ready").withStyle((st & 2) != 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("jade.mcautomation.robot.program", d.getInt("Prog") + 1, d.getInt("Step"))
+                    .append(Component.literal("  ")).append(Component.translatable(d.getBoolean("Net") ? "nx.mcautomation.robot.plc" : "nx.mcautomation.robot.local")));
+            tooltip.add(d.getInt("Held") > 0 ? Component.translatable("jade.mcautomation.robot.holding", d.getInt("Held"), d.getString("HeldName"))
+                    : Component.translatable("nx.mcautomation.robot.empty"));
+            tooltip.add(Component.translatable("jade.mcautomation.robot.energy", d.getInt("Energy")).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

@@ -6,6 +6,9 @@ import com.jambonbeurre78.automation.drive.DriveBlock;
 import com.jambonbeurre78.automation.drive.DriveBlockEntity;
 import com.jambonbeurre78.automation.drive.DriveConfig;
 import com.jambonbeurre78.automation.io.ModuleNode;
+import com.jambonbeurre78.automation.robot.RobotBlockEntity;
+import com.jambonbeurre78.automation.robot.RobotConfig;
+import com.jambonbeurre78.automation.robot.RobotProgram;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,12 +32,12 @@ import net.neoforged.fml.ModList;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The six tutorial demos of /mca demo, in teaching order (basics -> drive). Each one is a small working installation. */
+/** The seven tutorial demos of /mca demo, in teaching order (basics -> robot). Each one is a small working installation. */
 public final class Lessons {
     private Lessons() {}
 
-    public static final List<String> NAMES = List.of("basics", "counter", "traffic", "analog", "drive_keypad", "drive");
-    private static final int[] STEPS = {4, 4, 4, 5, 4, 6};
+    public static final List<String> NAMES = List.of("basics", "counter", "traffic", "analog", "drive_keypad", "drive", "robot");
+    private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6};
 
     /** Number of numbered steps (signs and chat lines) of a lesson. */
     public static int steps(String name) { return STEPS[NAMES.indexOf(name)]; }
@@ -42,7 +45,7 @@ public final class Lessons {
     /** Width of a lesson's footprint, and where its local origin (the cabinet / drive row, west end) is for a player at at. */
     public static int width(String name) { return WIDTH[NAMES.indexOf(name)]; }
 
-    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18};
+    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20};
 
     public static BlockPos origin(BlockPos at, String name) { return at.offset(-width(name) / 2, 0, -6); }
 
@@ -59,6 +62,7 @@ public final class Lessons {
                 case "counter" -> k = counter(level, at);
                 case "traffic" -> k = traffic(level, at);
                 case "analog" -> k = analog(level, at);
+                case "robot" -> k = robot(level, at);
                 case "drive_keypad" -> {
                     k = driveKeypad(level, at);
                     motor = motorLine();
@@ -281,6 +285,59 @@ public final class Lessons {
         k.sign(4, 11, 4);
         k.sign(5, 13, 4);
         k.sign(6, 8, 4);
+        return k;
+    }
+
+    // ---- 7. robot
+    /** The robot of the last robot demo and its cell (read by the game tests). */
+    public static BlockPos lastRobot, lastChestIn, lastFurnace, lastChestOut;
+
+    private static DemoKit robot(ServerLevel level, BlockPos at) throws Exception {
+        DemoKit k = new DemoKit(level, at, "robot", width("robot"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET);
+        k.cables(0, 11);
+        k.cable(10, 0, 2);
+        k.put(10, 0, 3, Automation.ROBOT_ARM.get());
+        k.power(9, 0, 3);
+        // the cell, 2 blocks in front of the robot: raw iron chest, furnace (fuel loaded), ingot chest
+        k.put(8, 0, 5, Blocks.CHEST);
+        k.put(10, 0, 5, Blocks.FURNACE);
+        k.put(12, 0, 5, Blocks.CHEST);
+        lastRobot = k.at(10, 0, 3);
+        lastChestIn = k.at(8, 0, 5);
+        lastFurnace = k.at(10, 0, 5);
+        lastChestOut = k.at(12, 0, 5);
+        if (level.getBlockEntity(lastChestIn) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+            chest.setItem(0, new ItemStack(Items.RAW_IRON, 32));
+            chest.setItem(1, new ItemStack(Items.COBBLESTONE, 16));   // junk: the filter leaves it alone
+            chest.setItem(2, new ItemStack(Items.RAW_IRON, 32));
+        }
+        if (level.getBlockEntity(lastFurnace) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace)
+            furnace.setItem(1, new ItemStack(Items.COAL, 32));
+        var robot = (RobotBlockEntity) level.getBlockEntity(lastRobot);
+        var c = robot.cfg.copy();
+        c.name = "Robot 1";
+        c.address = 1;
+        c.points[0] = new RobotConfig.Point(lastChestIn, Direction.UP.get3DDataValue());
+        c.points[1] = new RobotConfig.Point(lastFurnace, Direction.UP.get3DDataValue());
+        c.points[2] = new RobotConfig.Point(lastFurnace, Direction.DOWN.get3DDataValue());
+        c.points[3] = new RobotConfig.Point(lastChestOut, Direction.UP.get3DDataValue());
+        var steps = c.program.steps[0];
+        steps[0] = new RobotProgram.Step(RobotProgram.Op.PICK, 1, "minecraft:raw_iron", 4);
+        steps[1] = new RobotProgram.Step(RobotProgram.Op.PLACE, 2, "", 0);
+        steps[2] = new RobotProgram.Step(RobotProgram.Op.PICK, 3, "", 0);
+        steps[3] = new RobotProgram.Step(RobotProgram.Op.PLACE, 4, "", 0);
+        steps[4] = new RobotProgram.Step(RobotProgram.Op.JUMP, 1, "", 0);
+        robot.setConfig(c.save());
+        k.program("robot", "ROBOT1");
+        k.hmi(4, 3, 2, DemoHmi.robot(), "ROBOT_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 5, 4);
+        k.sign(4, 7, 4);
+        k.sign(5, 13, 4);
+        k.sign(6, 15, 4);
         return k;
     }
 

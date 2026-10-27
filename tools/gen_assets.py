@@ -266,7 +266,7 @@ for blk in ("drive", "brake_resistor"):
                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"),
       {"values": [M + ":cabinet_section", M + ":patch_cabinet", M + ":hmi_panel", M + ":input_module", M + ":output_module", M + ":motor_terminal", M + ":analog_input_module", M + ":analog_output_module",
-                  M + ":light_controller", M + ":drive", M + ":brake_resistor"]})
+                  M + ":light_controller", M + ":drive", M + ":brake_resistor", M + ":robot_arm"]})
 shaped("drive", ["IGI", "CRC", "IQI"], {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot",
                                        "R": "minecraft:comparator", "Q": "minecraft:quartz"})
 shaped("brake_resistor", ["ICI", "CRC", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone"})
@@ -286,3 +286,66 @@ write(os.path.join(A, "models", "item", "module_net.json"),
                    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.8, 0.8, 0.8]},
                    "firstperson_righthand": {"rotation": [0, 160, 0], "scale": [1.2, 1.2, 1.2]}}})
 print("drive ok")
+
+
+# industrial robot arm (robot/RobotBlock): the block model is only the plinth and the J1 base (the turret and the arm are drawn
+# by the block entity renderer, client/RobotRenderer, from entity/robot.png = 4 x 4 swatches of 4 px, one flat colour each).
+# Colours follow tools/preview/robots.py: industrial orange, grey joints, black harness, a white mark.
+ORANGE, ORANGE_D, ORANGE_L = (238, 126, 20, 255), (190, 92, 14, 255), (252, 160, 56, 255)
+STEEL, DARK, MOTOR, CABLE = (132, 136, 142, 255), (68, 72, 78, 255), (92, 98, 106, 255), (28, 28, 32, 255)
+CHROME, WHITE, BLACK = (200, 206, 212, 255), (240, 240, 236, 255), (30, 32, 36, 255)
+sw = Image.new("RGBA", (16, 16))
+d = ImageDraw.Draw(sw)
+for i, col in enumerate([ORANGE, ORANGE_D, ORANGE_L, STEEL, DARK, MOTOR, CABLE, CHROME, WHITE, BLACK]):
+    d.rectangle([(i % 4) * 4, (i // 4) * 4, (i % 4) * 4 + 3, (i // 4) * 4 + 3], fill=col)
+os.makedirs(os.path.join(A, "textures", "entity"), exist_ok=True)
+sw.save(os.path.join(A, "textures", "entity", "robot.png"))
+rb = Image.new("RGBA", (16, 16), DARK)
+d = ImageDraw.Draw(rb)
+for y in range(0, 13, 4):
+    d.line([(0, y), (15, y)], fill=(54, 58, 64, 255))
+d.rectangle([0, 13, 15, 14], fill=ORANGE)
+d.line([(0, 15), (15, 15)], fill=ORANGE_D)
+for bx in (1, 13):
+    d.rectangle([bx, 1, bx + 1, 2], fill=CHROME)
+rb.save(os.path.join(A, "textures", "block", "robot_arm.png"))
+els = lambda name, a, b, tex: {"name": name, "from": a, "to": b, "faces": {f: {"texture": tex} for f in ("north", "south", "east", "west", "up", "down")}}
+write(os.path.join(A, "models", "block", "robot_arm.json"), {
+    "parent": "minecraft:block/block",
+    "textures": {"base": M + ":block/robot_arm", "particle": M + ":block/robot_arm"},
+    "elements": [els("plinth", [1, 0, 1], [15, 3, 15], "#base"), els("j1_base", [3, 3, 3], [13, 8, 13], "#base")]})
+write(os.path.join(A, "blockstates", "robot_arm.json"), {"variants": {"": {"model": M + ":block/robot_arm"}}})
+# the item shows the folded arm (upper arm up, forearm forward, gripper down), scaled down in the slot
+oe = lambda name, a, b: els(name, a, b, "#orange")
+write(os.path.join(A, "models", "item", "robot_arm.json"), {
+    "parent": "minecraft:block/block",
+    "textures": {"base": M + ":block/robot_arm", "orange": "minecraft:block/orange_concrete", "grey": "minecraft:block/gray_concrete",
+                 "steel": "minecraft:block/light_gray_concrete", "particle": M + ":block/robot_arm"},
+    "elements": [els("plinth", [1, 0, 1], [15, 3, 15], "#base"), els("j1_base", [3, 3, 3], [13, 8, 13], "#base"),
+                 oe("turret", [4, 8, 4], [12, 12, 12]), oe("yoke", [3, 11, 3], [9, 17, 13]), els("cap", [5, 12, 13], [7, 16, 14], "#grey"),
+                 oe("upper", [4, 12, 5], [8, 28, 11]), oe("elbow", [3, 26, 4], [9, 32, 12]), oe("forearm", [8, 27, 6], [27, 31, 10]),
+                 els("wrist", [26, 25, 5], [30, 33, 11], "#grey"), els("tool", [26, 15, 5], [30, 25, 11], "#orange"),
+                 els("finger_a", [26, 8, 5], [30, 16, 7], "#steel"), els("finger_b", [26, 8, 9], [30, 16, 11], "#steel")],
+    "display": {"gui": {"rotation": [30, 225, 0], "translation": [-3.5, -4.5, 0], "scale": [0.42, 0.42, 0.42]},
+                "ground": {"scale": [0.3, 0.3, 0.3]}, "fixed": {"translation": [-2, -3, 0], "scale": [0.4, 0.4, 0.4]},
+                "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
+                "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.35, 0.35, 0.35]}}})
+write(os.path.join(D, "loot_table", "blocks", "robot_arm.json"), {
+    "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":robot_arm"}],
+                                         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+# teach pendant: a handheld unit with a screen and an orange stop button
+tp = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(tp)
+d.rectangle([4, 3, 11, 14], fill=DARK, outline=BLACK)
+d.rectangle([5, 4, 10, 8], fill=(24, 44, 34, 255), outline=(70, 76, 82, 255))
+d.line([(6, 5), (9, 5)], fill=(110, 240, 150, 255))
+d.line([(6, 7), (8, 7)], fill=(110, 240, 150, 255))
+d.rectangle([6, 10, 9, 12], fill=ORANGE, outline=ORANGE_D)
+d.point([(5, 10), (10, 10), (5, 12), (10, 12)], fill=CHROME)
+d.line([(7, 2), (7, 1), (8, 0)], fill=CABLE)
+os.makedirs(os.path.join(A, "textures", "item"), exist_ok=True)
+tp.save(os.path.join(A, "textures", "item", "teach_pendant.png"))
+write(os.path.join(A, "models", "item", "teach_pendant.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": M + ":item/teach_pendant"}})
+shaped("robot_arm", ["IPI", "CDC", "IHI"], {"I": "minecraft:iron_ingot", "P": "minecraft:piston", "C": "minecraft:copper_ingot", "D": M + ":drive", "H": "minecraft:hopper"})
+shaped("teach_pendant", [" G ", "IBI", "ICI"], {"G": "minecraft:glass_pane", "I": "minecraft:iron_ingot", "B": "minecraft:stone_button", "C": "minecraft:comparator"})
+print("robot ok")

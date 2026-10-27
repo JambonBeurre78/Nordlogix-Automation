@@ -43,7 +43,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
@@ -68,7 +68,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7, E_DRIVE = 8;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7, E_DRIVE = 8, E_ROBOT = 9;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -273,6 +273,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         drawTree(g, b);
         if (view == V_HMI) drawHmi(g, b);
         else if (view == V_DRIVES) drawDrives(g, b);
+        else if (view == V_ROBOTS) drawRobots(g, b);
         else {
             drawEditor(g, b);
             drawPalette(g, b);
@@ -382,6 +383,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 2, tr("nx.mcautomation.scada"), V_SCADA, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.hmi_screens") + " [" + b.online.getList("Hmis", Tag.TAG_COMPOUND).size() + "]", V_HMI, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.drives") + " [" + b.online.getList("Drives", Tag.TAG_COMPOUND).size() + "]", V_DRIVES, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.robots") + " [" + b.online.getList("Robots", Tag.TAG_COMPOUND).size() + "]", V_ROBOTS, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -467,6 +469,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_SCADA -> tr("nx.mcautomation.scada");
             case V_HMI -> tr("nx.mcautomation.hmi_screens");
             case V_DRIVES -> tr("nx.mcautomation.drives");
+            case V_ROBOTS -> tr("nx.mcautomation.robots");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -685,6 +688,224 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " " + tr("nx.mcautomation.drive.w.current"), lx, py + 9, TEXT, false);
             button(g, x0 + 250, py - 1, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.DRIVE_TAGS, slot, 0, 0, d.getString("N")),
                     List.of(Component.translatable("nx.mcautomation.tip.drive_tags")));
+        }
+    }
+
+    // ---- robots (industrial robot arms on the bus): one config page per robot
+    private int robotSel, robotTab, robotProg;
+
+    @Nullable
+    private CompoundTag robotTag(LaptopBlockEntity b) {
+        ListTag l = b.online.getList("Robots", Tag.TAG_COMPOUND);
+        return l.isEmpty() ? null : l.getCompound(Math.max(0, Math.min(robotSel, l.size() - 1)));
+    }
+
+    /** Edits the selected robot's parameters (checked on the server too), here at once so the page does not flicker. */
+    private void robotSet(java.util.function.Consumer<com.jambonbeurre78.automation.robot.RobotConfig> f) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : robotTag(b);
+        if (d == null) return;
+        var c = new com.jambonbeurre78.automation.robot.RobotConfig();
+        c.load(d.getCompound("Cfg"));
+        f.accept(c);
+        c.clamp();
+        d.put("Cfg", c.save());
+        PacketDistributor.sendToServer(new com.jambonbeurre78.automation.robot.RobotPayload(BlockPos.of(d.getLong("Pos")),
+                com.jambonbeurre78.automation.robot.RobotPayload.CONFIG, 0, c.save()));
+    }
+
+    private void robotKey(int kind, int a) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : robotTag(b);
+        if (d != null) PacketDistributor.sendToServer(new com.jambonbeurre78.automation.robot.RobotPayload(BlockPos.of(d.getLong("Pos")), kind, a, new CompoundTag()));
+    }
+
+    /** Field ids: 0 name, 1 device number, 2 move ticks, 3 speed %; 100 + 10 point + (0 x, 1 y, 2 z); 200 + 4 step + (1 argument, 2 filter, 3 count). */
+    private void robotCommit(int id, String t) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : robotTag(b);
+        if (d == null) return;
+        BlockPos base = BlockPos.of(d.getLong("Pos"));
+        if (id == 0) robotSet(c -> c.name = t.trim());
+        else if (id == 1) robotSet(c -> c.address = parseInt(t, c.address));
+        else if (id == 2) robotSet(c -> c.moveTicks = parseInt(t, c.moveTicks));
+        else if (id == 3) robotSet(c -> c.overridePct = parseInt(t, c.overridePct));
+        else if (id >= 100 && id < 200) {
+            int pt = (id - 100) / 10, axis = (id - 100) % 10;
+            robotSet(c -> {
+                var p = c.points[pt] != null ? c.points[pt] : new com.jambonbeurre78.automation.robot.RobotConfig.Point(base, com.jambonbeurre78.automation.robot.RobotConfig.GROUND);
+                int x = p.pos().getX(), y = p.pos().getY(), z = p.pos().getZ();
+                if (axis == 0) x = parseInt(t, x);
+                else if (axis == 1) y = parseInt(t, y);
+                else z = parseInt(t, z);
+                c.points[pt] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(new BlockPos(x, y, z), p.side());
+            });
+        } else if (id >= 200 && id < 264) {
+            int st = (id - 200) / 4, f = (id - 200) % 4, pr = robotProg;
+            robotSet(c -> {
+                var step = c.program.steps[pr][st];
+                if (f == 1) step.arg = parseInt(t, step.arg);
+                else if (f == 2) step.filter = t.trim();
+                else if (f == 3) step.count = parseInt(t, step.count);
+            });
+        }
+    }
+
+    private void rfield(GuiGraphics g, int x, int y, int w, int id, String shown, String raw, @Nullable IntConsumer cycle, String tipKey) {
+        if (editKind == E_ROBOT && editIndex == id) {
+            drawEditField(g, x, y - 1, x + w, true);
+            return;
+        }
+        field(g, x, y, w, shown, TEXT, false, k -> {
+            if (cycle != null) cycle.accept(k == 1 ? -1 : 1);
+            else startEdit(E_ROBOT, id, raw);
+        }, null, List.of(Component.translatable(tipKey)));
+    }
+
+    private void drawRobots(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0, x1 = PAL_X1, y0 = PANE_Y0, y1 = INSP_Y1;
+        panel(g, x0, y0, x1, y1, tr("nx.mcautomation.project") + " > " + tr("nx.mcautomation.robots"));
+        ListTag robots = b.online.getList("Robots", Tag.TAG_COMPOUND);
+        int y = y0 + 12;
+        if (robots.isEmpty()) {
+            int ly = y + 4;
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_robot"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        robotSel = Math.max(0, Math.min(robotSel, robots.size() - 1));
+        int cx = x0 + 3;
+        for (int i = 0; i < robots.size(); i++) {
+            CompoundTag d = robots.getCompound(i);
+            String n = d.getString("N") + (d.getInt("Slot") >= 0 ? "  #" + (d.getInt("Slot") + 1) : "");
+            int w = font.width(n) + 8;
+            boolean on = i == robotSel;
+            fill(g, cx, y, cx + w, y + 11, on ? SEL : WHITE);
+            frame(g, cx, y, cx + w, y + 11, on ? FALSE_C : EDGE);
+            text(g, n, cx + 4, y + 2, TEXT);
+            final int idx = i;
+            hit(cx, y, cx + w, y + 11, k -> { commitEdit(); robotSel = idx; }, null, List.of(Component.translatable("nx.mcautomation.tip.robot_select")));
+            cx += w + 3;
+        }
+        CompoundTag d = robots.getCompound(robotSel);
+        var c = new com.jambonbeurre78.automation.robot.RobotConfig();
+        c.load(d.getCompound("Cfg"));
+        BlockPos base = BlockPos.of(d.getLong("Pos"));
+        int st = d.getInt("Status"), code = st >> 8 & 0xFF;
+        // live line: state, step, program, held item, energy
+        y += 14;
+        String state = code != 0 ? tr("nx.mcautomation.robot.fault." + code) : (st & 4) != 0 ? tr("nx.mcautomation.robot.state.done")
+                : (st & 16) != 0 ? tr("nx.mcautomation.robot.state.waiting") : (st & 2) != 0 ? tr("nx.mcautomation.robot.state.running") : tr("nx.mcautomation.robot.state.ready");
+        text(g, state, x0 + 6, y, code != 0 ? RED : (st & 2) != 0 ? 0xFF108838 : TEXT);
+        small(g, tr("nx.mcautomation.robot.step") + " " + d.getInt("Step") + "   " + tr("nx.mcautomation.robot.program") + " " + (d.getInt("Prog") + 1) + "   "
+                + (d.getInt("Held") > 0 ? d.getInt("Held") + "x " + d.getString("HeldName") : tr("nx.mcautomation.robot.empty")) + "   " + d.getInt("Energy") + " FE   "
+                + (d.getBoolean("Net") ? tr("nx.mcautomation.robot.plc") : tr("nx.mcautomation.robot.local")), x0 + 6 + font.width(state) + 8, y + 1, GREY, false);
+        // sub pages
+        y += 12;
+        String[] tabs = {"setup", "points", "programs"};
+        int bx = x0 + 4;
+        for (int i = 0; i < tabs.length; i++) {
+            final int ti = i;
+            bx = button(g, bx, y, tr("nx.mcautomation.robot.tab." + tabs[i]), true, robotTab == i, () -> { commitEdit(); robotTab = ti; }, null);
+        }
+        if (robotTab == 2) {
+            bx += 10;
+            for (int i = 0; i < com.jambonbeurre78.automation.robot.RobotProgram.PROGRAMS; i++) {
+                final int pi = i;
+                bx = button(g, bx, y, "P" + (i + 1), true, robotProg == i, () -> { commitEdit(); robotProg = pi; }, List.of(Component.translatable("nx.mcautomation.tip.robot_prog")));
+            }
+        }
+        y += 16;
+        int lx = x0 + 6;
+        if (robotTab == 0) {
+            int fx = x0 + 90, fw = 90, ry = y;
+            String[] labels = {"name", "address", "ticks", "speed", "control"};
+            for (int i = 0; i < labels.length; i++) small(g, tr("nx.mcautomation.robot.p." + labels[i]), lx, ry + 12 * i + 1, TEXT, false);
+            rfield(g, fx, ry, fw, 0, c.name.isEmpty() ? "(" + d.getString("N") + ")" : c.name, c.name, null, "nx.mcautomation.tip.robot_name");
+            rfield(g, fx, ry + 12, fw, 1, c.address == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.address), String.valueOf(c.address), null, "nx.mcautomation.tip.robot_address");
+            rfield(g, fx, ry + 24, fw, 2, c.moveTicks + " t  (" + secs(c.moveTicks) + ")", String.valueOf(c.moveTicks), null, "nx.mcautomation.tip.robot_ticks");
+            rfield(g, fx, ry + 36, fw, 3, c.overridePct + " %", String.valueOf(c.overridePct), null, "nx.mcautomation.tip.robot_speed");
+            rfield(g, fx, ry + 48, fw, 4, tr("nx.mcautomation.robot.ctrl." + c.control), "", dd -> robotSet(q -> q.control = Math.floorMod(q.control + dd, 2)), "nx.mcautomation.tip.robot_control");
+            int ky = ry + 66;
+            small(g, tr("nx.mcautomation.robot.keypad"), lx, ky + 1, GREY, false);
+            int kx = x0 + 44;
+            kx = button(g, kx, ky - 2, tr(d.getBoolean("KRun") ? "nx.mcautomation.robot.stop" : "nx.mcautomation.robot.run"), true, d.getBoolean("KRun"),
+                    () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_RUN, d.getBoolean("KRun") ? 0 : 1), List.of(Component.translatable("nx.mcautomation.tip.robot_keyrun")));
+            kx = button(g, kx, ky - 2, tr("nx.mcautomation.robot.do_step"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_STEP, 0),
+                    List.of(Component.translatable("nx.mcautomation.tip.robot_step")));
+            kx = button(g, kx, ky - 2, tr("nx.mcautomation.drive.reset"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_RESET, 0), null);
+            button(g, kx, ky - 2, tr("nx.mcautomation.robot.next_prog"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_PROGRAM, d.getInt("Prog") + 1), null);
+            int slot = d.getInt("Slot"), py = ky + 16;
+            if (slot < 0) {
+                small(g, b.online.getInt("NetSlots") <= 0 ? tr("nx.mcautomation.drive.no_card") : tr("nx.mcautomation.drive.no_slot"), lx, py, ORANGE, false);
+            } else {
+                small(g, tr("nx.mcautomation.drive.process") + "  %QW" + com.jambonbeurre78.automation.drive.DriveBus.qwControl(slot) + " " + tr("nx.mcautomation.drive.w.control")
+                        + ", %QW" + com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(slot) + " " + tr("nx.mcautomation.robot.w.override"), lx, py, TEXT, false);
+                small(g, "%IW" + com.jambonbeurre78.automation.drive.DriveBus.iwStatus(slot) + " " + tr("nx.mcautomation.drive.w.status")
+                        + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(slot) + " " + tr("nx.mcautomation.robot.w.step")
+                        + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " " + tr("nx.mcautomation.robot.w.held"), lx, py + 9, TEXT, false);
+                button(g, x0 + 250, py - 1, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.ROBOT_TAGS, slot, 0, 0, d.getString("N")),
+                        List.of(Component.translatable("nx.mcautomation.tip.robot_tags")));
+            }
+            small(g, tr("nx.mcautomation.robot.setup_help"), lx, py + 24, GREY, false);
+        } else if (robotTab == 1) {
+            String[] sides = {"down", "up", "north", "south", "west", "east", "ground"};
+            small(g, tr("nx.mcautomation.robot.points_help"), lx, y - 1, GREY, false);
+            y += 9;
+            for (int i = 0; i < com.jambonbeurre78.automation.robot.RobotConfig.POINTS; i++) {
+                int ry = y + i * 13;
+                var p = c.points[i];
+                final int pi = i;
+                small(g, "P" + (i + 1), lx, ry + 1, TEXT, false);
+                rfield(g, x0 + 26, ry, 40, 100 + i * 10, p == null ? "-" : String.valueOf(p.pos().getX()), String.valueOf(p == null ? base.getX() : p.pos().getX()), null, "nx.mcautomation.tip.robot_point");
+                rfield(g, x0 + 69, ry, 30, 101 + i * 10, p == null ? "-" : String.valueOf(p.pos().getY()), String.valueOf(p == null ? base.getY() : p.pos().getY()), null, "nx.mcautomation.tip.robot_point");
+                rfield(g, x0 + 102, ry, 40, 102 + i * 10, p == null ? "-" : String.valueOf(p.pos().getZ()), String.valueOf(p == null ? base.getZ() : p.pos().getZ()), null, "nx.mcautomation.tip.robot_point");
+                rfield(g, x0 + 146, ry, 56, 1000 + i, p == null ? "-" : tr("nx.mcautomation.robot.side." + sides[p.side()]), "",
+                        dd -> robotSet(q -> {
+                            var pp = q.points[pi] != null ? q.points[pi] : new com.jambonbeurre78.automation.robot.RobotConfig.Point(base, com.jambonbeurre78.automation.robot.RobotConfig.GROUND);
+                            q.points[pi] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7));
+                        }), "nx.mcautomation.tip.robot_side");
+                if (p != null) {
+                    boolean ok = com.jambonbeurre78.automation.robot.RobotConfig.inReach(base, p.pos());
+                    int bx2 = button(g, x0 + 206, ry - 1, "x", true, false, () -> robotSet(q -> q.points[pi] = null), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
+                    small(g, (p.pos().getX() - base.getX()) + ", " + (p.pos().getY() - base.getY()) + ", " + (p.pos().getZ() - base.getZ()) + "  "
+                            + tr(ok ? "nx.mcautomation.robot.in_reach" : "nx.mcautomation.robot.out_reach"), bx2 + 4, ry + 1, ok ? 0xFF108838 : RED, false);
+                }
+            }
+        } else {
+            var prog = c.program.steps[robotProg];
+            boolean live = d.getInt("Prog") == robotProg;
+            for (int i = 0; i < com.jambonbeurre78.automation.robot.RobotProgram.STEPS; i++) {
+                int ry = y + i * 10 - 3;
+                var sp = prog[i];
+                final int si = i;
+                boolean cur = live && d.getInt("Pc") == i && (d.getInt("Step") > 0);
+                if (cur) fill(g, x0 + 2, ry - 1, x0 + 17, ry + 9, SEL);
+                small(g, (cur ? ">" : "") + (i + 1), lx - 2, ry + 1, cur ? TEXT : GREY, false);
+                rfield(g, x0 + 20, ry, 76, 1100 + i, tr("nx.mcautomation.robot.op." + sp.op.name().toLowerCase(java.util.Locale.ROOT)), "",
+                        dd -> robotSet(q -> {
+                            var o = com.jambonbeurre78.automation.robot.RobotProgram.Op.values();
+                            var step = q.program.steps[robotProg][si];
+                            step.op = o[Math.floorMod(step.op.ordinal() + dd, o.length)];
+                            if (step.arg == 0) step.arg = 1;
+                            step.clamp();
+                        }), "nx.mcautomation.tip.robot_op");
+                String arg = switch (sp.op) {
+                    case PICK, PLACE -> "P" + sp.arg;
+                    case WAIT_INPUT -> "in " + sp.arg;
+                    case WAIT_TICKS -> sp.arg + " t";
+                    case JUMP -> "-> " + sp.arg;
+                    default -> "";
+                };
+                boolean hasArg = !arg.isEmpty();
+                if (hasArg) rfield(g, x0 + 100, ry, 34, 200 + i * 4 + 1, arg, String.valueOf(sp.arg), null, "nx.mcautomation.tip.robot_arg");
+                if (sp.op == com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK) {
+                    rfield(g, x0 + 138, ry, 170, 200 + i * 4 + 2, sp.filter.isEmpty() ? tr("nx.mcautomation.robot.any") : sp.filter, sp.filter, null, "nx.mcautomation.tip.robot_filter");
+                    rfield(g, x0 + 312, ry, 34, 200 + i * 4 + 3, sp.count == 0 ? tr("nx.mcautomation.robot.stack") : "x" + sp.count, String.valueOf(sp.count), null, "nx.mcautomation.tip.robot_count");
+                }
+            }
         }
     }
 
@@ -2232,7 +2453,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     {"CTU", "c1(CU := , R := , PV := 10);"}, {"CTD", "c2(CD := , LD := , PV := 10);"}, {"CTUD", "c3(CU := , CD := , R := , LD := , PV := 10);"},
                     {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"},
                     {"PID", "pid1(PV := , SP := , KP := 1.0, TI := 10.0, MIN := 0.0, MAX := 100.0);"}, {"BLINK", "bl1(ENABLE := , TIMEHIGH := T#500ms, TIMELOW := T#500ms);"},
-                    {"DRIVE_CTRL", "drv1(RUN := , REVERSE := FALSE, RESET := FALSE, PRESET := 0, STATUS := %IW8);"}},
+                    {"DRIVE_CTRL", "drv1(RUN := , REVERSE := FALSE, RESET := FALSE, PRESET := 0, STATUS := %IW8);"},
+                    {"ROBOT_CTRL", "rob1(RUN := , RESET := FALSE, PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);"}},
             {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD **", " MOD "}, {"ABS SQRT", "ABS()"}, {"SIN COS LN EXP", "SIN()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
                     {"GT LT chain", "LT(a, b, c)"}, {"NORM_X", "NORM_X(MIN := 0.0, VALUE := x, MAX := 100.0)"}, {"SCALE_X", "SCALE_X(MIN := 0.0, VALUE := x, MAX := 100.0)"},
@@ -2379,6 +2601,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (editKind == E_DRIVE) {
             editKind = 0;
             driveCommit(editIndex, edit.toString());
+            return;
+        }
+        if (editKind == E_ROBOT) {
+            editKind = 0;
+            robotCommit(editIndex, edit.toString());
             return;
         }
         if (editKind == E_BOX) {

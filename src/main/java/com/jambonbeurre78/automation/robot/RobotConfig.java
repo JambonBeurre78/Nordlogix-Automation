@@ -1,0 +1,100 @@
+package com.jambonbeurre78.automation.robot;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+
+import javax.annotation.Nullable;
+
+/**
+ * The parameters of a robot (its config page in NX Studio): name, device number on the network card, speed, who commands it,
+ * the 8 taught points and the 4 programs.
+ */
+public final class RobotConfig {
+    public static final int POINTS = 8, MAX_ADDRESS = 8, GROUND = 6;
+    /** Control: the PLC when the network card reaches it, or only the keypad / pendant. */
+    public static final int CTRL_AUTO = 0, CTRL_KEYPAD = 1;
+
+    /** A taught point: a block and the face its inventory is used from (a Direction's ordinal), or GROUND = pick up / drop at that cell. */
+    public record Point(BlockPos pos, int side) {
+        public CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("X", pos.getX());
+            t.putInt("Y", pos.getY());
+            t.putInt("Z", pos.getZ());
+            t.putInt("S", side);
+            return t;
+        }
+    }
+
+    public String name = "";
+    /** Device number 1..8 (a slot of the network card, shared with the drives); 0 = the next free one, by position. */
+    public int address = 0;
+    /** Ticks of one move at 100 %, and the speed (%) used when the PLC gives no override word. */
+    public int moveTicks = 20, overridePct = 100;
+    public int control = CTRL_AUTO;
+    public final Point[] points = new Point[POINTS];
+    public final RobotProgram program = new RobotProgram();
+
+    /** Reach: within 3 blocks (centre to centre, horizontally) and from 1 below to 3 above the base block; not the base itself. */
+    public static boolean inReach(BlockPos base, BlockPos p) {
+        int dx = p.getX() - base.getX(), dz = p.getZ() - base.getZ(), dy = p.getY() - base.getY();
+        return dx * dx + dz * dz <= 9 && dy >= -1 && dy <= 3 && !(dx == 0 && dz == 0 && dy <= 0);
+    }
+
+    public static int clampTicks(int v) { return Math.max(4, Math.min(200, v)); }
+
+    public static int clampPct(int v) { return Math.max(10, Math.min(300, v)); }
+
+    public void clamp() {
+        if (name == null) name = "";
+        name = name.length() > 24 ? name.substring(0, 24) : name;
+        address = Math.max(0, Math.min(MAX_ADDRESS, address));
+        moveTicks = clampTicks(moveTicks);
+        overridePct = clampPct(overridePct);
+        control = Math.max(CTRL_AUTO, Math.min(CTRL_KEYPAD, control));
+        for (int i = 0; i < POINTS; i++)
+            if (points[i] != null && (points[i].side < 0 || points[i].side > GROUND)) points[i] = new Point(points[i].pos, GROUND);
+        program.clamp();
+    }
+
+    @Nullable
+    public Point point(int n) { return n >= 1 && n <= POINTS ? points[n - 1] : null; }
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putString("Name", name);
+        t.putInt("Addr", address);
+        t.putInt("Ticks", moveTicks);
+        t.putInt("Ovr", overridePct);
+        t.putInt("Ctrl", control);
+        ListTag pts = new ListTag();
+        for (Point p : points) pts.add(p == null ? new CompoundTag() : p.save());
+        t.put("Points", pts);
+        t.put("Prog", program.save());
+        return t;
+    }
+
+    public void load(CompoundTag t) {
+        RobotConfig d = new RobotConfig();
+        name = t.contains("Name") ? t.getString("Name") : d.name;
+        address = t.contains("Addr") ? t.getInt("Addr") : d.address;
+        moveTicks = t.contains("Ticks") ? t.getInt("Ticks") : d.moveTicks;
+        overridePct = t.contains("Ovr") ? t.getInt("Ovr") : d.overridePct;
+        control = t.contains("Ctrl") ? t.getInt("Ctrl") : d.control;
+        ListTag pts = t.getList("Points", Tag.TAG_COMPOUND);
+        for (int i = 0; i < POINTS; i++) {
+            CompoundTag p = i < pts.size() ? pts.getCompound(i) : new CompoundTag();
+            points[i] = p.contains("X") ? new Point(new BlockPos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")), p.getInt("S")) : null;
+        }
+        program.load(t.getList("Prog", Tag.TAG_COMPOUND));
+        clamp();
+    }
+
+    public RobotConfig copy() {
+        RobotConfig c = new RobotConfig();
+        c.load(save());
+        return c;
+    }
+}

@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.25.0-proto** (playable prototype).
+**0.27.0-proto** (playable prototype).
 
 ## Features
 
@@ -29,6 +29,13 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   block; *Create tags* in the page. A short decel ramp trips the drive (overvoltage) unless a **braking resistor** block touches it or
   it is regenerative; with the MDG `MotorBrake` API the real motor is braked. The VF-1 drive card (D0-D7) still works (legacy, no recipe).
   See `docs/DRIVES.md`.
+- **Industrial robots (0.27)**: the **RA-6 robot arm** (one block, animated arm) picks items from an inventory or the ground and places them
+  in another one within 3 blocks: machine tending (load a furnace or a machine, unload its output), palletizing, sorting by item or tag filter, feeding a
+  belt. Up to 8 points taught with the **teach pendant** (right click the robot, sneak + right click a block face) and 4 programs of 16 steps
+  (`PICK` with filter and count, `PLACE`, `WAIT_INPUT`, `WAIT_TICKS`, `JUMP`, `END`), a default program (pick P1, place P2). Standalone (base,
+  pendant) or by a PLC through the NET card, in the same 8 slots as the drives: control `%QW8+2n` (run, reset, program, step, inputs), speed
+  override `%QW9+2n`, status `%IW8+3n`, step `%IW9+3n`, items held `%IW10+3n`; `ROBOT_CTRL` ST block; a *Robots* section in NX Studio. FE per move,
+  faults (reach, no inventory, no energy...). See `docs/ROBOTS.md`.
 - **Multiplayer**: the player who places a cabinet owns the PLC; `/plc lock` restricts RUN / STOP, download, drive and value
   writes and the rack to the owner, the owner's team and operators (others can still look); `/plc unlock`, `/plc owner`. Uploads
   and edits are size checked and rate limited.
@@ -40,7 +47,7 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
 - **Electrotechnics** (hand-wired control panels): set aside in 0.26 and removed from the mod; the code stays on the `electrotech`
   branch for a later redesign.
-- **Guided demos** (`/mca demo`, op): six small working installations placed north of you, to learn in order, each with numbered step
+- **Guided demos** (`/mca demo`, op): seven small working installations placed north of you, to learn in order, each with numbered step
   signs, a chat tutorial (goal, steps, a "try changing" exercise, a clickable link to the next lesson), a commented program already in RUN
   and a laptop with the project open. `/mca demo` lists them; a demo-only *Demo Power Source* block gives them infinite FE.
   1. `basics` - PSU + CPU + DI-8 + DO-8: start/stop latch (self-hold) with a lever, a lamp and a TON blinker (ladder).
@@ -49,6 +56,8 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   4. `analog` - AI-4 (hopper + comparator, daylight sensor) scaled 0-15 to 0-100 % with NORM_X / SCALE_X, HMI bar, AQ-4 to a 15 lamp bar.
   5. `drive_keypad` - a VF-2 drive without a PLC: keypad run / stop / presets, an MDG motor (or a Create creative motor), config page.
   6. `drive` - a drive on the PLC through a NET card (`DRIVE_CTRL`), HMI start / stop / reset / preset / speed, braking resistor.
+
+  7. `robot` - an RA-6 robot arm tends a furnace between two chests, run by the PLC through the NET card (`ROBOT_CTRL`), HMI start / stop / reset and an ingot counter.
 
   Also `w50_kit` and `refinery_plant` (MDG). The lessons are written up in `docs/TUTORIALS.md`.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
@@ -59,12 +68,12 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 `./gradlew build` (jar in `build/libs`), `./gradlew test` (unit tests of the PLC engine, the scales, the lang files),
 `./gradlew runGameTestServer` (add `-Pcreate=true -Pmdg=<mdg jar>` to run the MDG motor tests; game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
-`docs/TEST_GUIDE.md` (`/mca demo` lists the ready installations: six lessons, `w50_kit`, `refinery_plant`).
+`docs/TEST_GUIDE.md` (`/mca demo` lists the ready installations: seven lessons, `w50_kit`, `refinery_plant`).
 
 ## Documentation
 
 `docs/CONCEPT.md` (game design, in French), `docs/AVIS_CONCEPT.md` (review, in French), `docs/AI_PROGRAMMING.md`, `docs/ST_LANGUAGE.md`,
-`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/TUTORIALS.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
+`docs/COMPUTERCRAFT.md`, `docs/DRIVES.md`, `docs/ROBOTS.md`, `docs/TUTORIALS.md`, `docs/TEST_GUIDE.md`. `preview/` holds early concept renders made by `tools/preview/`.
 
 ## Credits
 
@@ -73,5 +82,10 @@ Hand-wired control panels idea: Ratrix1234 (Discord).
 
 ## Changelog
 
+- **0.27.0-proto**: industrial robots (lot 1): RA-6 robot arm block with an animated renderer, teach pendant, 8 taught points, 4 programs of 16 steps
+  (pick with filter / count, place, waits, jump, end), FE per move and faults, control by the base / pendant or by a PLC through the NET card (shared
+  slots with the drives, `ROBOT_CTRL`), *Robots* pages in NX Studio, Jade, recipes, lesson 7 `/mca demo robot`, `docs/ROBOTS.md`. The network card now serves
+  drives and robots through a common `BusDevice`.
+- **0.26.0-proto**: hand-wired control panels (electrotech) set aside: code kept on the `electrotech` branch, removed from main.
 - **0.25.0-proto**: `/mca demo` tutorial lessons (`basics`, `counter`, `traffic`, `analog`, `drive_keypad`, `drive`) with step signs, chat tutorial,
   commented programs, HMI pages and a laptop; demo-only Demo Power Source block; `/mca demo` without argument lists the demos (translated).

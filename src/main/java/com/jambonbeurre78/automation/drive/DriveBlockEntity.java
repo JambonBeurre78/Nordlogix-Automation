@@ -21,7 +21,7 @@ import java.util.Set;
  * setting) and is commanded by its keypad, by redstone or over the bus by the network card of a PLC (cyclic control and setpoint
  * words in, status, speed and current out). Its parameters are on its own config page in NX Studio.
  */
-public class DriveBlockEntity extends GridBlockEntity {
+public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
     public static final int CAPACITY = 20_000;
 
     public final DriveConfig cfg = new DriveConfig();
@@ -66,11 +66,16 @@ public class DriveBlockEntity extends GridBlockEntity {
     }
 
     // ---- bus (called by the network card each PLC scan)
+    @Override
     public void busWrite(int control, int setpoint) {
         ctrl = control;
         word = setpoint;
         busTick = level == null ? 0 : level.getGameTime();
     }
+
+    @Override public int busAddress() { return cfg.address; }
+
+    @Override public int busWord(int i) { return i == 0 ? statusWord() : i == 1 ? speedWord() : currentWord(); }
 
     public boolean networked() {
         return level != null && level.getGameTime() - busTick <= 3;

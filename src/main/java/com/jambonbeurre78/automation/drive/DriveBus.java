@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * The network card's view of the drives on the bus: each drive gets a slot (device number - 1) of the card(s). Words per slot:
+ * The network card's view of the drives and robots on the bus: each drive gets a slot (device number - 1) of the card(s). Words per slot:
  * %QW(8+2k) control word, %QW(8+2k+1) setpoint word; %IW(8+3k) status word, %IW(8+3k+1) actual speed (rpm), %IW(8+3k+2)
  * current (FE/t). {@link #FIRST_WORD} is where the cyclic data starts, after the 8 analog channels.
  */
@@ -25,17 +25,17 @@ public final class DriveBus {
     public static int iwCurrent(int slot) { return FIRST_WORD + 3 * slot + 2; }
 
     /** The drive of each slot (null = empty): configured device numbers first (the first by position wins a number), then the others in order. */
-    public static <D extends DriveBlockEntity> List<D> assign(List<D> drives, int slots) {
+    public static <D extends BusDevice> List<D> assign(List<D> drives, int slots) {
         List<D> sorted = new ArrayList<>(drives);
-        sorted.sort(Comparator.comparing(DriveBlockEntity::getBlockPos));
+        sorted.sort(Comparator.comparing(BusDevice::getBlockPos));
         List<D> map = new ArrayList<>();
         for (int i = 0; i < slots; i++) map.add(null);
         for (D d : sorted) {
-            int a = d.cfg.address;
+            int a = d.busAddress();
             if (a >= 1 && a <= slots && map.get(a - 1) == null) map.set(a - 1, d);
         }
         for (D d : sorted) {
-            if (map.contains(d) || d.cfg.address != 0) continue;
+            if (map.contains(d) || d.busAddress() != 0) continue;
             int free = map.indexOf(null);
             if (free >= 0) map.set(free, d);
         }

@@ -173,4 +173,24 @@ final class DemoHmi {
         e(a, HmiConfig.TREND, 6, 88, 94, 34, "Speed rpm", "Speed_Rpm").putInt("C", GREEN);
         return finish(screens);
     }
+
+    /** Lesson 7 (robot on the NET card), 3 x 2 panels. */
+    static CompoundTag robot() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Robot 1");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "ROBOT 1  (RA-6 on the NET card)", "").putInt("C", INK);
+        e(a, HmiConfig.BUTTON, 6, 28, 44, 16, "Start", "HMI_Start").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 54, 28, 44, 16, "Stop", "HMI_Stop").putInt("C", RED);
+        e(a, HmiConfig.BUTTON, 102, 28, 44, 16, "Reset", "HMI_Reset").putInt("C", ORANGE);
+        e(a, HmiConfig.LABEL, 6, 52, 40, 8, "Step", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 50, 52, 12, "of 5", "Step_No");
+        e(a, HmiConfig.LABEL, 6, 70, 40, 8, "Ingots", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 68, 52, 12, "done", "Parts");
+        e(a, HmiConfig.LAMP, 106, 50, 80, 9, "Running", "Rob_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 106, 61, 80, 9, "Waiting", "Rob_Waiting").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 106, 72, 80, 9, "Holding", "Rob_Holding").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 106, 83, 80, 9, "Fault", "Rob_Fault").putInt("C", RED);
+        e(a, HmiConfig.TREND, 6, 88, 94, 34, "Ingots", "Parts").putInt("C", GREEN);
+        return finish(screens);
+    }
 }

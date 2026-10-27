@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     private Config() {}
 
-    public static final int DEF_MAX_PLC = 4, DEF_FE_PER_AMP = 2, DEF_DRIVE_FE = 32, DEF_BUFFER = 2_000_000, DEF_POE = 4096,
+    public static final int DEF_MAX_PLC = 4, DEF_FE_PER_AMP = 2, DEF_DRIVE_FE = 32, DEF_ROBOT_FE = 40, DEF_BUFFER = 2_000_000, DEF_POE = 4096,
             DEF_SYNC_WATCHED = 2, DEF_SYNC_IDLE = 20, DEF_LAPTOP_SYNC = 4, DEF_ST_STEPS = 50_000, DEF_ST_MS = 5,
             DEF_PAYLOAD = 400_000, DEF_COOLDOWN = 10, DEF_HMI_SYNC = 10, DEF_ACTIONS = 60, DEF_RUNGS = 60, DEF_COLS = 8, DEF_BLOCKS = 32;
 
@@ -20,6 +20,8 @@ public final class Config {
             .defineInRange("fePerAmpere", DEF_FE_PER_AMP, 0, 10_000);
     private static final ModConfigSpec.IntValue DRIVE_FE = B.comment("FE per tick a variable speed drive draws at full speed")
             .defineInRange("driveFe", DEF_DRIVE_FE, 0, 100_000);
+    private static final ModConfigSpec.IntValue ROBOT_FE = B.comment("FE one move of an industrial robot costs (at 100 % speed)")
+            .defineInRange("robotMoveFe", DEF_ROBOT_FE, 0, 100_000);
     private static final ModConfigSpec.IntValue BUFFER = B.comment("FE buffer of a cabinet")
             .defineInRange("cabinetBuffer", DEF_BUFFER, 1_000, 1_000_000_000);
     private static final ModConfigSpec.IntValue POE = B.comment("FE per tick a network adapter hands to the machine it faces (PoE)")
@@ -59,6 +61,7 @@ public final class Config {
     public static int maxPlc() { return get(MAX_PLC, DEF_MAX_PLC); }
     public static int fePerAmp() { return get(FE_PER_AMP, DEF_FE_PER_AMP); }
     public static int driveFe() { return get(DRIVE_FE, DEF_DRIVE_FE); }
+    public static int robotFe() { return get(ROBOT_FE, DEF_ROBOT_FE); }
     public static int buffer() { return get(BUFFER, DEF_BUFFER); }
     public static int poe() { return get(POE, DEF_POE); }
     public static int syncWatched() { return get(SYNC_WATCHED, DEF_SYNC_WATCHED); }

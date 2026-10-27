@@ -125,6 +125,23 @@ projects["drive"] = {
     "blocks": [block("DRIVE1", st("drive"))],
 }
 
+projects["robot"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_Reset", "%M0.2", "HMI reset (fault, count)"),
+        tag("Rob_Running", "%M1.0", "robot status bit 1"),
+        tag("Rob_Waiting", "%M1.1", "robot status bit 4"),
+        tag("Rob_Holding", "%M1.2", "robot status bit 5"),
+        tag("Rob_Fault", "%M1.3", "robot status bit 3"),
+        tag("Step_No", "%MW0", "program step 1..5"),
+        tag("Parts", "%MW1", "ingots delivered"),
+    ],
+    "networks": [call("ROBOT1")],
+    "blocks": [block("ROBOT1", st("robot"))],
+}
+
 os.makedirs(OUT, exist_ok=True)
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:

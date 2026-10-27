@@ -157,7 +157,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -324,6 +324,24 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                         Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(a)),
                         Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(a))};
                 String[] names = {"_Control", "_Setpoint", "_Status", "_Speed", "_Current"};
+                for (int i = 0; i < ops.length; i++) {
+                    String n = base + names[i];
+                    Integer other = p.findTag(n);
+                    if (other != null && other != ops[i]) continue;
+                    if (!p.tags.containsKey(ops[i]) && p.tags.size() >= Plc.MAX_TAGS) break;
+                    p.tags.put(ops[i], new String[]{n, p.tagComment(ops[i])});
+                }
+            }
+            case ROBOT_TAGS -> {
+                // the cyclic words of network card slot a as named tags (name = the text, or ROBOTn)
+                if (a < 0 || a >= com.jambonbeurre78.automation.drive.DriveBus.MAX_SLOTS) return;
+                String base = Plc.clean(text).replace(' ', '_');
+                if (base.isEmpty()) base = "Robot" + (a + 1);
+                int[] ops = {Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwControl(a)),
+                        Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwStatus(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(a))};
+                String[] names = {"_Control", "_Override", "_Status", "_Step"};
                 for (int i = 0; i < ops.length; i++) {
                     String n = base + names[i];
                     Integer other = p.findTag(n);
@@ -742,7 +760,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             all.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.drive.DriveBlockEntity::getBlockPos));
             SectionBlockEntity dh = head();
             int slots = dh == null ? 0 : dh.hardware().netSlots;
-            var map = com.jambonbeurre78.automation.drive.DriveBus.assign(all, Math.max(slots, 0));
+            List<com.jambonbeurre78.automation.robot.RobotBlockEntity> bots = new java.util.ArrayList<>();
+            for (var r : grid().getMachines(com.jambonbeurre78.automation.robot.RobotBlockEntity.class)) if (!r.isRemoved()) bots.add(r);
+            bots.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.robot.RobotBlockEntity::getBlockPos));
+            List<com.jambonbeurre78.automation.drive.BusDevice> bus = new java.util.ArrayList<>(all);
+            bus.addAll(bots);
+            var map = com.jambonbeurre78.automation.drive.DriveBus.assign(bus, Math.max(slots, 0));
             t.putInt("NetSlots", slots);
             for (int i = 0; i < all.size(); i++) {
                 var d = all.get(i);
@@ -767,6 +790,26 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 drvs.add(c);
             }
             t.put("Drives", drvs);
+            ListTag robs = new ListTag();
+            for (int i = 0; i < bots.size(); i++) {
+                var r = bots.get(i);
+                CompoundTag c = new CompoundTag();
+                c.putLong("Pos", r.getBlockPos().asLong());
+                c.putString("N", r.cfg.name.isEmpty() ? "ROBOT_" + (i + 1) : r.cfg.name);
+                c.put("Cfg", r.cfg.save());
+                c.putInt("Slot", map.indexOf(r));
+                c.putInt("Status", r.statusWord());
+                c.putInt("Step", r.logic.stepWord());
+                c.putInt("Prog", r.program());
+                c.putInt("Energy", r.energy());
+                c.putInt("Held", r.heldCount());
+                c.putString("HeldName", r.heldName());
+                c.putBoolean("KRun", r.keyRun);
+                c.putBoolean("Net", r.networked());
+                c.putInt("Pc", r.logic.pc);
+                robs.add(c);
+            }
+            t.put("Robots", robs);
         }
         // the named machines' signals (UNIT.KEY), for the live values of Structured Text
         if (grid() != null) {

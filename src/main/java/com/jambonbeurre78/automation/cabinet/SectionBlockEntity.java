@@ -63,7 +63,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     private final List<AutoPart> memParts = new ArrayList<>();
     private final List<SectionBlockEntity> memHeads = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.io.ModuleNode> memModules = new ArrayList<>();
-    private final List<com.jambonbeurre78.automation.drive.DriveBlockEntity> memDrives = new ArrayList<>();
+    private final List<com.jambonbeurre78.automation.drive.BusDevice> memDrives = new ArrayList<>();
     /** What the next client update must carry besides the I/O state (see {@link #getUpdatePacket()}). */
     private boolean slotsDirty = true, programDirty = true;
     /** Duration of the last scan in microseconds, ME channels the cabinet uses: shown by Jade (kept in the updates, not saved). */
@@ -464,6 +464,7 @@ public class SectionBlockEntity extends GridBlockEntity {
                 memModules.addAll(grid.getMachines(com.jambonbeurre78.automation.io.ModuleNode.class));
                 memDrives.clear();
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.drive.DriveBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
+                for (var d : grid.getMachines(com.jambonbeurre78.automation.robot.RobotBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
                 for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) memHeads.add(h);
                 memHeads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
                 memParts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
@@ -519,14 +520,14 @@ public class SectionBlockEntity extends GridBlockEntity {
         List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
         // network card: the cyclic data of the drives on the bus (status, speed, current) into %IW8..
-        List<com.jambonbeurre78.automation.drive.DriveBlockEntity> netDrives = hw.netSlots > 0
+        List<com.jambonbeurre78.automation.drive.BusDevice> netDrives = hw.netSlots > 0
                 ? com.jambonbeurre78.automation.drive.DriveBus.assign(memDrives.stream().filter(x -> !x.isRemoved()).toList(), hw.netSlots) : List.of();
         for (int k = 0; k < netDrives.size(); k++) {
             var d = netDrives.get(k);
             if (d == null) continue;
-            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwStatus(k)] = d.statusWord();
-            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(k)] = d.speedWord();
-            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(k)] = d.currentWord();
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwStatus(k)] = d.busWord(0);
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(k)] = d.busWord(1);
+            plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(k)] = d.busWord(2);
         }
         for (AutoPart q : parts) {
             if (q instanceof DigitalPart d) {

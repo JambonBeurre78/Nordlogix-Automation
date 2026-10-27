@@ -12,6 +12,8 @@
 - The old **VF-1 card** (D0-D7, speed 1 / 2 / ramp, motor terminal) works exactly as before; it is marked *legacy* in its tooltip and its
   crafting recipe is removed (cards in worlds and in the creative tab stay).
 
+Robot arms (`ROBOTS.md`) take the same slots: a slot is either a drive or a robot (device number or the next free one), with the robot words of that document.
+
 ## Process data (slot n = 0..7)
 | Address | Direction | Meaning |
 |---|---|---|

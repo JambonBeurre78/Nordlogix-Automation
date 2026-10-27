@@ -147,6 +147,21 @@ final class Std {
             r.w[b + 11] = bit((st & 32) != 0);
             r.w[b + 12] = st >> 8 & 0xFF;
         }));
+        // ROBOT_CTRL: packs the control word of a robot on the network card (%QW) and unpacks its status and step words (%IW), see RobotLogic
+        add(new Def("ROBOT_CTRL", n("RUN", "RESET", "PROGRAM", "STEP", "INPUTS", "STATUS", "STEPW"), t(B, B, Type.INT, B, Type.INT, Type.INT, Type.INT),
+                n("CTRL", "READY", "RUNNING", "DONE", "FAULT", "WAITING", "HOLDING", "FAULT_CODE", "STEP_NO"), t(Type.INT, B, B, B, B, B, B, Type.INT, Type.INT),
+                n(), t(), null, (r, b) -> {
+            long st = r.w[b + 5];
+            r.w[b + 7] = (on(r, b) ? 1 : 0) | (on(r, b + 1) ? 2 : 0) | (r.w[b + 2] & 15) << 4 | (on(r, b + 3) ? 0x100 : 0) | (r.w[b + 4] & 15) << 12;
+            r.w[b + 8] = bit((st & 1) != 0);
+            r.w[b + 9] = bit((st & 2) != 0);
+            r.w[b + 10] = bit((st & 4) != 0);
+            r.w[b + 11] = bit((st & 8) != 0);
+            r.w[b + 12] = bit((st & 16) != 0);
+            r.w[b + 13] = bit((st & 32) != 0);
+            r.w[b + 14] = st >> 8 & 0xFF;
+            r.w[b + 15] = r.w[b + 6];
+        }));
         // BLINK: OUT pulses TRUE for TIMEHIGH then FALSE for TIMELOW while ENABLE
         add(new Def("BLINK", n("ENABLE", "TIMEHIGH", "TIMELOW"), t(B, T, T), n("OUT"), t(B), n("elapsed", "en_prev"), t(T, B),
                 new long[] {0, 500, 500}, (r, b) -> {

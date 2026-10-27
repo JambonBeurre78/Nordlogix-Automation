@@ -1,0 +1,475 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "base": "mcautomation:block/robot_arm",
+  "orange": "minecraft:block/orange_concrete",
+  "grey": "minecraft:block/gray_concrete",
+  "steel": "minecraft:block/light_gray_concrete",
+  "particle": "mcautomation:block/robot_arm"
+ },
+ "elements": [
+  {
+   "name": "plinth",
+   "from": [
+    1,
+    0,
+    1
+   ],
+   "to": [
+    15,
+    3,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#base"
+    },
+    "south": {
+     "texture": "#base"
+    },
+    "east": {
+     "texture": "#base"
+    },
+    "west": {
+     "texture": "#base"
+    },
+    "up": {
+     "texture": "#base"
+    },
+    "down": {
+     "texture": "#base"
+    }
+   }
+  },
+  {
+   "name": "j1_base",
+   "from": [
+    3,
+    3,
+    3
+   ],
+   "to": [
+    13,
+    8,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#base"
+    },
+    "south": {
+     "texture": "#base"
+    },
+    "east": {
+     "texture": "#base"
+    },
+    "west": {
+     "texture": "#base"
+    },
+    "up": {
+     "texture": "#base"
+    },
+    "down": {
+     "texture": "#base"
+    }
+   }
+  },
+  {
+   "name": "turret",
+   "from": [
+    4,
+    8,
+    4
+   ],
+   "to": [
+    12,
+    12,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "yoke",
+   "from": [
+    3,
+    11,
+    3
+   ],
+   "to": [
+    9,
+    17,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "cap",
+   "from": [
+    5,
+    12,
+    13
+   ],
+   "to": [
+    7,
+    16,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#grey"
+    },
+    "south": {
+     "texture": "#grey"
+    },
+    "east": {
+     "texture": "#grey"
+    },
+    "west": {
+     "texture": "#grey"
+    },
+    "up": {
+     "texture": "#grey"
+    },
+    "down": {
+     "texture": "#grey"
+    }
+   }
+  },
+  {
+   "name": "upper",
+   "from": [
+    4,
+    12,
+    5
+   ],
+   "to": [
+    8,
+    28,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "elbow",
+   "from": [
+    3,
+    26,
+    4
+   ],
+   "to": [
+    9,
+    32,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "forearm",
+   "from": [
+    8,
+    27,
+    6
+   ],
+   "to": [
+    27,
+    31,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "wrist",
+   "from": [
+    26,
+    25,
+    5
+   ],
+   "to": [
+    30,
+    33,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#grey"
+    },
+    "south": {
+     "texture": "#grey"
+    },
+    "east": {
+     "texture": "#grey"
+    },
+    "west": {
+     "texture": "#grey"
+    },
+    "up": {
+     "texture": "#grey"
+    },
+    "down": {
+     "texture": "#grey"
+    }
+   }
+  },
+  {
+   "name": "tool",
+   "from": [
+    26,
+    15,
+    5
+   ],
+   "to": [
+    30,
+    25,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#orange"
+    },
+    "south": {
+     "texture": "#orange"
+    },
+    "east": {
+     "texture": "#orange"
+    },
+    "west": {
+     "texture": "#orange"
+    },
+    "up": {
+     "texture": "#orange"
+    },
+    "down": {
+     "texture": "#orange"
+    }
+   }
+  },
+  {
+   "name": "finger_a",
+   "from": [
+    26,
+    8,
+    5
+   ],
+   "to": [
+    30,
+    16,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "finger_b",
+   "from": [
+    26,
+    8,
+    9
+   ],
+   "to": [
+    30,
+    16,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    -3.5,
+    -4.5,
+    0
+   ],
+   "scale": [
+    0.42,
+    0.42,
+    0.42
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "fixed": {
+   "translation": [
+    -2,
+    -3,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "scale": [
+    0.35,
+    0.35,
+    0.35
+   ]
+  }
+ }
+}
