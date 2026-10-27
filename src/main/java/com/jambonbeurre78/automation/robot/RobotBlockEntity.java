@@ -43,7 +43,7 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
     public boolean keyRun;
     public int keyProgram;
     private boolean keyReset;
-    private int keyStep;
+    private int keyStep, keyHome;
     int energy;
     private ItemStack held = ItemStack.EMPTY;
     private int ctrl, ovr, inputsRs;
@@ -136,7 +136,16 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
 
     public void keyStep() { keyStep = 3; }
 
+    /** The keypad / pendant HOME command: homing move, program back to step 1. */
+    public void keyHome() { keyHome = 3; }
+
     public void keyProgram(int p) { keyProgram = Math.floorMod(p, RobotProgram.PROGRAMS); }
+
+    /** Teaches the HOME position (the next start goes there first); null = the folded arm. */
+    public void teachHome(@Nullable RobotConfig.Point p) {
+        cfg.home = p;
+        changed();
+    }
 
     /** Teaches point n (1-8). */
     public void teach(int n, RobotConfig.Point p) {
@@ -156,14 +165,16 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
         if (level == null || level.isClientSide) return;
         long now = level.getGameTime();
         boolean net = networked();
-        boolean run, reset = keyReset, step = keyStep > 0;
+        boolean run, reset = keyReset, step = keyStep > 0, home = keyHome > 0;
         int prog, inputs, pct;
         if (keyStep > 0) keyStep--;
+        if (keyHome > 0) keyHome--;
         if (now % 4 == (worldPosition.hashCode() & 3)) inputsRs = level.getBestNeighborSignal(worldPosition) > 0 ? 1 : 0;
         if (net) {
             run = (ctrl & RobotLogic.C_RUN) != 0;
             reset |= (ctrl & RobotLogic.C_RESET) != 0;
             step |= (ctrl & RobotLogic.C_STEP) != 0;
+            home |= (ctrl & RobotLogic.C_HOME) != 0;
             prog = RobotLogic.program(ctrl);
             inputs = RobotLogic.inputs(ctrl) | inputsRs;
             pct = ovr > 0 ? RobotConfig.clampPct(ovr) : cfg.overridePct;
@@ -174,7 +185,7 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
             pct = cfg.overridePct;
         }
         keyReset = false;
-        logic.tick(run, reset, step, prog, inputs, cfg.program.effective(prog), cfg.moveTicks, pct, env);
+        logic.tick(run, reset, step, home, prog, inputs, cfg.program.effective(prog), cfg.moveTicks, pct, env);
         int sig = logic.target * 31 + logic.from + logic.moveTotal * 7 + logic.faultCode() * 131 + (logic.atEnd ? 1 : 0) * 17
                 + (held.isEmpty() ? 0 : held.getCount() * 3 + BuiltInRegistries.ITEM.getId(held.getItem()) * 1009) + (logic.waiting ? 5 : 0);
         if (sig != lastSig) {
@@ -206,6 +217,11 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
 
         @Override
         public boolean holding() { return !held.isEmpty(); }
+
+        @Override
+        public void homeDone() {
+            if (cfg.homeDrop) dropHeld();
+        }
 
         @Override
         public RobotLogic.Result pick(int n, String filter, int count) {
@@ -291,8 +307,9 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
     // ---- animation: where the gripper is, in polar coordinates around the base
     /** The gripper position of point n (1-8, 0 = home): yaw, radius and height above the base's bottom. */
     private float[] polar(int n) {
-        RobotConfig.Point p = cfg.point(n);
-        if (n == 0 || p == null) return new float[]{0f, 0f, SHOULDER + 3.3f};
+        RobotConfig.Point p = n == 0 ? null : cfg.point(n);
+        if (n == 0) p = cfg.home != null && RobotConfig.inReach(worldPosition, cfg.home.pos()) ? cfg.home : null;
+        if (p == null) return new float[]{0f, 0f, SHOULDER + 3.3f};
         double x = p.pos().getX() + 0.5 - (worldPosition.getX() + 0.5), z = p.pos().getZ() + 0.5 - (worldPosition.getZ() + 0.5);
         double y = p.pos().getY() - worldPosition.getY() + 0.5;
         if (p.side() == RobotConfig.GROUND) y = p.pos().getY() - worldPosition.getY() + 0.12;

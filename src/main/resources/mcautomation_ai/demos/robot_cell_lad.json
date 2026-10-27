@@ -1,0 +1,411 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_EStop",
+      "address": "%M0.2",
+      "comment": "HMI emergency stop"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.3",
+      "comment": "HMI reset, E-stop off"
+    },
+    {
+      "name": "A_Running",
+      "address": "%M1.0",
+      "comment": "robot A running"
+    },
+    {
+      "name": "A_Waiting",
+      "address": "%M1.1",
+      "comment": "robot A waiting"
+    },
+    {
+      "name": "A_Fault",
+      "address": "%M1.2",
+      "comment": "robot A fault"
+    },
+    {
+      "name": "B_Running",
+      "address": "%M1.3",
+      "comment": "robot B running"
+    },
+    {
+      "name": "B_Waiting",
+      "address": "%M1.4",
+      "comment": "robot B waiting"
+    },
+    {
+      "name": "B_Fault",
+      "address": "%M1.5",
+      "comment": "robot B fault"
+    },
+    {
+      "name": "Cell_Run",
+      "address": "%M1.6",
+      "comment": "cell running"
+    },
+    {
+      "name": "Cell_EStop",
+      "address": "%M1.7",
+      "comment": "E-stop latched"
+    },
+    {
+      "name": "A_At_Buffer",
+      "address": "%M2.0",
+      "comment": "A holds the buffer"
+    },
+    {
+      "name": "B_At_Buffer",
+      "address": "%M2.1",
+      "comment": "B holds the buffer"
+    },
+    {
+      "name": "Buffer_Count",
+      "address": "%MW0",
+      "comment": "parts in the buffer"
+    },
+    {
+      "name": "Moved",
+      "address": "%MW1",
+      "comment": "parts in the output"
+    },
+    {
+      "name": "Run",
+      "address": "%M3.0",
+      "comment": "cell run (latched)"
+    },
+    {
+      "name": "EStop",
+      "address": "%M3.1",
+      "comment": "e-stop (latched)"
+    },
+    {
+      "name": "A3",
+      "address": "%M3.2",
+      "comment": "A at step 3"
+    },
+    {
+      "name": "B2",
+      "address": "%M3.3",
+      "comment": "B at step 2"
+    },
+    {
+      "name": "InA",
+      "address": "%M3.4",
+      "comment": "A may use the buffer"
+    },
+    {
+      "name": "InB",
+      "address": "%M3.5",
+      "comment": "B may use the buffer"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls CELL1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "CELL1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "CELL1",
+      "networks": [
+        {
+          "title": "Run latch (not in e-stop)",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/EStop",
+            "/HMI_Stop",
+            "/HMI_EStop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop",
+            "/HMI_EStop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "E-stop on",
+          "lang": "LAD",
+          "a": [
+            "HMI_EStop"
+          ],
+          "out": {
+            "op": "SET",
+            "operand": "EStop"
+          },
+          "n": 2
+        },
+        {
+          "title": "E-stop released by Reset",
+          "lang": "LAD",
+          "a": [
+            "HMI_Reset"
+          ],
+          "out": {
+            "op": "RESET",
+            "operand": "EStop"
+          },
+          "n": 3
+        },
+        {
+          "title": "Interlock: grant B",
+          "lang": "LAD",
+          "a": [
+            "Run",
+            "B_Waiting"
+          ],
+          "cond": "%MW10 = 0 AND %MW16 = 1 AND %MW11 >= 4",
+          "comment": "Only one robot at the buffer: owner 0 free, 1 = A, 2 = B. B first when the buffer holds 4 parts.",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := 2);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Interlock: grant A",
+          "lang": "LAD",
+          "a": [
+            "Run",
+            "A_Waiting"
+          ],
+          "cond": "%MW10 = 0 AND %MW15 = 2 AND %MW11 <= 12",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := 1);"
+          },
+          "n": 5
+        },
+        {
+          "title": "A is placing",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 = 1 AND %MW15 = 3",
+          "out": {
+            "op": "SET",
+            "operand": "A3"
+          },
+          "n": 6
+        },
+        {
+          "title": "A done: 4 parts in the buffer",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 = 1 AND \"A3\" AND %MW15 <> 3",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := ADD(IN1 := %MW11, IN2 := 4); %M3.2 := FALSE; %MW10 := MOVE(IN := 0);"
+          },
+          "n": 7
+        },
+        {
+          "title": "B is picking",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 = 2 AND %MW16 = 2",
+          "out": {
+            "op": "SET",
+            "operand": "B2"
+          },
+          "n": 8
+        },
+        {
+          "title": "B done: 4 parts out of the buffer",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 = 2 AND \"B2\" AND %MW16 <> 2",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := SUB(IN1 := %MW11, IN2 := 4); %M3.3 := FALSE; %MW10 := MOVE(IN := 0);"
+          },
+          "n": 9
+        },
+        {
+          "title": "A may use the buffer",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"InA\" := EQ(IN1 := %MW10, IN2 := 1);"
+          },
+          "n": 10
+        },
+        {
+          "title": "B may use the buffer",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"InB\" := EQ(IN1 := %MW10, IN2 := 2);"
+          },
+          "n": 11
+        },
+        {
+          "title": "Robot A (device 1)",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT(\"InA\"), STATUS := %IW8, STEPW := %IW9, HOME := \"HMI_Start\", CTRL => %QW8, RUNNING => \"A_Running\", WAITING => \"A_Waiting\", FAULT => \"A_Fault\", STEP_NO => %MW15)"
+          },
+          "n": 12
+        },
+        {
+          "title": "Robot B (device 2)",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT(\"InB\"), STATUS := %IW11, STEPW := %IW12, HOME := \"HMI_Start\", CTRL => %QW10, RUNNING => \"B_Running\", WAITING => \"B_Waiting\", FAULT => \"B_Fault\", STEP_NO => %MW16)"
+          },
+          "n": 13
+        },
+        {
+          "title": "Speed override A",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 200);"
+          },
+          "n": 14
+        },
+        {
+          "title": "Speed override B",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW11 := MOVE(IN := 200);"
+          },
+          "n": 15
+        },
+        {
+          "title": "B placing: remember the load",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW16 = 3",
+          "out": {
+            "op": "BOX",
+            "code": "%MW13 := MOVE(IN := %IW13);"
+          },
+          "n": 16
+        },
+        {
+          "title": "B placed: count the parts",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW14 = 3 AND %MW16 <> 3",
+          "out": {
+            "op": "BOX",
+            "code": "%MW12 := ADD(IN1 := %MW12, IN2 := %MW13);"
+          },
+          "n": 17
+        },
+        {
+          "title": "Remember B step",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW14 := MOVE(IN := %MW16);"
+          },
+          "n": 18
+        },
+        {
+          "title": "Cell running",
+          "lang": "LAD",
+          "a": [
+            "Run",
+            "/EStop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Cell_Run"
+          },
+          "n": 19
+        },
+        {
+          "title": "Cell e-stop",
+          "lang": "LAD",
+          "a": [
+            "EStop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Cell_EStop"
+          },
+          "n": 20
+        },
+        {
+          "title": "A at the buffer",
+          "lang": "LAD",
+          "a": [
+            "InA"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "A_At_Buffer"
+          },
+          "n": 21
+        },
+        {
+          "title": "B at the buffer",
+          "lang": "LAD",
+          "a": [
+            "InB"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "B_At_Buffer"
+          },
+          "n": 22
+        },
+        {
+          "title": "Buffer count",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Buffer_Count\" := INT_TO_REAL(%MW11);"
+          },
+          "n": 23
+        },
+        {
+          "title": "Parts moved",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Moved\" := INT_TO_REAL(%MW12);"
+          },
+          "n": 24
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI reset (fault, count)"
+    },
+    {
+      "name": "Rob_Running",
+      "address": "%M1.0",
+      "comment": "robot status bit 1"
+    },
+    {
+      "name": "Rob_Waiting",
+      "address": "%M1.1",
+      "comment": "robot status bit 4"
+    },
+    {
+      "name": "Rob_Holding",
+      "address": "%M1.2",
+      "comment": "robot status bit 5"
+    },
+    {
+      "name": "Rob_Fault",
+      "address": "%M1.3",
+      "comment": "robot status bit 3"
+    },
+    {
+      "name": "Machine_Done",
+      "address": "%M1.4",
+      "comment": "furnace finished"
+    },
+    {
+      "name": "Machine_Busy",
+      "address": "%M1.5",
+      "comment": "furnace cooking"
+    },
+    {
+      "name": "Step_No",
+      "address": "%MW0",
+      "comment": "program step 1..6"
+    },
+    {
+      "name": "Parts",
+      "address": "%MW1",
+      "comment": "ingots delivered"
+    },
+    {
+      "name": "Run",
+      "address": "%M3.0",
+      "comment": "run command (latched)"
+    },
+    {
+      "name": "Ready",
+      "address": "%M3.1",
+      "comment": "machine finished"
+    },
+    {
+      "name": "Was5",
+      "address": "%M3.2",
+      "comment": "step 5 on the last scan"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls TEND1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "TEND1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "TEND1",
+      "networks": [
+        {
+          "title": "Run latch: Start sets, Stop clears",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/HMI_Stop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "Reset the count",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := 0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Machine cycle timer (11 s at step 3)",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Runs while the robot waits at step 3; leaving the step restarts it. A real plant would read a sensor here.",
+          "out": {
+            "op": "BOX",
+            "code": "TON(IN := %MW12 = 3, PT := T#11s, Q => \"Ready\")"
+          },
+          "n": 3
+        },
+        {
+          "title": "Robot control word (input 1 = machine done)",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT(\"Ready\"), STATUS := %IW8, STEPW := %IW9, HOME := \"HMI_Start\", CTRL => %QW8, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", HOLDING => \"Rob_Holding\", FAULT => \"Rob_Fault\", STEP_NO => %MW12)"
+          },
+          "n": 4
+        },
+        {
+          "title": "Speed override 100 %",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 100);"
+          },
+          "n": 5
+        },
+        {
+          "title": "Step 5: remember the load",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW12 = 5",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := MOVE(IN := %IW10);"
+          },
+          "n": 6
+        },
+        {
+          "title": "Step 5 over: count the parts",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was5\" AND %MW12 <> 5",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := ADD(IN1 := %MW10, IN2 := %MW11);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Remember step 5",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Was5\" := EQ(IN1 := %MW12, IN2 := 5);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Machine done lamp",
+          "lang": "LAD",
+          "a": [
+            "Ready"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Machine_Done"
+          },
+          "n": 9
+        },
+        {
+          "title": "Machine busy lamp",
+          "lang": "LAD",
+          "a": [
+            "/Ready"
+          ],
+          "cond": "%MW12 = 3",
+          "out": {
+            "op": "COIL",
+            "operand": "Machine_Busy"
+          },
+          "n": 10
+        },
+        {
+          "title": "Step number for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Step_No\" := INT_TO_REAL(%MW12);"
+          },
+          "n": 11
+        },
+        {
+          "title": "Parts for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Parts\" := INT_TO_REAL(%MW10);"
+          },
+          "n": 12
+        }
+      ]
+    }
+  ]
+}

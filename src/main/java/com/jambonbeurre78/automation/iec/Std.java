@@ -148,19 +148,38 @@ final class Std {
             r.w[b + 12] = st >> 8 & 0xFF;
         }));
         // ROBOT_CTRL: packs the control word of a robot on the network card (%QW) and unpacks its status and step words (%IW), see RobotLogic
-        add(new Def("ROBOT_CTRL", n("RUN", "RESET", "PROGRAM", "STEP", "INPUTS", "STATUS", "STEPW"), t(B, B, Type.INT, B, Type.INT, Type.INT, Type.INT),
-                n("CTRL", "READY", "RUNNING", "DONE", "FAULT", "WAITING", "HOLDING", "FAULT_CODE", "STEP_NO"), t(Type.INT, B, B, B, B, B, B, Type.INT, Type.INT),
+        add(new Def("ROBOT_CTRL", n("RUN", "RESET", "PROGRAM", "STEP", "INPUTS", "STATUS", "STEPW", "HOME"), t(B, B, Type.INT, B, Type.INT, Type.INT, Type.INT, B),
+                n("CTRL", "READY", "RUNNING", "DONE", "FAULT", "WAITING", "HOLDING", "FAULT_CODE", "STEP_NO", "HOMED"),
+                t(Type.INT, B, B, B, B, B, B, Type.INT, Type.INT, B),
                 n(), t(), null, (r, b) -> {
             long st = r.w[b + 5];
-            r.w[b + 7] = (on(r, b) ? 1 : 0) | (on(r, b + 1) ? 2 : 0) | (r.w[b + 2] & 15) << 4 | (on(r, b + 3) ? 0x100 : 0) | (r.w[b + 4] & 15) << 12;
-            r.w[b + 8] = bit((st & 1) != 0);
-            r.w[b + 9] = bit((st & 2) != 0);
-            r.w[b + 10] = bit((st & 4) != 0);
-            r.w[b + 11] = bit((st & 8) != 0);
-            r.w[b + 12] = bit((st & 16) != 0);
-            r.w[b + 13] = bit((st & 32) != 0);
-            r.w[b + 14] = st >> 8 & 0xFF;
-            r.w[b + 15] = r.w[b + 6];
+            r.w[b + 8] = (on(r, b) ? 1 : 0) | (on(r, b + 1) ? 2 : 0) | (r.w[b + 2] & 15) << 4 | (on(r, b + 3) ? 0x100 : 0) | (on(r, b + 7) ? 0x200 : 0)
+                    | (r.w[b + 4] & 15) << 12;
+            r.w[b + 9] = bit((st & 1) != 0);
+            r.w[b + 10] = bit((st & 2) != 0);
+            r.w[b + 11] = bit((st & 4) != 0);
+            r.w[b + 12] = bit((st & 8) != 0);
+            r.w[b + 13] = bit((st & 16) != 0);
+            r.w[b + 14] = bit((st & 32) != 0);
+            r.w[b + 15] = st >> 8 & 0xFF;
+            r.w[b + 16] = r.w[b + 6];
+            r.w[b + 17] = bit((st & 128) != 0);
+        }));
+        // Small robot boxes for LAD / FBD: each adds its bits to the control word CTRL_IN (chain them: 0 -> HOME -> RESET -> START -> %QW8),
+        // ROBOT_DONE decodes the status word. The same words as ROBOT_CTRL.
+        add(new Def("ROBOT_START", n("START", "PROGRAM", "CTRL_IN"), t(B, Type.INT, Type.INT), n("CTRL"), t(Type.INT), n(), t(), null,
+                (r, b) -> r.w[b + 3] = r.w[b + 2] | (on(r, b) ? 1 : 0) | (r.w[b + 1] & 15) << 4));
+        add(new Def("ROBOT_HOME", n("HOME", "CTRL_IN"), t(B, Type.INT), n("CTRL"), t(Type.INT), n(), t(), null,
+                (r, b) -> r.w[b + 2] = r.w[b + 1] | (on(r, b) ? 0x200 : 0)));
+        add(new Def("ROBOT_FAULT_RESET", n("RESET", "CTRL_IN"), t(B, Type.INT), n("CTRL"), t(Type.INT), n(), t(), null,
+                (r, b) -> r.w[b + 2] = r.w[b + 1] | (on(r, b) ? 2 : 0)));
+        add(new Def("ROBOT_DONE", n("STATUS"), t(Type.INT), n("DONE", "READY", "FAULT", "HOMED", "FAULT_CODE"), t(B, B, B, B, Type.INT), n(), t(), null, (r, b) -> {
+            long st = r.w[b];
+            r.w[b + 1] = bit((st & 4) != 0);
+            r.w[b + 2] = bit((st & 1) != 0);
+            r.w[b + 3] = bit((st & 8) != 0);
+            r.w[b + 4] = bit((st & 128) != 0);
+            r.w[b + 5] = st >> 8 & 0xFF;
         }));
         // BLINK: OUT pulses TRUE for TIMEHIGH then FALSE for TIMELOW while ENABLE
         add(new Def("BLINK", n("ENABLE", "TIMEHIGH", "TIMELOW"), t(B, T, T), n("OUT"), t(B), n("elapsed", "en_prev"), t(T, B),

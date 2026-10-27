@@ -45,9 +45,9 @@ IF NOT run THEN
   stage := 0;
 END_IF
 
-r1(RUN := run AND stage >= 3, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
-r2(RUN := run AND stage >= 2, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12);
-r3(RUN := run AND stage >= 1, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15);
+r1(RUN := run AND stage >= 3, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
+r2(RUN := run AND stage >= 2, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12, HOME := "HMI_Start");
+r3(RUN := run AND stage >= 1, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15, HOME := "HMI_Start");
 %QW8 := r1.CTRL;
 %QW9 := 200;
 %QW10 := r2.CTRL;

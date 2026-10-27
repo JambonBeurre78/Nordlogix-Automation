@@ -23,7 +23,7 @@ IF "HMI_Reset" THEN
 END_IF
 
 (* inputs of the block: what we want; STATUS and STEPW are the words the robot sent back *)
-rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
+rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 %QW8 := rob.CTRL;          (* the packed control word goes to the robot *)
 %QW9 := 100;               (* speed override: 100 % *)
 

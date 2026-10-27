@@ -67,7 +67,15 @@ public class TeachPendantItem extends Item {
         }
         BlockPos pos = ctx.getClickedPos();
         Direction face = ctx.getClickedFace();
-        if (level.getBlockEntity(pos) instanceof RobotBlockEntity) return InteractionResult.PASS;
+        if (level.getBlockEntity(pos) instanceof RobotBlockEntity) {
+            // sneak + right click on the selected robot: the next taught position is HOME (again: back to P1...)
+            CompoundTag t = data(stack);
+            boolean home = t.getInt("Next") != 0;
+            t.putInt("Next", home ? 0 : 1);
+            CustomData.set(DataComponents.CUSTOM_DATA, stack, t);
+            player.displayClientMessage(Component.translatable(home ? "message.mcautomation.pendant.home_next" : "message.mcautomation.pendant.points_next", r.displayName()), true);
+            return InteractionResult.CONSUME;
+        }
         boolean inv = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null;
         RobotConfig.Point p = inv ? new RobotConfig.Point(pos, face.get3DDataValue()) : new RobotConfig.Point(pos.relative(face), RobotConfig.GROUND);
         if (!RobotConfig.inReach(r.getBlockPos(), p.pos())) {
@@ -75,6 +83,13 @@ public class TeachPendantItem extends Item {
             return InteractionResult.CONSUME;
         }
         CompoundTag t = data(stack);
+        if (t.contains("Next") && t.getInt("Next") == 0) {
+            r.teachHome(p);
+            t.putInt("Next", 1);
+            CustomData.set(DataComponents.CUSTOM_DATA, stack, t);
+            player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.home_taught", r.displayName(), p.pos().getX(), p.pos().getY(), p.pos().getZ()));
+            return InteractionResult.CONSUME;
+        }
         int n = Math.max(1, Math.min(RobotConfig.POINTS, t.getInt("Next")));
         r.teach(n, p);
         t.putInt("Next", n % RobotConfig.POINTS + 1);

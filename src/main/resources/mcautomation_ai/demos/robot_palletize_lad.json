@@ -1,0 +1,350 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI reset (fault, count)"
+    },
+    {
+      "name": "Rob_Running",
+      "address": "%M1.0",
+      "comment": "robot status bit 1"
+    },
+    {
+      "name": "Rob_Waiting",
+      "address": "%M1.1",
+      "comment": "robot status bit 4"
+    },
+    {
+      "name": "Rob_Holding",
+      "address": "%M1.2",
+      "comment": "robot status bit 5"
+    },
+    {
+      "name": "Rob_Fault",
+      "address": "%M1.3",
+      "comment": "robot status bit 3"
+    },
+    {
+      "name": "Reset_PB",
+      "address": "%I0.0",
+      "comment": "red button: new pallet"
+    },
+    {
+      "name": "Full_Lamp",
+      "address": "%Q0.0",
+      "comment": "lamp: pallet full"
+    },
+    {
+      "name": "Pallet_Full",
+      "address": "%M1.4",
+      "comment": "all four pallets full"
+    },
+    {
+      "name": "Pallet_No",
+      "address": "%MW0",
+      "comment": "pallet being filled 1..4"
+    },
+    {
+      "name": "Pal1",
+      "address": "%MW1",
+      "comment": "parts in pallet 1"
+    },
+    {
+      "name": "Pal2",
+      "address": "%MW2",
+      "comment": "parts in pallet 2"
+    },
+    {
+      "name": "Pal3",
+      "address": "%MW3",
+      "comment": "parts in pallet 3"
+    },
+    {
+      "name": "Pal4",
+      "address": "%MW4",
+      "comment": "parts in pallet 4"
+    },
+    {
+      "name": "Total",
+      "address": "%MW5",
+      "comment": "parts palletized"
+    },
+    {
+      "name": "Run",
+      "address": "%M3.0",
+      "comment": "run command (latched)"
+    },
+    {
+      "name": "Full",
+      "address": "%M3.1",
+      "comment": "all pallets full"
+    },
+    {
+      "name": "Was2",
+      "address": "%M3.2",
+      "comment": "step 2 on the last scan"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls PALLET1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "PALLET1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "PALLET1",
+      "networks": [
+        {
+          "title": "Run latch (not when full)",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/Full",
+            "/HMI_Stop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "Reset: first pallet",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\" OR \"Reset_PB\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := 0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Reset: parts in pallet",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\" OR \"Reset_PB\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := MOVE(IN := 0);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Reset: total",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\" OR \"Reset_PB\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW12 := MOVE(IN := 0);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Reset: not full",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\" OR \"Reset_PB\"",
+          "out": {
+            "op": "RESET",
+            "operand": "Full"
+          },
+          "n": 5
+        },
+        {
+          "title": "Robot control word (program = pallet)",
+          "lang": "LAD",
+          "a": [],
+          "comment": "The program number of the control word is the pallet being filled (0..3): the robot runs program 1..4.",
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"HMI_Reset\" OR \"Reset_PB\", PROGRAM := %MW10, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := \"HMI_Start\", CTRL => %QW8, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", FAULT => \"Rob_Fault\", STEP_NO => %MW13)"
+          },
+          "n": 6
+        },
+        {
+          "title": "Speed override 250 %",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 250);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Part placed: count it",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was2\" AND %MW13 <> 2",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := ADD(IN1 := %MW11, IN2 := 1); %MW12 := ADD(IN1 := %MW12, IN2 := 1);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Last pallet full: stop",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was2\" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 >= 3",
+          "out": {
+            "op": "SET",
+            "operand": "Full"
+          },
+          "n": 9
+        },
+        {
+          "title": "Last pallet full: robot off",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was2\" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 >= 3",
+          "out": {
+            "op": "RESET",
+            "operand": "Run"
+          },
+          "n": 10
+        },
+        {
+          "title": "Pallet full: next position",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was2\" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 < 3",
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := ADD(IN1 := %MW10, IN2 := 1);"
+          },
+          "n": 11
+        },
+        {
+          "title": "Pallet full: count from 0",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"Was2\" AND %MW13 <> 2 AND %MW11 >= 6",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := MOVE(IN := 0);"
+          },
+          "n": 12
+        },
+        {
+          "title": "Remember step 2",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Was2\" := EQ(IN1 := %MW13, IN2 := 2);"
+          },
+          "n": 13
+        },
+        {
+          "title": "Pallet 1 for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pal1\" := SEL(G := %MW10 > 0, IN0 := INT_TO_REAL(%MW11), IN1 := 6.0);"
+          },
+          "n": 14
+        },
+        {
+          "title": "Pallet 2 for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pal2\" := SEL(G := %MW10 > 1, IN0 := SEL(G := %MW10 = 1, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);"
+          },
+          "n": 15
+        },
+        {
+          "title": "Pallet 3 for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pal3\" := SEL(G := %MW10 > 2, IN0 := SEL(G := %MW10 = 2, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);"
+          },
+          "n": 16
+        },
+        {
+          "title": "Pallet 4 for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pal4\" := SEL(G := \"Full\", IN0 := SEL(G := %MW10 = 3, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);"
+          },
+          "n": 17
+        },
+        {
+          "title": "Pallet full flag",
+          "lang": "LAD",
+          "a": [
+            "Full"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Pallet_Full"
+          },
+          "n": 18
+        },
+        {
+          "title": "Pallet full lamp",
+          "lang": "LAD",
+          "a": [
+            "Full"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Full_Lamp"
+          },
+          "n": 19
+        },
+        {
+          "title": "Pallet number",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pallet_No\" := INT_TO_REAL(%MW10 + 1);"
+          },
+          "n": 20
+        },
+        {
+          "title": "Total",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Total\" := INT_TO_REAL(%MW12);"
+          },
+          "n": 21
+        }
+      ]
+    }
+  ]
+}

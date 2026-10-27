@@ -28,7 +28,9 @@ public final class RobotProgram {
         /** Stop the program (the run bit restarts it from step 1). */
         END,
         /** Like PICK, but when nothing matches the filter the robot does not wait: it skips the next two steps (usually PLACE and a JUMP back: a sort sweep tries each filter until it is exhausted). */
-        PICK_SKIP
+        PICK_SKIP,
+        /** Move the arm to the HOME position (no transfer). */
+        HOME
     }
 
     public static final class Step {
@@ -48,7 +50,7 @@ public final class RobotProgram {
             this.count = count;
         }
 
-        public boolean moves() { return op == Op.PICK || op == Op.PLACE || op == Op.PICK_SKIP; }
+        public boolean moves() { return op == Op.PICK || op == Op.PLACE || op == Op.PICK_SKIP || op == Op.HOME; }
 
         public void clamp() {
             if (op == null) op = Op.NONE;

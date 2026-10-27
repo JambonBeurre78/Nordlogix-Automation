@@ -29,7 +29,7 @@ IF "HMI_Reset" THEN
   other := 0;
 END_IF
 
-rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
+rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 %QW8 := rob.CTRL;
 %QW9 := 200;               (* a lively 200 % *)
 

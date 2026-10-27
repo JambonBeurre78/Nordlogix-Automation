@@ -121,20 +121,211 @@ projects["drive_lad"] = project("drive", [tag("Run", "%M2.0", "run command (latc
     net("Actual speed for the HMI", out=box('"Speed_Rpm" := INT_TO_REAL(%IW9);')),
 ])
 
-# ---- lesson 7: robot
+# ---- lesson 7: robot (the control word is built with the small robot boxes: HOME, FAULT_RESET, START, chained through %MW5)
 projects["robot_lad"] = project("robot", [tag("Run", "%M2.0", "run command (latched)"), tag("Was4", "%M2.1", "step 4 on the last scan"),
                                           tag("Carried", "%MW2", "items in the gripper")], "ROBOT1", [
     net("Run latch: Start sets, Stop clears", a=["HMI_Start", "/HMI_Stop"], b=["Run", "/HMI_Stop"], out=coil("Run")),
     net("Reset the count", cond='"HMI_Reset"', out=box('"Parts" := MOVE(IN := 0.0);')),
-    net("Robot control word", out=box('ROBOT_CTRL(RUN := "Run", RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, '
-                                      'CTRL => %QW8, RUNNING => "Rob_Running", WAITING => "Rob_Waiting", HOLDING => "Rob_Holding", FAULT => "Rob_Fault", STEP_NO => %MW4)'),
-        comment="ROBOT_CTRL packs the control word of the RA-6 robot (device 1: %QW8) and unpacks its status words (%IW8, %IW9). The step number goes to %MW4."),
+    net("Control word: HOME on Start", out=box('ROBOT_HOME(HOME := "HMI_Start", CTRL_IN := 0, CTRL => %MW5)'),
+        comment="ROBOT_HOME adds the HOME bit to the control word: a rising Start sends the arm home and sets the program back to step 1."),
+    net("Control word: fault reset", out=box('ROBOT_FAULT_RESET(RESET := "HMI_Reset", CTRL_IN := %MW5, CTRL => %MW5)')),
+    net("Control word: run program 1", out=box('ROBOT_START(START := "Run", PROGRAM := 0, CTRL_IN := %MW5, CTRL => %QW8)'),
+        comment="ROBOT_START adds the run bit and the program number (0..3). The result goes to the control word of device 1: %QW8."),
+    net("Robot status", out=box('ROBOT_CTRL(STATUS := %IW8, STEPW := %IW9, RUNNING => "Rob_Running", WAITING => "Rob_Waiting", HOLDING => "Rob_Holding", '
+                                'FAULT => "Rob_Fault", STEP_NO => %MW4)'),
+        comment="Only the status side of ROBOT_CTRL is used here (its control inputs stay at their default, the word is built above)."),
     net("Speed override 100 %", out=box('%QW9 := MOVE(IN := 100);')),
     net("Step 4: remember what the gripper carries", cond='%MW4 = 4', out=box('"Carried" := INT_TO_REAL(%IW10);')),
     net("Step 4 just ended: count the delivery", cond='"Was4" AND %MW4 <> 4', out=box('"Parts" := ADD(IN1 := "Parts", IN2 := "Carried");')),
     net("Remember step 4", out=box('"Was4" := EQ(IN1 := %MW4, IN2 := 4);')),
     net("Step number for the HMI", out=box('"Step_No" := INT_TO_REAL(%MW4);')),
 ])
+
+def latch(run, start_rows, stop_rows, title="Run latch: Start sets, Stop clears"):
+    """Run := (Run OR start) AND NOT stop, as two rows (parallel branch)."""
+    return net(title, a=start_rows + stop_rows, b=[run] + stop_rows, out=coil(run))
+
+
+def ctrl(inst_pins, status, stepw, ctrl_word, extra_out):
+    return box("ROBOT_CTRL(%s, STATUS := %%IW%d, STEPW := %%IW%d, HOME := \"HMI_Start\", CTRL => %%QW%d, %s)" % (inst_pins, status, stepw, ctrl_word, extra_out))
+
+
+ROBOT_OUT = 'RUNNING => "Rob_Running", WAITING => "Rob_Waiting", HOLDING => "Rob_Holding", FAULT => "Rob_Fault"'
+
+# ---- lesson 8: robot_sort (words: previous step %MW10, carried %MW11, bins %MW12..14, step %MW15)
+projects["robot_sort_lad"] = project("robot_sort", [tag("Run", "%M3.0", "run command (latched)")], "SORT1", [
+    latch("Run", ["HMI_Start"], ["/HMI_Stop"]),
+    net("Reset: ores", cond='"HMI_Reset"', out=box('%MW12 := MOVE(IN := 0);')),
+    net("Reset: food", cond='"HMI_Reset"', out=box('%MW13 := MOVE(IN := 0);')),
+    net("Reset: other", cond='"HMI_Reset"', out=box('%MW14 := MOVE(IN := 0);')),
+    net("Robot control word", out=ctrl('RUN := "Run", RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0', 8, 9, 8, ROBOT_OUT + ", STEP_NO => %MW15"),
+        comment="Same wiring as lesson 7: device 1, control word %QW8, status %IW8, step %IW9. HOME := Start sends the arm home before each start."),
+    net("Speed override 200 %", out=box('%QW9 := MOVE(IN := 200);')),
+    net("Moving to a bin: remember the load", cond='%MW15 = 2 OR %MW15 = 5 OR %MW15 = 8', out=box('%MW11 := MOVE(IN := %IW10);')),
+    net("Step 2 over: ores in the bin", cond='%MW10 <> %MW15 AND %MW10 = 2', out=box('%MW12 := ADD(IN1 := %MW12, IN2 := %MW11);')),
+    net("Step 5 over: food in the bin", cond='%MW10 <> %MW15 AND %MW10 = 5', out=box('%MW13 := ADD(IN1 := %MW13, IN2 := %MW11);')),
+    net("Step 8 over: the rest", cond='%MW10 <> %MW15 AND %MW10 = 8', out=box('%MW14 := ADD(IN1 := %MW14, IN2 := %MW11);')),
+    net("Remember the step", out=box('%MW10 := MOVE(IN := %MW15);')),
+    net("Step number for the HMI", out=box('"Step_No" := INT_TO_REAL(%MW15);')),
+    net("Ores for the HMI", out=box('"Bin_Ores" := INT_TO_REAL(%MW12);')),
+    net("Food for the HMI", out=box('"Bin_Food" := INT_TO_REAL(%MW13);')),
+    net("Other for the HMI", out=box('"Bin_Other" := INT_TO_REAL(%MW14);')),
+    net("Total for the HMI", out=box('"Sorted" := INT_TO_REAL(%MW12 + %MW13 + %MW14);')),
+])
+
+# ---- lesson 9: robot_palletize (Pallet %MW10, N %MW11, Total %MW12, step %MW13; Full %M3.1, Was2 %M3.2)
+PAL = '%MW10'
+projects["robot_palletize_lad"] = project("robot_palletize", [tag("Run", "%M3.0", "run command (latched)"), tag("Full", "%M3.1", "all pallets full"),
+                                                              tag("Was2", "%M3.2", "step 2 on the last scan")], "PALLET1", [
+    net("Run latch (not when full)", a=["HMI_Start", "/Full", "/HMI_Stop"], b=["Run", "/HMI_Stop"], out=coil("Run")),
+    net("Reset: first pallet", cond='"HMI_Reset" OR "Reset_PB"', out=box('%MW10 := MOVE(IN := 0);')),
+    net("Reset: parts in pallet", cond='"HMI_Reset" OR "Reset_PB"', out=box('%MW11 := MOVE(IN := 0);')),
+    net("Reset: total", cond='"HMI_Reset" OR "Reset_PB"', out=box('%MW12 := MOVE(IN := 0);')),
+    net("Reset: not full", cond='"HMI_Reset" OR "Reset_PB"', out={"op": "RESET", "operand": "Full"}),
+    net("Robot control word (program = pallet)", out=ctrl('RUN := "Run", RESET := "HMI_Reset" OR "Reset_PB", PROGRAM := %MW10, STEP := FALSE, INPUTS := 0', 8, 9, 8,
+                                                          'RUNNING => "Rob_Running", WAITING => "Rob_Waiting", FAULT => "Rob_Fault", STEP_NO => %MW13'),
+        comment="The program number of the control word is the pallet being filled (0..3): the robot runs program 1..4."),
+    net("Speed override 250 %", out=box('%QW9 := MOVE(IN := 250);')),
+    net("Part placed: count it", cond='"Was2" AND %MW13 <> 2', out=box('%MW11 := ADD(IN1 := %MW11, IN2 := 1); %MW12 := ADD(IN1 := %MW12, IN2 := 1);')),
+    net("Last pallet full: stop", cond='"Was2" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 >= 3', out={"op": "SET", "operand": "Full"}),
+    net("Last pallet full: robot off", cond='"Was2" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 >= 3', out={"op": "RESET", "operand": "Run"}),
+    net("Pallet full: next position", cond='"Was2" AND %MW13 <> 2 AND %MW11 >= 6 AND %MW10 < 3', out=box('%MW10 := ADD(IN1 := %MW10, IN2 := 1);')),
+    net("Pallet full: count from 0", cond='"Was2" AND %MW13 <> 2 AND %MW11 >= 6', out=box('%MW11 := MOVE(IN := 0);')),
+    net("Remember step 2", out=box('"Was2" := EQ(IN1 := %MW13, IN2 := 2);')),
+    net("Pallet 1 for the HMI", out=box('"Pal1" := SEL(G := %MW10 > 0, IN0 := INT_TO_REAL(%MW11), IN1 := 6.0);')),
+    net("Pallet 2 for the HMI", out=box('"Pal2" := SEL(G := %MW10 > 1, IN0 := SEL(G := %MW10 = 1, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);')),
+    net("Pallet 3 for the HMI", out=box('"Pal3" := SEL(G := %MW10 > 2, IN0 := SEL(G := %MW10 = 2, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);')),
+    net("Pallet 4 for the HMI", out=box('"Pal4" := SEL(G := "Full", IN0 := SEL(G := %MW10 = 3, IN0 := 0.0, IN1 := INT_TO_REAL(%MW11)), IN1 := 6.0);')),
+    net("Pallet full flag", a=["Full"], out=coil("Pallet_Full")),
+    net("Pallet full lamp", a=["Full"], out=coil("Full_Lamp")),
+    net("Pallet number", out=box('"Pallet_No" := INT_TO_REAL(%MW10 + 1);')),
+    net("Total", out=box('"Total" := INT_TO_REAL(%MW12);')),
+])
+
+# ---- lesson 10: robot_tending (Cnt %MW10, carried %MW11, step %MW12; Ready %M3.1, Was5 %M3.2)
+projects["robot_tending_lad"] = project("robot_tending", [tag("Run", "%M3.0", "run command (latched)"), tag("Ready", "%M3.1", "machine finished"),
+                                                          tag("Was5", "%M3.2", "step 5 on the last scan")], "TEND1", [
+    latch("Run", ["HMI_Start"], ["/HMI_Stop"]),
+    net("Reset the count", cond='"HMI_Reset"', out=box('%MW10 := MOVE(IN := 0);')),
+    net("Machine cycle timer (11 s at step 3)", out=box('TON(IN := %MW12 = 3, PT := T#11s, Q => "Ready")'),
+        comment="Runs while the robot waits at step 3; leaving the step restarts it. A real plant would read a sensor here."),
+    net("Robot control word (input 1 = machine done)", out=ctrl('RUN := "Run", RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT("Ready")', 8, 9, 8,
+                                                                ROBOT_OUT + ", STEP_NO => %MW12")),
+    net("Speed override 100 %", out=box('%QW9 := MOVE(IN := 100);')),
+    net("Step 5: remember the load", cond='%MW12 = 5', out=box('%MW11 := MOVE(IN := %IW10);')),
+    net("Step 5 over: count the parts", cond='"Was5" AND %MW12 <> 5', out=box('%MW10 := ADD(IN1 := %MW10, IN2 := %MW11);')),
+    net("Remember step 5", out=box('"Was5" := EQ(IN1 := %MW12, IN2 := 5);')),
+    net("Machine done lamp", a=["Ready"], out=coil("Machine_Done")),
+    net("Machine busy lamp", a=["/Ready"], cond='%MW12 = 3', out=coil("Machine_Busy")),
+    net("Step number for the HMI", out=box('"Step_No" := INT_TO_REAL(%MW12);')),
+    net("Parts for the HMI", out=box('"Parts" := INT_TO_REAL(%MW10);')),
+])
+
+# ---- lesson 11: robot_cell (owner %MW10, buffer %MW11, moved %MW12, B carry %MW13, B previous step %MW14, steps A %MW15 B %MW16;
+#      EStop %M3.1, A3 %M3.2, B2 %M3.3, InA %M3.4, InB %M3.5)
+projects["robot_cell_lad"] = project("robot_cell", [tag("Run", "%M3.0", "cell run (latched)"), tag("EStop", "%M3.1", "e-stop (latched)"),
+                                                    tag("A3", "%M3.2", "A at step 3"), tag("B2", "%M3.3", "B at step 2"),
+                                                    tag("InA", "%M3.4", "A may use the buffer"), tag("InB", "%M3.5", "B may use the buffer")], "CELL1", [
+    net("Run latch (not in e-stop)", a=["HMI_Start", "/EStop", "/HMI_Stop", "/HMI_EStop"], b=["Run", "/HMI_Stop", "/HMI_EStop"], out=coil("Run")),
+    net("E-stop on", a=["HMI_EStop"], out={"op": "SET", "operand": "EStop"}),
+    net("E-stop released by Reset", a=["HMI_Reset"], out={"op": "RESET", "operand": "EStop"}),
+    net("Interlock: grant B", a=["Run", "B_Waiting"], cond='%MW10 = 0 AND %MW16 = 1 AND %MW11 >= 4', out=box('%MW10 := MOVE(IN := 2);'),
+        comment="Only one robot at the buffer: owner 0 free, 1 = A, 2 = B. B first when the buffer holds 4 parts."),
+    net("Interlock: grant A", a=["Run", "A_Waiting"], cond='%MW10 = 0 AND %MW15 = 2 AND %MW11 <= 12', out=box('%MW10 := MOVE(IN := 1);')),
+    net("A is placing", cond='%MW10 = 1 AND %MW15 = 3', out={"op": "SET", "operand": "A3"}),
+    net("A done: 4 parts in the buffer", cond='%MW10 = 1 AND "A3" AND %MW15 <> 3', out=box('%MW11 := ADD(IN1 := %MW11, IN2 := 4); %M3.2 := FALSE; %MW10 := MOVE(IN := 0);')),
+    net("B is picking", cond='%MW10 = 2 AND %MW16 = 2', out={"op": "SET", "operand": "B2"}),
+    net("B done: 4 parts out of the buffer", cond='%MW10 = 2 AND "B2" AND %MW16 <> 2', out=box('%MW11 := SUB(IN1 := %MW11, IN2 := 4); %M3.3 := FALSE; %MW10 := MOVE(IN := 0);')),
+    net("A may use the buffer", out=box('"InA" := EQ(IN1 := %MW10, IN2 := 1);')),
+    net("B may use the buffer", out=box('"InB" := EQ(IN1 := %MW10, IN2 := 2);')),
+    net("Robot A (device 1)", out=ctrl('RUN := "Run", RESET := "EStop" OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT("InA")', 8, 9, 8,
+                                       'RUNNING => "A_Running", WAITING => "A_Waiting", FAULT => "A_Fault", STEP_NO => %MW15')),
+    net("Robot B (device 2)", out=ctrl('RUN := "Run", RESET := "EStop" OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := BOOL_TO_INT("InB")', 11, 12, 10,
+                                       'RUNNING => "B_Running", WAITING => "B_Waiting", FAULT => "B_Fault", STEP_NO => %MW16')),
+    net("Speed override A", out=box('%QW9 := MOVE(IN := 200);')),
+    net("Speed override B", out=box('%QW11 := MOVE(IN := 200);')),
+    net("B placing: remember the load", cond='%MW16 = 3', out=box('%MW13 := MOVE(IN := %IW13);')),
+    net("B placed: count the parts", cond='%MW14 = 3 AND %MW16 <> 3', out=box('%MW12 := ADD(IN1 := %MW12, IN2 := %MW13);')),
+    net("Remember B step", out=box('%MW14 := MOVE(IN := %MW16);')),
+    net("Cell running", a=["Run", "/EStop"], out=coil("Cell_Run")),
+    net("Cell e-stop", a=["EStop"], out=coil("Cell_EStop")),
+    net("A at the buffer", a=["InA"], out=coil("A_At_Buffer")),
+    net("B at the buffer", a=["InB"], out=coil("B_At_Buffer")),
+    net("Buffer count", out=box('"Buffer_Count" := INT_TO_REAL(%MW11);')),
+    net("Parts moved", out=box('"Moved" := INT_TO_REAL(%MW12);')),
+])
+
+# ---- showcase: robot_factory. Words: stage %MW10, secs %MW11, pallet %MW12, in pallet %MW13, pallets done %MW14, loaded %MW15, unloaded %MW16,
+#      iron %MW17, gold %MW18, steps of the robots %MW19..22, previous steps %MW23..26, carried %MW27..30.
+#      Bits: Run %M2.6, EStop %M2.7, Full %M3.0, Alarm %M3.1, StageQ %M3.2, SecQ %M3.3, faults F1..F4 %M3.4..%M3.7
+def counted(title, cur, prev, carry_word, places, total):
+    cond = " OR ".join("%%MW%d = %d" % (prev, n) for n in places)
+    return [net(title + ": carried", cond=" OR ".join("%%MW%d = %d" % (cur, n) for n in places), out=box("%%MW%d := MOVE(IN := %%IW%d);" % (carry_word[0], carry_word[1]))),
+            net(title + ": counted", cond="%%MW%d = %%MW%d + 1 AND (%s)" % (cur, prev, cond), out=box("%%MW%d := ADD(IN1 := %%MW%d, IN2 := %%MW%d);" % (total, total, carry_word[0]))),
+            net(title + ": remember", out=box("%%MW%d := MOVE(IN := %%MW%d);" % (prev, cur)))]
+
+
+fact_tags = [tag("Run", "%M2.6", "line run (latched)"), tag("EStop", "%M2.7", "e-stop (latched)"), tag("Full", "%M3.0", "pallets full"),
+             tag("Alarm", "%M3.1", "any alarm"), tag("StageQ", "%M3.2", "start-up timer"), tag("SecQ", "%M3.3", "one second tick"),
+             tag("F1", "%M3.4", "robot 1 fault"), tag("F2", "%M3.5", "robot 2 fault"), tag("F3", "%M3.6", "robot 3 fault"), tag("F4", "%M3.7", "robot 4 fault")]
+fact = [
+    net("Run latch (not in e-stop)", a=["HMI_Start", "/EStop", "/HMI_Stop", "/HMI_EStop", "/EStop_PB"], b=["Run", "/HMI_Stop", "/HMI_EStop", "/EStop_PB"], out=coil("Run")),
+    net("E-stop on", a=["HMI_EStop"], b=["EStop_PB"], out={"op": "SET", "operand": "EStop"}),
+    net("Reset: release the e-stop", a=["HMI_Reset"], out={"op": "RESET", "operand": "EStop"}),
+    net("Reset: new pallets", a=["HMI_Reset", "Full"], out=box('%MW12 := MOVE(IN := 0); %MW13 := MOVE(IN := 0);')),
+    net("Reset: not full", a=["HMI_Reset", "Full"], out={"op": "RESET", "operand": "Full"}),
+    net("Start-up timer (1 s)", out=box('TON(IN := "Run" AND %MW10 < 4, PT := T#1s, Q => "StageQ")')),
+    net("Next robot", a=["StageQ"], out=box('%MW10 := ADD(IN1 := %MW10, IN2 := 1);')),
+    net("Stopped: stage 0", a=["/Run"], out=box('%MW10 := MOVE(IN := 0);')),
+    net("Robot 1: loads furnaces", out=ctrl('RUN := "Run" AND %MW10 >= 4, RESET := "EStop" OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0', 8, 9, 8,
+                                            'RUNNING => "R1_Run", WAITING => "R1_Wait", FAULT => "F1", STEP_NO => %MW19')),
+    net("Robot 2: unloads furnaces", out=ctrl('RUN := "Run" AND %MW10 >= 3, RESET := "EStop" OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0', 11, 12, 10,
+                                              'RUNNING => "R2_Run", WAITING => "R2_Wait", FAULT => "F2", STEP_NO => %MW20')),
+    net("Robot 3: sorts", out=ctrl('RUN := "Run" AND %MW10 >= 2, RESET := "EStop" OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0', 14, 15, 12,
+                                   'RUNNING => "R3_Run", WAITING => "R3_Wait", FAULT => "F3", STEP_NO => %MW21')),
+    net("Robot 4: palletizes (program = pallet)", out=ctrl('RUN := "Run" AND %MW10 >= 1 AND NOT "Full", RESET := "EStop" OR "HMI_Reset", PROGRAM := %MW12, STEP := FALSE, INPUTS := 0',
+                                                           17, 18, 14, 'RUNNING => "R4_Run", WAITING => "R4_Wait", FAULT => "F4", STEP_NO => %MW22')),
+    net("Speed override 1", out=box('%QW9 := MOVE(IN := 200);')),
+    net("Speed override 2", out=box('%QW11 := MOVE(IN := 200);')),
+    net("Speed override 3", out=box('%QW13 := MOVE(IN := 200);')),
+    net("Speed override 4", out=box('%QW15 := MOVE(IN := 200);')),
+]
+fact += counted("Robot 1 loaded", 19, 23, (27, 10), (2, 4, 6), 15)
+fact += counted("Robot 2 unloaded", 20, 24, (28, 13), (2, 5, 8), 16)
+fact += [
+    net("Robot 3: carried", cond='%MW21 = 2 OR %MW21 = 5', out=box('%MW29 := MOVE(IN := %IW16);')),
+    net("Robot 3: iron counted", cond='%MW21 = %MW25 + 1 AND %MW25 = 2', out=box('%MW17 := ADD(IN1 := %MW17, IN2 := %MW29);')),
+    net("Robot 3: gold counted", cond='%MW21 = %MW25 + 1 AND %MW25 = 5', out=box('%MW18 := ADD(IN1 := %MW18, IN2 := %MW29);')),
+    net("Robot 3: remember", out=box('%MW25 := MOVE(IN := %MW21);')),
+    net("Pallet part placed", cond='%MW26 = 2 AND %MW22 = 3',
+        out=box('%MW14 := ADD(IN1 := %MW14, IN2 := 1); %MW13 := ADD(IN1 := %MW13, IN2 := 1); '
+                'IF %MW13 >= 2 THEN %MW13 := 0; IF %MW12 < 3 THEN %MW12 := %MW12 + 1; ELSE %M3.0 := TRUE; END_IF END_IF'),
+        comment="Two parts fill a pallet; the PLC then picks the next program (pallet), the last one sets Full."),
+    net("Robot 4: remember", out=box('%MW26 := MOVE(IN := %MW22);')),
+    net("One second tick", out=box('TON(IN := "Run" AND NOT "SecQ", PT := T#1s, Q => "SecQ")')),
+    net("Seconds", a=["SecQ"], out=box('%MW11 := ADD(IN1 := %MW11, IN2 := 1);')),
+    net("Pallets per minute", out=box('IF %MW11 > 0 THEN "Per_Minute" := INT_TO_REAL(%MW14) * 60.0 / INT_TO_REAL(%MW11); ELSE "Per_Minute" := 0.0; END_IF')),
+    net("Alarm", cond='"EStop" OR "F1" OR "F2" OR "F3" OR "F4" OR (%MW17 - %MW14 >= 10) OR (%MW18 >= 10)', out=coil("Alarm")),
+    net("Light red", a=["Alarm"], out=coil("Light_Red")),
+    net("Light amber", a=["/Alarm"], cond='NOT "Run" OR "Full"', out=coil("Light_Amber")),
+    net("Light green", a=["/Alarm", "Run", "/Full"], out=coil("Light_Green")),
+    net("Line running", a=["Run", "/EStop"], out=coil("Line_Run")),
+    net("Alarm: e-stop", a=["EStop"], out=coil("Al_EStop")),
+    net("Alarm: robot fault", cond='"F1" OR "F2" OR "F3" OR "F4"', out=coil("Al_Fault")),
+    net("Alarm: iron bin", cond='%MW17 - %MW14 >= 10', out=coil("Al_BinIron")),
+    net("Alarm: gold bin", cond='%MW18 >= 10', out=coil("Al_BinGold")),
+    net("Pallets full", a=["Full"], out=coil("Pallet_Full")),
+    net("Loaded", out=box('"Loaded" := INT_TO_REAL(%MW15);')),
+    net("Unloaded", out=box('"Unloaded" := INT_TO_REAL(%MW16);')),
+    net("Iron in the bin", out=box('"Iron_Bin" := INT_TO_REAL(%MW17 - %MW14);')),
+    net("Gold in the bin", out=box('"Gold_Bin" := INT_TO_REAL(%MW18);')),
+    net("Pallets done", out=box('"Pallets_Done" := INT_TO_REAL(%MW14);')),
+]
+# a block holds 30 networks: the second half of the line logic is a block called from the first one (block 0 is the program entry)
+half = 27
+p_fact = project("robot_factory", fact_tags, "FACTORY1", fact[:half] + [{"title": "Calls FACTORY2", "lang": "LAD", "a": [], "out": {"op": "CALL", "operand": "FACTORY2"}}])
+p_fact["blocks"].append({"name": "FACTORY2", "networks": number([dict(n) for n in fact[half:]])})
+projects["robot_factory_lad"] = p_fact
 
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:

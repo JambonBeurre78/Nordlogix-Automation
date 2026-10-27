@@ -35,6 +35,11 @@ public final class RobotConfig {
     public int moveTicks = 20, overridePct = 100;
     public int control = CTRL_AUTO;
     public final Point[] points = new Point[POINTS];
+    /** The HOME position the arm goes to on a (re)start: a taught position (the face is only used to place the gripper), or null = the arm folded upright. */
+    @Nullable
+    public Point home;
+    /** On homing: drop the held item at the base instead of keeping it for the next PLACE (default: keep). */
+    public boolean homeDrop;
     public final RobotProgram program = new RobotProgram();
 
     /** Reach: within 3 blocks (centre to centre, horizontally) and from 1 below to 3 above the base block; not the base itself. */
@@ -56,6 +61,7 @@ public final class RobotConfig {
         control = Math.max(CTRL_AUTO, Math.min(CTRL_KEYPAD, control));
         for (int i = 0; i < POINTS; i++)
             if (points[i] != null && (points[i].side < 0 || points[i].side > GROUND)) points[i] = new Point(points[i].pos, GROUND);
+        if (home != null && (home.side < 0 || home.side > GROUND)) home = new Point(home.pos, GROUND);
         program.clamp();
     }
 
@@ -72,6 +78,8 @@ public final class RobotConfig {
         ListTag pts = new ListTag();
         for (Point p : points) pts.add(p == null ? new CompoundTag() : p.save());
         t.put("Points", pts);
+        if (home != null) t.put("Home", home.save());
+        t.putBoolean("HomeDrop", homeDrop);
         t.put("Prog", program.save());
         return t;
     }
@@ -88,6 +96,9 @@ public final class RobotConfig {
             CompoundTag p = i < pts.size() ? pts.getCompound(i) : new CompoundTag();
             points[i] = p.contains("X") ? new Point(new BlockPos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")), p.getInt("S")) : null;
         }
+        CompoundTag h = t.getCompound("Home");
+        home = h.contains("X") ? new Point(new BlockPos(h.getInt("X"), h.getInt("Y"), h.getInt("Z")), h.getInt("S")) : null;
+        homeDrop = t.getBoolean("HomeDrop");
         program.load(t.getList("Prog", Tag.TAG_COMPOUND));
         clamp();
     }

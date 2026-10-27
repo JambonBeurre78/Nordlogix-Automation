@@ -11,9 +11,9 @@ import com.jambonbeurre78.automation.robot.RobotProgram.Step;
  */
 public final class RobotLogic {
     // control word
-    public static final int C_RUN = 1, C_RESET = 2, C_STEP = 0x100, INPUT_SHIFT = 12;
+    public static final int C_RUN = 1, C_RESET = 2, C_STEP = 0x100, C_HOME = 0x200, INPUT_SHIFT = 12;
     // status word
-    public static final int S_READY = 1, S_RUNNING = 2, S_DONE = 4, S_FAULT = 8, S_WAITING = 16, S_HOLDING = 32, S_NET = 64;
+    public static final int S_READY = 1, S_RUNNING = 2, S_DONE = 4, S_FAULT = 8, S_WAITING = 16, S_HOLDING = 32, S_NET = 64, S_HOMED = 128;
     // fault codes (bits 8-15 of the status word)
     public static final int F_NONE = 0, F_REACH = 1, F_NO_INVENTORY = 2, F_NO_ENERGY = 3, F_NOT_HOLDING = 4, F_HOLDING = 5, F_NOT_TAUGHT = 6, F_BAD_PROGRAM = 7;
     public static final int RETRY_TICKS = 10;
@@ -35,6 +35,9 @@ public final class RobotLogic {
 
         /** The gripper holds something. */
         boolean holding();
+
+        /** A homing move has ended (a start from home, or the HOME command): the robot may drop what it holds (config option). */
+        default void homeDone() {}
     }
 
     public int pc, fault = F_NONE;
@@ -43,7 +46,14 @@ public final class RobotLogic {
     public int target, from;
     public int moveLeft, moveTotal;
     private int timer = -1, retry, program = -1;
-    private boolean prevRun, prevStep, stepToken, energyFault;
+    private boolean prevRun, prevStep, prevHome, stepToken, energyFault;
+    /**
+     * At home with the program reset. False after a stop, a fault reset or a load: the next start (or the HOME command) first
+     * moves the arm to HOME and sets the program back to step 1. `homing`: that move is under way. `homeReq`: asked by the PLC.
+     */
+    public boolean homed, homing, homeReq;
+    /** Homing kept an item in the gripper: the PICK steps are skipped until it has been placed (the next PLACE). */
+    public boolean carry;
 
     public int faultCode() { return fault != F_NONE ? fault : energyFault ? F_NO_ENERGY : F_NONE; }
 
@@ -60,7 +70,8 @@ public final class RobotLogic {
     public int status(boolean holding, boolean net, boolean running) {
         int code = faultCode();
         int s = 0;
-        if (code == F_NONE) s |= S_READY;
+        if (code == F_NONE && !homing) s |= S_READY;
+        if (homed) s |= S_HOMED;
         if (running && code == F_NONE && !atEnd) s |= S_RUNNING;
         if (atEnd) s |= S_DONE;
         if (code != F_NONE) s |= S_FAULT;
@@ -87,16 +98,24 @@ public final class RobotLogic {
 
     /**
      * @param run      the run command (level)
+     * @param home     the HOME command (edge): moves the arm home and resets the program, running or not
      * @param reset    clear the fault; the failed step is tried again (level: nothing runs while it is on)
      * @param stepCmd  single step command (edge detected here)
      * @param prog     the program number asked for
      * @param inputs   input bits 1-4 as bits 0-3
      * @param steps    the steps of that program (null = no such program)
      */
-    public void tick(boolean run, boolean reset, boolean stepCmd, int prog, int inputs, Step[] steps, int moveTicks, int overridePct, Env env) {
+    public void tick(boolean run, boolean reset, boolean stepCmd, boolean home, int prog, int inputs, Step[] steps, int moveTicks, int overridePct, Env env) {
         boolean runEdge = run && !prevRun, stepEdge = stepCmd && !prevStep;
+        boolean runFall = !run && prevRun, homeEdge = home && !prevHome;
         prevRun = run;
         prevStep = stepCmd;
+        prevHome = home;
+        if (runFall) homed = false;      // a stop: the next start goes through HOME
+        if (homeEdge) {
+            homed = false;
+            homeReq = true;
+        }
         if (reset) {
             // clears the fault and stops the move in progress; the step that failed is tried again (a program change restarts)
             fault = F_NONE;
@@ -107,11 +126,16 @@ public final class RobotLogic {
             waiting = false;
             timer = -1;
             retry = 0;
+            homed = false;
+            homing = false;
             return;
         }
         // a move in progress always ends, whatever the commands do
         if (moveLeft > 0) {
-            if (--moveLeft == 0) arrive(env, steps);
+            if (--moveLeft == 0) {
+                if (homing) homeArrived(env);
+                else arrive(env, steps);
+            }
             return;
         }
         if (!arrived) {   // waiting at the point for the transfer to work
@@ -128,6 +152,25 @@ public final class RobotLogic {
             return;
         }
         if (stepEdge) stepToken = true;
+        if (!homed && (run || stepToken || homeReq)) {
+            // (re)start: HOME first, then step 1. Already at home (never moved, or home was the last move): no move needed.
+            if (target == 0 && !homing) {
+                homeArrived(env);
+            } else {
+                if (!env.takeEnergy()) {
+                    energyFault = true;
+                    return;
+                }
+                energyFault = false;
+                homing = true;
+                waiting = false;
+                from = target;
+                target = 0;
+                moveTotal = moveLeft = moveDuration(moveTicks, overridePct);
+                return;
+            }
+        }
+        homeReq = false;
         if (runEdge && atEnd) back();
         if (!run && !stepToken) return;
         if (atEnd) {
@@ -164,9 +207,16 @@ public final class RobotLogic {
                 waiting = !on;
                 if (on) pc++;
             }
-            case PICK, PLACE, PICK_SKIP -> {
+            case PICK, PLACE, PICK_SKIP, HOME -> {
                 waiting = false;
-                int chk = env.check(s.arg);
+                if (carry && (s.op == Op.PICK || s.op == Op.PICK_SKIP)) {   // an item was kept through HOME: place it first
+                    if (env.holding()) {
+                        pc++;
+                        return;
+                    }
+                    carry = false;
+                }
+                int chk = s.op == Op.HOME ? 0 : env.check(s.arg);
                 if (chk != 0) {
                     fault = chk;
                     return;
@@ -185,8 +235,27 @@ public final class RobotLogic {
         }
     }
 
+    /** The arm is at home: the program starts again at step 1, a held item is dropped when the config says so. */
+    private void homeArrived(Env env) {
+        homing = false;
+        homed = true;
+        homeReq = false;
+        arrived = true;
+        moveLeft = 0;
+        target = 0;
+        back();
+        env.homeDone();
+        carry = env.holding();
+    }
+
     private void arrive(Env env, Step[] steps) {
         Step s = steps[pc];
+        if (s.op == Op.HOME) {   // the HOME step: a plain move home, no transfer
+            arrived = true;
+            waiting = false;
+            pc++;
+            return;
+        }
         Result r = s.op == Op.PLACE ? env.place(s.arg) : env.pick(s.arg, s.filter, s.count);
         if (r == Result.WAIT && s.op == Op.PICK_SKIP) {   // nothing to take: carry on three steps further (past the next two) instead of waiting
             arrived = true;
@@ -198,6 +267,7 @@ public final class RobotLogic {
             case OK -> {
                 arrived = true;
                 waiting = false;
+                if (s.op == Op.PLACE) carry = false;
                 pc++;
             }
             case WAIT -> {

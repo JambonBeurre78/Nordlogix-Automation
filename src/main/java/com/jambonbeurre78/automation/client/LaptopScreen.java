@@ -5,6 +5,9 @@ import com.jambonbeurre78.automation.cabinet.Hardware;
 import com.jambonbeurre78.automation.cabinet.ModuleKind;
 import com.jambonbeurre78.automation.plc.Operand;
 import com.jambonbeurre78.automation.plc.Plc;
+import com.jambonbeurre78.automation.robot.RobotConfig;
+import com.jambonbeurre78.automation.robot.RobotProgram;
+import com.jambonbeurre78.automation.robot.RobotSequence;
 import com.jambonbeurre78.automation.station.LaptopBlockEntity;
 import com.jambonbeurre78.automation.station.LaptopMenu;
 import com.jambonbeurre78.automation.station.LaptopPayload;
@@ -733,15 +736,16 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         else if (id == 1) robotSet(c -> c.address = parseInt(t, c.address));
         else if (id == 2) robotSet(c -> c.moveTicks = parseInt(t, c.moveTicks));
         else if (id == 3) robotSet(c -> c.overridePct = parseInt(t, c.overridePct));
+        else if (id == 5000 || id == 5001) seqLine(id == 5000, t);
         else if (id >= 100 && id < 200) {
             int pt = (id - 100) / 10, axis = (id - 100) % 10;
             robotSet(c -> {
-                var p = c.points[pt] != null ? c.points[pt] : new com.jambonbeurre78.automation.robot.RobotConfig.Point(base, com.jambonbeurre78.automation.robot.RobotConfig.GROUND);
+                var p = robotPoint(c, pt) != null ? robotPoint(c, pt) : new com.jambonbeurre78.automation.robot.RobotConfig.Point(base, com.jambonbeurre78.automation.robot.RobotConfig.GROUND);
                 int x = p.pos().getX(), y = p.pos().getY(), z = p.pos().getZ();
                 if (axis == 0) x = parseInt(t, x);
                 else if (axis == 1) y = parseInt(t, y);
                 else z = parseInt(t, z);
-                c.points[pt] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(new BlockPos(x, y, z), p.side());
+                robotSetPoint(c, pt, new com.jambonbeurre78.automation.robot.RobotConfig.Point(new BlockPos(x, y, z), p.side()));
             });
         } else if (id >= 200 && id < 264) {
             int st = (id - 200) / 4, f = (id - 200) % 4, pr = robotProg;
@@ -807,13 +811,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 + (d.getBoolean("Net") ? tr("nx.mcautomation.robot.plc") : tr("nx.mcautomation.robot.local")), x0 + 6 + font.width(state) + 8, y + 1, GREY, false);
         // sub pages
         y += 12;
-        String[] tabs = {"setup", "points", "programs"};
+        String[] tabs = {"setup", "points", "programs", "sequence"};
         int bx = x0 + 4;
         for (int i = 0; i < tabs.length; i++) {
             final int ti = i;
             bx = button(g, bx, y, tr("nx.mcautomation.robot.tab." + tabs[i]), true, robotTab == i, () -> { commitEdit(); robotTab = ti; }, null);
         }
-        if (robotTab == 2) {
+        if (robotTab >= 2) {
             bx += 10;
             for (int i = 0; i < com.jambonbeurre78.automation.robot.RobotProgram.PROGRAMS; i++) {
                 final int pi = i;
@@ -839,7 +843,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             kx = button(g, kx, ky - 2, tr("nx.mcautomation.robot.do_step"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_STEP, 0),
                     List.of(Component.translatable("nx.mcautomation.tip.robot_step")));
             kx = button(g, kx, ky - 2, tr("nx.mcautomation.drive.reset"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_RESET, 0), null);
-            button(g, kx, ky - 2, tr("nx.mcautomation.robot.next_prog"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_PROGRAM, d.getInt("Prog") + 1), null);
+            kx = button(g, kx, ky - 2, tr("nx.mcautomation.robot.next_prog"), true, false, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_PROGRAM, d.getInt("Prog") + 1), null);
+            button(g, kx, ky - 2, tr("nx.mcautomation.robot.home"), true, (st & 128) != 0, () -> robotKey(com.jambonbeurre78.automation.robot.RobotPayload.KEY_HOME, 0),
+                    List.of(Component.translatable("nx.mcautomation.tip.robot_home")));
             int slot = d.getInt("Slot"), py = ky + 16;
             if (slot < 0) {
                 small(g, b.online.getInt("NetSlots") <= 0 ? tr("nx.mcautomation.drive.no_card") : tr("nx.mcautomation.drive.no_slot"), lx, py, ORANGE, false);
@@ -857,26 +863,34 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             String[] sides = {"down", "up", "north", "south", "west", "east", "ground"};
             small(g, tr("nx.mcautomation.robot.points_help"), lx, y - 1, GREY, false);
             y += 9;
-            for (int i = 0; i < com.jambonbeurre78.automation.robot.RobotConfig.POINTS; i++) {
-                int ry = y + i * 13;
-                var p = c.points[i];
+            for (int i = 0; i <= com.jambonbeurre78.automation.robot.RobotConfig.POINTS; i++) {
+                int ry = y + i * 12;
                 final int pi = i;
-                small(g, "P" + (i + 1), lx, ry + 1, TEXT, false);
-                rfield(g, x0 + 26, ry, 40, 100 + i * 10, p == null ? "-" : String.valueOf(p.pos().getX()), String.valueOf(p == null ? base.getX() : p.pos().getX()), null, "nx.mcautomation.tip.robot_point");
-                rfield(g, x0 + 69, ry, 30, 101 + i * 10, p == null ? "-" : String.valueOf(p.pos().getY()), String.valueOf(p == null ? base.getY() : p.pos().getY()), null, "nx.mcautomation.tip.robot_point");
-                rfield(g, x0 + 102, ry, 40, 102 + i * 10, p == null ? "-" : String.valueOf(p.pos().getZ()), String.valueOf(p == null ? base.getZ() : p.pos().getZ()), null, "nx.mcautomation.tip.robot_point");
+                var p = i < RobotConfig.POINTS ? c.points[i] : c.home;
+                small(g, i < RobotConfig.POINTS ? "P" + (i + 1) : tr("nx.mcautomation.robot.home"), lx, ry + 1, i < RobotConfig.POINTS ? TEXT : ORANGE, false);
+                String tip = i < RobotConfig.POINTS ? "nx.mcautomation.tip.robot_point" : "nx.mcautomation.tip.robot_home_point";
+                rfield(g, x0 + 26, ry, 40, 100 + i * 10, p == null ? "-" : String.valueOf(p.pos().getX()), String.valueOf(p == null ? base.getX() : p.pos().getX()), null, tip);
+                rfield(g, x0 + 69, ry, 30, 101 + i * 10, p == null ? "-" : String.valueOf(p.pos().getY()), String.valueOf(p == null ? base.getY() : p.pos().getY()), null, tip);
+                rfield(g, x0 + 102, ry, 40, 102 + i * 10, p == null ? "-" : String.valueOf(p.pos().getZ()), String.valueOf(p == null ? base.getZ() : p.pos().getZ()), null, tip);
                 rfield(g, x0 + 146, ry, 56, 1000 + i, p == null ? "-" : tr("nx.mcautomation.robot.side." + sides[p.side()]), "",
                         dd -> robotSet(q -> {
-                            var pp = q.points[pi] != null ? q.points[pi] : new com.jambonbeurre78.automation.robot.RobotConfig.Point(base, com.jambonbeurre78.automation.robot.RobotConfig.GROUND);
-                            q.points[pi] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7));
+                            var pp = robotPoint(q, pi) != null ? robotPoint(q, pi) : new RobotConfig.Point(base, RobotConfig.GROUND);
+                            robotSetPoint(q, pi, new RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7)));
                         }), "nx.mcautomation.tip.robot_side");
                 if (p != null) {
-                    boolean ok = com.jambonbeurre78.automation.robot.RobotConfig.inReach(base, p.pos());
-                    int bx2 = button(g, x0 + 206, ry - 1, "x", true, false, () -> robotSet(q -> q.points[pi] = null), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
+                    boolean ok = RobotConfig.inReach(base, p.pos());
+                    int bx2 = button(g, x0 + 206, ry - 1, "x", true, false, () -> robotSet(q -> robotSetPoint(q, pi, null)), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
                     small(g, (p.pos().getX() - base.getX()) + ", " + (p.pos().getY() - base.getY()) + ", " + (p.pos().getZ() - base.getZ()) + "  "
                             + tr(ok ? "nx.mcautomation.robot.in_reach" : "nx.mcautomation.robot.out_reach"), bx2 + 4, ry + 1, ok ? 0xFF108838 : RED, false);
+                } else if (i == RobotConfig.POINTS) {
+                    small(g, tr("nx.mcautomation.robot.home_folded"), x0 + 210, ry + 1, GREY, false);
                 }
+                if (i == RobotConfig.POINTS)
+                    button(g, x0 + 300, ry - 1, tr(c.homeDrop ? "nx.mcautomation.robot.home_drop" : "nx.mcautomation.robot.home_keep"), true, c.homeDrop,
+                            () -> robotSet(q -> q.homeDrop = !q.homeDrop), List.of(Component.translatable("nx.mcautomation.tip.robot_home_drop")));
             }
+        } else if (robotTab == 3) {
+            drawSequence(g, d, c, base, x0, x1, y - 3, y1 - 2, st);
         } else {
             var prog = c.program.steps[robotProg];
             boolean live = d.getInt("Prog") == robotProg;
@@ -910,6 +924,365 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 }
             }
         }
+    }
+
+    // ---- robot programs as a chain of blocks (top to bottom, like a Grafcet / FBD sequence); the same data as the step list
+    private int seqSel = -1, seqScroll, seqDragFrom = -1, seqPressX, seqPressY;
+    @Nullable
+    private RobotProgram.Op seqDragOp;
+    private final List<int[]> seqRects = new ArrayList<>();
+    private static final RobotProgram.Op[] SEQ_PALETTE = {RobotProgram.Op.PICK, RobotProgram.Op.PICK_SKIP, RobotProgram.Op.PLACE, RobotProgram.Op.WAIT_INPUT,
+            RobotProgram.Op.WAIT_TICKS, RobotProgram.Op.HOME, RobotProgram.Op.JUMP, RobotProgram.Op.END};
+
+    @Nullable
+    private static RobotConfig.Point robotPoint(RobotConfig c, int i) { return i < RobotConfig.POINTS ? c.points[i] : c.home; }
+
+    private static void robotSetPoint(RobotConfig c, int i, @Nullable RobotConfig.Point p) {
+        if (i < RobotConfig.POINTS) c.points[i] = p;
+        else c.home = p;
+    }
+
+    /** The steps of the program being edited (a copy of the robot's config as the page last saw it). */
+    @Nullable
+    private RobotProgram.Step[] seqSteps() {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : robotTag(b);
+        if (d == null) return null;
+        var c = new RobotConfig();
+        c.load(d.getCompound("Cfg"));
+        return c.program.steps[robotProg];
+    }
+
+    private void seqApply(java.util.function.Consumer<RobotProgram.Step[]> f) {
+        robotSet(q -> f.accept(q.program.steps[robotProg]));
+    }
+
+    private boolean seqMoved() {
+        return Math.abs(mxl - seqPressX) + Math.abs(myl - seqPressY) > 4;
+    }
+
+    /** Index of the block under the mouse (the empty slot after the last block counts), or -1. */
+    private int seqAt(int x, int y) {
+        for (int[] r : seqRects) if (x >= r[1] && x < r[3] && y >= r[2] && y < r[4]) return r[0];
+        return -1;
+    }
+
+    private void seqInsert(RobotProgram.Op op, int at) {
+        var st = seqSteps();
+        if (st == null || !RobotSequence.canInsert(st)) return;
+        int n = RobotSequence.length(st), idx = Math.max(0, Math.min(at, n));
+        seqApply(q -> RobotSequence.insert(q, idx, RobotSequence.fresh(op)));
+        seqSel = idx;
+    }
+
+    /** Mouse released: a block dragged onto another one moves, a palette button dropped on a block inserts above it, a click on the button inserts after the selection. */
+    private void seqRelease() {
+        var st = seqSteps();
+        if (st == null) {
+            seqDragFrom = -1;
+            seqDragOp = null;
+            return;
+        }
+        int n = RobotSequence.length(st), over = seqAt(mxl, myl);
+        if (seqDragOp != null) {
+            RobotProgram.Op op = seqDragOp;
+            if (!seqMoved()) seqInsert(op, seqSel >= 0 && seqSel < n ? seqSel + 1 : n);
+            else if (over >= 0) seqInsert(op, over);
+        } else if (seqDragFrom >= 0 && seqMoved() && over >= 0 && over != seqDragFrom && seqDragFrom < n) {
+            int to = Math.min(over, n - 1), from = seqDragFrom;
+            seqApply(q -> RobotSequence.move(q, from, to));
+            seqSel = to;
+        }
+        seqDragFrom = -1;
+        seqDragOp = null;
+    }
+
+    private void seqLine(boolean replace, String text) {
+        var st = seqSteps();
+        var step = RobotSequence.parse(text);
+        if (st == null || step == null) return;
+        int n = RobotSequence.length(st);
+        if (replace && seqSel >= 0 && seqSel < st.length) {
+            int at = seqSel;
+            seqApply(q -> q[at] = step);
+        } else {
+            int at = seqSel >= 0 && seqSel < n ? seqSel + 1 : n;
+            seqApply(q -> RobotSequence.insert(q, at, step));
+            seqSel = Math.min(at, RobotProgram.STEPS - 1);
+        }
+    }
+
+    private boolean seqActive() {
+        return view == V_ROBOTS && robotTab == 3 && editKind == 0 && picker == null && !libOpen;
+    }
+
+    /** Keys of the chain: arrows select, Alt + arrows move the block, Delete removes it, Enter edits it as a line of text, Insert adds a line. */
+    private boolean seqKey(int key) {
+        var st = seqSteps();
+        if (st == null) return false;
+        int n = RobotSequence.length(st), last = Math.min(RobotProgram.STEPS - 1, n);
+        boolean alt = Screen.hasAltDown();
+        if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+            int d = key == GLFW.GLFW_KEY_UP ? -1 : 1, to = Math.max(0, Math.min(last, (seqSel < 0 ? (d > 0 ? -1 : last + 1) : seqSel) + d));
+            if (alt && seqSel >= 0 && seqSel < n) {
+                int from = seqSel, t2 = Math.min(to, n - 1);
+                seqApply(q -> RobotSequence.move(q, from, t2));
+                seqSel = t2;
+            } else seqSel = to;
+            return true;
+        }
+        if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && seqSel >= 0 && seqSel < n) {
+            int at = seqSel;
+            seqApply(q -> RobotSequence.delete(q, at));
+            seqSel = Math.min(at, Math.max(0, n - 2));
+            return true;
+        }
+        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && seqSel >= 0 && seqSel <= last) {
+            startEdit(E_ROBOT, 5000, seqSel < n ? RobotSequence.text(st[seqSel]) : "");
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_INSERT) {
+            startEdit(E_ROBOT, 5001, "");
+            return true;
+        }
+        return false;
+    }
+
+    /** Typing a letter adds a block after the selection (P pick, S pick-skip, L place, I wait input, W wait, J jump, H home, E end); a digit sets its argument. */
+    private boolean seqChar(char c) {
+        var st = seqSteps();
+        if (st == null) return false;
+        int n = RobotSequence.length(st);
+        RobotProgram.Op op = switch (Character.toLowerCase(c)) {
+            case 'p' -> RobotProgram.Op.PICK;
+            case 's' -> RobotProgram.Op.PICK_SKIP;
+            case 'l' -> RobotProgram.Op.PLACE;
+            case 'i' -> RobotProgram.Op.WAIT_INPUT;
+            case 'w' -> RobotProgram.Op.WAIT_TICKS;
+            case 'j' -> RobotProgram.Op.JUMP;
+            case 'h' -> RobotProgram.Op.HOME;
+            case 'e' -> RobotProgram.Op.END;
+            default -> null;
+        };
+        if (op != null) {
+            seqInsert(op, seqSel >= 0 && seqSel < n ? seqSel + 1 : n);
+            return true;
+        }
+        if (c >= '1' && c <= '9' && seqSel >= 0 && seqSel < n) {
+            int at = seqSel, v = c - '0';
+            seqApply(q -> {
+                q[at].arg = v;
+                q[at].clamp();
+            });
+            return true;
+        }
+        return false;
+    }
+
+    private void drawSequence(GuiGraphics g, CompoundTag d, RobotConfig c, BlockPos base, int x0, int x1, int y, int yEnd, int status) {
+        var steps = c.program.steps[robotProg];
+        int n = RobotSequence.length(steps);
+        seqSel = Math.min(seqSel, Math.min(RobotProgram.STEPS - 1, n));
+        int code = status >> 8 & 0xFF;
+        // palette: click adds a block after the selection, drag drops it on the chain
+        int bx = x0 + 4;
+        for (RobotProgram.Op op : SEQ_PALETTE) {
+            String label = tr("nx.mcautomation.robot.seq." + RobotSequence.opName(op));
+            int w = font.width(label) + 8;
+            boolean hv = hover(bx, y, bx + w, y + 12) || seqDragOp == op;
+            fill(g, bx, y, bx + w, y + 12, seqBlockColor(op, hv ? 1 : 0));
+            frame(g, bx, y, bx + w, y + 12, hv ? 0xFF3A7BC8 : 0xFFB5BEC8);
+            text(g, label, bx + 4, y + 2, TEXT);
+            final RobotProgram.Op o = op;
+            hit(bx, y, bx + w, y + 12, k -> {
+                if (k != 0) return;
+                seqDragOp = o;
+                seqPressX = mxl;
+                seqPressY = myl;
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.seq.add"), Component.translatable("nx.mcautomation.robot.op." + RobotSequence.opName(op)).withStyle(net.minecraft.ChatFormatting.GRAY)));
+            bx += w + 2;
+        }
+        bx += 6;
+        if (seqSel >= 0 && seqSel < n) {
+            final int at = seqSel;
+            bx = button(g, bx, y, "^", at > 0, false, () -> {
+                seqApply(q -> RobotSequence.move(q, at, at - 1));
+                seqSel = at - 1;
+            }, List.of(Component.translatable("nx.mcautomation.tip.seq.up")));
+            bx = button(g, bx, y, "v", at < n - 1, false, () -> {
+                seqApply(q -> RobotSequence.move(q, at, at + 1));
+                seqSel = at + 1;
+            }, List.of(Component.translatable("nx.mcautomation.tip.seq.down")));
+            button(g, bx, y, "x", true, false, () -> {
+                seqApply(q -> RobotSequence.delete(q, at));
+                seqSel = Math.min(at, Math.max(0, n - 2));
+            }, List.of(Component.translatable("nx.mcautomation.tip.seq.delete")));
+        }
+        // live line: held item / fault
+        int ya = y + 14, detailH = 30, ye = yEnd - detailH;
+        boolean live = d.getInt("Prog") == robotProg;
+        int active = live && d.getInt("Step") > 0 ? d.getInt("Pc") : -1;
+        String held = d.getInt("Held") > 0 ? d.getInt("Held") + "x " + d.getString("HeldName") : tr("nx.mcautomation.robot.empty");
+        String info = (code != 0 ? tr("nx.mcautomation.robot.fault." + code) + "   " : "") + tr("nx.mcautomation.robot.holding") + ": " + held
+                + ((status & 128) != 0 ? "   " + tr("nx.mcautomation.robot.at_home") : "");
+        small(g, info, x0 + 6, ya, code != 0 ? RED : GREY, false);
+        // the chain
+        int bh = 11, gap = 3, cy0 = ya + 9, rows = Math.max(1, (ye - cy0 + gap) / (bh + gap));
+        int cols = Math.max(2, (x1 - x0 - 8) / 190), cap = rows * cols, shown = Math.min(RobotProgram.STEPS, n + 1);
+        if (seqSel >= 0 && seqSel < seqScroll) seqScroll = seqSel;
+        if (seqSel >= seqScroll + cap) seqScroll = seqSel - cap + 1;
+        seqScroll = Math.max(0, Math.min(seqScroll, Math.max(0, shown - cap)));
+        int colW = (x1 - x0 - 8) / cols;
+        seqRects.clear();
+        int[] bad = new int[RobotProgram.STEPS];
+        for (int[] p : RobotSequence.problems(steps)) bad[p[0]] = p[1];
+        int jumpTarget = seqSel >= 0 && seqSel < n && steps[seqSel].op == RobotProgram.Op.JUMP ? steps[seqSel].arg - 1 : -1;
+        scissor(g, x0, cy0 - 1, x1, ye + 1);
+        for (int k = 0; k < cap && seqScroll + k < shown; k++) {
+            int idx = seqScroll + k, col = k / rows, row = k % rows;
+            int px = x0 + 4 + col * colW, py = cy0 + row * (bh + gap), pw = colW - 6;
+            seqRects.add(new int[] {idx, px, py, px + pw, py + bh});
+            final int fi = idx;
+            hit(px, py, px + pw, py + bh, kb -> {
+                commitEdit();
+                seqSel = fi;
+                if (kb == 0 && fi < n) {
+                    seqDragFrom = fi;
+                    seqPressX = mxl;
+                    seqPressY = myl;
+                } else if (kb == 1 && fi <= n) {
+                    startEdit(E_ROBOT, 5000, fi < n ? RobotSequence.text(steps[fi]) : "");
+                }
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.seq.block")));
+            if (idx >= n) {   // the free slot after the last block
+                frame(g, px, py, px + pw, py + bh, idx == seqSel ? 0xFF3A7BC8 : EDGE);
+                small(g, "+ " + tr("nx.mcautomation.robot.seq.add"), px + 5, py + 2, GREY, false);
+                continue;
+            }
+            var st = steps[idx];
+            boolean cur = idx == active, sel = idx == seqSel;
+            int fillC = seqBlockColor(st.op, 0), frameC = EDGE;
+            if (cur) {
+                fillC = code != 0 ? 0xFFF6C9C9 : (status & 16) != 0 ? 0xFFFFE0A3 : 0xFFC9F0CF;
+                frameC = code != 0 ? RED : (status & 16) != 0 ? ORANGE : TRUE_C;
+            }
+            if (sel) frameC = FALSE_C;
+            if (idx == jumpTarget) frameC = 0xFF8A3FD6;
+            fill(g, px, py, px + pw, py + bh, fillC);
+            frame(g, px, py, px + pw, py + bh, frameC);
+            if (cur || sel) frame(g, px + 1, py + 1, px + pw - 1, py + bh - 1, frameC);
+            small(g, String.valueOf(idx + 1), px + 3, py + 2, GREY, false);
+            small(g, fit(RobotSequence.text(st), pw - 22), px + 14, py + 2, TEXT, false);
+            if (bad[idx] != 0) small(g, "!", px + pw - 6, py + 2, RED, false);
+            if (row + 1 < rows && seqScroll + k + 1 < shown && st.op != RobotProgram.Op.END && st.op != RobotProgram.Op.JUMP && idx + 1 < n) {   // the connector to the next block
+                fill(g, px + 7, py + bh, px + 8, py + bh + gap, GREY);
+                fill(g, px + 6, py + bh + gap - 1, px + 9, py + bh + gap, GREY);
+            }
+        }
+        g.disableScissor();
+        // drag feedback
+        if (seqDragFrom >= 0 && seqMoved() || seqDragOp != null && seqMoved()) {
+            int over = seqAt(mxl, myl);
+            for (int[] r : seqRects) if (r[0] == over) frame(g, r[1] - 1, r[2] - 1, r[3] + 1, r[4] + 1, 0xFF3A7BC8);
+            String ghost = seqDragOp != null ? tr("nx.mcautomation.robot.seq." + RobotSequence.opName(seqDragOp))
+                    : seqDragFrom < n ? RobotSequence.text(steps[seqDragFrom]) : "";
+            fill(g, mxl + 4, myl + 4, mxl + 8 + smallWidth(ghost), myl + 14, 0xE0FFFFFF);
+            small(g, ghost, mxl + 6, myl + 6, TEXT, false);
+        }
+        // the details of the selected block: pickers for the point / input / step, filter and count, or the line editor
+        int yd = ye + 3;
+        if (editKind == E_ROBOT && (editIndex == 5000 || editIndex == 5001)) {
+            small(g, tr("nx.mcautomation.robot.seq.line"), x0 + 6, yd, GREY, false);
+            drawEditField(g, x0 + 4, yd + 8, x1 - 4, true);
+            return;
+        }
+        if (seqSel < 0 || seqSel >= n) {
+            small(g, tr("nx.mcautomation.robot.seq.help"), x0 + 6, yd + 2, GREY, false);
+            small(g, tr("nx.mcautomation.robot.seq.keys"), x0 + 6, yd + 11, GREY, false);
+            return;
+        }
+        var sel = steps[seqSel];
+        final int at = seqSel;
+        int px = x0 + 4;
+        switch (sel.op) {
+            case PICK, PLACE, PICK_SKIP -> {
+                small(g, tr("nx.mcautomation.robot.seq.point"), px, yd + 2, GREY, false);
+                px += 40;
+                for (int i = 1; i <= RobotConfig.POINTS; i++) {
+                    var pt = c.point(i);
+                    boolean ok = pt != null && RobotConfig.inReach(base, pt.pos());
+                    String lb = "P" + i;
+                    int w = font.width(lb) + 6, fi = i;
+                    boolean on = sel.arg == i;
+                    fill(g, px, yd, px + w, yd + 11, on ? 0xFFB9D6F2 : hover(px, yd, px + w, yd + 11) ? 0xFFDDE9F5 : 0xFFF7F8FA);
+                    frame(g, px, yd, px + w, yd + 11, on ? 0xFF3A7BC8 : pt == null ? 0xFFD8A0A0 : ok ? 0xFF7CC08C : 0xFFE0B060);
+                    text(g, lb, px + 3, yd + 2, pt == null ? GREY : TEXT);
+                    hit(px, yd, px + w, yd + 11, k -> { if (k == 0) seqApply(q -> q[at].arg = fi); }, null,
+                            List.of(Component.translatable(pt == null ? "nx.mcautomation.tip.seq.point_free" : ok ? "nx.mcautomation.tip.seq.point_ok" : "nx.mcautomation.tip.seq.point_far", "P" + i)));
+                    px += w + 2;
+                }
+                if (sel.op != RobotProgram.Op.PLACE) {
+                    rfield(g, px + 6, yd, 120, 200 + at * 4 + 2, sel.filter.isEmpty() ? tr("nx.mcautomation.robot.any") : sel.filter, sel.filter, null, "nx.mcautomation.tip.robot_filter");
+                    rfield(g, px + 130, yd, 34, 200 + at * 4 + 3, sel.count == 0 ? tr("nx.mcautomation.robot.stack") : "x" + sel.count, String.valueOf(sel.count), null, "nx.mcautomation.tip.robot_count");
+                }
+            }
+            case WAIT_INPUT -> {
+                small(g, tr("nx.mcautomation.robot.seq.input"), px, yd + 2, GREY, false);
+                px += 40;
+                for (int i = 1; i <= 4; i++) {
+                    String lb = tr("nx.mcautomation.robot.seq.in") + i + "  (" + (11 + i) + ")";
+                    int w = font.width(lb) + 6, fi = i;
+                    boolean on = sel.arg == i;
+                    fill(g, px, yd, px + w, yd + 11, on ? 0xFFB9D6F2 : hover(px, yd, px + w, yd + 11) ? 0xFFDDE9F5 : 0xFFF7F8FA);
+                    frame(g, px, yd, px + w, yd + 11, on ? 0xFF3A7BC8 : 0xFFB5BEC8);
+                    text(g, lb, px + 3, yd + 2, TEXT);
+                    hit(px, yd, px + w, yd + 11, k -> { if (k == 0) seqApply(q -> q[at].arg = fi); }, null, List.of(Component.translatable("nx.mcautomation.tip.seq.input")));
+                    px += w + 2;
+                }
+            }
+            case WAIT_TICKS -> {
+                small(g, tr("nx.mcautomation.robot.seq.time"), px, yd + 2, GREY, false);
+                px += 40;
+                for (int v : new int[] {5, 10, 20, 40, 100, 200}) {
+                    String lb = v + " t";
+                    int w = font.width(lb) + 6;
+                    boolean on = sel.arg == v;
+                    fill(g, px, yd, px + w, yd + 11, on ? 0xFFB9D6F2 : hover(px, yd, px + w, yd + 11) ? 0xFFDDE9F5 : 0xFFF7F8FA);
+                    frame(g, px, yd, px + w, yd + 11, on ? 0xFF3A7BC8 : 0xFFB5BEC8);
+                    text(g, lb, px + 3, yd + 2, TEXT);
+                    hit(px, yd, px + w, yd + 11, k -> { if (k == 0) seqApply(q -> q[at].arg = v); }, null, null);
+                    px += w + 2;
+                }
+                rfield(g, px + 6, yd, 50, 200 + at * 4 + 1, sel.arg + " t  (" + secs(sel.arg) + ")", String.valueOf(sel.arg), null, "nx.mcautomation.tip.robot_arg");
+            }
+            case JUMP -> {
+                small(g, tr("nx.mcautomation.robot.seq.to"), px, yd + 2, GREY, false);
+                px += 40;
+                for (int i = 1; i <= RobotProgram.STEPS; i++) {
+                    String lb = String.valueOf(i);
+                    int w = Math.max(13, font.width(lb) + 6), fi = i;
+                    boolean on = sel.arg == i;
+                    fill(g, px, yd, px + w, yd + 11, on ? 0xFFB9D6F2 : i > n ? 0xFFEFEFEF : hover(px, yd, px + w, yd + 11) ? 0xFFDDE9F5 : 0xFFF7F8FA);
+                    frame(g, px, yd, px + w, yd + 11, on ? 0xFF3A7BC8 : 0xFFB5BEC8);
+                    text(g, lb, px + (w - font.width(lb)) / 2, yd + 2, i > n ? GREY : TEXT);
+                    hit(px, yd, px + w, yd + 11, k -> { if (k == 0) seqApply(q -> q[at].arg = fi); }, null, List.of(Component.translatable("nx.mcautomation.tip.seq.jump")));
+                    px += w + 1;
+                }
+            }
+            case HOME -> small(g, tr("nx.mcautomation.robot.seq.home_help"), px + 2, yd + 2, GREY, false);
+            default -> small(g, tr("nx.mcautomation.robot.seq.end_help"), px + 2, yd + 2, GREY, false);
+        }
+        small(g, tr("nx.mcautomation.robot.seq.keys"), x0 + 6, yd + 14, GREY, false);
+    }
+
+    private static int seqBlockColor(RobotProgram.Op op, int hot) {
+        int c = switch (op) {
+            case PICK, PICK_SKIP, PLACE -> 0xFFE3EEFB;
+            case WAIT_INPUT, WAIT_TICKS -> 0xFFFFF3D6;
+            case HOME -> 0xFFE4F5E4;
+            default -> 0xFFEAEAEA;
+        };
+        return hot == 0 ? c : 0xFFB9D6F2;
     }
 
     private boolean hmiEditing() {
@@ -3170,7 +3543,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     {"R_TRIG", "R_TRIG(CLK := )"}, {"F_TRIG", "F_TRIG(CLK := )"}, {"SR", "sr1(S1 := , R := );"}, {"RS", "rs1(S := , R1 := );"},
                     {"PID", "pid1(PV := , SP := , KP := 1.0, TI := 10.0, MIN := 0.0, MAX := 100.0);"}, {"BLINK", "bl1(ENABLE := , TIMEHIGH := T#500ms, TIMELOW := T#500ms);"},
                     {"DRIVE_CTRL", "drv1(RUN := , REVERSE := FALSE, RESET := FALSE, PRESET := 0, STATUS := %IW8);"},
-                    {"ROBOT_CTRL", "rob1(RUN := , RESET := FALSE, PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);"}},
+                    {"ROBOT_CTRL", "rob1(RUN := , RESET := FALSE, PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := FALSE);"},
+                    {"ROBOT_START", "rs1(START := , PROGRAM := 0, CTRL_IN := 0);"}, {"ROBOT_HOME", "rh1(HOME := , CTRL_IN := 0);"},
+                    {"ROBOT_FAULT_RESET", "rr1(RESET := , CTRL_IN := 0);"}, {"ROBOT_DONE", "rd1(STATUS := %IW8);"}},
             {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD **", " MOD "}, {"ABS SQRT", "ABS()"}, {"SIN COS LN EXP", "SIN()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
                     {"GT LT chain", "LT(a, b, c)"}, {"NORM_X", "NORM_X(MIN := 0.0, VALUE := x, MAX := 100.0)"}, {"SCALE_X", "SCALE_X(MIN := 0.0, VALUE := x, MAX := 100.0)"},
@@ -3398,6 +3773,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         if (stEditing() && st.charTyped(c)) return true;
         if (hmiEditing() && hmi.charTyped(c)) return true;
+        if (seqActive() && seqChar(c)) return true;
         if (editKind != 0) {
             boolean free = editKind == E_BOX || editKind == E_PIN || editKind == E_COND || editKind == E_NOTE || editKind == E_TITLE;
             int cap = editKind == E_BOX || editKind == E_PIN || editKind == E_COND ? Plc.MAX_BOX : editKind == E_NOTE || editKind == E_TITLE ? Plc.MAX_NOTE : Plc.MAX_TEXT;
@@ -3411,6 +3787,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (picker != null && pickerKey(key)) return true;
+        if (seqActive() && seqKey(key)) return true;
         if (libOpen && libKey(key)) return true;
         if (boxDlg) {
             if (editKind == E_PIN && key == GLFW.GLFW_KEY_TAB) {
@@ -3497,6 +3874,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (seqDragFrom >= 0 || seqDragOp != null) {
+            mxl = (int) Math.round((mx - ox) / s);
+            myl = (int) Math.round((my - oy) / s);
+            seqRelease();
+            return true;
+        }
         if (hmiEditing() && hmi.mouseReleased()) return true;
         return super.mouseReleased(mx, my, button);
     }

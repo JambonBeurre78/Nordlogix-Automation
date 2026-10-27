@@ -1,0 +1,263 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI reset (fault, count)"
+    },
+    {
+      "name": "Rob_Running",
+      "address": "%M1.0",
+      "comment": "robot status bit 1"
+    },
+    {
+      "name": "Rob_Waiting",
+      "address": "%M1.1",
+      "comment": "robot status bit 4"
+    },
+    {
+      "name": "Rob_Holding",
+      "address": "%M1.2",
+      "comment": "robot status bit 5"
+    },
+    {
+      "name": "Rob_Fault",
+      "address": "%M1.3",
+      "comment": "robot status bit 3"
+    },
+    {
+      "name": "Step_No",
+      "address": "%MW0",
+      "comment": "program step 1..11"
+    },
+    {
+      "name": "Bin_Ores",
+      "address": "%MW1",
+      "comment": "items in bin A (ores)"
+    },
+    {
+      "name": "Bin_Food",
+      "address": "%MW2",
+      "comment": "items in bin B (food)"
+    },
+    {
+      "name": "Bin_Other",
+      "address": "%MW3",
+      "comment": "items in bin C (rest)"
+    },
+    {
+      "name": "Sorted",
+      "address": "%MW4",
+      "comment": "items sorted in total"
+    },
+    {
+      "name": "Run",
+      "address": "%M3.0",
+      "comment": "run command (latched)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SORT1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SORT1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SORT1",
+      "networks": [
+        {
+          "title": "Run latch: Start sets, Stop clears",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/HMI_Stop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "Reset: ores",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW12 := MOVE(IN := 0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Reset: food",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW13 := MOVE(IN := 0);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Reset: other",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Reset\"",
+          "out": {
+            "op": "BOX",
+            "code": "%MW14 := MOVE(IN := 0);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Robot control word",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Same wiring as lesson 7: device 1, control word %QW8, status %IW8, step %IW9. HOME := Start sends the arm home before each start.",
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := \"HMI_Start\", CTRL => %QW8, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", HOLDING => \"Rob_Holding\", FAULT => \"Rob_Fault\", STEP_NO => %MW15)"
+          },
+          "n": 5
+        },
+        {
+          "title": "Speed override 200 %",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 200);"
+          },
+          "n": 6
+        },
+        {
+          "title": "Moving to a bin: remember the load",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW15 = 2 OR %MW15 = 5 OR %MW15 = 8",
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := MOVE(IN := %IW10);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Step 2 over: ores in the bin",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 <> %MW15 AND %MW10 = 2",
+          "out": {
+            "op": "BOX",
+            "code": "%MW12 := ADD(IN1 := %MW12, IN2 := %MW11);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Step 5 over: food in the bin",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 <> %MW15 AND %MW10 = 5",
+          "out": {
+            "op": "BOX",
+            "code": "%MW13 := ADD(IN1 := %MW13, IN2 := %MW11);"
+          },
+          "n": 9
+        },
+        {
+          "title": "Step 8 over: the rest",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW10 <> %MW15 AND %MW10 = 8",
+          "out": {
+            "op": "BOX",
+            "code": "%MW14 := ADD(IN1 := %MW14, IN2 := %MW11);"
+          },
+          "n": 10
+        },
+        {
+          "title": "Remember the step",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := %MW15);"
+          },
+          "n": 11
+        },
+        {
+          "title": "Step number for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Step_No\" := INT_TO_REAL(%MW15);"
+          },
+          "n": 12
+        },
+        {
+          "title": "Ores for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Bin_Ores\" := INT_TO_REAL(%MW12);"
+          },
+          "n": 13
+        },
+        {
+          "title": "Food for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Bin_Food\" := INT_TO_REAL(%MW13);"
+          },
+          "n": 14
+        },
+        {
+          "title": "Other for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Bin_Other\" := INT_TO_REAL(%MW14);"
+          },
+          "n": 15
+        },
+        {
+          "title": "Total for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Sorted\" := INT_TO_REAL(%MW12 + %MW13 + %MW14);"
+          },
+          "n": 16
+        }
+      ]
+    }
+  ]
+}

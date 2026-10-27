@@ -60,7 +60,9 @@ public final class BlockCatalog {
             Map.entry("BLINK.TIMEHIGH", "T#500ms"), Map.entry("BLINK.TIMELOW", "T#500ms"),
             Map.entry("PID.KP", "1.0"), Map.entry("PID.TI", "10.0"), Map.entry("PID.TD", "0.0"), Map.entry("PID.MIN", "0.0"), Map.entry("PID.MAX", "100.0"),
             Map.entry("DRIVE_CTRL.STATUS", "%IW8"), Map.entry("DRIVE_CTRL.CTRL", "%QW8"),
-            Map.entry("ROBOT_CTRL.STATUS", "%IW8"), Map.entry("ROBOT_CTRL.STEPW", "%IW9"), Map.entry("ROBOT_CTRL.CTRL", "%QW8"));
+            Map.entry("ROBOT_CTRL.STATUS", "%IW8"), Map.entry("ROBOT_CTRL.STEPW", "%IW9"), Map.entry("ROBOT_CTRL.CTRL", "%QW8"),
+            Map.entry("ROBOT_START.CTRL_IN", "0"), Map.entry("ROBOT_HOME.CTRL_IN", "0"), Map.entry("ROBOT_FAULT_RESET.CTRL_IN", "0"), Map.entry("ROBOT_START.PROGRAM", "0"),
+            Map.entry("ROBOT_DONE.STATUS", "%IW8"));
 
     private static final Map<String, String> CATEGORY = new java.util.HashMap<>();
     private static final Map<String, String> DOC = new java.util.HashMap<>();
@@ -69,7 +71,7 @@ public final class BlockCatalog {
         for (String s : new String[] {"TON", "TOF", "TP"}) CATEGORY.put(s, "timers");
         for (String s : new String[] {"R_TRIG", "F_TRIG", "SR", "RS"}) CATEGORY.put(s, "bits");
         for (String s : new String[] {"PID", "BLINK"}) CATEGORY.put(s, "control");
-        for (String s : new String[] {"DRIVE_CTRL", "ROBOT_CTRL"}) CATEGORY.put(s, "motion");
+        for (String s : new String[] {"DRIVE_CTRL", "ROBOT_CTRL", "ROBOT_START", "ROBOT_HOME", "ROBOT_FAULT_RESET", "ROBOT_DONE"}) CATEGORY.put(s, "motion");
         DOC.put("TON", "On-delay timer: Q goes TRUE PT after IN rose, ET counts the time.");
         DOC.put("TOF", "Off-delay timer: Q stays TRUE for PT after IN fell.");
         DOC.put("TP", "Pulse timer: a rising IN gives a pulse of PT on Q.");
@@ -84,6 +86,10 @@ public final class BlockCatalog {
         DOC.put("BLINK", "Blinker: OUT pulses TIMEHIGH on, TIMELOW off while ENABLE.");
         DOC.put("DRIVE_CTRL", "Control word and status word of a VF-2 drive on the network card (see DRIVES.md).");
         DOC.put("ROBOT_CTRL", "Control word and status words of an RA-6 robot on the network card (see ROBOTS.md).");
+        DOC.put("ROBOT_START", "Robot: START runs program PROGRAM (0-3); adds its bits to the control word CTRL_IN. A start goes through HOME first.");
+        DOC.put("ROBOT_HOME", "Robot: HOME (rising edge) sends the arm to its HOME position and sets the program back to step 1; adds its bit to CTRL_IN.");
+        DOC.put("ROBOT_FAULT_RESET", "Robot: RESET clears a fault (the failed step is tried again after the next start); adds its bit to CTRL_IN.");
+        DOC.put("ROBOT_DONE", "Robot: decodes the status word: DONE (program at its end), READY, FAULT with FAULT_CODE, HOMED (arm at HOME).");
         for (Std.Def d : Std.ALL) {
             String cat = CATEGORY.get(d.name());
             if (cat == null) cat = d.name().startsWith("CT") ? "counters" : "bits";

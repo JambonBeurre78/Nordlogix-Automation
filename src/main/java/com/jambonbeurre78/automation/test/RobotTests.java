@@ -153,7 +153,11 @@ public final class RobotTests {
         BlockPos from = o.offset(-2, 0, 1), to = o.offset(2, 0, 1);
         level.setBlock(from.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(to.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-        level.addFreshEntity(new ItemEntity(level, from.getX() + 0.5, from.getY() + 0.2, from.getZ() + 0.5, new ItemStack(Items.GOLD_INGOT, 5)));
+        // the 5-argument constructor gives the entity a random hop (up to 0.1 block/tick sideways): it could land outside its cell
+        // before the arm arrives (the old 1-in-3 failure). The item must stay where the point was taught.
+        var gold = new ItemEntity(level, from.getX() + 0.5, from.getY() + 0.2, from.getZ() + 0.5, new ItemStack(Items.GOLD_INGOT, 5));
+        gold.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(gold);
         power(h, r, 200);
         h.runAtTickTime(2, () -> {
             var c = r.cfg.copy();
@@ -172,6 +176,92 @@ public final class RobotTests {
             int atFrom = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(from).inflate(0.5)).stream().mapToInt(e -> e.getItem().getCount()).sum();
             int atTo = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(to).inflate(0.5)).stream().mapToInt(e -> e.getItem().getCount()).sum();
             h.assertTrue(atFrom == 2 && atTo == 3, "ground: " + atFrom + " left, " + atTo + " dropped; fault " + r.logic.faultCode() + " pc " + r.logic.pc + " held " + r.heldCount() + " e " + r.energy() + " run " + r.keyRun);
+            h.succeed();
+        });
+    }
+
+    /** A stop in the middle of a program, then a start: the arm goes through HOME (not READY while it does), the program restarts at step 1, then HOMED and READY. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void robotRestartPassesThroughHome(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+        power(h, r, 300);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            program(c, 0, pick(1, "", 2), place(2), pick(1, "", 2), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(3, () -> h.assertTrue((r.statusWord() & RobotLogic.S_HOMED) != 0 && (r.statusWord() & RobotLogic.S_READY) != 0, "a robot that never moved is at home"));
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(r.logic.pc >= 2 && r.logic.target != 0, "in the middle of the program: pc " + r.logic.pc);
+            r.keyRun = false;   // stop
+        });
+        h.runAtTickTime(90, () -> {
+            h.assertTrue((r.statusWord() & RobotLogic.S_HOMED) == 0, "after a stop the arm is no longer reported at home");
+            h.assertTrue(!r.logic.moving() && r.logic.pc >= 2, "stopped where it was: pc " + r.logic.pc);
+            r.dropHeld();       // (an item kept through HOME is placed first, see RobotLogicTest: here the gripper is emptied)
+            r.keyRun = true;    // restart
+        });
+        h.runAtTickTime(93, () -> {
+            h.assertTrue(r.logic.homing && r.logic.moving() && r.logic.target == 0, "the restart starts a homing move");
+            h.assertTrue((r.statusWord() & (RobotLogic.S_READY | RobotLogic.S_HOMED)) == 0, "not ready while homing: " + r.statusWord());
+        });
+        h.runAtTickTime(120, () -> {
+            h.assertTrue(!r.logic.homing && (r.statusWord() & RobotLogic.S_HOMED) != 0 && (r.statusWord() & RobotLogic.S_READY) != 0, "homed and ready: " + r.statusWord());
+            h.assertTrue(r.logic.pc == 0 && r.logic.target == 1, "the program restarted at step 1 (pick P1): pc " + r.logic.pc + " target " + r.logic.target);
+            h.succeed();
+        });
+    }
+
+    /** The HOME bit of the control word homes a stopped arm; the held item is kept (default) or dropped at the base (option). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void robotHomeCommandKeepsOrDropsTheItem(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        a.setItem(0, new ItemStack(Items.GOLD_INGOT, 5));
+        power(h, r, 300);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(o.offset(2, 0, 2), UP);
+            program(c, 0, pick(1, "", 3), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        // the pick is done at tick 22, the arm then moves to P2 (no inventory there: fault 2 after the move)
+        h.runAtTickTime(60, () -> {
+            h.assertTrue(r.heldCount() == 3, "holding " + r.heldCount());
+            r.keyRun = false;
+        });
+        h.runAtTickTime(70, r::keyReset);   // the move to P2 ended in fault 2 (no inventory): cleared
+        for (int t = 62; t < 140; t++) {
+            int tick = t;
+            h.runAtTickTime(tick, () -> r.busWrite(tick < 66 ? 0 : RobotLogic.C_HOME, 0));
+        }
+        h.runAtTickTime(130, () -> {
+            h.assertTrue(r.networked() && !r.logic.homing && (r.statusWord() & RobotLogic.S_HOMED) != 0, "homed by the control word bit: " + r.statusWord());
+            h.assertTrue(r.logic.target == 0 && r.logic.pc == 0, "at home, program at step 1");
+            h.assertTrue(r.heldCount() == 3, "the item is kept by default");
+            var c = r.cfg.copy();
+            c.homeDrop = true;
+            r.setConfig(c.save());
+        });
+        // a second HOME (rising edge) with the drop option
+        for (int t = 140; t < 200; t++) {
+            int tick = t;
+            h.runAtTickTime(tick, () -> r.busWrite(tick < 145 ? 0 : RobotLogic.C_HOME, 0));
+        }
+        h.runAtTickTime(230, () -> {
+            h.assertTrue(r.heldCount() == 0, "dropped at home with the option: " + r.heldCount());
             h.succeed();
         });
     }

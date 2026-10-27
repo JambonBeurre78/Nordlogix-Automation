@@ -22,7 +22,7 @@ public record RobotPayload(BlockPos pos, int kind, int a, CompoundTag cfg) imple
             BlockPos.STREAM_CODEC, RobotPayload::pos, ByteBufCodecs.VAR_INT, RobotPayload::kind, ByteBufCodecs.VAR_INT, RobotPayload::a,
             ByteBufCodecs.COMPOUND_TAG, RobotPayload::cfg, RobotPayload::new);
 
-    public static final int CONFIG = 0, KEY_RUN = 1, KEY_RESET = 2, KEY_PROGRAM = 3, KEY_STEP = 4;
+    public static final int CONFIG = 0, KEY_RUN = 1, KEY_RESET = 2, KEY_PROGRAM = 3, KEY_STEP = 4, KEY_HOME = 5;
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -41,6 +41,7 @@ public record RobotPayload(BlockPos pos, int kind, int a, CompoundTag cfg) imple
             case KEY_RESET -> r.keyReset();
             case KEY_PROGRAM -> r.keyProgram(a);
             case KEY_STEP -> r.keyStep();
+            case KEY_HOME -> r.keyHome();
             default -> { }
         }
     }

@@ -35,8 +35,20 @@ public final class DemoTests {
         return h.absolutePos(new BlockPos(Lessons.width(name) / 2, 2, 3 + Lessons.depth(name)));
     }
 
+    /** Language of the lesson program in the next build: st, lad (the LAD versions of the robot lessons are tested like the ST ones). */
+    private static String view = "st";
+
     private static List<Component> build(GameTestHelper h, String name) {
-        List<Component> lines = Demos.build(h.getLevel(), at(h, name), name);
+        com.jambonbeurre78.automation.demo.LessonView.view = view;
+        List<Component> lines;
+        boolean wantLad = !view.equals("st");
+        view = "st";
+        try {
+            lines = Demos.build(h.getLevel(), at(h, name), name);
+        } finally {
+            com.jambonbeurre78.automation.demo.LessonView.view = "st";
+        }
+        if (wantLad) h.assertTrue(com.jambonbeurre78.automation.demo.LessonView.used, "the lad version of " + name + " was not loaded");
         h.assertTrue(lines != null && lines.size() >= Lessons.steps(name) + 4, "demo said: " + lines);
         h.assertTrue(lines.stream().noneMatch(c -> c.getString().startsWith("Demo ") && c.getString().contains("failed")), "demo failed: " + lines);
         return lines;
@@ -395,6 +407,18 @@ public final class DemoTests {
     /** Lesson 8: ores, food and the rest end in their own bins, and the PLC counts each bin. */
     @GameTest(template = "empty", timeoutTicks = 640, batch = "demo_robot_sort")
     public static void demoRobotSort(GameTestHelper h) {
+        view = "st";
+        runRobotSort(h);
+    }
+
+    /** The same lesson with its program in LAD (/mca demo robot_sort lad): same behaviour, same checks. */
+    @GameTest(template = "empty", timeoutTicks = 640, batch = "demo_robot_sort_lad")
+    public static void demoRobotSortLad(GameTestHelper h) {
+        view = "lad";
+        runRobotSort(h);
+    }
+
+    private static void runRobotSort(GameTestHelper h) {
         String n = "robot_sort";
         build(h, n);
         SectionBlockEntity head = head(h, n);
@@ -402,7 +426,7 @@ public final class DemoTests {
         var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
         h.runAtTickTime(40, () -> {
             running(h, head);
-            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered: net " + robot.networked() + " e " + robot.energy() + " plc " + head.plc.running + " qw8 " + head.plc.qw[8]);
         });
         pulse(h, head, 0, 44);
         h.runAtTickTime(520, () -> {
@@ -427,6 +451,18 @@ public final class DemoTests {
     /** Lesson 9: 24 parts go into four chests, 6 each in order; the PLC lights the full lamp and the reset button starts over. */
     @GameTest(template = "empty", timeoutTicks = 1350, batch = "demo_robot_palletize")
     public static void demoRobotPalletize(GameTestHelper h) {
+        view = "st";
+        runRobotPalletize(h);
+    }
+
+    /** The same lesson with its program in LAD (/mca demo robot_palletize lad): same behaviour, same checks. */
+    @GameTest(template = "empty", timeoutTicks = 1350, batch = "demo_robot_palletize_lad")
+    public static void demoRobotPalletizeLad(GameTestHelper h) {
+        view = "lad";
+        runRobotPalletize(h);
+    }
+
+    private static void runRobotPalletize(GameTestHelper h) {
         String n = "robot_palletize";
         build(h, n);
         SectionBlockEntity head = head(h, n);
@@ -435,7 +471,7 @@ public final class DemoTests {
         var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
         h.runAtTickTime(40, () -> {
             running(h, head);
-            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered: net " + robot.networked() + " e " + robot.energy() + " plc " + head.plc.running + " qw8 " + head.plc.qw[8]);
             h.assertTrue(!lit(h, p(h, n, 16, 1, 2)), "lamp on at the start");
         });
         pulse(h, head, 0, 44);
@@ -462,6 +498,18 @@ public final class DemoTests {
     /** Lesson 10: the robot loads the blast furnace, waits at WAIT_INPUT until the PLC timer says done, and only then unloads. */
     @GameTest(template = "empty", timeoutTicks = 540, batch = "demo_robot_tending")
     public static void demoRobotTending(GameTestHelper h) {
+        view = "st";
+        runRobotTending(h);
+    }
+
+    /** The same lesson with its program in LAD (/mca demo robot_tending lad): same behaviour, same checks. */
+    @GameTest(template = "empty", timeoutTicks = 540, batch = "demo_robot_tending_lad")
+    public static void demoRobotTendingLad(GameTestHelper h) {
+        view = "lad";
+        runRobotTending(h);
+    }
+
+    private static void runRobotTending(GameTestHelper h) {
         String n = "robot_tending";
         build(h, n);
         SectionBlockEntity head = head(h, n);
@@ -471,7 +519,7 @@ public final class DemoTests {
         h.assertTrue(level.getBlockState(Lessons.lastFurnace).is(Blocks.BLAST_FURNACE), "no blast furnace");
         h.runAtTickTime(40, () -> {
             running(h, head);
-            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered: net " + robot.networked() + " e " + robot.energy() + " plc " + head.plc.running + " qw8 " + head.plc.qw[8]);
         });
         pulse(h, head, 0, 44);
         h.runAtTickTime(170, () -> {
@@ -492,6 +540,18 @@ public final class DemoTests {
     /** Lesson 11: A feeds the buffer, B empties it; never both at the buffer; the E-stop holds both and Reset lets them finish. */
     @GameTest(template = "empty", timeoutTicks = 900, batch = "demo_robot_cell")
     public static void demoRobotCell(GameTestHelper h) {
+        view = "st";
+        runRobotCell(h);
+    }
+
+    /** The same lesson with its program in LAD (/mca demo robot_cell lad): same behaviour, same checks. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "demo_robot_cell_lad")
+    public static void demoRobotCellLad(GameTestHelper h) {
+        view = "lad";
+        runRobotCell(h);
+    }
+
+    private static void runRobotCell(GameTestHelper h) {
         String n = "robot_cell";
         build(h, n);
         SectionBlockEntity head = head(h, n);
@@ -553,6 +613,18 @@ public final class DemoTests {
     /** The robot factory: raw chest to pallets through four robots, one PLC; E-stop in the middle; stack light follows. */
     @GameTest(template = "empty", timeoutTicks = 1500, batch = "demo_robot_factory")
     public static void demoRobotFactory(GameTestHelper h) {
+        view = "st";
+        runRobotFactory(h);
+    }
+
+    /** The same lesson with its program in LAD (/mca demo robot_factory lad): same behaviour, same checks. */
+    @GameTest(template = "empty", timeoutTicks = 1500, batch = "demo_robot_factory_lad")
+    public static void demoRobotFactoryLad(GameTestHelper h) {
+        view = "lad";
+        runRobotFactory(h);
+    }
+
+    private static void runRobotFactory(GameTestHelper h) {
         String n = "robot_factory";
         build(h, n);
         SectionBlockEntity head = head(h, n);
@@ -569,7 +641,7 @@ public final class DemoTests {
         BlockPos red = p(h, n, 24, 2, 3), amber = p(h, n, 24, 1, 3), green = p(h, n, 24, 0, 3);
         h.runAtTickTime(80, () -> {
             running(h, head);
-            for (var r : robots) h.assertTrue(r.networked() && r.energy() > 0, "robot not on the network or not powered");
+            for (var r : robots) h.assertTrue(r.networked() && r.energy() > 0, "robot not on the network or not powered: net " + r.networked() + " e " + r.energy() + " plc " + head.plc.running + " qw8 " + head.plc.qw[8]);
             h.assertTrue(!lit(h, green) && lit(h, amber) && !lit(h, red), "stack light before the start: amber only");
         });
         pulse(h, head, 0, 84);

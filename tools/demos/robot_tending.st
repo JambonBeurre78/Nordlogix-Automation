@@ -31,9 +31,9 @@ ready := cook.Q;
 
 (* INPUTS is a number 0..15, bit 0 = input 1: here input 1 = "machine finished" *)
 IF ready THEN
-  rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9);
+  rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 ELSE
-  rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
+  rob(RUN := run, RESET := "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 END_IF
 %QW8 := rob.CTRL;
 %QW9 := 100;

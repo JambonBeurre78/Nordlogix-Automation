@@ -76,11 +76,11 @@ r2on := run AND stage >= 3;
 r1on := run AND stage >= 4;
 
 (* ---- the four robots *)
-r1(RUN := r1on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
-r2(RUN := r2on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12);
-r3(RUN := r3on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15);
+r1(RUN := r1on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
+r2(RUN := r2on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12, HOME := "HMI_Start");
+r3(RUN := r3on, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15, HOME := "HMI_Start");
 prog4 := pallets;
-r4(RUN := r4on, RESET := estop OR "HMI_Reset", PROGRAM := prog4, STEP := FALSE, INPUTS := 0, STATUS := %IW17, STEPW := %IW18);
+r4(RUN := r4on, RESET := estop OR "HMI_Reset", PROGRAM := prog4, STEP := FALSE, INPUTS := 0, STATUS := %IW17, STEPW := %IW18, HOME := "HMI_Start");
 %QW8 := r1.CTRL;
 %QW9 := 200;
 %QW10 := r2.CTRL;
@@ -90,11 +90,11 @@ r4(RUN := r4on, RESET := estop OR "HMI_Reset", PROGRAM := prog4, STEP := FALSE, 
 %QW14 := r4.CTRL;
 %QW15 := 200;
 
-(* ---- counters: an item is counted when the arm has put it down (the PLACE step has just ended) *)
+(* ---- counters (the program moving on to the next step after the PLACE counts; a restart through HOME goes back to step 1 and counts nothing): an item is counted when the arm has put it down (the PLACE step has just ended) *)
 IF r1.STEP_NO = 2 OR r1.STEP_NO = 4 OR r1.STEP_NO = 6 THEN
   c1 := %IW10;
 END_IF
-IF p1 <> r1.STEP_NO AND (p1 = 2 OR p1 = 4 OR p1 = 6) THEN
+IF r1.STEP_NO = p1 + 1 AND (p1 = 2 OR p1 = 4 OR p1 = 6) THEN
   loaded := loaded + c1;
 END_IF
 p1 := r1.STEP_NO;
@@ -102,7 +102,7 @@ p1 := r1.STEP_NO;
 IF r2.STEP_NO = 2 OR r2.STEP_NO = 5 OR r2.STEP_NO = 8 THEN
   c2 := %IW13;
 END_IF
-IF p2 <> r2.STEP_NO AND (p2 = 2 OR p2 = 5 OR p2 = 8) THEN
+IF r2.STEP_NO = p2 + 1 AND (p2 = 2 OR p2 = 5 OR p2 = 8) THEN
   unloaded := unloaded + c2;
 END_IF
 p2 := r2.STEP_NO;
@@ -110,7 +110,7 @@ p2 := r2.STEP_NO;
 IF r3.STEP_NO = 2 OR r3.STEP_NO = 5 THEN
   c3 := %IW16;
 END_IF
-IF p3 <> r3.STEP_NO THEN
+IF r3.STEP_NO = p3 + 1 THEN
   IF p3 = 2 THEN
     iron := iron + c3;
   END_IF
@@ -121,7 +121,7 @@ END_IF
 p3 := r3.STEP_NO;
 
 (* pallets: a part is in its chest when step 2 of robot 4 is over; two parts fill a pallet, the PLC then picks the next program *)
-IF p4 = 2 AND r4.STEP_NO <> 2 THEN
+IF p4 = 2 AND r4.STEP_NO = 3 THEN
   palletsDone := palletsDone + 1;
   inPallet := inPallet + 1;
   IF inPallet >= 2 THEN

@@ -41,10 +41,32 @@ Mise a l'echelle (deux reseaux) : `Tmp := NORM_X(MIN := 0.0, VALUE := Brut, MAX 
 PID : `PID  PV := Niveau, SP := 50.0, KP := 2.0, TI := 10.0, MIN := 0.0, MAX := 100.0, OUT => Pompe`.
 
 Variateur : `DRIVE_CTRL  RUN := Marche, PRESET := 3, STATUS := %IW8, CTRL => %QW8, RUNNING => Voyant`.
-Robot : `ROBOT_CTRL  RUN := Marche, PROGRAM := 0, STATUS := %IW8, STEPW := %IW9, CTRL => %QW8`.
+Robot : `ROBOT_CTRL  RUN := Marche, PROGRAM := 0, STATUS := %IW8, STEPW := %IW9, HOME := Origine, CTRL => %QW8`.
+
+### Une cellule robot sans Structured Text (0.30)
+Les petits blocs robot (categorie *motion*) construisent le mot de commande morceau par morceau : chacun ajoute ses bits au mot `CTRL_IN`.
+En LAD, un reseau chacun :
+```
+ |--| |-- Marche -------[ ROBOT_HOME         HOME := Marche, CTRL_IN := 0,    CTRL => %MW5  ]
+ |--| |-- Acquit -------[ ROBOT_FAULT_RESET  RESET := Acquit, CTRL_IN := %MW5, CTRL => %MW5  ]
+ |--| |-- Run ----------[ ROBOT_START        START := Run, PROGRAM := 0, CTRL_IN := %MW5, CTRL => %QW8 ]
+ |-- (toujours) ---------[ ROBOT_DONE        STATUS := %IW8,  DONE => Cycle_Fini, HOMED => A_Origine, FAULT => Rob_Defaut ]
+ |--| |-- Cycle_Fini --|/|-- Run_Maintien ---------------------------------( ) Voyant_Repos
+```
+En FBD, les memes blocs cables en ligne (la sortie `CTRL` d'un bloc vers la broche `CTRL_IN` du suivant, ecrite comme le mot memoire `%MW5`) :
+```
+ Marche --> [ROBOT_HOME]--%MW5--> [ROBOT_FAULT_RESET]--%MW5--> [ROBOT_START]--> %QW8      %IW8 --> [ROBOT_DONE] --> DONE / HOMED / FAULT
+               HOME                   RESET <-- Acquit            START <-- Run
+```
+Un demarrage passe toujours par HOME (le bras revient a l'origine et le programme repart a l'etape 1) ; `HOME := Marche` rend simplement cela visible
+a l'appui du bouton. `ROBOT_CTRL` fait tout dans un seul bloc (entree `HOME`, sortie `HOMED`). Fichiers : `robot_lad.json` (petits blocs),
+`robot_cell_lad.json` (deux robots, interverrouillage).
 
 ## Les leçons en LAD / FBD
 
 `/mca demo <leçon> lad` (ou `fbd`) construit la leçon avec son programme en LAD au lieu du Structured Text : counter, traffic, analog
-(aussi `fbd`), drive et robot (basics est déjà en LAD). L'IHM, les repères et le comportement sont les mêmes : `LessonLanguagesTest`
-fait tourner le programme ST et le programme LAD sur les mêmes entrées et compare toutes les sorties. Les autres leçons restent en ST pour l'instant.
+(aussi `fbd`), drive, robot et, depuis la 0.30, **robot_sort, robot_palletize, robot_tending, robot_cell et la demo robot_factory** (basics est déjà en LAD).
+L'IHM, les repères et le comportement sont les mêmes : `LessonLanguagesTest` fait tourner le programme ST et le programme LAD sur les mêmes entrées
+scriptées et compare toutes les sorties, les bits mémoire et les mots vers les robots ; `DemoTests` construit chaque leçon robot en LAD et refait les
+mêmes vérifications que la version ST. Les leçons LAD gardent leur état dans des bits %M3.x et des mots %MW10.. (un bloc contient 30 réseaux : la
+demo robot_factory est faite de deux blocs, le second appelé par le premier). Seule drive_keypad reste en ST.

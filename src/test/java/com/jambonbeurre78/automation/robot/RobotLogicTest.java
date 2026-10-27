@@ -58,7 +58,7 @@ class RobotLogicTest {
     private static Step place(int pt) { return new Step(Op.PLACE, pt, "", 0); }
 
     private static void run(RobotLogic l, FakeEnv e, Step[] p, int ticks, boolean run, int inputs) {
-        for (int i = 0; i < ticks; i++) l.tick(run, false, false, 0, inputs, p, 20, 100, e);
+        for (int i = 0; i < ticks; i++) l.tick(run, false, false, false, 0, inputs, p, 20, 100, e);
     }
 
     @Test
@@ -139,6 +139,7 @@ class RobotLogicTest {
         run(l2, e, q, 60, true, 0);
         assertEquals(n, e.log.size(), "ended: nothing more");
         run(l2, e, q, 1, false, 0);
+        e.held = false;                    // (an item still held would be placed first: see itemKeptThroughHome...)
         run(l2, e, q, 60, true, 0);
         assertEquals(n + 1, e.log.size(), "run edge restarts the program");
     }
@@ -185,14 +186,14 @@ class RobotLogicTest {
         assertEquals(RobotLogic.F_NOT_TAUGHT, l.status(false, false, true) >> 8);
         // out of reach: latched until reset, then the step is tried again
         e.checkResult = RobotLogic.F_REACH;
-        l.tick(false, true, false, 0, 0, p, 20, 100, e);
+        l.tick(false, true, false, false, 0, 0, p, 20, 100, e);
         assertEquals(RobotLogic.F_NONE, l.faultCode());
         run(l, e, p, 3, true, 0);
         assertEquals(RobotLogic.F_REACH, l.faultCode());
         e.checkResult = 0;
         run(l, e, p, 30, true, 0);
         assertEquals(RobotLogic.F_REACH, l.faultCode(), "latched");
-        l.tick(true, true, false, 0, 0, p, 20, 100, e);
+        l.tick(true, true, false, false, 0, 0, p, 20, 100, e);
         run(l, e, p, 45, true, 0);
         assertEquals(RobotLogic.F_NONE, l.faultCode());
         assertFalse(e.log.isEmpty());
@@ -255,12 +256,12 @@ class RobotLogicTest {
         RobotLogic l = new RobotLogic();
         FakeEnv e = new FakeEnv();
         Step[] p = new RobotProgram().effective(0);
-        l.tick(false, false, true, 0, 0, p, 20, 100, e);
-        for (int i = 0; i < 60; i++) l.tick(false, false, false, 0, 0, p, 20, 100, e);
+        l.tick(false, false, true, false, 0, 0, p, 20, 100, e);
+        for (int i = 0; i < 60; i++) l.tick(false, false, false, false, 0, 0, p, 20, 100, e);
         assertEquals(1, e.log.size());
         assertEquals(1, l.pc);
-        l.tick(false, false, true, 0, 0, p, 20, 100, e);
-        for (int i = 0; i < 60; i++) l.tick(false, false, false, 0, 0, p, 20, 100, e);
+        l.tick(false, false, true, false, 0, 0, p, 20, 100, e);
+        for (int i = 0; i < 60; i++) l.tick(false, false, false, false, 0, 0, p, 20, 100, e);
         assertEquals(2, e.log.size());
     }
 
@@ -273,7 +274,7 @@ class RobotLogicTest {
         run(l, e, a, 25, true, 0);
         assertEquals(1, l.pc);
         e.pickResult = RobotLogic.Result.OK;
-        for (int i = 0; i < 50; i++) l.tick(true, false, false, 1, 0, b, 20, 100, e);
+        for (int i = 0; i < 50; i++) l.tick(true, false, false, false, 1, 0, b, 20, 100, e);
         assertEquals("pick P3 [] x0 -> OK", e.log.get(e.log.size() - 1));
     }
 
@@ -370,5 +371,109 @@ class RobotLogicTest {
         assertEquals(1, c.program.steps[0][1].arg);
         assertEquals("", c.program.steps[0][1].filter);
         assertEquals(RobotConfig.GROUND, c.points[2].side());
+    }
+
+    private static void tick(RobotLogic l, FakeEnv e, Step[] p, int ticks, boolean run, boolean home) {
+        for (int i = 0; i < ticks; i++) l.tick(run, false, false, home, 0, 0, p, 20, 100, e);
+    }
+
+    /** A stop in the middle of a program, then a restart: the arm goes through HOME (a move), the program starts at step 1, READY comes back after. */
+    @Test
+    void restartAfterAStopGoesThroughHome() {
+        Step[] p = prog(pick(1, "", 0), place(2), pick(1, "", 0), place(2), new Step(Op.END, 0, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        tick(l, e, p, 1, true, false);
+        assertTrue(l.homed, "never moved: already at home");
+        assertEquals(1, l.stepWord() - 0);
+        tick(l, e, p, 50, true, false);   // pick, place done, now on step 3
+        assertTrue(l.pc >= 2, "pc " + l.pc);
+        tick(l, e, p, 1, false, false);   // stop
+        tick(l, e, p, 30, false, false);  // the move in progress ends
+        assertFalse(l.homed);
+        assertEquals(0, l.status(false, false, false) & RobotLogic.S_HOMED);
+        int moves = e.log.size();
+        e.held = false;
+        tick(l, e, p, 1, true, false);    // restart: a homing move starts
+        assertTrue(l.homing && l.moving());
+        assertEquals(0, l.target);
+        assertEquals(0, l.status(false, false, true) & RobotLogic.S_READY, "not ready while homing");
+        tick(l, e, p, 25, true, false);
+        assertFalse(l.homing);
+        assertTrue(l.homed);
+        assertEquals(RobotLogic.S_HOMED, l.status(false, false, true) & RobotLogic.S_HOMED);
+        assertEquals(RobotLogic.S_READY, l.status(false, false, true) & RobotLogic.S_READY);
+        assertEquals(moves, e.log.size(), "homing makes no transfer");
+        tick(l, e, p, 1, true, false);
+        assertEquals(1, l.target, "the program restarts at step 1: pick P1");
+        assertEquals(0, l.pc);
+    }
+
+    /** The HOME command homes an arm that is not running and resets its program. */
+    @Test
+    void homeCommandWhileStopped() {
+        Step[] p = prog(pick(1, "", 0), place(2), new Step(Op.END, 0, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        tick(l, e, p, 30, true, false);
+        tick(l, e, p, 1, false, false);
+        assertFalse(l.homed);
+        tick(l, e, p, 30, false, false);
+        tick(l, e, p, 1, false, true);
+        assertTrue(l.homing);
+        tick(l, e, p, 25, false, true);
+        assertTrue(l.homed);
+        assertEquals(0, l.pc);
+        assertEquals(0, l.target);
+        assertFalse(l.atEnd);
+    }
+
+    /** The HOME step is a plain move home, the program goes on after it. */
+    @Test
+    void homeStep() {
+        Step[] p = prog(pick(1, "", 0), new Step(Op.HOME, 0, "", 0), place(2), new Step(Op.END, 0, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        int seenHome = 0;
+        for (int i = 0; i < 100; i++) {
+            l.tick(true, false, false, false, 0, 0, p, 20, 100, e);
+            if (l.target == 0 && l.moving() && l.pc == 1) seenHome++;
+        }
+        assertTrue(seenHome > 0, "moved home");
+        assertEquals(List.of("pick P1 [] x0 -> OK", "place P2 -> OK"), e.log);
+        assertTrue(l.atEnd);
+    }
+
+    /** A fault reset also leads to a homing on the next start. */
+    @Test
+    void faultResetThenStartHomes() {
+        Step[] p = prog(pick(1, "", 0), place(2), new Step(Op.END, 0, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        tick(l, e, p, 21, true, false);
+        e.pickResult = RobotLogic.Result.NO_INVENTORY;
+        e.checkResult = 0;
+        tick(l, e, p, 10, true, false);
+        l.tick(true, true, false, false, 0, 0, p, 20, 100, e);
+        assertFalse(l.homed);
+        e.pickResult = RobotLogic.Result.OK;
+        tick(l, e, p, 1, true, false);
+        assertTrue(l.homing || l.homed);
+    }
+
+    /** An item kept through HOME is placed first: the PICK steps are skipped until the next PLACE has put it down. */
+    @Test
+    void itemKeptThroughHomeIsPlacedBeforeThePickRepeats() {
+        Step[] p = prog(pick(1, "", 0), place(2), new Step(Op.JUMP, 1, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        tick(l, e, p, 30, true, false);       // picked, on the way to P2
+        tick(l, e, p, 1, false, false);
+        tick(l, e, p, 30, false, false);      // stopped; the place has been done or is waiting
+        e.held = true;                        // as if the gripper still held something
+        tick(l, e, p, 1, true, false);
+        tick(l, e, p, 60, true, false);
+        assertTrue(e.log.stream().anyMatch(x -> x.startsWith("place P2")), e.log.toString());
+        assertFalse(l.faultCode() != 0, "no 'gripper full' fault: " + l.faultCode());
     }
 }

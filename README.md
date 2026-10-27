@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.29.0-proto** (playable prototype).
+**0.30.0-proto** (playable prototype).
 
 ## Features
 
@@ -90,6 +90,13 @@ Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wir
 Hand-wired control panels idea: Ratrix1234 (Discord).
 
 ## Changelog
+
+- **0.30.0-proto**: robot programs as a **graphical sequence** in NX Studio (Robots > Sequence: a chain of blocks with palette, drag and drop, pickers,
+  keyboard entry, live highlight; same data as the step list); **HOME** for robots (a restart always goes through a HOME position, new step `HOME`, control
+  bit 9, status bit HOMED, `ROBOT_CTRL` HOME / HOMED, taught with the pendant); LAD/FBD robot boxes `ROBOT_START`, `ROBOT_HOME`, `ROBOT_FAULT_RESET`,
+  `ROBOT_DONE`; the robot lessons 8-11 and `robot_factory` in LAD (`/mca demo <name> lad`); the demos send HOME on Start; fixed the flaky game test
+  `robotUsesGroundPoints` (the spawned item entity hopped out of its cell: test fix). Tests: `RobotSequenceTest`, `RobotLogicTest` (HOME), `LessonLanguagesTest`
+  (ST = LAD for the robot lessons), game tests for HOME and the LAD lessons.
 
 - **0.29.0-proto**: showcase demos `/mca demo robot_factory` (four robots + one PLC, line of MDG tubes / Create belts / hoppers, HMI, stack light) and
   `/mca demo mega_factory` (Mekanism + Create + MDG, soft dependencies by registry lookup), and `/mca demo complete_demo` (every demo in plots with

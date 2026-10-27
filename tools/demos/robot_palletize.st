@@ -32,7 +32,7 @@ IF "HMI_Reset" OR "Reset_PB" THEN
 END_IF
 
 (* the program number is the pallet: the control word carries it with the run bit *)
-rob(RUN := run, RESET := "HMI_Reset" OR "Reset_PB", PROGRAM := pallet, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
+rob(RUN := run, RESET := "HMI_Reset" OR "Reset_PB", PROGRAM := pallet, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 %QW8 := rob.CTRL;
 %QW9 := 250;
 

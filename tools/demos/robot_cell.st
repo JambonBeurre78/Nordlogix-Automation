@@ -70,14 +70,14 @@ inB := owner = 2;
 
 (* ---- the two robots *)
 IF inA THEN
-  a(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9);
+  a(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 ELSE
-  a(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);
+  a(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := "HMI_Start");
 END_IF
 IF inB THEN
-  b(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW11, STEPW := %IW12);
+  b(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW11, STEPW := %IW12, HOME := "HMI_Start");
 ELSE
-  b(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12);
+  b(RUN := run, RESET := estop OR "HMI_Reset", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12, HOME := "HMI_Start");
 END_IF
 %QW8 := a.CTRL;
 %QW9 := 200;

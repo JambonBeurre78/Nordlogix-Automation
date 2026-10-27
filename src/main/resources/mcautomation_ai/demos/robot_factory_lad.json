@@ -1,0 +1,748 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_EStop",
+      "address": "%M0.2",
+      "comment": "HMI emergency stop"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.3",
+      "comment": "HMI reset, E-stop off"
+    },
+    {
+      "name": "EStop_PB",
+      "address": "%I0.0",
+      "comment": "red mushroom button"
+    },
+    {
+      "name": "Light_Red",
+      "address": "%Q0.0",
+      "comment": "stack light red"
+    },
+    {
+      "name": "Light_Amber",
+      "address": "%Q0.1",
+      "comment": "stack light amber"
+    },
+    {
+      "name": "Light_Green",
+      "address": "%Q0.2",
+      "comment": "stack light green"
+    },
+    {
+      "name": "Line_Run",
+      "address": "%M1.0",
+      "comment": "line running"
+    },
+    {
+      "name": "Al_EStop",
+      "address": "%M1.1",
+      "comment": "#alarm E-stop"
+    },
+    {
+      "name": "Al_Fault",
+      "address": "%M1.2",
+      "comment": "#alarm robot fault"
+    },
+    {
+      "name": "Al_BinIron",
+      "address": "%M1.3",
+      "comment": "#alarm iron bin full"
+    },
+    {
+      "name": "Al_BinGold",
+      "address": "%M1.4",
+      "comment": "#alarm gold bin full"
+    },
+    {
+      "name": "Pallet_Full",
+      "address": "%M1.5",
+      "comment": "all pallets full"
+    },
+    {
+      "name": "R1_Run",
+      "address": "%M1.6",
+      "comment": "robot 1 running"
+    },
+    {
+      "name": "R1_Wait",
+      "address": "%M1.7",
+      "comment": "robot 1 waiting"
+    },
+    {
+      "name": "R2_Run",
+      "address": "%M2.0",
+      "comment": "robot 2 running"
+    },
+    {
+      "name": "R2_Wait",
+      "address": "%M2.1",
+      "comment": "robot 2 waiting"
+    },
+    {
+      "name": "R3_Run",
+      "address": "%M2.2",
+      "comment": "robot 3 running"
+    },
+    {
+      "name": "R3_Wait",
+      "address": "%M2.3",
+      "comment": "robot 3 waiting"
+    },
+    {
+      "name": "R4_Run",
+      "address": "%M2.4",
+      "comment": "robot 4 running"
+    },
+    {
+      "name": "R4_Wait",
+      "address": "%M2.5",
+      "comment": "robot 4 waiting"
+    },
+    {
+      "name": "Loaded",
+      "address": "%MW0",
+      "comment": "raw items in furnaces"
+    },
+    {
+      "name": "Unloaded",
+      "address": "%MW1",
+      "comment": "ingots on the line"
+    },
+    {
+      "name": "Iron_Bin",
+      "address": "%MW2",
+      "comment": "ingots in the iron bin"
+    },
+    {
+      "name": "Gold_Bin",
+      "address": "%MW3",
+      "comment": "ingots in the gold bin"
+    },
+    {
+      "name": "Pallets_Done",
+      "address": "%MW4",
+      "comment": "parts palletized"
+    },
+    {
+      "name": "Per_Minute",
+      "address": "%MW5",
+      "comment": "parts per minute"
+    },
+    {
+      "name": "Run",
+      "address": "%M2.6",
+      "comment": "line run (latched)"
+    },
+    {
+      "name": "EStop",
+      "address": "%M2.7",
+      "comment": "e-stop (latched)"
+    },
+    {
+      "name": "Full",
+      "address": "%M3.0",
+      "comment": "pallets full"
+    },
+    {
+      "name": "Alarm",
+      "address": "%M3.1",
+      "comment": "any alarm"
+    },
+    {
+      "name": "StageQ",
+      "address": "%M3.2",
+      "comment": "start-up timer"
+    },
+    {
+      "name": "SecQ",
+      "address": "%M3.3",
+      "comment": "one second tick"
+    },
+    {
+      "name": "F1",
+      "address": "%M3.4",
+      "comment": "robot 1 fault"
+    },
+    {
+      "name": "F2",
+      "address": "%M3.5",
+      "comment": "robot 2 fault"
+    },
+    {
+      "name": "F3",
+      "address": "%M3.6",
+      "comment": "robot 3 fault"
+    },
+    {
+      "name": "F4",
+      "address": "%M3.7",
+      "comment": "robot 4 fault"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls FACTORY1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "FACTORY1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "FACTORY1",
+      "networks": [
+        {
+          "title": "Run latch (not in e-stop)",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/EStop",
+            "/HMI_Stop",
+            "/HMI_EStop",
+            "/EStop_PB"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop",
+            "/HMI_EStop",
+            "/EStop_PB"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 1
+        },
+        {
+          "title": "E-stop on",
+          "lang": "LAD",
+          "a": [
+            "HMI_EStop"
+          ],
+          "b": [
+            "EStop_PB"
+          ],
+          "out": {
+            "op": "SET",
+            "operand": "EStop"
+          },
+          "n": 2
+        },
+        {
+          "title": "Reset: release the e-stop",
+          "lang": "LAD",
+          "a": [
+            "HMI_Reset"
+          ],
+          "out": {
+            "op": "RESET",
+            "operand": "EStop"
+          },
+          "n": 3
+        },
+        {
+          "title": "Reset: new pallets",
+          "lang": "LAD",
+          "a": [
+            "HMI_Reset",
+            "Full"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "%MW12 := MOVE(IN := 0); %MW13 := MOVE(IN := 0);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Reset: not full",
+          "lang": "LAD",
+          "a": [
+            "HMI_Reset",
+            "Full"
+          ],
+          "out": {
+            "op": "RESET",
+            "operand": "Full"
+          },
+          "n": 5
+        },
+        {
+          "title": "Start-up timer (1 s)",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "TON(IN := \"Run\" AND %MW10 < 4, PT := T#1s, Q => \"StageQ\")"
+          },
+          "n": 6
+        },
+        {
+          "title": "Next robot",
+          "lang": "LAD",
+          "a": [
+            "StageQ"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := ADD(IN1 := %MW10, IN2 := 1);"
+          },
+          "n": 7
+        },
+        {
+          "title": "Stopped: stage 0",
+          "lang": "LAD",
+          "a": [
+            "/Run"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "%MW10 := MOVE(IN := 0);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Robot 1: loads furnaces",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\" AND %MW10 >= 4, RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := \"HMI_Start\", CTRL => %QW8, RUNNING => \"R1_Run\", WAITING => \"R1_Wait\", FAULT => \"F1\", STEP_NO => %MW19)"
+          },
+          "n": 9
+        },
+        {
+          "title": "Robot 2: unloads furnaces",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\" AND %MW10 >= 3, RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12, HOME := \"HMI_Start\", CTRL => %QW10, RUNNING => \"R2_Run\", WAITING => \"R2_Wait\", FAULT => \"F2\", STEP_NO => %MW20)"
+          },
+          "n": 10
+        },
+        {
+          "title": "Robot 3: sorts",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\" AND %MW10 >= 2, RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW14, STEPW := %IW15, HOME := \"HMI_Start\", CTRL => %QW12, RUNNING => \"R3_Run\", WAITING => \"R3_Wait\", FAULT => \"F3\", STEP_NO => %MW21)"
+          },
+          "n": 11
+        },
+        {
+          "title": "Robot 4: palletizes (program = pallet)",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(RUN := \"Run\" AND %MW10 >= 1 AND NOT \"Full\", RESET := \"EStop\" OR \"HMI_Reset\", PROGRAM := %MW12, STEP := FALSE, INPUTS := 0, STATUS := %IW17, STEPW := %IW18, HOME := \"HMI_Start\", CTRL => %QW14, RUNNING => \"R4_Run\", WAITING => \"R4_Wait\", FAULT => \"F4\", STEP_NO => %MW22)"
+          },
+          "n": 12
+        },
+        {
+          "title": "Speed override 1",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW9 := MOVE(IN := 200);"
+          },
+          "n": 13
+        },
+        {
+          "title": "Speed override 2",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW11 := MOVE(IN := 200);"
+          },
+          "n": 14
+        },
+        {
+          "title": "Speed override 3",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW13 := MOVE(IN := 200);"
+          },
+          "n": 15
+        },
+        {
+          "title": "Speed override 4",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%QW15 := MOVE(IN := 200);"
+          },
+          "n": 16
+        },
+        {
+          "title": "Robot 1 loaded: carried",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW19 = 2 OR %MW19 = 4 OR %MW19 = 6",
+          "out": {
+            "op": "BOX",
+            "code": "%MW27 := MOVE(IN := %IW10);"
+          },
+          "n": 17
+        },
+        {
+          "title": "Robot 1 loaded: counted",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW19 = %MW23 + 1 AND (%MW23 = 2 OR %MW23 = 4 OR %MW23 = 6)",
+          "out": {
+            "op": "BOX",
+            "code": "%MW15 := ADD(IN1 := %MW15, IN2 := %MW27);"
+          },
+          "n": 18
+        },
+        {
+          "title": "Robot 1 loaded: remember",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW23 := MOVE(IN := %MW19);"
+          },
+          "n": 19
+        },
+        {
+          "title": "Robot 2 unloaded: carried",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW20 = 2 OR %MW20 = 5 OR %MW20 = 8",
+          "out": {
+            "op": "BOX",
+            "code": "%MW28 := MOVE(IN := %IW13);"
+          },
+          "n": 20
+        },
+        {
+          "title": "Robot 2 unloaded: counted",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW20 = %MW24 + 1 AND (%MW24 = 2 OR %MW24 = 5 OR %MW24 = 8)",
+          "out": {
+            "op": "BOX",
+            "code": "%MW16 := ADD(IN1 := %MW16, IN2 := %MW28);"
+          },
+          "n": 21
+        },
+        {
+          "title": "Robot 2 unloaded: remember",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW24 := MOVE(IN := %MW20);"
+          },
+          "n": 22
+        },
+        {
+          "title": "Robot 3: carried",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW21 = 2 OR %MW21 = 5",
+          "out": {
+            "op": "BOX",
+            "code": "%MW29 := MOVE(IN := %IW16);"
+          },
+          "n": 23
+        },
+        {
+          "title": "Robot 3: iron counted",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW21 = %MW25 + 1 AND %MW25 = 2",
+          "out": {
+            "op": "BOX",
+            "code": "%MW17 := ADD(IN1 := %MW17, IN2 := %MW29);"
+          },
+          "n": 24
+        },
+        {
+          "title": "Robot 3: gold counted",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW21 = %MW25 + 1 AND %MW25 = 5",
+          "out": {
+            "op": "BOX",
+            "code": "%MW18 := ADD(IN1 := %MW18, IN2 := %MW29);"
+          },
+          "n": 25
+        },
+        {
+          "title": "Robot 3: remember",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW25 := MOVE(IN := %MW21);"
+          },
+          "n": 26
+        },
+        {
+          "title": "Pallet part placed",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW26 = 2 AND %MW22 = 3",
+          "comment": "Two parts fill a pallet; the PLC then picks the next program (pallet), the last one sets Full.",
+          "out": {
+            "op": "BOX",
+            "code": "%MW14 := ADD(IN1 := %MW14, IN2 := 1); %MW13 := ADD(IN1 := %MW13, IN2 := 1); IF %MW13 >= 2 THEN %MW13 := 0; IF %MW12 < 3 THEN %MW12 := %MW12 + 1; ELSE %M3.0 := TRUE; END_IF END_IF"
+          },
+          "n": 27
+        },
+        {
+          "title": "Calls FACTORY2",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "CALL",
+            "operand": "FACTORY2"
+          },
+          "n": 28
+        }
+      ]
+    },
+    {
+      "name": "FACTORY2",
+      "networks": [
+        {
+          "title": "Robot 4: remember",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "%MW26 := MOVE(IN := %MW22);"
+          },
+          "n": 1
+        },
+        {
+          "title": "One second tick",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "TON(IN := \"Run\" AND NOT \"SecQ\", PT := T#1s, Q => \"SecQ\")"
+          },
+          "n": 2
+        },
+        {
+          "title": "Seconds",
+          "lang": "LAD",
+          "a": [
+            "SecQ"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "%MW11 := ADD(IN1 := %MW11, IN2 := 1);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Pallets per minute",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "IF %MW11 > 0 THEN \"Per_Minute\" := INT_TO_REAL(%MW14) * 60.0 / INT_TO_REAL(%MW11); ELSE \"Per_Minute\" := 0.0; END_IF"
+          },
+          "n": 4
+        },
+        {
+          "title": "Alarm",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"EStop\" OR \"F1\" OR \"F2\" OR \"F3\" OR \"F4\" OR (%MW17 - %MW14 >= 10) OR (%MW18 >= 10)",
+          "out": {
+            "op": "COIL",
+            "operand": "Alarm"
+          },
+          "n": 5
+        },
+        {
+          "title": "Light red",
+          "lang": "LAD",
+          "a": [
+            "Alarm"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Light_Red"
+          },
+          "n": 6
+        },
+        {
+          "title": "Light amber",
+          "lang": "LAD",
+          "a": [
+            "/Alarm"
+          ],
+          "cond": "NOT \"Run\" OR \"Full\"",
+          "out": {
+            "op": "COIL",
+            "operand": "Light_Amber"
+          },
+          "n": 7
+        },
+        {
+          "title": "Light green",
+          "lang": "LAD",
+          "a": [
+            "/Alarm",
+            "Run",
+            "/Full"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Light_Green"
+          },
+          "n": 8
+        },
+        {
+          "title": "Line running",
+          "lang": "LAD",
+          "a": [
+            "Run",
+            "/EStop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Line_Run"
+          },
+          "n": 9
+        },
+        {
+          "title": "Alarm: e-stop",
+          "lang": "LAD",
+          "a": [
+            "EStop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Al_EStop"
+          },
+          "n": 10
+        },
+        {
+          "title": "Alarm: robot fault",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"F1\" OR \"F2\" OR \"F3\" OR \"F4\"",
+          "out": {
+            "op": "COIL",
+            "operand": "Al_Fault"
+          },
+          "n": 11
+        },
+        {
+          "title": "Alarm: iron bin",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW17 - %MW14 >= 10",
+          "out": {
+            "op": "COIL",
+            "operand": "Al_BinIron"
+          },
+          "n": 12
+        },
+        {
+          "title": "Alarm: gold bin",
+          "lang": "LAD",
+          "a": [],
+          "cond": "%MW18 >= 10",
+          "out": {
+            "op": "COIL",
+            "operand": "Al_BinGold"
+          },
+          "n": 13
+        },
+        {
+          "title": "Pallets full",
+          "lang": "LAD",
+          "a": [
+            "Full"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Pallet_Full"
+          },
+          "n": 14
+        },
+        {
+          "title": "Loaded",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Loaded\" := INT_TO_REAL(%MW15);"
+          },
+          "n": 15
+        },
+        {
+          "title": "Unloaded",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Unloaded\" := INT_TO_REAL(%MW16);"
+          },
+          "n": 16
+        },
+        {
+          "title": "Iron in the bin",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Iron_Bin\" := INT_TO_REAL(%MW17 - %MW14);"
+          },
+          "n": 17
+        },
+        {
+          "title": "Gold in the bin",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Gold_Bin\" := INT_TO_REAL(%MW18);"
+          },
+          "n": 18
+        },
+        {
+          "title": "Pallets done",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pallets_Done\" := INT_TO_REAL(%MW14);"
+          },
+          "n": 19
+        }
+      ]
+    }
+  ]
+}

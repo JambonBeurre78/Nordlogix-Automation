@@ -106,15 +106,47 @@
           "n": 2
         },
         {
-          "title": "Robot control word",
+          "title": "Control word: HOME on Start",
           "lang": "LAD",
           "a": [],
-          "comment": "ROBOT_CTRL packs the control word of the RA-6 robot (device 1: %QW8) and unpacks its status words (%IW8, %IW9). The step number goes to %MW4.",
+          "comment": "ROBOT_HOME adds the HOME bit to the control word: a rising Start sends the arm home and sets the program back to step 1.",
           "out": {
             "op": "BOX",
-            "code": "ROBOT_CTRL(RUN := \"Run\", RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, CTRL => %QW8, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", HOLDING => \"Rob_Holding\", FAULT => \"Rob_Fault\", STEP_NO => %MW4)"
+            "code": "ROBOT_HOME(HOME := \"HMI_Start\", CTRL_IN := 0, CTRL => %MW5)"
           },
           "n": 3
+        },
+        {
+          "title": "Control word: fault reset",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_FAULT_RESET(RESET := \"HMI_Reset\", CTRL_IN := %MW5, CTRL => %MW5)"
+          },
+          "n": 4
+        },
+        {
+          "title": "Control word: run program 1",
+          "lang": "LAD",
+          "a": [],
+          "comment": "ROBOT_START adds the run bit and the program number (0..3). The result goes to the control word of device 1: %QW8.",
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_START(START := \"Run\", PROGRAM := 0, CTRL_IN := %MW5, CTRL => %QW8)"
+          },
+          "n": 5
+        },
+        {
+          "title": "Robot status",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Only the status side of ROBOT_CTRL is used here (its control inputs stay at their default, the word is built above).",
+          "out": {
+            "op": "BOX",
+            "code": "ROBOT_CTRL(STATUS := %IW8, STEPW := %IW9, RUNNING => \"Rob_Running\", WAITING => \"Rob_Waiting\", HOLDING => \"Rob_Holding\", FAULT => \"Rob_Fault\", STEP_NO => %MW4)"
+          },
+          "n": 6
         },
         {
           "title": "Speed override 100 %",
@@ -124,7 +156,7 @@
             "op": "BOX",
             "code": "%QW9 := MOVE(IN := 100);"
           },
-          "n": 4
+          "n": 7
         },
         {
           "title": "Step 4: remember what the gripper carries",
@@ -135,7 +167,7 @@
             "op": "BOX",
             "code": "\"Carried\" := INT_TO_REAL(%IW10);"
           },
-          "n": 5
+          "n": 8
         },
         {
           "title": "Step 4 just ended: count the delivery",
@@ -146,7 +178,7 @@
             "op": "BOX",
             "code": "\"Parts\" := ADD(IN1 := \"Parts\", IN2 := \"Carried\");"
           },
-          "n": 6
+          "n": 9
         },
         {
           "title": "Remember step 4",
@@ -156,7 +188,7 @@
             "op": "BOX",
             "code": "\"Was4\" := EQ(IN1 := %MW4, IN2 := 4);"
           },
-          "n": 7
+          "n": 10
         },
         {
           "title": "Step number for the HMI",
@@ -166,7 +198,7 @@
             "op": "BOX",
             "code": "\"Step_No\" := INT_TO_REAL(%MW4);"
           },
-          "n": 8
+          "n": 11
         }
       ]
     }
