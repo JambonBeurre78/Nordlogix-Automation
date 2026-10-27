@@ -26,7 +26,9 @@ public final class RobotProgram {
         /** Go to step `arg`. */
         JUMP,
         /** Stop the program (the run bit restarts it from step 1). */
-        END
+        END,
+        /** Like PICK, but when nothing matches the filter the robot does not wait: it skips the next two steps (usually PLACE and a JUMP back: a sort sweep tries each filter until it is exhausted). */
+        PICK_SKIP
     }
 
     public static final class Step {
@@ -46,7 +48,7 @@ public final class RobotProgram {
             this.count = count;
         }
 
-        public boolean moves() { return op == Op.PICK || op == Op.PLACE; }
+        public boolean moves() { return op == Op.PICK || op == Op.PLACE || op == Op.PICK_SKIP; }
 
         public void clamp() {
             if (op == null) op = Op.NONE;
@@ -54,13 +56,13 @@ public final class RobotProgram {
             if (filter.length() > MAX_FILTER) filter = filter.substring(0, MAX_FILTER);
             count = Math.max(0, Math.min(64, count));
             switch (op) {
-                case PICK, PLACE -> arg = Math.max(1, Math.min(RobotConfig.POINTS, arg));
+                case PICK, PLACE, PICK_SKIP -> arg = Math.max(1, Math.min(RobotConfig.POINTS, arg));
                 case WAIT_INPUT -> arg = Math.max(1, Math.min(4, arg));
                 case WAIT_TICKS -> arg = Math.max(1, Math.min(MAX_TICKS, arg));
                 case JUMP -> arg = Math.max(1, Math.min(STEPS, arg));
                 default -> arg = 0;
             }
-            if (op != Op.PICK) {
+            if (op != Op.PICK && op != Op.PICK_SKIP) {
                 filter = "";
                 count = 0;
             }

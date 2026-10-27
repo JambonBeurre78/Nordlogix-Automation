@@ -1,0 +1,103 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_EStop",
+      "address": "%M0.2",
+      "comment": "HMI emergency stop"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.3",
+      "comment": "HMI reset, E-stop off"
+    },
+    {
+      "name": "A_Running",
+      "address": "%M1.0",
+      "comment": "robot A running"
+    },
+    {
+      "name": "A_Waiting",
+      "address": "%M1.1",
+      "comment": "robot A waiting"
+    },
+    {
+      "name": "A_Fault",
+      "address": "%M1.2",
+      "comment": "robot A fault"
+    },
+    {
+      "name": "B_Running",
+      "address": "%M1.3",
+      "comment": "robot B running"
+    },
+    {
+      "name": "B_Waiting",
+      "address": "%M1.4",
+      "comment": "robot B waiting"
+    },
+    {
+      "name": "B_Fault",
+      "address": "%M1.5",
+      "comment": "robot B fault"
+    },
+    {
+      "name": "Cell_Run",
+      "address": "%M1.6",
+      "comment": "cell running"
+    },
+    {
+      "name": "Cell_EStop",
+      "address": "%M1.7",
+      "comment": "E-stop latched"
+    },
+    {
+      "name": "A_At_Buffer",
+      "address": "%M2.0",
+      "comment": "A holds the buffer"
+    },
+    {
+      "name": "B_At_Buffer",
+      "address": "%M2.1",
+      "comment": "B holds the buffer"
+    },
+    {
+      "name": "Buffer_Count",
+      "address": "%MW0",
+      "comment": "parts in the buffer"
+    },
+    {
+      "name": "Moved",
+      "address": "%MW1",
+      "comment": "parts in the output"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls CELL1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "CELL1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "CELL1",
+      "st": "(* LESSON 11 - block CELL1\n   Two robots in one cell, sequenced by one PLC through the NET card. Robot A (device 1) takes parts from the input chest and\n   drops them in a buffer barrel, robot B (device 2) takes them out of the buffer and puts them in the output chest. Both can\n   reach the buffer, so the PLC is the INTERLOCK: only one robot may be at the buffer at a time.\n   Robot A, program 1: PICK P1 x4, WAIT_INPUT 1 (\"A may use the buffer\"), PLACE P2 (buffer), JUMP 1.\n   Robot B, program 1: WAIT_INPUT 1 (\"B may use the buffer\"), PICK P2 x4 (buffer), PLACE P3 (output), JUMP 1.\n   Words: robot A %QW8 %QW9 / %IW8 %IW9 %IW10, robot B %QW10 %QW11 / %IW11 %IW12 %IW13.\n   The mutex `owner` is 0 (free), 1 (A) or 2 (B). B is only let in when the buffer holds at least 4 parts, A when it has room.\n   E-stop: stops both and holds them still at once (RESET on both robots) until Reset is pressed. *)\nVAR\n  a : ROBOT_CTRL;\n  b : ROBOT_CTRL;\n  run : BOOL;\n  estop : BOOL;\n  owner : INT;      (* who may be at the buffer *)\n  a3 : BOOL;        (* A has been seen at step 3 (placing into the buffer) *)\n  b2 : BOOL;        (* B has been seen at step 2 (picking from the buffer) *)\n  buf : INT;        (* parts in the buffer *)\n  moved : INT;      (* parts delivered to the output chest *)\n  bcarry : INT;\n  bprev : INT;\n  inA : BOOL;\n  inB : BOOL;\nEND_VAR\n\nIF \"HMI_Start\" AND NOT estop THEN\n  run := TRUE;\nEND_IF\nIF \"HMI_Stop\" THEN\n  run := FALSE;\nEND_IF\nIF \"HMI_EStop\" THEN\n  estop := TRUE;\n  run := FALSE;\nEND_IF\nIF \"HMI_Reset\" THEN\n  estop := FALSE;        (* the robots go on exactly where they were; the counters and the interlock are kept *)\nEND_IF\n\n(* ---- the interlock: grant the buffer to one robot, take it back when that robot is done there *)\nIF owner = 0 AND run THEN\n  IF b.STEP_NO = 1 AND b.WAITING AND buf >= 4 THEN\n    owner := 2;\n  ELSIF a.STEP_NO = 2 AND a.WAITING AND buf <= 12 THEN\n    owner := 1;\n  END_IF\nEND_IF\nIF owner = 1 THEN\n  IF a.STEP_NO = 3 THEN\n    a3 := TRUE;\n  END_IF\n  IF a3 AND a.STEP_NO <> 3 THEN       (* the parts are in the buffer *)\n    buf := buf + 4;\n    a3 := FALSE;\n    owner := 0;\n  END_IF\nEND_IF\nIF owner = 2 THEN\n  IF b.STEP_NO = 2 THEN\n    b2 := TRUE;\n  END_IF\n  IF b2 AND b.STEP_NO <> 2 THEN       (* B has the parts in its gripper *)\n    buf := buf - 4;\n    b2 := FALSE;\n    owner := 0;\n  END_IF\nEND_IF\ninA := owner = 1;\ninB := owner = 2;\n\n(* ---- the two robots *)\nIF inA THEN\n  a(RUN := run, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9);\nELSE\n  a(RUN := run, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);\nEND_IF\nIF inB THEN\n  b(RUN := run, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW11, STEPW := %IW12);\nELSE\n  b(RUN := run, RESET := estop OR \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW11, STEPW := %IW12);\nEND_IF\n%QW8 := a.CTRL;\n%QW9 := 200;\n%QW10 := b.CTRL;\n%QW11 := 200;\n\n(* B's parts reach the output chest when its step 3 (place) is over *)\nIF b.STEP_NO = 3 THEN\n  bcarry := %IW13;\nEND_IF\nIF bprev = 3 AND b.STEP_NO <> 3 THEN\n  moved := moved + bcarry;\nEND_IF\nbprev := b.STEP_NO;\n\n\"A_Running\" := a.RUNNING;\n\"A_Waiting\" := a.WAITING;\n\"A_Fault\" := a.FAULT;\n\"B_Running\" := b.RUNNING;\n\"B_Waiting\" := b.WAITING;\n\"B_Fault\" := b.FAULT;\n\"Cell_Run\" := run AND NOT estop;\n\"Cell_EStop\" := estop;\n\"A_At_Buffer\" := inA;\n\"B_At_Buffer\" := inB;\n\"Buffer_Count\" := INT_TO_REAL(buf);\n\"Moved\" := INT_TO_REAL(moved);\n",
+      "stVersion": 2
+    }
+  ]
+}

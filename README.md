@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.27.0-proto** (playable prototype).
+**0.28.0-proto** (playable prototype).
 
 ## Features
 
@@ -47,7 +47,7 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
 - **Electrotechnics** (hand-wired control panels): set aside in 0.26 and removed from the mod; the code stays on the `electrotech`
   branch for a later redesign.
-- **Guided demos** (`/mca demo`, op): seven small working installations placed north of you, to learn in order, each with numbered step
+- **Guided demos** (`/mca demo`, op): eleven small working installations placed north of you, to learn in order, each with numbered step
   signs, a chat tutorial (goal, steps, a "try changing" exercise, a clickable link to the next lesson), a commented program already in RUN
   and a laptop with the project open. `/mca demo` lists them; a demo-only *Demo Power Source* block gives them infinite FE.
   1. `basics` - PSU + CPU + DI-8 + DO-8: start/stop latch (self-hold) with a lever, a lamp and a TON blinker (ladder).
@@ -58,6 +58,10 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   6. `drive` - a drive on the PLC through a NET card (`DRIVE_CTRL`), HMI start / stop / reset / preset / speed, braking resistor.
 
   7. `robot` - an RA-6 robot arm tends a furnace between two chests, run by the PLC through the NET card (`ROBOT_CTRL`), HMI start / stop / reset and an ingot counter.
+  8. `robot_sort` - sorting by filter: a mixed chest into three bins (ores `#c:ores`, food `#c:foods`, the rest) with the new `PICK_SKIP` step; the PLC counts each bin.
+  9. `robot_palletize` - a row of four pallet chests filled in order, 6 parts each; the PLC counts and chooses the program of the next pallet, "pallet full" lamp, reset button.
+  10. `robot_tending` - a blast furnace tended with a hand-shake: the robot waits at `WAIT_INPUT` until a PLC timer says the machine has finished, then unloads; part counter.
+  11. `robot_cell` - two robots (devices 1 and 2) share a buffer barrel through a PLC interlock; HMI with Start / Stop / E-stop / Reset and both robots' status.
 
   Also `w50_kit` and `refinery_plant` (MDG). The lessons are written up in `docs/TUTORIALS.md`.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
@@ -68,7 +72,7 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 `./gradlew build` (jar in `build/libs`), `./gradlew test` (unit tests of the PLC engine, the scales, the lang files),
 `./gradlew runGameTestServer` (add `-Pcreate=true -Pmdg=<mdg jar>` to run the MDG motor tests; game tests: cabinets, I/O, couplers, protection, caches). How to try it in game:
-`docs/TEST_GUIDE.md` (`/mca demo` lists the ready installations: seven lessons, `w50_kit`, `refinery_plant`).
+`docs/TEST_GUIDE.md` (`/mca demo` lists the ready installations: eleven lessons, `w50_kit`, `refinery_plant`).
 
 ## Documentation
 
@@ -81,6 +85,10 @@ Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wir
 Hand-wired control panels idea: Ratrix1234 (Discord).
 
 ## Changelog
+
+- **0.28.0-proto**: four more robot lessons (`/mca demo robot_sort`, `robot_palletize`, `robot_tending`, `robot_cell`, lessons 8-11) with signs, chat tutorial, ST programs, HMI
+  pages, laptop and a game test each; new robot step `PICK_SKIP` (like PICK, but when nothing matches the filter it skips the next two steps instead of waiting),
+  with a JUnit test; `docs/TUTORIALS.md` and `docs/ROBOTS.md` updated.
 
 - **0.27.0-proto**: industrial robots (lot 1): RA-6 robot arm block with an animated renderer, teach pendant, 8 taught points, 4 programs of 16 steps
   (pick with filter / count, place, waits, jump, end), FE per move and faults, control by the base / pendant or by a PLC through the NET card (shared

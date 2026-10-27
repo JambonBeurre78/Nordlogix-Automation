@@ -1,6 +1,6 @@
-# Guided demos (`/mca demo`, 0.25, lesson 7 in 0.27)
+# Guided demos (`/mca demo`, 0.25, lessons 7-11 in 0.27-0.28)
 
-Seven small working installations, to be built in this order. Stand on flat ground, face north and type `/mca demo <name>` (op or creative
+Eleven small working installations, to be built in this order. Stand on flat ground, face north and type `/mca demo <name>` (op or creative
 cheats; `/mca demo` alone lists them with clickable names). Each one is placed north of you, clears only its own footprint (air above, a
 floor of smooth stone below), is powered by yellow **Demo Power Source** blocks (infinite FE, demos only), has its PLC already in RUN, a
 laptop with the project open in NX Studio, numbered signs ("Step 1", "Step 2"...) along the installation, and prints the lesson in chat
@@ -15,6 +15,10 @@ laptop with the project open in NX Studio, numbered signs ("Step 1", "Step 2"...
 | 5 | `drive_keypad` | the VF-2 drive alone: keypad, presets, ramps, the Drives page |
 | 6 | `drive` | the NET card, `DRIVE_CTRL`, drive words `%QW8` / `%IW8`, an HMI, the braking resistor |
 | 7 | `robot` | a robot arm on the NET card: taught points, a program with a filter, `ROBOT_CTRL`, furnace tending, an ingot counter |
+| 8 | `robot_sort` | sorting by filter with `PICK_SKIP`, counters per bin |
+| 9 | `robot_palletize` | palletizing: the PLC chooses the program (pallet), counts, lamp and reset button |
+| 10 | `robot_tending` | tending with a hand-shake: `WAIT_INPUT` driven by a PLC timer |
+| 11 | `robot_cell` | two robots on one NET card, a buffer interlock, an E-stop |
 
 ## 1. basics
 Cabinet with PSU, CPU, DI-8, DO-8. Green button I0.0 (Start), red button I0.1 (Stop), lever I0.2 (Enable, on at the start). Q0.0 = lime
@@ -54,6 +58,32 @@ junk), a furnace with coal and a second chest are 2 blocks in front of it, taugh
 (chest 2, top). Program 1: `PICK P1 raw_iron x4`, `PLACE P2`, `PICK P3` (waits for ingots), `PLACE P4`, `JUMP 1`. Program `ROBOT1` (ST): `ROBOT_CTRL` packs
 run / reset into `%QW8` and unpacks `%IW8`; a counter adds the items the gripper held at step 4 (`%IW10`) when the step is over. The HMI wall has Start, Stop,
 Reset, the step, the ingot count and status lamps. *Try:* change the filter to `#c:ores`, teach P4 on the ground with the pendant, set the speed to 300 %.
+
+## 8. robot_sort
+Cabinet with PSU, CPU and a NET card, robot = device 1. A mixed chest (P1: iron and gold ore, bread, apples, cooked beef, cobblestone, sticks, feathers) and three
+bins: P2 ores (orange), P3 food (green), P4 the rest (grey). Program 1 is three sweeps of `PICK_SKIP P1 <filter> x8`, `PLACE bin`, `JUMP back` with the filters
+`#c:ores`, `#c:foods` and none; `PICK_SKIP` skips the next two steps when nothing matches, so a sweep ends when its kind is exhausted and the last one (no filter)
+only sees the rest. Program `SORT1` (ST): as in lesson 7, one counter per bin, added when a place step (2, 5, 8) is over. *Try:* the first filter `coal_ore`, a 64-stack
+of cobblestone in the chest, a fourth sweep with P5.
+
+## 9. robot_palletize
+Cabinet with PSU, CPU, NET, DI-8 (red button I0.0) and DO-8 (lamp Q0.0). Source chest P1 (28 iron ingots) and a row of four pallet chests P2..P5. Programs 1-4 are the
+same cycle (`PICK P1 x1`, `PLACE Pn`, `WAIT_TICKS 5`, `JUMP 1`) with another pallet n. Program `PALLET1` (ST) counts a part when step 2 is over and, after 6 parts,
+adds 1 to the pallet number it writes as `PROGRAM` of `ROBOT_CTRL`; after the fourth pallet it stops the robot and lights Q0.0. Reset (button or HMI) starts a new
+pallet count (empty the chests first). HMI: four bars, the pallet being filled, the total. *Try:* 10 parts per pallet, 100 % speed, a fifth pallet (P6 + program 5).
+
+## 10. robot_tending
+Cabinet with PSU, CPU, NET; a chest of raw iron (and cobblestone), a blast furnace with coal, an ingot chest. Program 1: `PICK P1 raw_iron x2`, `PLACE P2`,
+`WAIT_INPUT 1`, `PICK P3`, `PLACE P4`, `JUMP 1`. Program `TEND1` (ST): a `TON` (11 s: 2 items x 5 s plus a margin) runs while the robot is at step 3 and sets `INPUTS := 1`
+of `ROBOT_CTRL`; a real plant would read a sensor of the machine. The counter adds the carried items when step 5 is over. HMI: busy / done lamps, step, count, trend.
+MDG machines with an item port are not used yet (they are multiblocks fed with water and power). *Try:* 4 s timer (it unloads too early and waits at an empty output), 4 items, a furnace.
+
+## 11. robot_cell
+Cabinet with PSU, CPU, NET; robot A (device 1) and B (device 2), an input chest (copper ingots), a buffer barrel within reach of both and an output chest. A: `PICK P1 x4`,
+`WAIT_INPUT 1`, `PLACE P2`, `JUMP 1`. B: `WAIT_INPUT 1`, `PICK P2 x4`, `PLACE P3`, `JUMP 1`. Program `CELL1` (ST): the mutex `owner` (0 free, 1 A, 2 B) grants the buffer
+(`INPUTS := 1`) to B when it holds 4 parts, to A when there is room, and releases it when the robot's buffer step is over. E-stop sets RESET on both robots (they stop at
+once) until Reset. HMI (4 x 2 panels): Start, Stop, E-STOP, Reset, status lamps of A and B, who is at the buffer, buffer and output counters. Words: A `%QW8/9`, `%IW8-10`; B `%QW10/11`, `%IW11-13`.
+*Try:* batches of 8, A at 300 %, remove the interlock.
 
 All the programs are plain project files in `src/main/resources/mcautomation_ai/demos/` (generated by `tools/gen_demo_projects.py` from the ST
 sources in `tools/demos/`), so they can also be opened from the laptop's files. Rung titles and tag comments are limited to 24 characters; the

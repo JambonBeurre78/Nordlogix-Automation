@@ -370,12 +370,173 @@ public final class DemoTests {
         });
     }
 
+    // ---- 8-11. robot lessons
+    private static int held(net.minecraft.world.level.Level level, BlockPos chest, net.minecraft.world.item.Item item) {
+        var c = (net.minecraft.world.Container) level.getBlockEntity(chest);
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    private static int items(net.minecraft.world.level.Level level, BlockPos chest) {
+        var c = (net.minecraft.world.Container) level.getBlockEntity(chest);
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    private static void pulse(GameTestHelper h, SectionBlockEntity head, int bit, int tick) {
+        h.runAtTickTime(tick, () -> head.plc.mem[bit] = true);
+        h.runAtTickTime(tick + 4, () -> head.plc.mem[bit] = false);
+    }
+
+    /** Lesson 8: ores, food and the rest end in their own bins, and the PLC counts each bin. */
+    @GameTest(template = "empty", timeoutTicks = 640, batch = "demo_robot_sort")
+    public static void demoRobotSort(GameTestHelper h) {
+        String n = "robot_sort";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
+        h.runAtTickTime(40, () -> {
+            running(h, head);
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+        });
+        pulse(h, head, 0, 44);
+        h.runAtTickTime(520, () -> {
+            h.assertTrue(items(level, Lessons.lastChestIn) == 0, "the mixed chest still holds " + items(level, Lessons.lastChestIn));
+            var ores = Lessons.lastBins[0];
+            var food = Lessons.lastBins[1];
+            var rest = Lessons.lastBins[2];
+            h.assertTrue(held(level, ores, net.minecraft.world.item.Items.IRON_ORE) == 6 && held(level, ores, net.minecraft.world.item.Items.GOLD_ORE) == 4 && items(level, ores) == 10, "bin A (ores) holds " + items(level, ores));
+            h.assertTrue(held(level, food, net.minecraft.world.item.Items.BREAD) == 5 && held(level, food, net.minecraft.world.item.Items.APPLE) == 3 && held(level, food, net.minecraft.world.item.Items.COOKED_BEEF) == 2 && items(level, food) == 10, "bin B (food) holds " + items(level, food));
+            h.assertTrue(held(level, rest, net.minecraft.world.item.Items.COBBLESTONE) == 7 && held(level, rest, net.minecraft.world.item.Items.STICK) == 4 && held(level, rest, net.minecraft.world.item.Items.FEATHER) == 3 && items(level, rest) == 14, "bin C (rest) holds " + items(level, rest));
+            h.assertTrue(Math.round(head.plc.mw[1]) == 10 && Math.round(head.plc.mw[2]) == 10 && Math.round(head.plc.mw[3]) == 14 && Math.round(head.plc.mw[4]) == 34,
+                    "counters " + head.plc.mw[1] + " " + head.plc.mw[2] + " " + head.plc.mw[3] + " " + head.plc.mw[4]);
+            h.assertTrue(robot.logic.faultCode() == 0, "fault " + robot.logic.faultCode());
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(p(h, n, 4, 1, 0));
+            h.assertTrue(hmi != null && hmi.master().layout().cols() == 3 && hmi.grid() != null, "HMI wall on the network");
+            var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(p(h, n, 2, 0, 2));
+            h.assertTrue(lap != null && lap.project.programTag().equals(head.plc.programTag()), "laptop does not hold the project");
+            finish(h, n);
+        });
+    }
+
+    /** Lesson 9: 24 parts go into four chests, 6 each in order; the PLC lights the full lamp and the reset button starts over. */
+    @GameTest(template = "empty", timeoutTicks = 1350, batch = "demo_robot_palletize")
+    public static void demoRobotPalletize(GameTestHelper h) {
+        String n = "robot_palletize";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var ingot = net.minecraft.world.item.Items.IRON_INGOT;
+        var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
+        h.runAtTickTime(40, () -> {
+            running(h, head);
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+            h.assertTrue(!lit(h, p(h, n, 16, 1, 2)), "lamp on at the start");
+        });
+        pulse(h, head, 0, 44);
+        h.runAtTickTime(270, () -> {
+            // pallets are filled in order: a later chest never holds parts while an earlier one is not full
+            for (int i = 1; i < 4; i++)
+                h.assertTrue(held(level, Lessons.lastBins[i], ingot) == 0 || held(level, Lessons.lastBins[i - 1], ingot) == 6, "pallet " + (i + 1) + " started before pallet " + i + " was full");
+            h.assertTrue(held(level, Lessons.lastBins[0], ingot) > 0, "pallet 1 empty");
+        });
+        h.runAtTickTime(1020, () -> {
+            for (int i = 0; i < 4; i++) h.assertTrue(held(level, Lessons.lastBins[i], ingot) == 6, "pallet " + (i + 1) + " holds " + held(level, Lessons.lastBins[i], ingot));
+            h.assertTrue(held(level, Lessons.lastChestIn, ingot) == 4, "source holds " + held(level, Lessons.lastChestIn, ingot));
+            h.assertTrue(head.plc.mem[12] && lit(h, p(h, n, 16, 1, 2)), "pallet full lamp: bit " + head.plc.mem[12]);
+            h.assertTrue(Math.round(head.plc.mw[5]) == 24 && Math.round(head.plc.mw[1]) == 6 && Math.round(head.plc.mw[4]) == 6, "counters " + head.plc.mw[5]);
+            h.assertTrue(!robot.isRunning(), "robot still running");
+            press(h, p(h, n, 14, 0, 3), true);   // the red push button: a new pallet
+        });
+        h.runAtTickTime(1060, () -> {
+            h.assertTrue(!head.plc.mem[12] && !lit(h, p(h, n, 16, 1, 2)) && Math.round(head.plc.mw[5]) == 0, "reset: full " + head.plc.mem[12] + " total " + head.plc.mw[5]);
+            finish(h, n);
+        });
+    }
+
+    /** Lesson 10: the robot loads the blast furnace, waits at WAIT_INPUT until the PLC timer says done, and only then unloads. */
+    @GameTest(template = "empty", timeoutTicks = 540, batch = "demo_robot_tending")
+    public static void demoRobotTending(GameTestHelper h) {
+        String n = "robot_tending";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var robot = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
+        var furnace = (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) level.getBlockEntity(Lessons.lastFurnace);
+        h.assertTrue(level.getBlockState(Lessons.lastFurnace).is(Blocks.BLAST_FURNACE), "no blast furnace");
+        h.runAtTickTime(40, () -> {
+            running(h, head);
+            h.assertTrue(robot.networked() && robot.energy() > 0, "robot not on the network or not powered");
+        });
+        pulse(h, head, 0, 44);
+        h.runAtTickTime(170, () -> {
+            h.assertTrue(furnace.getItem(0).is(net.minecraft.world.item.Items.RAW_IRON) || furnace.getItem(2).is(net.minecraft.world.item.Items.IRON_INGOT), "furnace not loaded: " + furnace.getItem(0));
+            h.assertTrue(head.plc.iw[9] == 3 && head.plc.mem[9], "the robot should wait at step 3: step " + head.plc.iw[9]);
+            h.assertTrue(head.plc.mem[13] && !head.plc.mem[12], "busy lamp: busy " + head.plc.mem[13] + " done " + head.plc.mem[12]);
+            h.assertTrue(held(level, Lessons.lastChestOut, net.minecraft.world.item.Items.IRON_INGOT) == 0, "unloaded before the end");
+        });
+        h.runAtTickTime(270, () -> h.assertTrue(held(level, Lessons.lastChestOut, net.minecraft.world.item.Items.IRON_INGOT) == 0 && head.plc.iw[9] == 3, "unloaded early, step " + head.plc.iw[9]));
+        h.runAtTickTime(500, () -> {
+            h.assertTrue(held(level, Lessons.lastChestOut, net.minecraft.world.item.Items.IRON_INGOT) == 2, "output chest holds " + held(level, Lessons.lastChestOut, net.minecraft.world.item.Items.IRON_INGOT));
+            h.assertTrue(Math.round(head.plc.mw[1]) == 2, "part counter " + head.plc.mw[1]);
+            h.assertTrue(robot.logic.faultCode() == 0, "fault " + robot.logic.faultCode());
+            finish(h, n);
+        });
+    }
+
+    /** Lesson 11: A feeds the buffer, B empties it; never both at the buffer; the E-stop holds both and Reset lets them finish. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "demo_robot_cell")
+    public static void demoRobotCell(GameTestHelper h) {
+        String n = "robot_cell";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var a = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobot);
+        var b = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(Lessons.lastRobotB);
+        var copper = net.minecraft.world.item.Items.COPPER_INGOT;
+        h.assertTrue(a != null && b != null && a.cfg.address == 1 && b.cfg.address == 2, "two robots expected");
+        h.runAtTickTime(40, () -> {
+            running(h, head);
+            h.assertTrue(a.networked() && b.networked() && a.energy() > 0 && b.energy() > 0, "robots not on the network or not powered");
+        });
+        pulse(h, head, 0, 44);
+        // the interlock: A placing into the buffer (step 3) and B picking from it (step 2) must never overlap
+        boolean[] overlap = new boolean[1];
+        for (int t = 30; t < 800; t += 2)
+            h.runAtTickTime(t, () -> {
+                if (a.logic.pc == 2 && b.logic.pc == 1 && (a.logic.moving() || a.logic.waiting) && (b.logic.moving() || b.logic.waiting)) overlap[0] = true;
+            });
+        int[] moved = new int[1];
+        pulse(h, head, 2, 130);   // E-STOP in the middle of the work
+        h.runAtTickTime(160, () -> {
+            h.assertTrue(!a.isRunning() && !b.isRunning() && head.plc.mem[15], "E-stop: robots running " + a.isRunning() + " " + b.isRunning());
+            moved[0] = held(level, Lessons.lastChestOut, copper);
+        });
+        h.runAtTickTime(220, () -> {
+            h.assertTrue(held(level, Lessons.lastChestOut, copper) == moved[0] && !a.logic.moving() && !b.logic.moving(), "something moved during the E-stop");
+        });
+        pulse(h, head, 3, 230);   // Reset
+        pulse(h, head, 0, 240);   // Start
+        h.runAtTickTime(780, () -> {
+            h.assertTrue(!overlap[0], "both robots were at the buffer together");
+            h.assertTrue(held(level, Lessons.lastChestOut, copper) == 20, "output chest holds " + held(level, Lessons.lastChestOut, copper) + " (buffer " + held(level, Lessons.lastBuffer, copper) + ", input " + held(level, Lessons.lastChestIn, copper) + ")");
+            h.assertTrue(Math.round(head.plc.mw[1]) == 20 && Math.round(head.plc.mw[0]) == 0, "counters out " + head.plc.mw[1] + " buffer " + head.plc.mw[0]);
+            h.assertTrue(a.logic.faultCode() == 0 && b.logic.faultCode() == 0, "faults");
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(p(h, n, 2, 1, 0));
+            h.assertTrue(hmi != null && hmi.master().layout().cols() == 4 && hmi.grid() != null, "HMI wall on the network");
+            finish(h, n);
+        });
+    }
+
     /** The listing names every lesson in order and every demo text exists. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void demoListing(GameTestHelper h) {
         var list = Demos.listing();
         h.assertTrue(list.size() == 1 + Demos.NAMES.size(), "listing " + list.size());
-        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - ") && list.get(7).getString().startsWith("7. /mca demo robot - "), "order: " + list.get(1).getString());
+        h.assertTrue(list.get(1).getString().startsWith("1. /mca demo basics") && list.get(6).getString().startsWith("6. /mca demo drive - ") && list.get(7).getString().startsWith("7. /mca demo robot - ") && list.get(11).getString().startsWith("11. /mca demo robot_cell - "), "order: " + list.get(1).getString());
         h.assertTrue(Demos.build(h.getLevel(), at(h, "basics"), "nope") == null, "unknown demo");
         h.succeed();
     }

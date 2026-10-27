@@ -893,7 +893,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                             step.clamp();
                         }), "nx.mcautomation.tip.robot_op");
                 String arg = switch (sp.op) {
-                    case PICK, PLACE -> "P" + sp.arg;
+                    case PICK, PLACE, PICK_SKIP -> "P" + sp.arg;
                     case WAIT_INPUT -> "in " + sp.arg;
                     case WAIT_TICKS -> sp.arg + " t";
                     case JUMP -> "-> " + sp.arg;
@@ -901,7 +901,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 };
                 boolean hasArg = !arg.isEmpty();
                 if (hasArg) rfield(g, x0 + 100, ry, 34, 200 + i * 4 + 1, arg, String.valueOf(sp.arg), null, "nx.mcautomation.tip.robot_arg");
-                if (sp.op == com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK) {
+                if (sp.op == com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK || sp.op == com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK_SKIP) {
                     rfield(g, x0 + 138, ry, 170, 200 + i * 4 + 2, sp.filter.isEmpty() ? tr("nx.mcautomation.robot.any") : sp.filter, sp.filter, null, "nx.mcautomation.tip.robot_filter");
                     rfield(g, x0 + 312, ry, 34, 200 + i * 4 + 3, sp.count == 0 ? tr("nx.mcautomation.robot.stack") : "x" + sp.count, String.valueOf(sp.count), null, "nx.mcautomation.tip.robot_count");
                 }

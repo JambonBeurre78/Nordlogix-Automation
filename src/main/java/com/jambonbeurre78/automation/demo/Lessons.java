@@ -32,12 +32,13 @@ import net.neoforged.fml.ModList;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The seven tutorial demos of /mca demo, in teaching order (basics -> robot). Each one is a small working installation. */
+/** The eleven tutorial demos of /mca demo, in teaching order (basics -> robot_cell). Each one is a small working installation. */
 public final class Lessons {
     private Lessons() {}
 
-    public static final List<String> NAMES = List.of("basics", "counter", "traffic", "analog", "drive_keypad", "drive", "robot");
-    private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6};
+    public static final List<String> NAMES = List.of("basics", "counter", "traffic", "analog", "drive_keypad", "drive", "robot",
+            "robot_sort", "robot_palletize", "robot_tending", "robot_cell");
+    private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6, 6, 6, 6, 6};
 
     /** Number of numbered steps (signs and chat lines) of a lesson. */
     public static int steps(String name) { return STEPS[NAMES.indexOf(name)]; }
@@ -45,7 +46,7 @@ public final class Lessons {
     /** Width of a lesson's footprint, and where its local origin (the cabinet / drive row, west end) is for a player at at. */
     public static int width(String name) { return WIDTH[NAMES.indexOf(name)]; }
 
-    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20};
+    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20, 20, 20, 20, 20};
 
     public static BlockPos origin(BlockPos at, String name) { return at.offset(-width(name) / 2, 0, -6); }
 
@@ -63,6 +64,10 @@ public final class Lessons {
                 case "traffic" -> k = traffic(level, at);
                 case "analog" -> k = analog(level, at);
                 case "robot" -> k = robot(level, at);
+                case "robot_sort" -> k = robotSort(level, at);
+                case "robot_palletize" -> k = robotPalletize(level, at);
+                case "robot_tending" -> k = robotTending(level, at);
+                case "robot_cell" -> k = robotCell(level, at);
                 case "drive_keypad" -> {
                     k = driveKeypad(level, at);
                     motor = motorLine();
@@ -338,6 +343,181 @@ public final class Lessons {
         k.sign(4, 7, 4);
         k.sign(5, 13, 4);
         k.sign(6, 15, 4);
+        return k;
+    }
+
+    // ---- robot lessons 8-11
+    /** Robots and containers of the last robot lesson built (read by the game tests). */
+    public static BlockPos lastRobotB, lastBuffer, lastChestIn2;
+    public static BlockPos[] lastBins = new BlockPos[4];
+
+    private static final int UP = Direction.UP.get3DDataValue(), DOWN = Direction.DOWN.get3DDataValue();
+
+    private static RobotProgram.Step st(RobotProgram.Op op, int arg, String filter, int count) { return new RobotProgram.Step(op, arg, filter, count); }
+
+    /** Places a robot arm (cable behind it, a demo power block beside it), names it, numbers it and loads its points and program 1. */
+    private static RobotBlockEntity placeRobot(DemoKit k, int x, int powerX, String name, int address, RobotConfig.Point[] points, RobotProgram.Step... steps) {
+        k.cable(x, 0, 2);
+        k.put(x, 0, 3, Automation.ROBOT_ARM.get());
+        k.power(powerX, 0, 3);
+        var robot = (RobotBlockEntity) k.level.getBlockEntity(k.at(x, 0, 3));
+        var c = robot.cfg.copy();
+        c.name = name;
+        c.address = address;
+        for (int i = 0; i < points.length; i++) c.points[i] = points[i];
+        for (int i = 0; i < steps.length; i++) c.program.steps[0][i] = steps[i];
+        robot.setConfig(c.save());
+        return robot;
+    }
+
+    private static RobotConfig.Point pt(BlockPos p, int face) { return new RobotConfig.Point(p, face); }
+
+    private static net.minecraft.world.level.block.entity.ChestBlockEntity chestAt(DemoKit k, int x, int z, Block tile) {
+        k.put(x, -1, z, tile);
+        k.put(x, 0, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH));
+        return (net.minecraft.world.level.block.entity.ChestBlockEntity) k.level.getBlockEntity(k.at(x, 0, z));
+    }
+
+    private static void fill(net.minecraft.world.level.block.entity.ChestBlockEntity c, ItemStack... stacks) {
+        for (int i = 0; i < stacks.length; i++) c.setItem(i, stacks[i]);
+    }
+
+    private static ItemStack of(net.minecraft.world.item.Item item, int n) { return new ItemStack(item, n); }
+
+    // ---- 8. sorting
+    private static DemoKit robotSort(ServerLevel level, BlockPos at) throws Exception {
+        DemoKit k = new DemoKit(level, at, "robot_sort", width("robot_sort"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET);
+        k.cables(0, 11);
+        // the mixed chest (P1) in front of the robot, bin A ores, bin B food, bin C the rest
+        var in = chestAt(k, 10, 5, Blocks.SMOOTH_STONE);
+        fill(in, of(Items.COBBLESTONE, 7), of(Items.IRON_ORE, 6), of(Items.BREAD, 5), of(Items.STICK, 4), of(Items.GOLD_ORE, 4),
+                of(Items.APPLE, 3), of(Items.FEATHER, 3), of(Items.COOKED_BEEF, 2));
+        chestAt(k, 8, 5, Blocks.ORANGE_CONCRETE);
+        chestAt(k, 12, 5, Blocks.LIME_CONCRETE);
+        chestAt(k, 13, 3, Blocks.LIGHT_GRAY_CONCRETE);
+        lastRobot = k.at(10, 0, 3);
+        lastChestIn = k.at(10, 0, 5);
+        lastBins = new BlockPos[]{k.at(8, 0, 5), k.at(12, 0, 5), k.at(13, 0, 3), null};
+        int t = UP;
+        placeRobot(k, 10, 9, "Sorter", 1, new RobotConfig.Point[]{pt(lastChestIn, t), pt(lastBins[0], t), pt(lastBins[1], t), pt(lastBins[2], t)},
+                st(RobotProgram.Op.PICK_SKIP, 1, "#c:ores", 8), st(RobotProgram.Op.PLACE, 2, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0),
+                st(RobotProgram.Op.PICK_SKIP, 1, "#c:foods", 8), st(RobotProgram.Op.PLACE, 3, "", 0), st(RobotProgram.Op.JUMP, 4, "", 0),
+                st(RobotProgram.Op.PICK_SKIP, 1, "", 8), st(RobotProgram.Op.PLACE, 4, "", 0), st(RobotProgram.Op.JUMP, 7, "", 0),
+                st(RobotProgram.Op.WAIT_TICKS, 40, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0));
+        k.program("robot_sort", "SORT1");
+        k.hmi(4, 3, 2, DemoHmi.sort(), "SORT_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 5, 4);
+        k.sign(4, 7, 4);
+        k.sign(5, 10, 4);
+        k.sign(6, 14, 4);
+        return k;
+    }
+
+    // ---- 9. palletizing
+    private static DemoKit robotPalletize(ServerLevel level, BlockPos at) throws Exception {
+        DemoKit k = new DemoKit(level, at, "robot_palletize", width("robot_palletize"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET, ModuleKind.DI8, ModuleKind.DO8);
+        k.cables(0, 17);
+        var src = chestAt(k, 10, 5, Blocks.SMOOTH_STONE);
+        fill(src, of(Items.IRON_INGOT, 14), of(Items.IRON_INGOT, 14));
+        int[] xs = {8, 9, 11, 12};
+        Block[] tiles = {Blocks.BLUE_CONCRETE, Blocks.ORANGE_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.ORANGE_CONCRETE};
+        for (int i = 0; i < 4; i++) {
+            chestAt(k, xs[i], 5, tiles[i]);
+            lastBins[i] = k.at(xs[i], 0, 5);
+        }
+        lastRobot = k.at(10, 0, 3);
+        lastChestIn = k.at(10, 0, 5);
+        // four programs, one per pallet position: pick one part from the source, place it in pallet n, wait a moment, repeat
+        var robot = placeRobot(k, 10, 9, "Palletizer", 1, new RobotConfig.Point[]{pt(lastChestIn, UP), pt(lastBins[0], UP), pt(lastBins[1], UP), pt(lastBins[2], UP), pt(lastBins[3], UP)},
+                st(RobotProgram.Op.PICK, 1, "", 1), st(RobotProgram.Op.PLACE, 2, "", 0), st(RobotProgram.Op.WAIT_TICKS, 5, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0));
+        var c = robot.cfg.copy();
+        for (int p = 1; p < 4; p++) {
+            c.program.steps[p][0] = st(RobotProgram.Op.PICK, 1, "", 1);
+            c.program.steps[p][1] = st(RobotProgram.Op.PLACE, p + 2, "", 0);
+            c.program.steps[p][2] = st(RobotProgram.Op.WAIT_TICKS, 5, "", 0);
+            c.program.steps[p][3] = st(RobotProgram.Op.JUMP, 1, "", 0);
+        }
+        robot.setConfig(c.save());
+        // I0.0 red push button (new pallet), Q0.0 lamp "pallet full"
+        k.input(14, 0);
+        k.button(14, Blocks.RED_CONCRETE);
+        k.output(16, 0);
+        k.lamp(16, Blocks.LIME_CONCRETE);
+        k.program("robot_palletize", "PALLET1");
+        k.hmi(4, 3, 2, DemoHmi.palletize(), "PALLET_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 5, 4);
+        k.sign(4, 7, 4);
+        k.sign(5, 10, 4);
+        k.sign(6, 15, 4);
+        return k;
+    }
+
+    // ---- 10. machine tending
+    private static DemoKit robotTending(ServerLevel level, BlockPos at) throws Exception {
+        DemoKit k = new DemoKit(level, at, "robot_tending", width("robot_tending"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET);
+        k.cables(0, 11);
+        var in = chestAt(k, 8, 5, Blocks.SMOOTH_STONE);
+        fill(in, of(Items.RAW_IRON, 24), of(Items.COBBLESTONE, 16), of(Items.RAW_IRON, 24));
+        chestAt(k, 12, 5, Blocks.SMOOTH_STONE);
+        k.put(10, 0, 5, Blocks.BLAST_FURNACE);
+        lastRobot = k.at(10, 0, 3);
+        lastChestIn = k.at(8, 0, 5);
+        lastFurnace = k.at(10, 0, 5);
+        lastChestOut = k.at(12, 0, 5);
+        if (level.getBlockEntity(lastFurnace) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace)
+            furnace.setItem(1, of(Items.COAL, 32));
+        placeRobot(k, 10, 9, "Tender", 1, new RobotConfig.Point[]{pt(lastChestIn, UP), pt(lastFurnace, UP), pt(lastFurnace, DOWN), pt(lastChestOut, UP)},
+                st(RobotProgram.Op.PICK, 1, "minecraft:raw_iron", 2), st(RobotProgram.Op.PLACE, 2, "", 0), st(RobotProgram.Op.WAIT_INPUT, 1, "", 0),
+                st(RobotProgram.Op.PICK, 3, "", 0), st(RobotProgram.Op.PLACE, 4, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0));
+        k.program("robot_tending", "TEND1");
+        k.hmi(4, 3, 2, DemoHmi.tending(), "TEND_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 5, 4);
+        k.sign(4, 7, 4);
+        k.sign(5, 10, 4);
+        k.sign(6, 15, 4);
+        return k;
+    }
+
+    // ---- 11. a cell with two robots
+    private static DemoKit robotCell(ServerLevel level, BlockPos at) throws Exception {
+        DemoKit k = new DemoKit(level, at, "robot_cell", width("robot_cell"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET);
+        k.cables(0, 13);
+        var in = chestAt(k, 5, 3, Blocks.BLUE_CONCRETE);
+        fill(in, of(Items.COPPER_INGOT, 10), of(Items.COPPER_INGOT, 10));
+        k.put(10, -1, 5, Blocks.YELLOW_CONCRETE);
+        k.put(10, 0, 5, Blocks.BARREL);
+        chestAt(k, 15, 3, Blocks.LIME_CONCRETE);
+        lastRobot = k.at(8, 0, 3);
+        lastRobotB = k.at(12, 0, 3);
+        lastChestIn = k.at(5, 0, 3);
+        lastBuffer = k.at(10, 0, 5);
+        lastChestOut = k.at(15, 0, 3);
+        placeRobot(k, 8, 9, "Robot A", 1, new RobotConfig.Point[]{pt(lastChestIn, UP), pt(lastBuffer, UP)},
+                st(RobotProgram.Op.PICK, 1, "", 4), st(RobotProgram.Op.WAIT_INPUT, 1, "", 0), st(RobotProgram.Op.PLACE, 2, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0));
+        placeRobot(k, 12, 11, "Robot B", 2, new RobotConfig.Point[]{null, pt(lastBuffer, UP), pt(lastChestOut, UP)},
+                st(RobotProgram.Op.WAIT_INPUT, 1, "", 0), st(RobotProgram.Op.PICK, 2, "", 4), st(RobotProgram.Op.PLACE, 3, "", 0), st(RobotProgram.Op.JUMP, 1, "", 0));
+        k.program("robot_cell", "CELL1");
+        k.hmi(2, 4, 2, DemoHmi.cell(), "CELL_HMI");
+        k.laptop(0, 3);
+        k.sign(1, 0, 4);
+        k.sign(2, 3, 4);
+        k.sign(3, 6, 4);
+        k.sign(4, 10, 4);
+        k.sign(5, 13, 4);
+        k.sign(6, 17, 4);
         return k;
     }
 

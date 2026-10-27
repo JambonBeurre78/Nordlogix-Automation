@@ -33,6 +33,7 @@ Up to **4 programs** of **16 steps**, stored in the block entity. A program with
 |---|---|---|
 | `PICK` | point 1-8, filter, count | move to the point, take up to *count* items (0 = a full stack) that match the filter, only one kind at a time. An empty source is not a fault: the robot waits there and tries again every 10 ticks |
 | `PLACE` | point 1-8 | move to the point and put the gripper content there (a full target: it waits and tries again) |
+| `PICK_SKIP` | point 1-8, filter, count | like `PICK`, but when nothing matches the filter the robot does not wait: it skips the next two steps (usually `PLACE` and a `JUMP` back) and goes on. Sort loops: lesson 8 |
 | `WAIT_INPUT` | input 1-4 | wait until input *n* is on: bit 11 + n of the control word (bits 12-15); input 1 is also on while the base has a redstone signal |
 | `WAIT_TICKS` | ticks | wait |
 | `JUMP` | step 1-16 | go to that step |
@@ -96,7 +97,7 @@ One page per robot (device tree, *Robots*), with the live state on top (state or
 
 ## Jade, ComputerCraft
 Jade shows the name, state or fault, program and step, the item held and the FE. The robot is a normal ME node, so it appears in the device
-tree of the laptop; the lesson `/mca demo robot` (lesson 7) builds a chest, a furnace and a second chest around a robot, run by a PLC and an HMI.
+tree of the laptop; the lessons `/mca demo robot` (7), `robot_sort`, `robot_palletize`, `robot_tending` and `robot_cell` (8-11) build robot cells run by a PLC and an HMI (see `TUTORIALS.md`).
 
 ## Performance
 The server ticks a robot with a few integer operations; item handlers of the taught points are cached (`BlockCapabilityCache`), inventories are

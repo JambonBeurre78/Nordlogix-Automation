@@ -62,6 +62,23 @@ class RobotLogicTest {
     }
 
     @Test
+    void pickSkipSkipsThePlaceWhenNothingMatches() {
+        Step[] p = prog(new Step(Op.PICK_SKIP, 1, "ore", 4), place(2), new Step(Op.JUMP, 1, "", 0), pick(1, "", 0), place(3), new Step(Op.END, 0, "", 0));
+        RobotLogic l = new RobotLogic();
+        FakeEnv e = new FakeEnv();
+        e.pickResult = RobotLogic.Result.WAIT;
+        run(l, e, p, 80, true, 0);
+        assertEquals("pick P1 [ore] x4 -> WAIT", e.log.get(0));
+        assertTrue(e.log.get(1).startsWith("pick P1 [] x0"), e.log.toString());   // the place and the jump were skipped
+        assertFalse(e.log.stream().anyMatch(x -> x.startsWith("place P2")), e.log.toString());
+        // with a match it behaves as a pick
+        l = new RobotLogic();
+        e = new FakeEnv();
+        run(l, e, p, 80, true, 0);
+        assertTrue(e.log.get(1).startsWith("place P2"), e.log.toString());
+    }
+
+    @Test
     void defaultProgramPicksP1PlacesP2AndRepeats() {
         Step[] d = new RobotProgram().effective(0);
         RobotLogic l = new RobotLogic();

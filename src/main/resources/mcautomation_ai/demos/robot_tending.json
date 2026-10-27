@@ -1,0 +1,78 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.2",
+      "comment": "HMI reset (fault, count)"
+    },
+    {
+      "name": "Rob_Running",
+      "address": "%M1.0",
+      "comment": "robot status bit 1"
+    },
+    {
+      "name": "Rob_Waiting",
+      "address": "%M1.1",
+      "comment": "robot status bit 4"
+    },
+    {
+      "name": "Rob_Holding",
+      "address": "%M1.2",
+      "comment": "robot status bit 5"
+    },
+    {
+      "name": "Rob_Fault",
+      "address": "%M1.3",
+      "comment": "robot status bit 3"
+    },
+    {
+      "name": "Machine_Done",
+      "address": "%M1.4",
+      "comment": "furnace finished"
+    },
+    {
+      "name": "Machine_Busy",
+      "address": "%M1.5",
+      "comment": "furnace cooking"
+    },
+    {
+      "name": "Step_No",
+      "address": "%MW0",
+      "comment": "program step 1..6"
+    },
+    {
+      "name": "Parts",
+      "address": "%MW1",
+      "comment": "ingots delivered"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls TEND1",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "TEND1"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "TEND1",
+      "st": "(* LESSON 10 - block TEND1\n   Machine tending with a hand-shake. The robot loads a blast furnace from a chest, then WAITS at program step 3 for the\n   PLC to say \"the machine has finished\" (WAIT_INPUT 1: input 1 is bit 12 of the control word, the INPUTS argument below),\n   unloads the ingots and puts them in an output chest. The PLC does not guess: it measures the cooking time with a TON\n   that starts when the robot reaches step 3 (a real plant would read a sensor or the machine's own \"done\" signal here).\n   Program 1: 1 PICK P1 raw_iron x2, 2 PLACE P2 (furnace top), 3 WAIT_INPUT 1, 4 PICK P3 (furnace bottom), 5 PLACE P4, 6 JUMP 1.\n   A blast furnace smelts an item in 5 s, so 2 items take 10 s: the timer is set to 11 s. *)\nVAR\n  rob : ROBOT_CTRL;\n  run : BOOL;\n  cook : TON;       (* the machine cycle timer *)\n  ready : BOOL;     (* the machine has finished: the robot may unload *)\n  was5 : BOOL;\n  carried : INT;\n  parts : INT;\nEND_VAR\n\nIF \"HMI_Start\" THEN\n  run := TRUE;\nEND_IF\nIF \"HMI_Stop\" THEN\n  run := FALSE;\nEND_IF\nIF \"HMI_Reset\" THEN\n  parts := 0;\nEND_IF\n\n(* the timer runs while the robot waits at step 3; leaving the step (the robot unloaded) restarts it *)\ncook(IN := (rob.STEP_NO = 3), PT := T#11s);\nready := cook.Q;\n\n(* INPUTS is a number 0..15, bit 0 = input 1: here input 1 = \"machine finished\" *)\nIF ready THEN\n  rob(RUN := run, RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 1, STATUS := %IW8, STEPW := %IW9);\nELSE\n  rob(RUN := run, RESET := \"HMI_Reset\", PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9);\nEND_IF\n%QW8 := rob.CTRL;\n%QW9 := 100;\n\n(* a part is counted when the ingots are in the output chest (step 5 over) *)\nIF rob.STEP_NO = 5 THEN\n  carried := %IW10;\nEND_IF\nIF was5 AND rob.STEP_NO <> 5 THEN\n  parts := parts + carried;\nEND_IF\nwas5 := rob.STEP_NO = 5;\n\n\"Rob_Running\" := rob.RUNNING;\n\"Rob_Waiting\" := rob.WAITING;\n\"Rob_Holding\" := rob.HOLDING;\n\"Rob_Fault\" := rob.FAULT;\n\"Machine_Done\" := ready;\n\"Machine_Busy\" := rob.STEP_NO = 3 AND NOT ready;\n\"Step_No\" := INT_TO_REAL(rob.STEP_NO);\n\"Parts\" := INT_TO_REAL(parts);\n",
+      "stVersion": 2
+    }
+  ]
+}

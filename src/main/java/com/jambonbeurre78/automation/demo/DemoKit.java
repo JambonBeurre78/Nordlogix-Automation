@@ -50,12 +50,17 @@ final class DemoKit {
     int width;
 
     DemoKit(ServerLevel level, BlockPos at, String demo, int width) {
+        this(level, at, demo, width, 5);
+    }
+
+    /** A demo whose footprint is `depth` deep (z = 0..depth): the origin is set back so that the player at `at` stands just in front of it. */
+    DemoKit(ServerLevel level, BlockPos at, String demo, int width, int depth) {
         this.level = level;
         this.demo = demo;
         this.width = width;
-        this.o = at.offset(-width / 2, 0, -6);
+        this.o = at.offset(-width / 2, 0, -depth - 1);
         for (int x = -2; x <= width + 2; x++)
-            for (int z = -2; z <= 5; z++) {
+            for (int z = -2; z <= depth; z++) {
                 for (int y = 0; y <= 6; y++) level.setBlock(at(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 level.setBlock(at(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             }

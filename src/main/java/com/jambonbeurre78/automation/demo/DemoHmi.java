@@ -193,4 +193,117 @@ final class DemoHmi {
         e(a, HmiConfig.TREND, 6, 88, 94, 34, "Ingots", "Parts").putInt("C", GREEN);
         return finish(screens);
     }
+
+    private static void robotButtons(ListTag a, boolean reset) {
+        e(a, HmiConfig.BUTTON, 6, 28, 44, 16, "Start", "HMI_Start").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 54, 28, 44, 16, "Stop", "HMI_Stop").putInt("C", RED);
+        if (reset) e(a, HmiConfig.BUTTON, 102, 28, 44, 16, "Reset", "HMI_Reset").putInt("C", ORANGE);
+    }
+
+    private static void robotLamps(ListTag a, int x, int y, boolean holding) {
+        e(a, HmiConfig.LAMP, x, y, 80, 9, "Running", "Rob_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, x, y + 11, 80, 9, "Waiting", "Rob_Waiting").putInt("C", ORANGE);
+        if (holding) e(a, HmiConfig.LAMP, x, y + 22, 80, 9, "Holding", "Rob_Holding").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, x, y + (holding ? 33 : 22), 80, 9, "Fault", "Rob_Fault").putInt("C", RED);
+    }
+
+    /** Lesson 8 (sorting), 3 x 2 panels: counts per bin. */
+    static CompoundTag sort() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Sorting cell");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "SORTING  (robot, block SORT1)", "").putInt("C", INK);
+        robotButtons(a, true);
+        e(a, HmiConfig.LABEL, 6, 52, 40, 8, "Bin A", "").putInt("C", ORANGE);
+        e(a, HmiConfig.VALUE, 46, 50, 52, 12, "ores", "Bin_Ores");
+        e(a, HmiConfig.LABEL, 6, 66, 40, 8, "Bin B", "").putInt("C", GREEN);
+        e(a, HmiConfig.VALUE, 46, 64, 52, 12, "food", "Bin_Food");
+        e(a, HmiConfig.LABEL, 6, 80, 40, 8, "Bin C", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 78, 52, 12, "rest", "Bin_Other");
+        e(a, HmiConfig.LABEL, 6, 94, 40, 8, "Sorted", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 92, 52, 12, "items", "Sorted");
+        CompoundTag b1 = e(a, HmiConfig.BAR, 110, 28, 14, 54, "", "Bin_Ores");
+        b1.putInt("C", ORANGE);
+        b1.putFloat("B", 20);
+        CompoundTag b2 = e(a, HmiConfig.BAR, 130, 28, 14, 54, "", "Bin_Food");
+        b2.putInt("C", GREEN);
+        b2.putFloat("B", 20);
+        CompoundTag b3 = e(a, HmiConfig.BAR, 150, 28, 14, 54, "", "Bin_Other");
+        b3.putInt("C", GREY);
+        b3.putFloat("B", 20);
+        e(a, HmiConfig.LABEL, 112, 84, 10, 7, "A", "").putInt("C", INK);
+        e(a, HmiConfig.LABEL, 132, 84, 10, 7, "B", "").putInt("C", INK);
+        e(a, HmiConfig.LABEL, 152, 84, 10, 7, "C", "").putInt("C", INK);
+        robotLamps(a, 106, 92, false);
+        return finish(screens);
+    }
+
+    /** Lesson 9 (palletizing), 3 x 2 panels: the four pallets as bars, the pallet being filled, the full lamp. */
+    static CompoundTag palletize() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Palletizing");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "PALLETIZING  (robot, block PALLET1)", "").putInt("C", INK);
+        robotButtons(a, true);
+        String[] tags = {"Pal1", "Pal2", "Pal3", "Pal4"};
+        for (int i = 0; i < 4; i++) {
+            CompoundTag bar = e(a, HmiConfig.BAR, 10 + i * 24, 50, 16, 52, "", tags[i]);
+            bar.putInt("C", i % 2 == 0 ? BLUE : ORANGE);
+            bar.putFloat("A", 0);
+            bar.putFloat("B", 6);
+            e(a, HmiConfig.LABEL, 14 + i * 24, 104, 12, 7, "P" + (i + 1), "").putInt("C", INK);
+        }
+        e(a, HmiConfig.LABEL, 112, 52, 40, 8, "Filling", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 150, 50, 36, 12, "", "Pallet_No");
+        e(a, HmiConfig.LABEL, 112, 66, 40, 8, "Parts", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 150, 64, 36, 12, "", "Total");
+        e(a, HmiConfig.LAMP, 106, 82, 80, 9, "Pallet full", "Pallet_Full").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 106, 93, 80, 9, "Running", "Rob_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 106, 104, 80, 9, "Fault", "Rob_Fault").putInt("C", RED);
+        return finish(screens);
+    }
+
+    /** Lesson 10 (machine tending), 3 x 2 panels. */
+    static CompoundTag tending() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Machine tending");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "MACHINE TENDING  (block TEND1)", "").putInt("C", INK);
+        robotButtons(a, true);
+        e(a, HmiConfig.LABEL, 6, 52, 40, 8, "Step", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 50, 52, 12, "of 6", "Step_No");
+        e(a, HmiConfig.LABEL, 6, 70, 40, 8, "Ingots", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 68, 52, 12, "done", "Parts");
+        e(a, HmiConfig.LAMP, 106, 50, 80, 9, "Machine busy", "Machine_Busy").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 106, 61, 80, 9, "Machine done", "Machine_Done").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 106, 72, 80, 9, "Running", "Rob_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 106, 83, 80, 9, "Fault", "Rob_Fault").putInt("C", RED);
+        e(a, HmiConfig.TREND, 6, 88, 94, 34, "Ingots", "Parts").putInt("C", GREEN);
+        return finish(screens);
+    }
+
+    /** Lesson 11 (two robots in a cell), 4 x 2 panels. */
+    static CompoundTag cell() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Robot cell");
+        e(a, HmiConfig.LABEL, 6, 15, 200, 9, "ROBOT CELL  (A feeds the buffer, B empties it)", "").putInt("C", INK);
+        e(a, HmiConfig.BUTTON, 6, 28, 44, 16, "Start", "HMI_Start").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 54, 28, 44, 16, "Stop", "HMI_Stop").putInt("C", ORANGE);
+        e(a, HmiConfig.BUTTON, 102, 28, 56, 16, "E-STOP", "HMI_EStop").putInt("C", RED);
+        e(a, HmiConfig.BUTTON, 162, 28, 44, 16, "Reset", "HMI_Reset").putInt("C", BLUE);
+        e(a, HmiConfig.LABEL, 6, 52, 60, 8, "ROBOT A", "").putInt("C", INK);
+        e(a, HmiConfig.LAMP, 6, 62, 70, 9, "Running", "A_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 6, 73, 70, 9, "Waiting", "A_Waiting").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 6, 84, 70, 9, "At buffer", "A_At_Buffer").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 6, 95, 70, 9, "Fault", "A_Fault").putInt("C", RED);
+        e(a, HmiConfig.LABEL, 90, 52, 60, 8, "ROBOT B", "").putInt("C", INK);
+        e(a, HmiConfig.LAMP, 90, 62, 70, 9, "Running", "B_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 90, 73, 70, 9, "Waiting", "B_Waiting").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 90, 84, 70, 9, "At buffer", "B_At_Buffer").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 90, 95, 70, 9, "Fault", "B_Fault").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 172, 52, 78, 9, "Cell running", "Cell_Run").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 172, 63, 78, 9, "E-stop", "Cell_EStop").putInt("C", RED);
+        e(a, HmiConfig.LABEL, 172, 78, 40, 8, "Buffer", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 210, 76, 40, 12, "", "Buffer_Count");
+        e(a, HmiConfig.LABEL, 172, 94, 40, 8, "Output", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 210, 92, 40, 12, "", "Moved");
+        return finish(screens);
+    }
 }

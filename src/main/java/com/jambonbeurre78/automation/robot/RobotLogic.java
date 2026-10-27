@@ -164,7 +164,7 @@ public final class RobotLogic {
                 waiting = !on;
                 if (on) pc++;
             }
-            case PICK, PLACE -> {
+            case PICK, PLACE, PICK_SKIP -> {
                 waiting = false;
                 int chk = env.check(s.arg);
                 if (chk != 0) {
@@ -187,7 +187,13 @@ public final class RobotLogic {
 
     private void arrive(Env env, Step[] steps) {
         Step s = steps[pc];
-        Result r = s.op == Op.PICK ? env.pick(s.arg, s.filter, s.count) : env.place(s.arg);
+        Result r = s.op == Op.PLACE ? env.place(s.arg) : env.pick(s.arg, s.filter, s.count);
+        if (r == Result.WAIT && s.op == Op.PICK_SKIP) {   // nothing to take: carry on three steps further (past the next two) instead of waiting
+            arrived = true;
+            waiting = false;
+            pc += 3;
+            return;
+        }
         switch (r) {
             case OK -> {
                 arrived = true;

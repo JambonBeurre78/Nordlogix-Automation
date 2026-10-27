@@ -142,6 +142,84 @@ projects["robot"] = {
     "blocks": [block("ROBOT1", st("robot"))],
 }
 
+def robot_tags(extra=()):
+    return [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_Reset", "%M0.2", "HMI reset (fault, count)"),
+        tag("Rob_Running", "%M1.0", "robot status bit 1"),
+        tag("Rob_Waiting", "%M1.1", "robot status bit 4"),
+        tag("Rob_Holding", "%M1.2", "robot status bit 5"),
+        tag("Rob_Fault", "%M1.3", "robot status bit 3"),
+    ] + list(extra)
+
+
+projects["robot_sort"] = {
+    "format": "nx-studio-2",
+    "tags": robot_tags([
+        tag("Step_No", "%MW0", "program step 1..11"),
+        tag("Bin_Ores", "%MW1", "items in bin A (ores)"),
+        tag("Bin_Food", "%MW2", "items in bin B (food)"),
+        tag("Bin_Other", "%MW3", "items in bin C (rest)"),
+        tag("Sorted", "%MW4", "items sorted in total"),
+    ]),
+    "networks": [call("SORT1")],
+    "blocks": [block("SORT1", st("robot_sort"))],
+}
+
+projects["robot_palletize"] = {
+    "format": "nx-studio-2",
+    "tags": robot_tags([
+        tag("Reset_PB", "%I0.0", "red button: new pallet"),
+        tag("Full_Lamp", "%Q0.0", "lamp: pallet full"),
+        tag("Pallet_Full", "%M1.4", "all four pallets full"),
+        tag("Pallet_No", "%MW0", "pallet being filled 1..4"),
+        tag("Pal1", "%MW1", "parts in pallet 1"),
+        tag("Pal2", "%MW2", "parts in pallet 2"),
+        tag("Pal3", "%MW3", "parts in pallet 3"),
+        tag("Pal4", "%MW4", "parts in pallet 4"),
+        tag("Total", "%MW5", "parts palletized"),
+    ]),
+    "networks": [call("PALLET1")],
+    "blocks": [block("PALLET1", st("robot_palletize"))],
+}
+
+projects["robot_tending"] = {
+    "format": "nx-studio-2",
+    "tags": robot_tags([
+        tag("Machine_Done", "%M1.4", "furnace finished"),
+        tag("Machine_Busy", "%M1.5", "furnace cooking"),
+        tag("Step_No", "%MW0", "program step 1..6"),
+        tag("Parts", "%MW1", "ingots delivered"),
+    ]),
+    "networks": [call("TEND1")],
+    "blocks": [block("TEND1", st("robot_tending"))],
+}
+
+projects["robot_cell"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_EStop", "%M0.2", "HMI emergency stop"),
+        tag("HMI_Reset", "%M0.3", "HMI reset, E-stop off"),
+        tag("A_Running", "%M1.0", "robot A running"),
+        tag("A_Waiting", "%M1.1", "robot A waiting"),
+        tag("A_Fault", "%M1.2", "robot A fault"),
+        tag("B_Running", "%M1.3", "robot B running"),
+        tag("B_Waiting", "%M1.4", "robot B waiting"),
+        tag("B_Fault", "%M1.5", "robot B fault"),
+        tag("Cell_Run", "%M1.6", "cell running"),
+        tag("Cell_EStop", "%M1.7", "E-stop latched"),
+        tag("A_At_Buffer", "%M2.0", "A holds the buffer"),
+        tag("B_At_Buffer", "%M2.1", "B holds the buffer"),
+        tag("Buffer_Count", "%MW0", "parts in the buffer"),
+        tag("Moved", "%MW1", "parts in the output"),
+    ],
+    "networks": [call("CELL1")],
+    "blocks": [block("CELL1", st("robot_cell"))],
+}
+
 os.makedirs(OUT, exist_ok=True)
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:
