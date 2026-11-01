@@ -51,6 +51,12 @@ public class DriveBlock extends HorizontalDirectionalBlock implements EntityBloc
         b.add(FACING);
     }
 
+    @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof DriveBlockEntity d) d.releaseMotor();
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {

@@ -64,6 +64,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     private final List<SectionBlockEntity> memHeads = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.io.ModuleNode> memModules = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.drive.BusDevice> memDrives = new ArrayList<>();
+    private List<NetworkAdapterPart> lastAdapters = new ArrayList<>();
     /** What the next client update must carry besides the I/O state (see {@link #getUpdatePacket()}). */
     private boolean slotsDirty = true, programDirty = true;
     /** Duration of the last scan in microseconds, ME channels the cabinet uses: shown by Jade (kept in the updates, not saved). */
@@ -608,6 +609,10 @@ public class SectionBlockEntity extends GridBlockEntity {
         boolean[] out = plc.scan(inputs);
         scanMicros = (int) Math.min(Integer.MAX_VALUE, (System.nanoTime() - t0) / 1000);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
+        else for (NetworkAdapterPart a : adapters) a.failSafe();   // a stopped or faulted PLC takes its commands back to 0
+        // a coupler that left the network since the last scan (cable cut, part broken) lost its link: fail-safe
+        for (NetworkAdapterPart a : lastAdapters) if (!adapters.contains(a)) a.failSafe();
+        lastAdapters = new ArrayList<>(adapters);
         // the control and setpoint words out to the drives (a stopped or faulted PLC sends zeros: the drives stop)
         boolean cyclic = plc.running && fault == Hardware.Fault.NONE;
         for (int k = 0; k < netDrives.size(); k++) {

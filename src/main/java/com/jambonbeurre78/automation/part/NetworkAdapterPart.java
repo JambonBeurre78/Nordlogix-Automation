@@ -30,6 +30,55 @@ public class NetworkAdapterPart extends AutoPart {
 
     public NetworkAdapterPart(IPartItem<?> item) {
         super(item, "network_adapter");
+        // watchdog: a PLC that stopped scanning (cable cut, cabinet unloaded or gone) must not leave the machine running its last command
+        getMainNode().addService(appeng.api.networking.ticking.IGridTickable.class, new appeng.api.networking.ticking.IGridTickable() {
+            @Override
+            public appeng.api.networking.ticking.TickingRequest getTickingRequest(appeng.api.networking.IGridNode node) {
+                return new appeng.api.networking.ticking.TickingRequest(10, 10, false);
+            }
+
+            @Override
+            public appeng.api.networking.ticking.TickRateModulation tickingRequest(appeng.api.networking.IGridNode node, int ticksSinceLastCall) {
+                watchdog();
+                return appeng.api.networking.ticking.TickRateModulation.SAME;
+            }
+        });
+    }
+
+    /** Where the commands go (tests replace it): the MDG machine's api/MachineInfo. */
+    public interface CommandSink {
+        boolean write(net.minecraft.world.level.Level level, BlockPos pos, String key, double value);
+    }
+
+    public static CommandSink sink = com.jambonbeurre78.automation.compat.MdgMachines::write;
+    /** The commands that start or drive a machine: they go to 0 when the link to the PLC is lost (RESET is a pulse, left alone). */
+    private static final java.util.Set<String> LIVE_COMMANDS = java.util.Set.of("RUN", "RATE_SP", "START", "THROTTLE", "SPEED", "ON");
+    /** A scanning PLC flushes every tick; this long without a flush is a lost link. */
+    public static final int LINK_TIMEOUT = 20;
+    private long flushedAt = -1;
+
+    /**
+     * Fail-safe: the link to the PLC is lost (PLC stopped or faulted, cable cut, coupler broken, cabinet unloaded): the commands this
+     * coupler sent are taken back to 0, so a motor driven through it stops (SPEED 0) and a machine started by the PLC is stopped.
+     */
+    public void failSafe() {
+        var level = world();
+        if (level != null && !sent.isEmpty() && level.hasChunkAt(target()))
+            for (String k : sent.keySet()) if (LIVE_COMMANDS.contains(k)) sink.write(level, target(), k, 0);
+        commands.clear();
+        sent.clear();
+        flushedAt = -1;
+    }
+
+    private void watchdog() {
+        var level = world();
+        if (level != null && flushedAt >= 0 && level.getGameTime() - flushedAt > LINK_TIMEOUT) failSafe();
+    }
+
+    @Override
+    public void removeFromWorld() {
+        failSafe();
+        super.removeFromWorld();
     }
 
     // ---- the machine as a named I/O list for the PLC (UNIT.KEY in Structured Text)
@@ -92,12 +141,13 @@ public class NetworkAdapterPart extends AutoPart {
     public void flushCommands() {
         var level = world();
         if (level == null || commands.isEmpty()) return;
+        flushedAt = level.getGameTime();
         boolean again = level.getGameTime() - sentAt >= 20;
         if (again) sentAt = level.getGameTime();
         for (var e : commands.entrySet()) {
             Double old = sent.get(e.getKey());
             if (again || old == null || Math.abs(old - e.getValue()) > 1e-6) {
-                com.jambonbeurre78.automation.compat.MdgMachines.write(level, target(), e.getKey(), e.getValue());
+                sink.write(level, target(), e.getKey(), e.getValue());
                 sent.put(e.getKey(), e.getValue());
             }
         }

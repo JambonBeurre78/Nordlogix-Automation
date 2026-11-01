@@ -12,6 +12,9 @@ public final class MdgMotors {
     private MdgMotors() {}
 
     private static Method driveEnd, set, supervise, supervised;
+    /** Game tests stand in for the MDG motors: which blocks are motors, and where the speed settings go. */
+    public static java.util.function.Predicate<BlockPos> testMotor;
+    public static java.util.function.BiConsumer<BlockPos, Integer> testSet;
     private static boolean tried;
 
     private static boolean ready() {
@@ -32,6 +35,7 @@ public final class MdgMotors {
 
     /** Whether the block at pos belongs to an MDG motor. */
     public static boolean isMotor(Level level, BlockPos pos) {
+        if (testMotor != null) return testMotor.test(pos);
         if (!ready()) return false;
         try {
             return driveEnd.invoke(null, level, pos) != null;
@@ -42,6 +46,10 @@ public final class MdgMotors {
     }
 
     public static boolean set(Level level, BlockPos pos, int rpm) {
+        if (testSet != null) {
+            testSet.accept(pos, rpm);
+            return true;
+        }
         if (!ready()) return false;
         try {
             return (boolean) set.invoke(null, level, pos, rpm);

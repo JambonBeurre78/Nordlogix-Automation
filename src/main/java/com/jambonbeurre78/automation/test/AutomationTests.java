@@ -296,6 +296,77 @@ public final class AutomationTests {
     }
 
     /** FBD gates: (I0 & I1) XOR (I2 >=1 /I3) drives Q0, scanned like any network; the simple LAD shape stays LAD. */
+    /** Fail-safe of the network coupler: a PLC that stops, a cable that is cut or a coupler that is broken takes the commands back to 0 (a motor on SPEED stops). */
+    @GameTest(template = "empty", timeoutTicks = 90)
+    public static void couplerFailSafe(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        BlockPos target = o.offset(2, 0, 2);
+        level.setBlock(target, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        var adapter = clip(level, target, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ADAPTER.get());
+        var log = new java.util.ArrayList<String>();
+        var old = com.jambonbeurre78.automation.part.NetworkAdapterPart.sink;
+        com.jambonbeurre78.automation.part.NetworkAdapterPart.sink = (lv, pos, key, v) -> log.add(key + "=" + (int) v);
+        // 1. the PLC stops
+        h.runAtTickTime(3, () -> cab.plc.start(false));
+        h.runAtTickTime(5, () -> adapter.command("SPEED", 120));
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(log.contains("SPEED=120"), "command not sent: " + log);
+            cab.plc.stop();
+        });
+        h.runAtTickTime(16, () -> {
+            h.assertTrue(log.get(log.size() - 1).equals("SPEED=0"), "the motor keeps its speed after the PLC stopped: " + log);
+            log.clear();
+            cab.plc.start(false);
+        });
+        // 2. a cable is cut between the cabinet and the coupler
+        h.runAtTickTime(18, () -> adapter.command("SPEED", 90));
+        h.runAtTickTime(24, () -> {
+            h.assertTrue(log.contains("SPEED=90"), "command 2 not sent: " + log);
+            level.removeBlock(o.offset(1, 0, 1), false);
+        });
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(log.get(log.size() - 1).equals("SPEED=0"), "the motor keeps its speed after the cable was cut: " + log);
+            log.clear();
+            meCableAgain(level, o.offset(1, 0, 1));
+        });
+        // 3. the coupler is broken
+        h.runAtTickTime(48, () -> adapter.command("SPEED", 60));
+        h.runAtTickTime(56, () -> {
+            h.assertTrue(log.contains("SPEED=60"), "command 3 not sent: " + log);
+            appeng.api.parts.PartHelper.getPartHost(level, target.north()).removePartFromSide(Direction.SOUTH);
+        });
+        h.runAtTickTime(62, () -> {
+            com.jambonbeurre78.automation.part.NetworkAdapterPart.sink = old;
+            h.assertTrue(log.get(log.size() - 1).equals("SPEED=0"), "the motor keeps its speed after the coupler was broken: " + log);
+            h.succeed();
+        });
+    }
+
+    /** An output module nobody drives any more (cabinet broken, cable cut) switches off by itself; one that is driven every tick stays on. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void outputModuleFailSafe(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos a = h.absolutePos(new BlockPos(1, 2, 1)), b = h.absolutePos(new BlockPos(3, 2, 1));
+        module(level, a, true, 0, null);
+        module(level, b, true, 1, null);
+        var na = (com.jambonbeurre78.automation.io.ModuleNode) level.getBlockEntity(a);
+        var nb = (com.jambonbeurre78.automation.io.ModuleNode) level.getBlockEntity(b);
+        for (int t = 1; t <= 40; t++) h.runAtTickTime(t, () -> nb.setLit(true));
+        h.runAtTickTime(1, () -> na.setLit(true));
+        h.runAtTickTime(8, () -> h.assertTrue(level.getBlockState(a).getValue(com.jambonbeurre78.automation.io.IoBlock.LIT), "lit while driven"));
+        h.runAtTickTime(45, () -> {
+            h.assertTrue(!level.getBlockState(a).getValue(com.jambonbeurre78.automation.io.IoBlock.LIT), "an output nobody drives stays on");
+            h.assertTrue(level.getBlockState(b).getValue(com.jambonbeurre78.automation.io.IoBlock.LIT), "a driven output went off");
+            h.succeed();
+        });
+    }
+
+    private static void meCableAgain(ServerLevel level, BlockPos p) { meCable(level, p); }
+
     /** The tag table of the laptop (0.31): data types, addresses checked against the type, overlap, retain, analog tags by hand, download. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void laptopTagTypes(GameTestHelper h) {

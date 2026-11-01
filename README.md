@@ -95,6 +95,11 @@ Hand-wired control panels idea: Ratrix1234 (Discord).
   next free address of the size, overlap warning, Retain, sort / filter, keyboard entry, no wheel editing; analog IW / QW tags can be created by hand). The type is used by
   Structured Text, LAD / FBD pickers (clear error), online monitoring, HMI and SCADA values and project files; old projects infer the type from the address. A REAL output pin
   (PID `OUT`) can be bound to `%QW`/`%MW` addresses. See `docs/TAG_TABLE.md`. Tests: `TagTypesTest`, game test `laptopTagTypes`. Tag table idea: Ratrix1234.
+  Fixes (reports by Ratrix1234): **fail-safe** of the links to the PLC (a network coupler whose PLC stops / faults, whose cable is cut or which is broken takes its
+  commands back to 0, so a motor driven by `SPEED` stops; a broken VF-2 drive releases its motor; output modules and motor terminals nobody drives any more switch
+  off after 1 s); the NX Studio project tree **scrolls** (Drives / Robots / Files fell out of the panel with many blocks, so a hand-placed robot looked missing);
+  analog `IW` / `QW` tags can be created by hand; PID with REAL outputs on word addresses and a clearer REAL / INT message. Tests: `couplerFailSafe`,
+  `outputModuleFailSafe`, `handPlacedRobotAndDriveAreSeen`.
 - **0.30.0-proto**: robot programs as a **graphical sequence** in NX Studio (Robots > Sequence: a chain of blocks with palette, drag and drop, pickers,
   keyboard entry, live highlight; same data as the step list); **HOME** for robots (a restart always goes through a HOME position, new step `HOME`, control
   bit 9, status bit HOMED, `ROBOT_CTRL` HOME / HOMED, taught with the pendant); LAD/FBD robot boxes `ROBOT_START`, `ROBOT_HOME`, `ROBOT_FAULT_RESET`,

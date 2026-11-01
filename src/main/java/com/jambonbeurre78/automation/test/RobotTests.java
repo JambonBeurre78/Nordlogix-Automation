@@ -447,6 +447,53 @@ public final class RobotTests {
         });
     }
 
+    /** A robot and a drive placed like a player does (the item used on the floor) join the network, show in NX Studio and the drive finds the motor next to it. */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void handPlacedRobotAndDriveAreSeen(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        var cab = rack(level, o);
+        BlockPos lp = o.offset(8, 0, 2), rp = o.offset(5, 0, 2), dp = o.offset(2, 0, 2), motor = o.offset(2, 0, 3);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        for (BlockPos f : new BlockPos[]{rp, dp, motor}) level.setBlock(f.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(motor, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        com.jambonbeurre78.automation.compat.MdgMotors.testMotor = p -> p.equals(motor);
+        var set = new java.util.ArrayList<String>();
+        com.jambonbeurre78.automation.compat.MdgMotors.testSet = (p, rpm) -> set.add(p.toShortString() + "=" + rpm);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.runAtTickTime(2, () -> {
+            for (var e : java.util.List.of(new Object[]{Automation.ROBOT_ARM_ITEM.get(), rp}, new Object[]{Automation.DRIVE_ITEM.get(), dp})) {
+                var stack = new ItemStack((net.minecraft.world.item.Item) e[0]);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                BlockPos at = ((BlockPos) e[1]).below();
+                var r = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false)));
+                h.assertTrue(r.consumesAction(), "the item was not placed: " + r);
+            }
+            h.assertTrue(level.getBlockEntity(rp) instanceof RobotBlockEntity && level.getBlockEntity(dp) instanceof DriveBlockEntity, "blocks not placed");
+            cab.plc.start(false);
+        });
+        h.runAtTickTime(40, () -> {
+            var robot = (RobotBlockEntity) level.getBlockEntity(rp);
+            var drive = (DriveBlockEntity) level.getBlockEntity(dp);
+            var online = lap.getUpdateTag(level.registryAccess()).getCompound("Online");
+            h.assertTrue(online.getList("Robots", 10).size() == 1, "the robot is not listed in NX Studio: grid " + (robot.grid() == null ? "none" : String.valueOf(robot.grid().size())) + " online keys " + online.getAllKeys());
+            h.assertTrue(online.getList("Drives", 10).size() == 1, "the drive is not listed in NX Studio");
+            h.assertTrue(drive.hasMotor(), "the drive does not see the motor next to it");
+            h.assertTrue(robot.networked() && drive.networked(), "the NET card does not serve the hand placed devices");
+            // breaking the drive does not leave the motor turning at its last speed
+            set.clear();
+            drive.setConfig(drive.cfg.save());
+            level.destroyBlock(dp, false);
+            h.assertTrue(set.contains(motor.toShortString() + "=0"), "the motor keeps its speed after the drive is broken: " + set);
+        });
+        h.runAtTickTime(60, () -> {
+            com.jambonbeurre78.automation.compat.MdgMotors.testMotor = null;
+            com.jambonbeurre78.automation.compat.MdgMotors.testSet = null;
+            h.succeed();
+        });
+    }
+
     /** The teach pendant: select a robot, sneak + use on faces stores P1, P2... (inventory face or ground), far blocks are refused. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void pendantTeachesPoints(GameTestHelper h) {

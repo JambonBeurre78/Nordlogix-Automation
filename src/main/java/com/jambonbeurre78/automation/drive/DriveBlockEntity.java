@@ -95,6 +95,15 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
 
     public boolean hasMotor() { return motor != null; }
 
+    /** The drive is gone (broken): the motor must not go on turning at the last speed it was given. */
+    public void releaseMotor() {
+        if (level != null && !level.isClientSide && motor != null && level.hasChunkAt(motor)) {
+            MdgMotors.set(level, motor, 0);
+            if (rampMode) MdgBrake.setRamp(level, motor, 0, DriveLogic.NATURAL_TICKS);
+        }
+        motor = null;
+    }
+
     public boolean hasResistor() { return resistor; }
 
     // ---- keypad / config

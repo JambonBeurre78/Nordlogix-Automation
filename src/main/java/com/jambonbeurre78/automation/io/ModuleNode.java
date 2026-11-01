@@ -119,7 +119,39 @@ public class ModuleNode extends GridBlockEntity {
         return level == null ? 0 : level.getBestNeighborSignal(worldPosition);
     }
 
+    /** Fail-safe: the cabinet drives an output every scan; this long without a word from it and the output goes to 0 (cabinet broken, cable cut). */
+    public static final int LINK_TIMEOUT = 20;
+    private long drivenAt = -1;
+    private int lastRpm;
+
+    private void driven() {
+        if (level != null) drivenAt = level.getGameTime();
+    }
+
+    /** Called every tick by the blocks: an output that nobody drives any more is switched off, and a motor terminal stops its machine. */
+    public void serverTick() {
+        if (level == null || drivenAt < 0 || level.getGameTime() - drivenAt <= LINK_TIMEOUT) return;
+        if (lastRpm != 0 && MotorTerminalBlock.drivesCreate(level, worldPosition)) MotorTerminalBlock.driveNeighbours(level, worldPosition, 0);
+        lastRpm = 0;
+        var s = getBlockState();
+        if (s.hasProperty(BlockStateProperties.POWER) && s.getValue(BlockStateProperties.POWER) != 0) level.setBlock(worldPosition, s.setValue(BlockStateProperties.POWER, 0), Block.UPDATE_ALL);
+        s = getBlockState();
+        if (s.hasProperty(IoBlock.LIT) && s.getValue(IoBlock.LIT) && isOutput()) level.setBlock(worldPosition, s.setValue(IoBlock.LIT, false), Block.UPDATE_ALL);
+        if (s.getBlock() instanceof LightControllerBlock) driveLights(null, 0);
+        drivenAt = -1;
+    }
+
+    /** The ticker the four module blocks share. */
+    @javax.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    public static <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> ticker(
+            net.minecraft.world.level.Level level, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide || type != Automation.MODULE_BE.get()) return null;
+        return (l, p, st, be) -> ((ModuleNode) be).serverTick();
+    }
+
     public void setLit(boolean on) {
+        driven();
         if (level == null || getBlockState().getValue(IoBlock.LIT) == on) return;
         level.setBlock(worldPosition, getBlockState().setValue(IoBlock.LIT, on), Block.UPDATE_ALL);
     }
@@ -130,6 +162,7 @@ public class ModuleNode extends GridBlockEntity {
      */
     public void driveLights(@javax.annotation.Nullable boolean[] out, int outputs) {
         if (level == null) return;
+        if (out != null) driven();
         var s = getBlockState();
         int group = s.getValue(LightControllerBlock.GROUP), bank = s.getValue(LightControllerBlock.BANK);
         boolean any = false;
@@ -144,6 +177,7 @@ public class ModuleNode extends GridBlockEntity {
 
     public void setPower(int v) {
         v = Math.max(0, Math.min(15, v));
+        driven();
         if (level == null || getBlockState().getValue(BlockStateProperties.POWER) == v) return;
         level.setBlock(worldPosition, getBlockState().setValue(BlockStateProperties.POWER, v), Block.UPDATE_ALL);
     }
@@ -151,6 +185,8 @@ public class ModuleNode extends GridBlockEntity {
     /** Terminal: gives the drive speed to the Create machine next to it (once a second), or a redstone strength without Create. */
     public void drive(int rpm, boolean send) {
         if (level == null) return;
+        driven();
+        if (send) lastRpm = rpm;
         if (MotorTerminalBlock.drivesCreate(level, worldPosition)) {
             if (send) MotorTerminalBlock.driveNeighbours(level, worldPosition, rpm);
             setPower(0);

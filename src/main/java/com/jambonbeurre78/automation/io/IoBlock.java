@@ -90,6 +90,13 @@ public class IoBlock extends HorizontalDirectionalBlock implements net.minecraft
 
     @Nullable
     @Override
+    public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            net.minecraft.world.level.Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return ModuleNode.ticker(level, type);
+    }
+
+    @Nullable
+    @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ModuleNode(pos, state);
     }

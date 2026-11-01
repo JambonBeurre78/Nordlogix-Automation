@@ -64,3 +64,8 @@ speed and takes the energy out of the motor each tick (`brake`).
 Projects and worlds with the VF-1 card keep working. Operand `IW` / `QW` grew from 8 to 32 words: older saves load with zeros.
 
 
+
+## Fail-safe (0.31)
+When the link to the PLC is lost the outputs go to 0 within a second: a network coupler (adapter) takes back the commands it sent (`SPEED`, `RUN`, `START`, `THROTTLE`,
+`RATE_SP`, `ON` to 0) when its PLC stops or faults, when the cable to the cabinet is cut, or when the coupler is broken; a drive stops its motor when it is broken
+(the motor keeps no last speed); output modules and motor terminals that the cabinet no longer drives switch off. A drive whose NET card stops writing falls back to its keypad (stopped).

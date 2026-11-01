@@ -354,7 +354,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     // ---- project tree
     private void drawTree(GuiGraphics g, LaptopBlockEntity b) {
         panel(g, TREE_X0, PANE_Y0, TREE_X1, INSP_Y1, tr("nx.mcautomation.tree"));
-        int y = PANE_Y0 + 14;
+        // the tree scrolls with the wheel: a project with many blocks pushed Drives / Robots / Files out of the panel (registered first: items win)
+        hit(TREE_X0 + 1, PANE_Y0 + 12, TREE_X1 - 1, INSP_Y1 - 1, null, d -> treeScroll -= d * 18, null);
+        treeScroll = Math.max(0, Math.min(treeScroll, Math.max(0, treeEnd - (INSP_Y1 - 12))));
+        int y = PANE_Y0 + 14 - treeScroll;
         String plc = plcName(b) + " [NX-1200]";
         y = treeItem(g, y, 0, "▾ " + tr("nx.mcautomation.project"), -1, -1, b);
         y = treeItem(g, y, 1, "▾ " + plc, -1, 0, b);
@@ -367,7 +370,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             boolean cur = b.project.active == i && view == V_MAIN;
             int yy = y;
             y = treeItem(g, y, 3, (cur ? "> " : "") + (i == 0 ? "Main [OB1]" : nm), cur ? V_MAIN : 1000, 0, b);   // only the open block is highlighted
-            hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> {
+            if (treeVis) hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> {
                 if (k == 1 && bi > 0 && selNet >= 0) send(LaptopBlockEntity.BLOCK_CALL, selNet, bi, 0);
                 else if (k == 1 && bi > 0 && Screen.hasShiftDown()) send(LaptopBlockEntity.BLOCK_DEL, bi, 0, 0);
                 else send(LaptopBlockEntity.BLOCK_SELECT, bi, 0, 0);
@@ -377,10 +380,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (b.project.blocks.size() < b.project.maxBlocks) {
             int yy = y;
             y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_block"), -1, -1, b);
-            hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 0, 0, 0); view = V_MAIN; }, null, null);
+            if (treeVis) hit(TREE_X0 + 2, yy - 1, TREE_X1 - 2, yy + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 0, 0, 0); view = V_MAIN; }, null, null);
             int ys = y;
             y = treeItem(g, y, 3, "+ " + tr("nx.mcautomation.add_st"), -1, -1, b);
-            hit(TREE_X0 + 2, ys - 1, TREE_X1 - 2, ys + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 1, 0, 0); view = V_MAIN; },
+            if (treeVis) hit(TREE_X0 + 2, ys - 1, TREE_X1 - 2, ys + 9, k -> { send(LaptopBlockEntity.BLOCK_ADD, 1, 0, 0); view = V_MAIN; },
                     null, List.of(Component.translatable("nx.mcautomation.tip.add_st")));
         }
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.tags"), -1, -1, b);
@@ -394,8 +397,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
-        fill(g, TREE_X0 + 1, y, TREE_X1 - 1, y + 10, HEAD);
-        text(g, tr("nx.mcautomation.accessible"), TREE_X0 + 4, y + 1, TEXT);
+        if (y >= PANE_Y0 + 12 && y <= INSP_Y1 - 12) {
+            fill(g, TREE_X0 + 1, y, TREE_X1 - 1, y + 10, HEAD);
+            text(g, tr("nx.mcautomation.accessible"), TREE_X0 + 4, y + 1, TEXT);
+        }
         y += 12;
         List<BlockPos> st = stations(b);
         if (st.isEmpty()) {
@@ -408,7 +413,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 y += 7;
             }
         }
-        for (int i = 0; i < st.size() && y < INSP_Y1 - 10; i++) {
+        for (int i = 0; i < st.size(); i++) {
+            if (y < PANE_Y0 + 12 || y >= INSP_Y1 - 10) {
+                y += 11;
+                continue;
+            }
             BlockPos p = st.get(i);
             boolean t = i == Math.min(b.target(), st.size() - 1);
             if (t) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, SEL);
@@ -426,10 +435,16 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             }, null, List.of(Component.translatable("nx.mcautomation.tip.target")));
             y += 11;
         }
+        treeEnd = y + treeScroll;
     }
 
     /** One line of the tree; compare = draw the online / offline comparison dot. */
+    private int treeScroll, treeEnd;
+    private boolean treeVis = true;
+
     private int treeItem(GuiGraphics g, int y, int indent, String label, int target, int compare, LaptopBlockEntity b) {
+        treeVis = y >= PANE_Y0 + 12 && y <= INSP_Y1 - 10;
+        if (!treeVis) return y + 10;
         int x = TREE_X0 + 4 + indent * 7;
         boolean sel = target >= 0 && view == target;
         if (sel) fill(g, TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, SEL);
