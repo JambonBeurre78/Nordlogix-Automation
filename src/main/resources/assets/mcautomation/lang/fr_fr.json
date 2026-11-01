@@ -864,6 +864,8 @@
   "nx.mcautomation.tip.robot_step": "Exécute le programme jusqu'au prochain mouvement, puis s'arrête",
   "nx.mcautomation.tip.robot_tags": "Créer des variables nommées pour les quatre mots de process de ce robot",
   "nx.mcautomation.tip.robot_point": "Coordonnées du bloc de ce point (clic, saisie, Entrée). Une console les apprend dans le monde.",
+  "nx.mcautomation.tip.robot_roll": "Rotation de l'outil : tourne la pince autour de son axe, en degrés (0 = orientation par défaut de la face ; tapez un angle libre ou utilisez les flèches par pas de 90). La pince arrive toujours perpendiculaire à la face.",
+  "message.mcautomation.pendant.roll": "Rotation de l'outil des prochains points : %s degrés",
   "nx.mcautomation.tip.robot_side": "Face par laquelle l'inventaire est utilisé, ou sol : les objets sont ramassés / déposés dans cette case. Clic : suivant, clic droit : précédent.",
   "nx.mcautomation.tip.robot_clear": "Oublier ce point",
   "nx.mcautomation.tip.robot_prog": "Éditer ce programme (le robot exécute le numéro de programme du mot de commande)",

@@ -9,6 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -51,8 +54,11 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
     private int lastSig, saveTimer;
     private BlockCapabilityCache<IItemHandler, Direction>[] caches;
 
-    // client animation: polar coordinates (yaw in radians, radius and height in blocks above the base's bottom) of the move
-    public float fromYaw, fromR, fromH, toYaw, toR, toH;
+    // client animation: the six joint angles (radians, see RobotKinematics) at the start and at the end of the current move
+    public final float[] fromQ = new float[RobotKinematics.JOINTS], toQ = new float[RobotKinematics.JOINTS];
+    /** Gripper opening (1/16 block, half gap between the fingers), eased by the renderer; negative = not set yet. */
+    public float jaw = -1f;
+    public float jawTime;
     public int animDur, animLeft;
     public long animStart = -1;
     private ItemStack clientHeld = ItemStack.EMPTY;
@@ -309,13 +315,17 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
         });
     }
 
-    // ---- animation: where the gripper is, in polar coordinates around the base
-    /** The gripper position of point n (1-8, 0 = home): yaw, radius and height above the base's bottom. */
-    private float[] polar(int n) {
+    // ---- animation: where the gripper is, as joint angles
+    /** The joints of point n (1-8, 0 = home): the fingertip on the face of the point, the tool perpendicular to it, turned by the point's roll. */
+    public float[] joints(int n) {
+        float[] q = new float[RobotKinematics.JOINTS];
         RobotConfig.Point p = n == 0 ? null : cfg.point(n);
         if (n == 0) p = cfg.home != null && model().inReach(worldPosition, cfg.home.pos()) ? cfg.home : null;
-        if (p == null) return new float[]{0f, 0f, (SHOULDER + 3.3f) * model().scale};
-        double x = p.pos().getX() + 0.5 - (worldPosition.getX() + 0.5), z = p.pos().getZ() + 0.5 - (worldPosition.getZ() + 0.5);
+        if (p == null) {
+            RobotKinematics.folded(q);
+            return q;
+        }
+        double x = p.pos().getX() - worldPosition.getX(), z = p.pos().getZ() - worldPosition.getZ();
         double y = p.pos().getY() - worldPosition.getY() + 0.5;
         if (p.side() == RobotConfig.GROUND) y = p.pos().getY() - worldPosition.getY() + 0.12;
         else if (p.side() == Direction.UP.get3DDataValue()) y += 0.5;
@@ -325,19 +335,23 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
             x += d.getStepX() * 0.5;
             z += d.getStepZ() * 0.5;
         }
-        return new float[]{(float) Math.atan2(-z, x), (float) Math.sqrt(x * x + z * z), (float) y};
+        double[] a = new double[3];
+        RobotKinematics.approach(p.side(), a);
+        RobotKinematics.solve(q, x, y, z, a[0], a[1], a[2], p.roll(), model().scale);
+        return q;
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider reg) {
         CompoundTag t = new CompoundTag();
-        float[] a = polar(logic.from), b = polar(logic.target);
-        t.putFloat("FY", a[0]);
-        t.putFloat("FR", a[1]);
-        t.putFloat("FH", a[2]);
-        t.putFloat("TY", b[0]);
-        t.putFloat("TR", b[1]);
-        t.putFloat("TH", b[2]);
+        float[] a = joints(logic.from), b = joints(logic.target);
+        ListTag fq = new ListTag(), tq = new ListTag();
+        for (int i = 0; i < RobotKinematics.JOINTS; i++) {
+            fq.add(FloatTag.valueOf(a[i]));
+            tq.add(FloatTag.valueOf(b[i]));
+        }
+        t.put("FQ", fq);
+        t.put("TQ", tq);
         t.putInt("Dur", logic.moveTotal);
         t.putInt("Left", logic.moveLeft);
         if (!held.isEmpty()) t.put("Held", held.save(reg));
@@ -360,13 +374,12 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
     }
 
     private void readAnim(CompoundTag t, HolderLookup.Provider reg) {
-        if (!t.contains("TY")) return;
-        fromYaw = t.getFloat("FY");
-        fromR = t.getFloat("FR");
-        fromH = t.getFloat("FH");
-        toYaw = t.getFloat("TY");
-        toR = t.getFloat("TR");
-        toH = t.getFloat("TH");
+        if (!t.contains("TQ")) return;
+        ListTag fq = t.getList("FQ", Tag.TAG_FLOAT), tq = t.getList("TQ", Tag.TAG_FLOAT);
+        for (int i = 0; i < RobotKinematics.JOINTS; i++) {
+            fromQ[i] = fq.getFloat(i);
+            toQ[i] = tq.getFloat(i);
+        }
         animDur = t.getInt("Dur");
         animLeft = t.getInt("Left");
         animStart = level == null ? -1 : level.getGameTime() - (animDur - animLeft);

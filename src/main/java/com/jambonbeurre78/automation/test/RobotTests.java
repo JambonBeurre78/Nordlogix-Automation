@@ -596,4 +596,75 @@ public final class RobotTests {
             h.succeed();
         });
     }
+
+    private static double[] pose(RobotBlockEntity r, int n) {
+        double[] out = new double[9];
+        com.jambonbeurre78.automation.robot.RobotKinematics.forward(r.joints(n), r.model().scale, out);
+        return out;
+    }
+
+    /** Pick from the east side of a chest (the tool comes in horizontally) and place on the top of another one (the tool comes from above, rolled by 90). */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void robotPicksFromAChestSideAndPlacesOnTop(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 12));
+        power(h, r, 260);
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), Direction.EAST.get3DDataValue(), 0);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP, 90);
+            program(c, 0, pick(1, "", 5), place(2), end());
+            r.setConfig(c.save());
+            h.assertTrue(r.cfg.points[1].roll() == 90 && r.cfg.points[0].roll() == 0, "roll kept by the config");
+            // the side point arrives horizontally (towards -x, into the east face), the top point from above
+            double[] side = pose(r, 1), top = pose(r, 2);
+            h.assertTrue(Math.abs(side[4]) < 0.01 && side[3] < -0.99, "side approach: tool " + side[3] + "," + side[4] + "," + side[5]);
+            h.assertTrue(top[4] < -0.99, "top approach: tool y " + top[4]);
+            h.assertTrue(Math.abs(side[0] - (-1.5)) < 0.02 && Math.abs(side[2] - 2.0) < 0.02, "fingertip on the east face: " + side[0] + "," + side[2]);
+            // roll 90 on a top face opens the jaws along the arm instead of across it
+            double rl = Math.hypot(top[0], top[2]);
+            h.assertTrue(Math.abs(top[6] * top[0] / rl + top[8] * top[2] / rl) > 0.99, "rolled jaws: " + top[6] + "," + top[7] + "," + top[8]);
+            r.keyRun = true;
+        });
+        h.runAtTickTime(200, () -> {
+            h.assertTrue(count(b, Items.IRON_INGOT) == 5 && count(a, Items.IRON_INGOT) == 7, "moved: " + count(b, Items.IRON_INGOT) + " / " + count(a, Items.IRON_INGOT));
+            h.assertTrue(r.logic.faultCode() == 0 && r.heldCount() == 0, "fault " + r.logic.faultCode());
+            // the synced move carries six joints per end
+            var tag = r.getUpdateTag(level.registryAccess());
+            h.assertTrue(tag.getList("TQ", 5).size() == 6 && tag.getList("FQ", 5).size() == 6, "joint data synced");
+            h.succeed();
+        });
+    }
+
+    /** A robot saved by an older version (points with no roll key, no joint data) loads, keeps its program and still works. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void oldSavedProgramsLoad(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        var r = robot(level, o);
+        var a = chest(level, o.offset(-2, 0, 2));
+        var b = chest(level, o.offset(2, 0, 2));
+        a.setItem(0, new ItemStack(Items.GOLD_INGOT, 9));
+        var c = new RobotConfig();
+        c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP, 180);
+        c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP, 270);
+        program(c, 0, pick(1, "minecraft:gold_ingot", 4), place(2), end());
+        var cfg = c.save();
+        for (var e : cfg.getList("Points", 10)) ((net.minecraft.nbt.CompoundTag) e).remove("R");   // what 0.31 wrote
+        var be = new net.minecraft.nbt.CompoundTag();
+        be.put("Cfg", cfg);
+        be.putInt("Energy", 5000);
+        r.loadWithComponents(be, level.registryAccess());
+        h.assertTrue(r.cfg.points[0].roll() == 0 && r.cfg.points[1].roll() == 0 && r.cfg.points[0].side() == UP, "old points default to roll 0");
+        h.assertTrue(r.cfg.program.steps[0][0].filter.equals("minecraft:gold_ingot") && r.cfg.program.steps[0][1].op == Op.PLACE, "old program kept");
+        h.runAtTickTime(2, () -> r.keyRun = true);
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(count(b, Items.GOLD_INGOT) == 4 && r.logic.faultCode() == 0, "old program ran: " + count(b, Items.GOLD_INGOT));
+            h.succeed();
+        });
+    }
 }

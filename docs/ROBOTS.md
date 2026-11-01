@@ -1,4 +1,4 @@
-# Industrial robot arms (0.27; HOME and the graphical sequence in 0.30; RA-12 in 0.31)
+# Industrial robot arms (0.27; HOME and the graphical sequence in 0.30; RA-12 in 0.31; six axis wrist in 0.31.1)
 
 A robot arm picks items from an inventory (or the ground) and places them in another inventory within its reach, driven by a program
 and by the PLC. It does what hoppers do badly: take a chosen item (filter by id or tag) and a chosen count from one inventory, put it into
@@ -25,6 +25,19 @@ Teach with the pendant: right click the robot (selects it, chat feedback), then 
 (P1, P2 ... P8, then round again). A block with an inventory on that face stores that inventory; anything else stores the ground of the cell in
 front of that face. A point out of reach is refused. Right click the robot with the pendant again: run / stop; right click in the air or on
 another block: one program step; sneak + right click in the air: next program. The points can also be typed in NX Studio.
+
+### Six axis wrist and tool roll (0.31.1)
+RA-6 and RA-12 are six axis arms: base yaw, shoulder, elbow, **forearm roll, wrist pitch and tool roll**. The gripper arrives **perpendicular to the
+face of the point**: from above on a top face and on the ground, from below on a bottom face, horizontally into a side face (a chest picked from its
+side, a furnace fed from the side). When the arm cannot take that orientation at that place (the wrist would be out of reach), the tool tilts towards
+the vertical just enough, and the fingertip stays on the point. The solver is `RobotKinematics`.
+- Each point stores a **tool roll** (degrees, 0 = the default orientation of the face: the jaws open sideways on a vertical approach and horizontally on
+  a side one; 90 turns the jaws a quarter turn). Saved as `R` in the point; points saved before 0.31.1 have no `R` and load with roll 0.
+- NX Studio, *Points*: the roll field (type any angle) and the `<` `>` buttons (steps of 90). Pendant: **sneak + scroll wheel** turns the roll (0/90/180/270)
+  of the points taught next (action bar message).
+- The move is interpolated in joint space with an ease in / ease out, the wrist a little behind the arm, so the hand turns during the move. The jaws
+  open and close (about 4 ticks) when the item is picked or placed, and the held item turns with the tool. The renderer solves nothing per frame
+  (the block entity syncs the six joint angles of both ends of the move) and allocates nothing.
 
 ## Programs
 Up to **4 programs** of **16 steps**, stored in the block entity. A program with no step runs the **default program**: pick P1, place P2, repeat.

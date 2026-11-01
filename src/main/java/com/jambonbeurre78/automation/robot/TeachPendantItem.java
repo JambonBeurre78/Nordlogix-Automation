@@ -19,7 +19,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 /**
  * The teach pendant. Right click a robot: select it (right click it again: run / stop). Sneak + right click a block face: teach
  * the next point (P1..P8, then round again) at that face's inventory, or at the ground of the cell in front of a face without
- * one. Right click in the air or on another block: one program step; sneak + right click in the air: next program.
+ * one. Right click in the air or on another block: one program step; sneak + right click in the air: next program. Sneak + scroll wheel: the tool roll (0, 90, 180, 270) of the points taught next.
  */
 public class TeachPendantItem extends Item {
     public TeachPendantItem(Properties p) {
@@ -29,6 +29,18 @@ public class TeachPendantItem extends Item {
     private static CompoundTag data(ItemStack s) {
         CustomData d = s.get(DataComponents.CUSTOM_DATA);
         return d == null ? new CompoundTag() : d.copyTag();
+    }
+
+    /** The tool roll (degrees, 0/90/180/270 by the scroll wheel) the next taught points get. */
+    public static int roll(ItemStack s) { return Math.floorMod(data(s).getInt("Roll"), 360); }
+
+    /** Sneak + scroll with the pendant in hand: turns the tool roll of the next points by 90 degrees (any value set in NX Studio stays free). */
+    public static int turnRoll(ItemStack s, int dir) {
+        CompoundTag t = data(s);
+        int r = Math.floorMod(Math.floorDiv(Math.floorMod(t.getInt("Roll"), 360) + 45, 90) * 90 + 90 * Integer.signum(dir), 360);
+        t.putInt("Roll", r);
+        CustomData.set(DataComponents.CUSTOM_DATA, s, t);
+        return r;
     }
 
     /** The selected robot, if it is in this level and loaded. */
@@ -77,7 +89,7 @@ public class TeachPendantItem extends Item {
             return InteractionResult.CONSUME;
         }
         boolean inv = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null;
-        RobotConfig.Point p = inv ? new RobotConfig.Point(pos, face.get3DDataValue()) : new RobotConfig.Point(pos.relative(face), RobotConfig.GROUND);
+        RobotConfig.Point p = inv ? new RobotConfig.Point(pos, face.get3DDataValue(), roll(stack)) : new RobotConfig.Point(pos.relative(face), RobotConfig.GROUND, roll(stack));
         if (!r.model().inReach(r.getBlockPos(), p.pos())) {
             player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.reach", r.displayName(), r.model().reach, r.model().below, r.model().above));
             return InteractionResult.CONSUME;
