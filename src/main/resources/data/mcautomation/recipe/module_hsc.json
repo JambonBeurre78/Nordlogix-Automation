@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "S": {
+   "item": "minecraft:clock"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "pattern": [
+  "ISI",
+  "RCR"
+ ],
+ "result": {
+  "id": "mcautomation:module_hsc",
+  "count": 1
+ }
+}

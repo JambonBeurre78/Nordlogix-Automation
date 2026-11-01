@@ -12,6 +12,15 @@
   "mcautomation:drive",
   "mcautomation:brake_resistor",
   "mcautomation:robot_arm",
-  "mcautomation:robot_arm_large"
+  "mcautomation:inductive_sensor",
+  "mcautomation:capacitive_sensor",
+  "mcautomation:photo_sensor",
+  "mcautomation:hall_sensor",
+  "mcautomation:limit_switch",
+  "mcautomation:level_sensor",
+  "mcautomation:temperature_sensor",
+  "mcautomation:angle_sensor",
+  "mcautomation:rotary_encoder",
+  "mcautomation:linear_encoder"
  ]
 }

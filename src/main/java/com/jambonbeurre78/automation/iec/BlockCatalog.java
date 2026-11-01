@@ -62,7 +62,10 @@ public final class BlockCatalog {
             Map.entry("DRIVE_CTRL.STATUS", "%IW8"), Map.entry("DRIVE_CTRL.CTRL", "%QW8"),
             Map.entry("ROBOT_CTRL.STATUS", "%IW8"), Map.entry("ROBOT_CTRL.STEPW", "%IW9"), Map.entry("ROBOT_CTRL.CTRL", "%QW8"),
             Map.entry("ROBOT_START.CTRL_IN", "0"), Map.entry("ROBOT_HOME.CTRL_IN", "0"), Map.entry("ROBOT_FAULT_RESET.CTRL_IN", "0"), Map.entry("ROBOT_START.PROGRAM", "0"),
-            Map.entry("ROBOT_DONE.STATUS", "%IW8"));
+            Map.entry("ROBOT_DONE.STATUS", "%IW8"),
+            Map.entry("HSC_CTRL.STATUS", "%IW8"), Map.entry("HSC_CTRL.COUNT", "%ID10"), Map.entry("HSC_CTRL.CTRL", "%QW8"),
+            Map.entry("MC_POWER.STATUS", "%IW8"), Map.entry("MC_POWER.CTRL_IN", "0"), Map.entry("MC_RESET.STATUS", "%IW8"), Map.entry("MC_RESET.CTRL_IN", "0"),
+            Map.entry("MC_STATUS.STATUS", "%IW8"));
 
     private static final Map<String, String> CATEGORY = new java.util.HashMap<>();
     private static final Map<String, String> DOC = new java.util.HashMap<>();
@@ -71,7 +74,8 @@ public final class BlockCatalog {
         for (String s : new String[] {"TON", "TOF", "TP"}) CATEGORY.put(s, "timers");
         for (String s : new String[] {"R_TRIG", "F_TRIG", "SR", "RS"}) CATEGORY.put(s, "bits");
         for (String s : new String[] {"PID", "BLINK"}) CATEGORY.put(s, "control");
-        for (String s : new String[] {"DRIVE_CTRL", "ROBOT_CTRL", "ROBOT_START", "ROBOT_HOME", "ROBOT_FAULT_RESET", "ROBOT_DONE"}) CATEGORY.put(s, "motion");
+        for (String s : new String[] {"DRIVE_CTRL", "ROBOT_CTRL", "ROBOT_START", "ROBOT_HOME", "ROBOT_FAULT_RESET", "ROBOT_DONE", "HSC_CTRL", "MC_POWER", "MC_RESET",
+                "MC_MOVEABSOLUTE", "MC_MOVERELATIVE", "MC_MOVEVELOCITY", "MC_HOME", "MC_STOP", "MC_STATUS"}) CATEGORY.put(s, "motion");
         DOC.put("TON", "On-delay timer: Q goes TRUE PT after IN rose, ET counts the time.");
         DOC.put("TOF", "Off-delay timer: Q stays TRUE for PT after IN fell.");
         DOC.put("TP", "Pulse timer: a rising IN gives a pulse of PT on Q.");
@@ -89,6 +93,15 @@ public final class BlockCatalog {
         DOC.put("ROBOT_START", "Robot: START runs program PROGRAM (0-3); adds its bits to the control word CTRL_IN. A start goes through HOME first.");
         DOC.put("ROBOT_HOME", "Robot: HOME (rising edge) sends the arm to its HOME position and sets the program back to step 1; adds its bit to CTRL_IN.");
         DOC.put("ROBOT_FAULT_RESET", "Robot: RESET clears a fault (the failed step is tried again after the next start); adds its bit to CTRL_IN.");
+        DOC.put("HSC_CTRL", "High speed counter channel on the HSC card: ENABLE, RESET, PRESET (rising edge loads the value written to the set point word), INVERT; decodes STATUS and COUNT (see SENSORS.md).");
+        DOC.put("MC_POWER", "Servo: ENABLE powers the position loop; STATUS_ON when powered and not faulted. Adds its bit to CTRL_IN (see SERVO.md).");
+        DOC.put("MC_RESET", "Servo: EXECUTE clears a fault; adds its bit to CTRL_IN.");
+        DOC.put("MC_MOVEABSOLUTE", "Servo: a rising EXECUTE moves to POSITION (units, e.g. degrees); OVERRIDE limits the speed in %; DONE at standstill in the window.");
+        DOC.put("MC_MOVERELATIVE", "Servo: a rising EXECUTE moves DISTANCE units from where the shaft is.");
+        DOC.put("MC_MOVEVELOCITY", "Servo: a rising EXECUTE runs at VELOCITY rpm (negative = backwards) until another command; DONE when the speed is reached.");
+        DOC.put("MC_HOME", "Servo: a rising EXECUTE starts homing on the home input (or sets the position to the home offset when the servo has none).");
+        DOC.put("MC_STOP", "Servo: a rising EXECUTE stops the shaft and holds the position.");
+        DOC.put("MC_STATUS", "Servo: decodes the status word: READY, BUSY, DONE, ERROR with ERROR_ID, HOMED, STANDSTILL, HOMING, POWER.");
         DOC.put("ROBOT_DONE", "Robot: decodes the status word: DONE (program at its end), READY, FAULT with FAULT_CODE, HOMED (arm at HOME).");
         for (Std.Def d : Std.ALL) {
             String cat = CATEGORY.get(d.name());

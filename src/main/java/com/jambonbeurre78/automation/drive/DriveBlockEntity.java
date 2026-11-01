@@ -5,6 +5,7 @@ import com.jambonbeurre78.automation.compat.MdgBrake;
 import com.jambonbeurre78.automation.compat.MdgMotors;
 import com.jambonbeurre78.automation.grid.GridBlockEntity;
 import com.jambonbeurre78.automation.io.MotorTerminalBlock;
+import com.jambonbeurre78.automation.sensor.SensorNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -40,6 +41,13 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
     private int rampKey = -1, sentRpm = Integer.MIN_VALUE;
     private long lastSend = -1000;
     private int saveTimer;
+    /** Servo mode: the position loop, the encoder it reads, the keypad's pending motion command. */
+    public final ServoLogic servo = new ServoLogic();
+    @Nullable
+    private SensorNode encoder;
+    private java.util.List<SensorNode> switches = java.util.List.of();
+    private int keyCommand, keyExecTicks;
+    private double keyTarget;
 
     public final IEnergyStorage energyIn = new IEnergyStorage() {
         @Override
@@ -81,11 +89,17 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
         return level != null && level.getGameTime() - busTick <= 3;
     }
 
-    public int statusWord() { return logic.statusWord(); }
+    public boolean servoMode() { return cfg.mode == DriveConfig.MODE_POSITION; }
 
-    public int speedWord() { return Math.round(logic.actual); }
+    public int statusWord() { return servoMode() ? servo.statusWord() : logic.statusWord(); }
 
-    public int currentWord() { return logic.drawFe; }
+    public int speedWord() { return servoMode() && encoder != null ? (int) Math.round(encoder.rpm()) : Math.round(logic.actual); }
+
+    /** The third process word: the current (FE/t), in servo mode the actual position in units. */
+    public int currentWord() { return servoMode() ? (int) Math.round(servo.position) : logic.drawFe; }
+
+    @Nullable
+    public SensorNode encoder() { return encoder; }
 
     public String displayName() {
         return cfg.name.isEmpty() ? "DRIVE_" + (worldPosition.getX() & 0xff) + "_" + (worldPosition.getZ() & 0xff) : cfg.name;
@@ -114,6 +128,13 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
     }
 
     public void keyReset() { keyReset = true; }
+
+    /** Servo keypad: a motion command from the page (power comes from the run key). Absolute / relative target in units. */
+    public void keyMove(int cmd, int target) {
+        keyCommand = cmd;
+        keyTarget = target;
+        keyExecTicks = 2;
+    }
 
     public void keyPreset(int p) {
         keyPreset = p & 15;
@@ -148,8 +169,13 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
             preset = keyPreset;
             w = cfg.source == DriveConfig.SRC_ANALOG ? keyRpm : keyPreset;
         }
+        boolean keyed = keyReset;
         keyReset = false;
-        float asked = DriveLogic.target(cfg, run, rev, preset, w, level.getBestNeighborSignal(worldPosition), keyRpm);
+        float asked;
+        if (servoMode()) {
+            if (net) reset = (ctrl & ServoLogic.C_RESET) != 0 || keyed;
+            asked = (float) servoAsked(net, keyed);
+        } else asked = DriveLogic.target(cfg, run, rev, preset, w, level.getBestNeighborSignal(worldPosition), keyRpm);
         float k = DriveLogic.DEFAULT_K;
         if (motor != null && Math.abs(logic.actual) >= 16) {
             double e = MdgBrake.kineticEnergy(level, motor);
@@ -168,6 +194,27 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
         }
     }
 
+    /** Servo mode: one step of the position loop on the encoder; the speed it returns is the drive's setpoint. */
+    private double servoAsked(boolean net, boolean keyed) {
+        int c;
+        double sp;
+        if (net) {
+            c = ctrl;
+            sp = word;
+        } else {
+            c = (keyRun ? ServoLogic.C_POWER : 0) | (keyExecTicks > 0 ? ServoLogic.C_EXECUTE : 0) | keyCommand << ServoLogic.C_CMD_SHIFT
+                    | (keyed ? ServoLogic.C_RESET : 0);
+            sp = keyTarget;
+            if (keyExecTicks > 0) keyExecTicks--;
+        }
+        SensorNode enc = encoder != null && !encoder.isRemoved() ? encoder : null;
+        double raw = enc == null ? 0 : enc.units(cfg.unitsPerRev);
+        double rpm = enc == null ? 0 : enc.rpm();
+        boolean home = false;
+        if (cfg.homeChannel >= 0) for (SensorNode s : switches) if (!s.isRemoved() && s.channel() == cfg.homeChannel && s.digital()) home = true;
+        return servo.step(cfg, c, sp, raw, rpm, enc != null, home, logic.fault != DriveLogic.FAULT_NONE);
+    }
+
     private void findLinks() {
         BlockPos m = null;
         boolean res = false;
@@ -183,6 +230,34 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
         }
         motor = m;
         resistor = res;
+        if (cfg.mode == DriveConfig.MODE_POSITION) findEncoder();
+    }
+
+    /** The encoder of this servo: one whose link is this drive's device number, else the nearest free one within 8 blocks. */
+    private void findEncoder() {
+        var g = grid();
+        encoder = null;
+        switches = java.util.List.of();
+        if (g == null) return;
+        double best = 64.5;
+        java.util.List<SensorNode> sw = new java.util.ArrayList<>();
+        for (SensorNode n : g.getMachines(SensorNode.class)) {
+            if (n.isRemoved()) continue;
+            var kind = n.kind();
+            if (kind.digital) sw.add(n);
+            if (kind != com.jambonbeurre78.automation.sensor.SensorKind.ROTARY && kind != com.jambonbeurre78.automation.sensor.SensorKind.LINEAR) continue;
+            if (cfg.address > 0 && n.cfg.link == cfg.address) {
+                encoder = n;
+                best = -1;
+            } else if (best >= 0 && n.cfg.link == 0) {
+                double d = n.getBlockPos().distSqr(worldPosition);
+                if (d < best) {
+                    best = d;
+                    encoder = n;
+                }
+            }
+        }
+        switches = sw;
     }
 
     /** Speed to the motor: an MDG motor with the brake API ramps by itself (we give it the target and the ramps), else we step it. */
@@ -203,13 +278,13 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
                 if (logic.excessFe > 0) MdgBrake.brake(level, motor, (int) Math.ceil(logic.excessFe), false);
             } else {
                 int rpm = Math.round(logic.actual);
-                if (rpm != sentRpm && (now - lastSend >= 5 || rpm == target)) {
+                if (rpm != sentRpm && (now - lastSend >= (servoMode() ? 2 : 5) || rpm == target)) {
                     MdgMotors.set(level, motor, rpm);
                     sentRpm = rpm;
                     lastSend = now;
                 }
             }
-        } else if (now % 20 == 0 && MotorTerminalBlock.drivesCreate(level, worldPosition)) {
+        } else if (now % (servoMode() ? 5 : 20) == 0 && MotorTerminalBlock.drivesCreate(level, worldPosition)) {
             int rpm = Math.round(logic.actual);
             if (rpm != sentRpm || now % 200 == 0) {
                 MotorTerminalBlock.driveNeighbours(level, worldPosition, rpm);
@@ -231,6 +306,8 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
         tag.putBoolean("KRev", keyReverse);
         tag.putInt("KPre", keyPreset);
         tag.putInt("KRpm", keyRpm);
+        tag.putDouble("SZero", servo.zero);
+        tag.putBoolean("SHomed", servo.homed);
     }
 
     @Override
@@ -245,5 +322,7 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
         keyRpm = tag.contains("KRpm") ? DriveConfig.clampRpm(tag.getInt("KRpm")) : cfg.presets[keyPreset];
         sentRpm = Integer.MIN_VALUE;
         rampKey = -1;
+        servo.zero = tag.getDouble("SZero");
+        servo.homed = tag.getBoolean("SHomed");
     }
 }

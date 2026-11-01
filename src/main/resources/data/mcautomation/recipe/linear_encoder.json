@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  }
+ },
+ "pattern": [
+  "ICI",
+  "RPR"
+ ],
+ "result": {
+  "id": "mcautomation:linear_encoder",
+  "count": 1
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "T": {
+   "item": "minecraft:blaze_powder"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "pattern": [
+  " T ",
+  "IRI"
+ ],
+ "result": {
+  "id": "mcautomation:temperature_sensor",
+  "count": 1
+ }
+}

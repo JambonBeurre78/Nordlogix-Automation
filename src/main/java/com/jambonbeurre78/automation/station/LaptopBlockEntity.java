@@ -158,7 +158,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45, HSC_TAGS = 46, SERVO_TAGS = 47;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -417,6 +417,28 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     if (other != null && other != ops[i]) continue;
                     if (!p.tags.containsKey(ops[i]) && p.tags.size() >= Plc.MAX_TAGS) break;
                     p.tags.put(ops[i], new String[]{n, p.tagComment(ops[i])});
+                }
+            }
+            case HSC_TAGS, SERVO_TAGS -> {
+                // the cyclic words of a counter / servo slot a as typed tags (position, count and set point are DINT)
+                if (a < 0 || a >= com.jambonbeurre78.automation.drive.DriveBus.MAX_SLOTS) return;
+                boolean servo = action == SERVO_TAGS;
+                String base = Plc.clean(text).replace(' ', '_');
+                if (base.isEmpty()) base = (servo ? "Servo" : "Counter") + (a + 1);
+                int[] ops = {Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwControl(a)),
+                        Operand.of(Operand.QW, com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwStatus(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(a)),
+                        Operand.of(Operand.IW, com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(a))};
+                String[] names = servo ? new String[]{"_Control", "_Setpoint", "_Status", "_Speed", "_Position"} : new String[]{"_Control", "_Preset", "_Status", "_Rpm", "_Count"};
+                TagType[] types = {TagType.INT, TagType.DINT, TagType.INT, TagType.INT, TagType.DINT};
+                for (int i = 0; i < ops.length; i++) {
+                    String n = base + names[i];
+                    Integer other = p.findTag(n);
+                    if (other != null && other != ops[i]) continue;
+                    if (!p.tags.containsKey(ops[i]) && p.tags.size() >= Plc.MAX_TAGS) break;
+                    p.tags.put(ops[i], new String[]{n, p.tagComment(ops[i])});
+                    p.tagTypes.put(ops[i], types[i]);
                 }
             }
             case DRIVE_PARAM -> {
@@ -840,8 +862,14 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             bots.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.robot.RobotBlockEntity::getBlockPos));
             List<com.jambonbeurre78.automation.drive.BusDevice> bus = new java.util.ArrayList<>(all);
             bus.addAll(bots);
+            List<com.jambonbeurre78.automation.sensor.SensorNode> sens = new java.util.ArrayList<>();
+            for (var sn : grid().getMachines(com.jambonbeurre78.automation.sensor.SensorNode.class)) if (!sn.isRemoved()) sens.add(sn);
+            sens.sort(java.util.Comparator.comparing(com.jambonbeurre78.automation.sensor.SensorNode::getBlockPos));
+            for (var sn : sens) if (sn.counterOn()) bus.add(sn);
             var map = com.jambonbeurre78.automation.drive.DriveBus.assign(bus, Math.max(slots, 0));
             t.putInt("NetSlots", slots);
+            t.putInt("NetCards", dh == null ? 0 : dh.hardware().netCards);
+            t.putInt("HscCards", dh == null ? 0 : dh.hardware().hscCards);
             for (int i = 0; i < all.size(); i++) {
                 var d = all.get(i);
                 CompoundTag c = new CompoundTag();
@@ -862,6 +890,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 c.putBoolean("Net", d.networked());
                 c.putBoolean("Motor", d.hasMotor());
                 c.putBoolean("Res", d.hasResistor());
+                c.putBoolean("Servo", d.servoMode());
+                if (d.servoMode()) {
+                    c.putDouble("Pos", d.servo.position);
+                    c.putDouble("Goal", d.servo.goal);
+                    c.putBoolean("Enc", d.encoder() != null);
+                }
                 drvs.add(c);
             }
             t.put("Drives", drvs);
@@ -886,6 +920,26 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 robs.add(c);
             }
             t.put("Robots", robs);
+            ListTag sl = new ListTag();
+            for (int i = 0; i < sens.size(); i++) {
+                var sn = sens.get(i);
+                CompoundTag c = new CompoundTag();
+                c.putLong("Pos", sn.getBlockPos().asLong());
+                c.putString("N", sn.displayName());
+                c.putInt("Kind", sn.kind().ordinal());
+                c.putInt("Ch", sn.channel());
+                c.put("Cfg", sn.cfg.save());
+                c.putInt("Slot", map.indexOf(sn));
+                c.putBoolean("On", sn.digital());
+                c.putFloat("Val", sn.analog());
+                c.putBoolean("Src", sn.hasSource());
+                c.putInt("Rpm", (int) Math.round(sn.rpm()));
+                c.putLong("Count", sn.hsc.count);
+                c.putInt("Status", sn.statusWord());
+                c.putBoolean("Net", sn.networked());
+                sl.add(c);
+            }
+            t.put("Sensors", sl);
         }
         // the named machines' signals (UNIT.KEY), for the live values of Structured Text
         if (grid() != null) {

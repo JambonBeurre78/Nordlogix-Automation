@@ -64,6 +64,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     private final List<SectionBlockEntity> memHeads = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.io.ModuleNode> memModules = new ArrayList<>();
     private final List<com.jambonbeurre78.automation.drive.BusDevice> memDrives = new ArrayList<>();
+    private final List<com.jambonbeurre78.automation.sensor.SensorNode> memSensors = new ArrayList<>();
     private List<NetworkAdapterPart> lastAdapters = new ArrayList<>();
     /** What the next client update must carry besides the I/O state (see {@link #getUpdatePacket()}). */
     private boolean slotsDirty = true, programDirty = true;
@@ -466,6 +467,8 @@ public class SectionBlockEntity extends GridBlockEntity {
                 memDrives.clear();
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.drive.DriveBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.robot.RobotBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
+                memSensors.clear();
+                for (var d : grid.getMachines(com.jambonbeurre78.automation.sensor.SensorNode.class)) if (!d.isRemoved()) memSensors.add(d);
                 for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) memHeads.add(h);
                 memHeads.sort(java.util.Comparator.comparing(SectionBlockEntity::getBlockPos));
                 memParts.sort(java.util.Comparator.comparing((AutoPart q) -> q.hostPos()).thenComparing(AutoPart::getSide));
@@ -479,6 +482,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             memHeads.clear();
             memModules.clear();
             memDrives.clear();
+            memSensors.clear();
         }
         List<AutoPart> parts = memParts;
         List<SectionBlockEntity> heads = memHeads;
@@ -521,11 +525,14 @@ public class SectionBlockEntity extends GridBlockEntity {
         List<NetworkAdapterPart> adapters = new ArrayList<>();
         java.util.Arrays.fill(plc.iw, 0f);
         // network card: the cyclic data of the drives on the bus (status, speed, current) into %IW8..
+        // (drives and robots need a NET card, the counters of encoders an HSC card; both kinds of card give slots)
+        List<com.jambonbeurre78.automation.drive.BusDevice> allDevices = new ArrayList<>(memDrives);
+        for (var sn : memSensors) if (sn.counterOn()) allDevices.add(sn);
         List<com.jambonbeurre78.automation.drive.BusDevice> netDrives = hw.netSlots > 0
-                ? com.jambonbeurre78.automation.drive.DriveBus.assign(memDrives.stream().filter(x -> !x.isRemoved()).toList(), hw.netSlots) : List.of();
+                ? com.jambonbeurre78.automation.drive.DriveBus.assign(allDevices.stream().filter(x -> !x.isRemoved()).toList(), hw.netSlots) : List.of();
         for (int k = 0; k < netDrives.size(); k++) {
             var d = netDrives.get(k);
-            if (d == null) continue;
+            if (d == null || !served(d, hw)) continue;
             plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwStatus(k)] = d.busWord(0);
             plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(k)] = d.busWord(1);
             plc.iw[com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(k)] = d.busWord(2);
@@ -541,6 +548,13 @@ public class SectionBlockEntity extends GridBlockEntity {
                 float[] w = st.words();
                 for (int i = 0; i < w.length; i++) plc.mw[8 + i] = w[i];
             }
+        }
+        // field sensors: input bits and analog words
+        if (fault == Hardware.Fault.NONE) for (var sn : memSensors) {
+            var kind = sn.kind();
+            int ch = sn.channel();
+            if (kind.digital && ch < hw.inputs && sn.digital()) inputs[ch] = true;
+            if (kind.analog && ch < hw.analogIn) plc.iw[ch] = Math.max(plc.iw[ch], sn.analog());
         }
         for (var m : modules) {
             if (m.isLightController()) lights.add(m);
@@ -617,9 +631,9 @@ public class SectionBlockEntity extends GridBlockEntity {
         boolean cyclic = plc.running && fault == Hardware.Fault.NONE;
         for (int k = 0; k < netDrives.size(); k++) {
             var d = netDrives.get(k);
-            if (d == null) continue;
+            if (d == null || !served(d, hw)) continue;
             d.busWrite(cyclic ? word16(plc.qw[com.jambonbeurre78.automation.drive.DriveBus.qwControl(k)]) & 0xFFFF : 0,
-                    cyclic ? word16(plc.qw[com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(k)]) : 0);
+                    cyclic ? wide(plc.qw[com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(k)]) : 0);
         }
         // a PLC drives only the channels its own modules give: with several PLCs on one network, the others leave them alone
         for (var a : aOuts)
@@ -667,6 +681,16 @@ public class SectionBlockEntity extends GridBlockEntity {
             channelsUsed = gn == null ? 0 : gn.getUsedChannels();
             sync();
         }
+    }
+
+    /** A slot's device is served by the card of its kind: encoders by an HSC card, drives and robots by a NET card. */
+    public static boolean served(com.jambonbeurre78.automation.drive.BusDevice d, Hardware hw) {
+        return d instanceof com.jambonbeurre78.automation.sensor.SensorNode ? hw.hscCards > 0 : hw.netCards > 0;
+    }
+
+    /** A set point word read as a DINT (positions, counter presets), exact up to what a REAL word holds. */
+    private static int wide(float v) {
+        return Math.max(-16_777_215, Math.min(16_777_215, Math.round(v)));
     }
 
     private static int word16(float v) {

@@ -91,6 +91,27 @@ public final class Automation {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.robot.RobotBlockEntity>> ROBOT_BE =
             BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get(), ROBOT_ARM_LARGE.get()).build(null));
 
+    // sensors and encoders (0.32), ideas by Ratrix1234: one block per kind, one block entity type
+    public static final java.util.Map<com.jambonbeurre78.automation.sensor.SensorKind, DeferredBlock<com.jambonbeurre78.automation.sensor.SensorBlock>> SENSORS =
+            new java.util.EnumMap<>(com.jambonbeurre78.automation.sensor.SensorKind.class);
+    public static final java.util.Map<com.jambonbeurre78.automation.sensor.SensorKind, DeferredItem<BlockItem>> SENSOR_ITEMS =
+            new java.util.EnumMap<>(com.jambonbeurre78.automation.sensor.SensorKind.class);
+
+    static {
+        for (var k : com.jambonbeurre78.automation.sensor.SensorKind.values()) {
+            var b = BLOCKS.register(k.id, () -> new com.jambonbeurre78.automation.sensor.SensorBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2f, 4f).sound(SoundType.METAL).noOcclusion(), k));
+            SENSORS.put(k, b);
+            SENSOR_ITEMS.put(k, ITEMS.registerSimpleBlockItem(b));
+        }
+    }
+
+    /** The permanent magnet a Hall sensor detects (held, dropped or in an item frame). */
+    public static final DeferredItem<net.minecraft.world.item.Item> MAGNET = ITEMS.registerSimpleItem("magnet");
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.sensor.SensorNode>> SENSOR_BE =
+            BLOCK_ENTITIES.register("sensor", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.sensor.SensorNode::new,
+                    SENSORS.values().stream().map(DeferredBlock::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+
     public static final DeferredBlock<com.jambonbeurre78.automation.demo.DemoPowerBlock> DEMO_POWER = BLOCKS.register("demo_power",
             () -> new com.jambonbeurre78.automation.demo.DemoPowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.5f).sound(SoundType.METAL)));
     public static final DeferredItem<BlockItem> DEMO_POWER_ITEM = ITEMS.registerSimpleBlockItem(DEMO_POWER);
@@ -155,6 +176,8 @@ public final class Automation {
                 out.accept(ROBOT_ARM_ITEM.get());
                 out.accept(ROBOT_ARM_LARGE_ITEM.get());
                 out.accept(TEACH_PENDANT.get());
+                for (var sensor : SENSOR_ITEMS.values()) out.accept(sensor.get());
+                out.accept(MAGNET.get());
                 out.accept(DEMO_POWER_ITEM.get());
             }).build());
 
@@ -185,6 +208,8 @@ public final class Automation {
                 com.jambonbeurre78.automation.drive.DrivePayload::handle);
         r.playToServer(com.jambonbeurre78.automation.robot.RobotPayload.TYPE, com.jambonbeurre78.automation.robot.RobotPayload.CODEC,
                 com.jambonbeurre78.automation.robot.RobotPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.sensor.SensorPayload.TYPE, com.jambonbeurre78.automation.sensor.SensorPayload.CODEC,
+                com.jambonbeurre78.automation.sensor.SensorPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);

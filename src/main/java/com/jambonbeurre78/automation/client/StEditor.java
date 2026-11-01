@@ -28,7 +28,7 @@ public final class StEditor {
     private static final Set<String> OPS = Set.of("AND", "OR", "XOR", "NOT", "MOD", "TRUE", "FALSE");
     private static final Set<String> TYPES = Set.of("BOOL", "SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "ULINT", "REAL", "LREAL",
             "TIME", "LTIME", "DATE", "TOD", "DT", "STRING", "WSTRING", "CHAR", "WORD", "DWORD", "LWORD", "BYTE",
-            "TON", "TOF", "TP", "CTU", "CTD", "CTUD", "CTU_DINT", "CTD_DINT", "CTUD_DINT", "R_TRIG", "F_TRIG", "SR", "RS", "PID", "BLINK", "DRIVE_CTRL", "ROBOT_CTRL", "ROBOT_START", "ROBOT_HOME", "ROBOT_FAULT_RESET", "ROBOT_DONE");
+            "TON", "TOF", "TP", "CTU", "CTD", "CTUD", "CTU_DINT", "CTD_DINT", "CTUD_DINT", "R_TRIG", "F_TRIG", "SR", "RS", "PID", "BLINK", "DRIVE_CTRL", "ROBOT_CTRL", "ROBOT_START", "ROBOT_HOME", "ROBOT_FAULT_RESET", "ROBOT_DONE", "HSC_CTRL", "MC_POWER", "MC_RESET", "MC_MOVEABSOLUTE", "MC_MOVERELATIVE", "MC_MOVEVELOCITY", "MC_HOME", "MC_STOP", "MC_STATUS");
     private static final java.util.regex.Pattern INDENT_MORE = java.util.regex.Pattern.compile(
             "(VAR(_[A-Z_]+)?( (RETAIN|CONSTANT|PERSISTENT|NON_RETAIN))*|TYPE|STRUCT|ELSE|REPEAT|(FUNCTION|FUNCTION_BLOCK|PROGRAM)( .*)?)");
 

@@ -40,6 +40,36 @@ final class Std {
         return null;
     }
 
+    /** A servo move block: EXECUTE, a value (position, distance or rpm), the speed OVERRIDE in % (0 = 100), CTRL_IN and SETPOINT_IN to chain, STATUS. */
+    private static Def motion(String name, String value, int cmd) {
+        return new Def(name, n("EXECUTE", value, "OVERRIDE", "CTRL_IN", "SETPOINT_IN", "STATUS"),
+                t(B, cmd == 2 ? Type.INT : Type.DINT, Type.INT, Type.INT, Type.DINT, Type.INT), n("CTRL", "SETPOINT", "DONE", "BUSY", "ERROR"),
+                t(Type.INT, Type.DINT, B, B, B), n(), t(), null, (r, b) -> {
+            boolean ex = on(r, b);
+            long ov = Math.max(0, Math.min(100, r.w[b + 2]));
+            long st = r.w[b + 5];
+            r.w[b + 6] = r.w[b + 3] | (ex ? 4 | (long) cmd << 4 | ov << 8 : 0);
+            r.w[b + 7] = ex ? r.w[b + 1] : r.w[b + 4];
+            r.w[b + 8] = bit(ex && (st & 4) != 0);
+            r.w[b + 9] = bit(ex && (st & 2) != 0);
+            r.w[b + 10] = bit((st & 8) != 0);
+        });
+    }
+
+    /** A servo command without a value (home, stop). */
+    private static Def command(String name, int cmd) {
+        return new Def(name, n("EXECUTE", "CTRL_IN", "SETPOINT_IN", "STATUS"), t(B, Type.INT, Type.DINT, Type.INT),
+                n("CTRL", "SETPOINT", "DONE", "BUSY", "ERROR"), t(Type.INT, Type.DINT, B, B, B), n(), t(), null, (r, b) -> {
+            boolean ex = on(r, b);
+            long st = r.w[b + 3];
+            r.w[b + 4] = r.w[b + 1] | (ex ? 4 | (long) cmd << 4 : 0);
+            r.w[b + 5] = r.w[b + 2];
+            r.w[b + 6] = bit(ex && (st & 4) != 0);
+            r.w[b + 7] = bit(ex && (st & 2) != 0);
+            r.w[b + 8] = bit((st & 8) != 0);
+        });
+    }
+
     static {
         // TON: Q follows IN after PT; ET counts from the scan where IN rose (0 there)
         add(new Def("TON", n("IN", "PT"), t(B, T), n("Q", "ET"), t(B, T), n("IN_prev"), t(B), null, (r, b) -> {
@@ -180,6 +210,45 @@ final class Std {
             r.w[b + 3] = bit((st & 8) != 0);
             r.w[b + 4] = bit((st & 128) != 0);
             r.w[b + 5] = st >> 8 & 0xFF;
+        }));
+        // HSC_CTRL: packs the control word of a high speed counter channel on the HSC card (%QW) and unpacks its status and count (%IW), see HscLogic.
+        // The preset value goes to the set point word %QW(9+2n) by hand. COUNT is the count word read as a DINT (%ID).
+        add(new Def("HSC_CTRL", n("ENABLE", "RESET", "PRESET", "INVERT", "STATUS", "COUNT"), t(B, B, B, B, Type.INT, Type.DINT),
+                n("CTRL", "CV", "EQ", "GE", "UP", "DOWN", "OVERFLOW"), t(Type.INT, Type.DINT, B, B, B, B, B), n(), t(), null, (r, b) -> {
+            long st = r.w[b + 4];
+            r.w[b + 6] = (on(r, b) ? 1 : 0) | (on(r, b + 1) ? 2 : 0) | (on(r, b + 2) ? 4 : 0) | (on(r, b + 3) ? 8 : 0);
+            r.w[b + 7] = r.w[b + 5];
+            r.w[b + 8] = bit((st & 2) != 0);
+            r.w[b + 9] = bit((st & 4) != 0);
+            r.w[b + 10] = bit((st & 8) != 0);
+            r.w[b + 11] = bit((st & 16) != 0);
+            r.w[b + 12] = bit((st & 32) != 0);
+        }));
+        // MC_*: PLCopen-style motion of a servo (VF-2 in position mode) on the network card. Each block adds its bits to the control word
+        // CTRL_IN (chain them: 0 -> MC_POWER -> a move -> %QW8) and passes its set point on; the status word comes back as STATUS (%IW8).
+        add(new Def("MC_POWER", n("ENABLE", "CTRL_IN", "STATUS"), t(B, Type.INT, Type.INT), n("CTRL", "STATUS_ON", "ERROR", "ERROR_ID"), t(Type.INT, B, B, Type.INT),
+                n(), t(), null, (r, b) -> {
+            long st = r.w[b + 2];
+            r.w[b + 3] = r.w[b + 1] | (on(r, b) ? 1 : 0);
+            r.w[b + 4] = bit((st & 32) != 0 && (st & 8) == 0);
+            r.w[b + 5] = bit((st & 8) != 0);
+            r.w[b + 6] = st >> 8 & 0xFF;
+        }));
+        add(new Def("MC_RESET", n("EXECUTE", "CTRL_IN", "STATUS"), t(B, Type.INT, Type.INT), n("CTRL", "DONE"), t(Type.INT, B), n(), t(), null,
+                (r, b) -> {
+            r.w[b + 3] = r.w[b + 1] | (on(r, b) ? 2 : 0);
+            r.w[b + 4] = bit(on(r, b) && (r.w[b + 2] & 8) == 0);
+        }));
+        add(motion("MC_MOVEABSOLUTE", "POSITION", 0));
+        add(motion("MC_MOVERELATIVE", "DISTANCE", 1));
+        add(motion("MC_MOVEVELOCITY", "VELOCITY", 2));
+        add(command("MC_HOME", 3));
+        add(command("MC_STOP", 4));
+        add(new Def("MC_STATUS", n("STATUS"), t(Type.INT), n("READY", "BUSY", "DONE", "ERROR", "HOMED", "STANDSTILL", "HOMING", "POWER", "ERROR_ID"),
+                t(B, B, B, B, B, B, B, B, Type.INT), n(), t(), null, (r, b) -> {
+            long st = r.w[b];
+            for (int i = 0; i < 8; i++) r.w[b + 1 + i] = bit((st & 1L << i) != 0);
+            r.w[b + 9] = st >> 8 & 0xFF;
         }));
         // BLINK: OUT pulses TRUE for TIMEHIGH then FALSE for TIMELOW while ENABLE
         add(new Def("BLINK", n("ENABLE", "TIMEHIGH", "TIMELOW"), t(B, T, T), n("OUT"), t(B), n("elapsed", "en_prev"), t(T, B),

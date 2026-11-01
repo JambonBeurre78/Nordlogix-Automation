@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "M": {
+   "item": "mcautomation:magnet"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "pattern": [
+  " M ",
+  "IRI"
+ ],
+ "result": {
+  "id": "mcautomation:hall_sensor",
+  "count": 1
+ }
+}

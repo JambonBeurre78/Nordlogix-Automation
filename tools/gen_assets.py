@@ -349,3 +349,161 @@ write(os.path.join(A, "models", "item", "teach_pendant.json"), {"parent": "minec
 shaped("robot_arm", ["IPI", "CDC", "IHI"], {"I": "minecraft:iron_ingot", "P": "minecraft:piston", "C": "minecraft:copper_ingot", "D": M + ":drive", "H": "minecraft:hopper"})
 shaped("teach_pendant", [" G ", "IBI", "ICI"], {"G": "minecraft:glass_pane", "I": "minecraft:iron_ingot", "B": "minecraft:stone_button", "C": "minecraft:comparator"})
 print("robot ok")
+
+
+# ---- sensors and encoders (sensor/SensorBlock): a compact body that looks the way you place it (model drawn facing north, front = -z),
+# a coloured sensing head per kind, a status LED (lit while the output is on). Ideas by Ratrix1234.
+SENSORS = ["inductive_sensor", "capacitive_sensor", "photo_sensor", "hall_sensor", "limit_switch", "level_sensor", "temperature_sensor",
+           "angle_sensor", "rotary_encoder", "linear_encoder"]
+os.makedirs(os.path.join(A, "textures", "block", "sensor"), exist_ok=True)
+SB = os.path.join(A, "textures", "block", "sensor")
+body = Image.new("RGBA", (16, 16), (122, 128, 136, 255))
+d = ImageDraw.Draw(body)
+d.rectangle([0, 0, 15, 15], outline=(86, 91, 98, 255))
+d.line([(1, 1), (14, 1)], fill=(150, 156, 164, 255))
+for px in ((2, 2), (13, 2), (2, 13), (13, 13)):
+    d.point([px], fill=(60, 64, 70, 255))
+body.save(os.path.join(SB, "body.png"))
+for name, col in (("off", (86, 24, 24, 255)), ("on", (96, 255, 110, 255))):
+    Image.new("RGBA", (16, 16), col).save(os.path.join(SB, "led_%s.png" % name))
+
+
+def head(name, base, draw):
+    im = Image.new("RGBA", (16, 16), base)
+    dd = ImageDraw.Draw(im)
+    dd.rectangle([0, 0, 15, 15], outline=tuple(max(0, c - 50) for c in base[:3]) + (255,))
+    draw(dd)
+    im.save(os.path.join(SB, name + "_head.png"))
+
+
+def rings(dd, col):
+    for r, c in ((6, col), (4, (230, 235, 240, 255)), (2, col)):
+        dd.ellipse([8 - r, 8 - r, 7 + r, 7 + r], outline=c)
+
+
+head("inductive_sensor", (40, 104, 196, 255), lambda dd: rings(dd, (20, 50, 110, 255)))
+head("capacitive_sensor", (232, 204, 70, 255), lambda dd: [dd.line([(2, y), (13, y)], fill=(150, 125, 20, 255)) for y in range(3, 14, 3)])
+head("photo_sensor", (36, 38, 42, 255), lambda dd: (dd.ellipse([3, 3, 12, 12], fill=(190, 36, 36, 255)), dd.ellipse([6, 6, 9, 9], fill=(255, 150, 130, 255))))
+head("hall_sensor", (48, 158, 82, 255), lambda dd: (dd.line([(4, 3), (4, 12)], fill=(255, 255, 255, 255)), dd.line([(11, 3), (11, 12)], fill=(255, 255, 255, 255)), dd.line([(4, 7), (11, 7)], fill=(255, 255, 255, 255))))
+head("limit_switch", (230, 132, 30, 255), lambda dd: (dd.rectangle([5, 5, 10, 10], fill=(30, 30, 34, 255)), dd.rectangle([7, 7, 8, 8], fill=(200, 200, 205, 255))))
+head("level_sensor", (46, 166, 200, 255), lambda dd: [dd.line([(2, y), (13, y)], fill=(210, 245, 255, 255)) for y in (5, 8, 11)])
+head("temperature_sensor", (214, 70, 40, 255), lambda dd: (dd.line([(8, 3), (8, 10)], fill=(255, 235, 200, 255)), dd.ellipse([6, 9, 9, 12], fill=(255, 235, 200, 255))))
+head("angle_sensor", (122, 80, 180, 255), lambda dd: (dd.arc([3, 3, 12, 12], 200, 340, fill=(240, 235, 255, 255)), dd.line([(8, 8), (11, 4)], fill=(255, 255, 255, 255))))
+head("rotary_encoder", (44, 46, 52, 255), lambda dd: (dd.ellipse([2, 2, 13, 13], outline=(206, 212, 218, 255)), dd.ellipse([6, 6, 9, 9], fill=(206, 212, 218, 255)), [dd.point([(8 + int(5 * __import__("math").cos(a * 0.785)), 8 + int(5 * __import__("math").sin(a * 0.785)))], fill=(206, 212, 218, 255)) for a in range(8)]))
+head("linear_encoder", (58, 62, 70, 255), lambda dd: [dd.line([(x, 4), (x, 4 + (4 if x % 4 == 0 else 2))], fill=(220, 224, 228, 255)) for x in range(2, 14, 2)])
+
+full = lambda t: {f: {"texture": t} for f in ("north", "south", "east", "west", "up", "down")}
+
+
+def sensor_model(name, led_on):
+    els = [{"name": "flange", "from": [3, 3, 13], "to": [13, 13, 16], "faces": full("#body")},
+           {"name": "barrel", "from": [5, 5, 3], "to": [11, 11, 13], "faces": full("#body")},
+           {"name": "led", "from": [7.5, 11, 7], "to": [8.5, 12, 9], "faces": full("#led")}]
+    hd = {"name": "head", "from": [4.5, 4.5, 1], "to": [11.5, 11.5, 3], "faces": full("#body")}
+    hd["faces"]["north"] = {"texture": "#head", "uv": [0, 0, 16, 16]}
+    els.append(hd)
+    if name == "rotary_encoder":
+        els = [{"name": "housing", "from": [3, 3, 6], "to": [13, 13, 16], "faces": full("#body")},
+               {"name": "led", "from": [7.5, 13, 8], "to": [8.5, 14, 10], "faces": full("#led")},
+               {"name": "shaft", "from": [6, 6, 0], "to": [10, 10, 6], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]})}]
+    if name == "linear_encoder":
+        els = [{"name": "housing", "from": [4, 4, 0], "to": [12, 12, 16], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]}, up={"texture": "#head", "uv": [0, 0, 16, 16]})},
+               {"name": "led", "from": [7.5, 12, 12], "to": [8.5, 13, 14], "faces": full("#led")}]
+    if name == "limit_switch":
+        els.append({"name": "roller", "from": [7, 7, -2], "to": [9, 9, 1], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]})})
+    return {"parent": "minecraft:block/block", "ambientocclusion": False,
+            "textures": {"body": M + ":block/sensor/body", "head": M + ":block/sensor/%s_head" % name,
+                         "led": M + ":block/sensor/led_%s" % ("on" if led_on else "off"), "particle": M + ":block/sensor/body"},
+            "elements": els}
+
+
+ROT3 = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
+for name in SENSORS:
+    for on in (False, True):
+        write(os.path.join(A, "models", "block", "sensor", "%s_%s.json" % (name, "on" if on else "off")), sensor_model(name, on))
+    v = {}
+    for f, rot in ROT3.items():
+        for ch in range(32):
+            for lit in (False, True):
+                m = {"model": "%s:block/sensor/%s_%s" % (M, name, "on" if lit else "off")}
+                m.update(rot)
+                v["channel=%d,facing=%s,lit=%s" % (ch, f, b(lit))] = m
+    write(os.path.join(A, "blockstates", name + ".json"), {"variants": v})
+    write(os.path.join(A, "models", "item", name + ".json"), {
+        "parent": "%s:block/sensor/%s_off" % (M, name),
+        "display": {"gui": {"rotation": [30, 135, 0], "scale": [1.3, 1.3, 1.3]}, "ground": {"scale": [0.8, 0.8, 0.8]}, "fixed": {"rotation": [0, 180, 0], "scale": [1.3, 1.3, 1.3]},
+                    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.7, 0.7, 0.7]}}})
+    write(os.path.join(D, "loot_table", "blocks", name + ".json"), {
+        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + name}],
+                                             "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
+# the permanent magnet (a Hall sensor detects it)
+mg = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(mg)
+d.rectangle([3, 3, 6, 12], fill=(200, 40, 40, 255))
+d.rectangle([9, 3, 12, 12], fill=(200, 40, 40, 255))
+d.rectangle([3, 9, 12, 12], fill=(200, 40, 40, 255))
+d.rectangle([3, 3, 6, 5], fill=(220, 224, 228, 255))
+d.rectangle([9, 3, 12, 5], fill=(220, 224, 228, 255))
+d.rectangle([3, 3, 12, 12], outline=(60, 20, 20, 255))
+mg.save(os.path.join(A, "textures", "item", "magnet.png"))
+write(os.path.join(A, "models", "item", "magnet.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": M + ":item/magnet"}})
+
+# HSC card: the DI-8 card recoloured (like the network card)
+src = Image.open(os.path.join(A, "textures", "block", "module", "module_di8.png")).convert("RGBA")
+r_, g_, b_, a_ = src.split()
+Image.merge("RGBA", (r_, b_, g_, a_)).save(os.path.join(A, "textures", "block", "module", "module_hsc.png"))
+with open(os.path.join(A, "models", "block", "module", "module_di8_0_0.json")) as fh:
+    mdl = json.load(fh)
+mdl["textures"] = {"0": M + ":block/module/module_hsc", "particle": M + ":block/module/module_hsc"}
+write(os.path.join(A, "models", "block", "module", "module_hsc_0_0.json"), mdl)
+with open(os.path.join(A, "models", "item", "module_net.json")) as fh:
+    itm = json.load(fh)
+itm["parent"] = "%s:block/module/module_hsc_0_0" % M
+write(os.path.join(A, "models", "item", "module_hsc.json"), itm)
+
+# tags: what an inductive sensor sees as metal, what a Hall sensor sees as a magnet, what presses a limit switch
+metal_blocks = ["iron_block", "gold_block", "copper_block", "exposed_copper", "weathered_copper", "oxidized_copper", "cut_copper", "exposed_cut_copper",
+                "weathered_cut_copper", "oxidized_cut_copper", "waxed_copper_block", "waxed_cut_copper", "netherite_block", "raw_iron_block", "raw_gold_block",
+                "raw_copper_block", "iron_ore", "deepslate_iron_ore", "gold_ore", "copper_ore", "iron_bars", "iron_door", "iron_trapdoor", "chain", "anvil",
+                "chipped_anvil", "damaged_anvil", "cauldron", "water_cauldron", "lava_cauldron", "powder_snow_cauldron", "hopper", "rail", "powered_rail",
+                "detector_rail", "activator_rail", "lightning_rod", "heavy_weighted_pressure_plate", "light_weighted_pressure_plate", "bell", "lantern", "soul_lantern",
+                "blast_furnace", "dispenser", "dropper", "piston", "sticky_piston", "observer", "tripwire_hook", "brewing_stand"]
+optional = ["#c:storage_blocks/iron", "#c:storage_blocks/gold", "#c:storage_blocks/copper", "#c:storage_blocks/steel", "#c:storage_blocks/brass",
+            "#c:storage_blocks/bronze", "#c:storage_blocks/zinc", "#c:storage_blocks/tin", "#c:storage_blocks/lead", "#c:storage_blocks/silver",
+            "#c:storage_blocks/nickel", "#c:storage_blocks/aluminum", "#c:storage_blocks/osmium", "#c:storage_blocks/uranium", "#c:ores/iron", "#c:ores/gold", "#c:ores/copper"]
+write(os.path.join(D, "tags", "block", "metal.json"), {"values": ["minecraft:" + n for n in metal_blocks] + [{"id": o, "required": False} for o in optional]})
+metal_items = ["iron_ingot", "gold_ingot", "copper_ingot", "netherite_ingot", "iron_nugget", "gold_nugget", "raw_iron", "raw_gold", "raw_copper", "iron_block",
+               "gold_block", "copper_block", "netherite_block", "iron_pickaxe", "iron_axe", "iron_shovel", "iron_hoe", "iron_sword", "golden_pickaxe", "golden_axe",
+               "golden_sword", "iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "golden_helmet", "golden_chestplate", "golden_leggings", "golden_boots",
+               "chainmail_helmet", "chainmail_chestplate", "chainmail_leggings", "chainmail_boots", "netherite_pickaxe", "netherite_sword", "bucket", "shears",
+               "flint_and_steel", "compass", "clock", "minecart", "hopper_minecart", "chest_minecart", "iron_bars", "chain", "anvil", "hopper", "rail", "powered_rail",
+               "detector_rail", "activator_rail", "iron_door", "iron_trapdoor", "lightning_rod", "shield", "crossbow", "iron_horse_armor", "golden_horse_armor"]
+opt_items = ["#c:ingots/iron", "#c:ingots/gold", "#c:ingots/copper", "#c:ingots/steel", "#c:ingots/brass", "#c:ingots/bronze", "#c:ingots/zinc", "#c:ingots/tin",
+             "#c:ingots/lead", "#c:ingots/silver", "#c:ingots/nickel", "#c:ingots/aluminum", "#c:ingots/osmium", "#c:ingots/uranium", "#c:nuggets/iron",
+             "#c:nuggets/gold", "#c:nuggets/copper", "#c:plates", "#c:gears", "#c:raw_materials/iron", "#c:raw_materials/gold", "#c:raw_materials/copper"]
+write(os.path.join(D, "tags", "item", "metal.json"), {"values": ["minecraft:" + n for n in metal_items] + [{"id": o, "required": False} for o in opt_items]})
+write(os.path.join(D, "tags", "block", "magnetic.json"), {"values": ["minecraft:lodestone"]})
+write(os.path.join(D, "tags", "item", "magnetic.json"), {"values": [M + ":magnet", "minecraft:lodestone"]})
+write(os.path.join(D, "tags", "block", "actuators.json"), {"values": ["minecraft:piston_head", "minecraft:moving_piston"]})
+
+SENS_BLOCKS = [M + ":" + n for n in SENSORS]
+with open(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json")) as fh:
+    pick = json.load(fh)
+pick["values"] = [v for v in pick["values"] if v not in SENS_BLOCKS] + SENS_BLOCKS
+write(os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json"), pick)
+
+# recipes (vanilla items only, like the other prototype recipes)
+shaped("inductive_sensor", ["CCC", "IRI"], {"C": "minecraft:copper_ingot", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("capacitive_sensor", ["QQQ", "IRI"], {"Q": "minecraft:quartz", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("photo_sensor", [" G ", "IRI"], {"G": "minecraft:glass_pane", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("hall_sensor", [" M ", "IRI"], {"M": M + ":magnet", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("limit_switch", [" B ", "IRI"], {"B": "minecraft:stone_button", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("level_sensor", [" P ", "IRI"], {"P": "minecraft:light_weighted_pressure_plate", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("temperature_sensor", [" T ", "IRI"], {"T": "minecraft:blaze_powder", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("angle_sensor", [" K ", "IRI"], {"K": "minecraft:compass", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("rotary_encoder", ["ICI", "RWR"], {"I": "minecraft:iron_ingot", "C": "minecraft:comparator", "R": "minecraft:redstone", "W": "minecraft:clock"})
+shaped("linear_encoder", ["ICI", "RPR"], {"I": "minecraft:iron_ingot", "C": "minecraft:comparator", "R": "minecraft:redstone", "P": "minecraft:piston"})
+shaped("magnet", ["IRI", "I I"], {"I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
+shaped("module_hsc", ["ISI", "RCR"], {"I": "minecraft:iron_ingot", "S": "minecraft:clock", "R": "minecraft:redstone", "C": "minecraft:comparator"})
+print("sensors ok")

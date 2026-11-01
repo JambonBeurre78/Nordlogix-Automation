@@ -22,7 +22,8 @@ public record DrivePayload(BlockPos pos, int kind, int a, CompoundTag cfg) imple
             BlockPos.STREAM_CODEC, DrivePayload::pos, ByteBufCodecs.VAR_INT, DrivePayload::kind, ByteBufCodecs.VAR_INT, DrivePayload::a,
             ByteBufCodecs.COMPOUND_TAG, DrivePayload::cfg, DrivePayload::new);
 
-    public static final int CONFIG = 0, KEY_RUN = 1, KEY_REVERSE = 2, KEY_RESET = 3, KEY_PRESET = 4, KEY_RPM = 5;
+    public static final int CONFIG = 0, KEY_RUN = 1, KEY_REVERSE = 2, KEY_RESET = 3, KEY_PRESET = 4, KEY_RPM = 5,
+            KEY_MOVE = 6, KEY_MOVE_REL = 7, KEY_HOME = 8, KEY_STOP = 9, KEY_VELOCITY = 10;
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -42,6 +43,11 @@ public record DrivePayload(BlockPos pos, int kind, int a, CompoundTag cfg) imple
             case KEY_RESET -> d.keyReset();
             case KEY_PRESET -> d.keyPreset(a);
             case KEY_RPM -> d.keyRpm(a);
+            case KEY_MOVE -> d.keyMove(ServoLogic.CMD_ABSOLUTE, a);
+            case KEY_MOVE_REL -> d.keyMove(ServoLogic.CMD_RELATIVE, a);
+            case KEY_HOME -> d.keyMove(ServoLogic.CMD_HOME, 0);
+            case KEY_STOP -> d.keyMove(ServoLogic.CMD_STOP, 0);
+            case KEY_VELOCITY -> d.keyMove(ServoLogic.CMD_VELOCITY, a);
             default -> { }
         }
     }

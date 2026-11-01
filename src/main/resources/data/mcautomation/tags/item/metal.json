@@ -1,0 +1,150 @@
+{
+ "values": [
+  "minecraft:iron_ingot",
+  "minecraft:gold_ingot",
+  "minecraft:copper_ingot",
+  "minecraft:netherite_ingot",
+  "minecraft:iron_nugget",
+  "minecraft:gold_nugget",
+  "minecraft:raw_iron",
+  "minecraft:raw_gold",
+  "minecraft:raw_copper",
+  "minecraft:iron_block",
+  "minecraft:gold_block",
+  "minecraft:copper_block",
+  "minecraft:netherite_block",
+  "minecraft:iron_pickaxe",
+  "minecraft:iron_axe",
+  "minecraft:iron_shovel",
+  "minecraft:iron_hoe",
+  "minecraft:iron_sword",
+  "minecraft:golden_pickaxe",
+  "minecraft:golden_axe",
+  "minecraft:golden_sword",
+  "minecraft:iron_helmet",
+  "minecraft:iron_chestplate",
+  "minecraft:iron_leggings",
+  "minecraft:iron_boots",
+  "minecraft:golden_helmet",
+  "minecraft:golden_chestplate",
+  "minecraft:golden_leggings",
+  "minecraft:golden_boots",
+  "minecraft:chainmail_helmet",
+  "minecraft:chainmail_chestplate",
+  "minecraft:chainmail_leggings",
+  "minecraft:chainmail_boots",
+  "minecraft:netherite_pickaxe",
+  "minecraft:netherite_sword",
+  "minecraft:bucket",
+  "minecraft:shears",
+  "minecraft:flint_and_steel",
+  "minecraft:compass",
+  "minecraft:clock",
+  "minecraft:minecart",
+  "minecraft:hopper_minecart",
+  "minecraft:chest_minecart",
+  "minecraft:iron_bars",
+  "minecraft:chain",
+  "minecraft:anvil",
+  "minecraft:hopper",
+  "minecraft:rail",
+  "minecraft:powered_rail",
+  "minecraft:detector_rail",
+  "minecraft:activator_rail",
+  "minecraft:iron_door",
+  "minecraft:iron_trapdoor",
+  "minecraft:lightning_rod",
+  "minecraft:shield",
+  "minecraft:crossbow",
+  "minecraft:iron_horse_armor",
+  "minecraft:golden_horse_armor",
+  {
+   "id": "#c:ingots/iron",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/gold",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/copper",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/steel",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/brass",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/bronze",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/zinc",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/tin",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/lead",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/silver",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/nickel",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/aluminum",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/osmium",
+   "required": false
+  },
+  {
+   "id": "#c:ingots/uranium",
+   "required": false
+  },
+  {
+   "id": "#c:nuggets/iron",
+   "required": false
+  },
+  {
+   "id": "#c:nuggets/gold",
+   "required": false
+  },
+  {
+   "id": "#c:nuggets/copper",
+   "required": false
+  },
+  {
+   "id": "#c:plates",
+   "required": false
+  },
+  {
+   "id": "#c:gears",
+   "required": false
+  },
+  {
+   "id": "#c:raw_materials/iron",
+   "required": false
+  },
+  {
+   "id": "#c:raw_materials/gold",
+   "required": false
+  },
+  {
+   "id": "#c:raw_materials/copper",
+   "required": false
+  }
+ ]
+}

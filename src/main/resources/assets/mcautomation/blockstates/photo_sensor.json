@@ -1,0 +1,1476 @@
+{
+ "variants": {
+  "channel=0,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=0,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=1,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=1,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=2,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=2,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=3,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=3,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=4,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=4,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=5,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=5,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=6,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=6,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=7,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=7,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=8,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=8,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=9,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=9,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=10,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=10,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=11,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=11,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=12,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=12,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=13,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=13,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=14,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=14,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=15,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=15,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=16,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=16,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=17,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=17,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=18,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=18,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=19,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=19,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=20,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=20,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=21,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=21,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=22,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=22,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=23,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=23,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=24,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=24,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=25,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=25,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=26,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=26,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=27,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=27,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=28,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=28,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=29,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=29,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=30,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=30,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=31,facing=north,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off"
+  },
+  "channel=31,facing=north,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on"
+  },
+  "channel=0,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=0,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=1,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=1,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=2,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=2,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=3,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=3,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=4,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=4,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=5,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=5,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=6,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=6,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=7,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=7,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=8,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=8,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=9,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=9,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=10,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=10,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=11,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=11,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=12,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=12,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=13,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=13,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=14,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=14,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=15,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=15,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=16,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=16,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=17,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=17,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=18,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=18,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=19,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=19,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=20,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=20,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=21,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=21,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=22,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=22,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=23,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=23,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=24,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=24,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=25,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=25,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=26,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=26,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=27,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=27,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=28,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=28,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=29,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=29,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=30,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=30,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=31,facing=east,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 90
+  },
+  "channel=31,facing=east,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 90
+  },
+  "channel=0,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=0,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=1,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=1,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=2,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=2,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=3,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=3,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=4,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=4,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=5,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=5,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=6,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=6,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=7,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=7,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=8,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=8,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=9,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=9,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=10,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=10,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=11,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=11,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=12,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=12,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=13,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=13,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=14,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=14,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=15,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=15,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=16,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=16,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=17,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=17,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=18,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=18,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=19,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=19,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=20,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=20,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=21,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=21,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=22,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=22,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=23,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=23,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=24,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=24,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=25,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=25,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=26,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=26,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=27,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=27,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=28,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=28,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=29,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=29,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=30,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=30,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=31,facing=south,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 180
+  },
+  "channel=31,facing=south,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 180
+  },
+  "channel=0,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=0,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=1,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=1,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=2,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=2,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=3,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=3,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=4,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=4,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=5,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=5,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=6,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=6,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=7,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=7,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=8,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=8,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=9,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=9,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=10,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=10,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=11,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=11,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=12,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=12,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=13,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=13,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=14,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=14,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=15,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=15,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=16,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=16,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=17,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=17,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=18,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=18,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=19,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=19,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=20,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=20,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=21,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=21,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=22,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=22,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=23,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=23,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=24,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=24,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=25,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=25,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=26,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=26,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=27,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=27,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=28,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=28,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=29,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=29,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=30,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=30,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=31,facing=west,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "y": 270
+  },
+  "channel=31,facing=west,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "y": 270
+  },
+  "channel=0,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=0,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=1,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=1,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=2,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=2,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=3,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=3,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=4,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=4,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=5,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=5,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=6,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=6,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=7,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=7,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=8,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=8,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=9,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=9,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=10,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=10,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=11,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=11,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=12,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=12,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=13,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=13,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=14,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=14,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=15,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=15,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=16,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=16,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=17,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=17,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=18,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=18,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=19,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=19,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=20,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=20,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=21,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=21,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=22,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=22,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=23,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=23,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=24,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=24,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=25,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=25,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=26,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=26,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=27,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=27,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=28,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=28,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=29,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=29,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=30,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=30,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=31,facing=up,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 270
+  },
+  "channel=31,facing=up,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 270
+  },
+  "channel=0,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=0,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=1,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=1,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=2,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=2,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=3,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=3,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=4,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=4,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=5,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=5,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=6,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=6,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=7,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=7,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=8,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=8,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=9,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=9,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=10,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=10,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=11,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=11,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=12,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=12,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=13,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=13,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=14,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=14,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=15,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=15,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=16,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=16,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=17,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=17,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=18,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=18,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=19,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=19,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=20,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=20,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=21,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=21,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=22,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=22,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=23,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=23,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=24,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=24,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=25,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=25,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=26,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=26,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=27,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=27,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=28,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=28,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=29,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=29,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=30,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=30,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  },
+  "channel=31,facing=down,lit=false": {
+   "model": "mcautomation:block/sensor/photo_sensor_off",
+   "x": 90
+  },
+  "channel=31,facing=down,lit=true": {
+   "model": "mcautomation:block/sensor/photo_sensor_on",
+   "x": 90
+  }
+ }
+}

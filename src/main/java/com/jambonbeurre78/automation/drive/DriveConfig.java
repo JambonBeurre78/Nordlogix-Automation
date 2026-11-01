@@ -24,6 +24,16 @@ public final class DriveConfig {
     /** Side of the drive its motor is on (a Direction's ordinal), -1 = any side. */
     public int motorSide = -1;
 
+    // ---- servo (position mode, 0.33): the drive closes a position loop on an encoder instead of following a speed setpoint
+    public static final int MODE_SPEED = 0, MODE_POSITION = 1;
+    public static final int MAX_UNITS = 100_000;
+    public int mode = MODE_SPEED;
+    /** Position units per shaft revolution (360 = degrees), the in-position window and the following error limit, in units. */
+    public int unitsPerRev = 360, window = 2, followError = 360;
+    /** Homing: speed (rpm), direction (-1 / +1), the position the home switch has (units), the digital input channel (sensor I0..I31, -1 = none:
+     *  homing just sets the position), and the time to find the switch (ticks). */
+    public int homeRpm = 30, homeDir = -1, homeOffset = 0, homeChannel = -1, homeTimeout = 1200;
+
     public DriveConfig() {
         for (int i = 0; i < PRESETS; i++) presets[i] = Math.round(MAX_RPM * i / 15f);
     }
@@ -48,6 +58,15 @@ public final class DriveConfig {
         source = Math.max(SRC_PRESET_BITS, Math.min(SRC_REDSTONE, source));
         brake = Math.max(BRAKE_NONE, Math.min(BRAKE_REGEN, brake));
         motorSide = Math.max(-1, Math.min(5, motorSide));
+        mode = Math.max(MODE_SPEED, Math.min(MODE_POSITION, mode));
+        unitsPerRev = Math.max(1, Math.min(MAX_UNITS, unitsPerRev));
+        window = Math.max(0, Math.min(MAX_UNITS, window));
+        followError = Math.max(1, Math.min(MAX_UNITS, followError));
+        homeRpm = Math.max(1, Math.min(MAX_RPM, homeRpm));
+        homeDir = homeDir < 0 ? -1 : 1;
+        homeOffset = Math.max(-MAX_UNITS, Math.min(MAX_UNITS, homeOffset));
+        homeChannel = Math.max(-1, Math.min(31, homeChannel));
+        homeTimeout = Math.max(20, Math.min(72_000, homeTimeout));
     }
 
     public CompoundTag save() {
@@ -62,6 +81,15 @@ public final class DriveConfig {
         t.putInt("Src", source);
         t.putInt("Brake", brake);
         t.putInt("Side", motorSide);
+        t.putInt("Mode", mode);
+        t.putInt("Upr", unitsPerRev);
+        t.putInt("Win", window);
+        t.putInt("FErr", followError);
+        t.putInt("HRpm", homeRpm);
+        t.putInt("HDir", homeDir);
+        t.putInt("HOff", homeOffset);
+        t.putInt("HCh", homeChannel);
+        t.putInt("HTime", homeTimeout);
         return t;
     }
 
@@ -78,6 +106,15 @@ public final class DriveConfig {
         source = t.contains("Src") ? t.getInt("Src") : d.source;
         brake = t.contains("Brake") ? t.getInt("Brake") : d.brake;
         motorSide = t.contains("Side") ? t.getInt("Side") : d.motorSide;
+        mode = t.contains("Mode") ? t.getInt("Mode") : d.mode;
+        unitsPerRev = t.contains("Upr") ? t.getInt("Upr") : d.unitsPerRev;
+        window = t.contains("Win") ? t.getInt("Win") : d.window;
+        followError = t.contains("FErr") ? t.getInt("FErr") : d.followError;
+        homeRpm = t.contains("HRpm") ? t.getInt("HRpm") : d.homeRpm;
+        homeDir = t.contains("HDir") ? t.getInt("HDir") : d.homeDir;
+        homeOffset = t.contains("HOff") ? t.getInt("HOff") : d.homeOffset;
+        homeChannel = t.contains("HCh") ? t.getInt("HCh") : d.homeChannel;
+        homeTimeout = t.contains("HTime") ? t.getInt("HTime") : d.homeTimeout;
         clamp();
     }
 

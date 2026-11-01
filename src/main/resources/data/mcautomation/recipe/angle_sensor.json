@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "K": {
+   "item": "minecraft:compass"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "pattern": [
+  " K ",
+  "IRI"
+ ],
+ "result": {
+  "id": "mcautomation:angle_sensor",
+  "count": 1
+ }
+}

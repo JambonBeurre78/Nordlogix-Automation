@@ -46,7 +46,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10, V_SENSORS = 11, V_SERVOS = 12;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
@@ -71,7 +71,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private int fileScroll, selFile = -1;
     private List<String> programs = List.of();
     // text editing
-    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7, E_DRIVE = 8, E_ROBOT = 9;
+    private static final int E_TITLE = 1, E_TAG = 2, E_COMMENT = 3, E_SAVENAME = 4, E_PLCNAME = 5, E_PRESET = 6, E_BOX = 7, E_DRIVE = 8, E_ROBOT = 9, E_SENSOR = 10;
     private int editKind, editIndex;
     private final StringBuilder edit = new StringBuilder();
     // per frame
@@ -278,6 +278,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (view == V_HMI) drawHmi(g, b);
         else if (view == V_DRIVES) drawDrives(g, b);
         else if (view == V_ROBOTS) drawRobots(g, b);
+        else if (view == V_SENSORS) drawSensors(g, b);
+        else if (view == V_SERVOS) drawServos(g, b);
         else {
             drawEditor(g, b);
             drawPalette(g, b);
@@ -394,6 +396,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 2, tr("nx.mcautomation.hmi_screens") + " [" + b.online.getList("Hmis", Tag.TAG_COMPOUND).size() + "]", V_HMI, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.drives") + " [" + b.online.getList("Drives", Tag.TAG_COMPOUND).size() + "]", V_DRIVES, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.robots") + " [" + b.online.getList("Robots", Tag.TAG_COMPOUND).size() + "]", V_ROBOTS, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.sensors") + " [" + b.online.getList("Sensors", Tag.TAG_COMPOUND).size() + "]", V_SENSORS, -1, b);
+        y = treeItem(g, y, 2, tr("nx.mcautomation.servos") + " [" + servoCount(b) + "]", V_SERVOS, -1, b);
         y = treeItem(g, y, 1, tr("nx.mcautomation.files"), V_FILES, -1, b);
         // accessible devices on the bus
         y += 4;
@@ -492,6 +496,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_HMI -> tr("nx.mcautomation.hmi_screens");
             case V_DRIVES -> tr("nx.mcautomation.drives");
             case V_ROBOTS -> tr("nx.mcautomation.robots");
+            case V_SENSORS -> tr("nx.mcautomation.sensors");
+            case V_SERVOS -> tr("nx.mcautomation.servos");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -605,6 +611,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         else if (id == 4) driveSet(c -> c.accelTicks = parseInt(t, c.accelTicks));
         else if (id == 5) driveSet(c -> c.decelTicks = parseInt(t, c.decelTicks));
         else if (id >= 10 && id < 26) driveSet(c -> c.presets[id - 10] = parseInt(t, c.presets[id - 10]));
+        else if (id == 40) driveSet(c -> c.unitsPerRev = parseInt(t, c.unitsPerRev));
+        else if (id == 41) driveSet(c -> c.window = parseInt(t, c.window));
+        else if (id == 42) driveSet(c -> c.followError = parseInt(t, c.followError));
+        else if (id == 43) driveSet(c -> c.homeChannel = t.isBlank() ? -1 : parseInt(t, c.homeChannel));
+        else if (id == 45) driveSet(c -> c.homeRpm = parseInt(t, c.homeRpm));
+        else if (id == 46) driveSet(c -> c.homeOffset = parseInt(t, c.homeOffset));
+        else if (id == 47) driveSet(c -> c.homeTimeout = parseInt(t, c.homeTimeout));
+        else if (id == 50) servoTarget = parseInt(t, servoTarget);
         else if (id == 30) driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RPM, parseInt(t, 0));
         else if (id == 31) driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_PRESET, parseInt(t, 0));
     }
@@ -710,6 +724,266 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     + ", %IW" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " " + tr("nx.mcautomation.drive.w.current"), lx, py + 9, TEXT, false);
             button(g, x0 + 250, py - 1, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.DRIVE_TAGS, slot, 0, 0, d.getString("N")),
                     List.of(Component.translatable("nx.mcautomation.tip.drive_tags")));
+        }
+    }
+
+
+    // ---- servos (VF-2 drives in position mode): one page per drive, the motion keypad and the PLC words
+    private int servoTarget = 90;
+
+    private static int servoCount(LaptopBlockEntity b) {
+        int n = 0;
+        ListTag l = b.online.getList("Drives", Tag.TAG_COMPOUND);
+        for (int i = 0; i < l.size(); i++) if (l.getCompound(i).getBoolean("Servo")) n++;
+        return n;
+    }
+
+    private void drawServos(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0, x1 = PAL_X1, y0 = PANE_Y0, y1 = INSP_Y1;
+        panel(g, x0, y0, x1, y1, tr("nx.mcautomation.project") + " > " + tr("nx.mcautomation.servos"));
+        ListTag drives = b.online.getList("Drives", Tag.TAG_COMPOUND);
+        int y = y0 + 12;
+        if (drives.isEmpty()) {
+            int ly = y + 4;
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_drive"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        driveSel = Math.max(0, Math.min(driveSel, drives.size() - 1));
+        int cx = x0 + 3;
+        for (int i = 0; i < drives.size(); i++) {
+            CompoundTag d = drives.getCompound(i);
+            String n = d.getString("N") + (d.getBoolean("Servo") ? " *" : "");
+            int w = font.width(n) + 8;
+            boolean on = i == driveSel;
+            fill(g, cx, y, cx + w, y + 11, on ? SEL : WHITE);
+            frame(g, cx, y, cx + w, y + 11, on ? FALSE_C : EDGE);
+            text(g, n, cx + 4, y + 2, TEXT);
+            final int idx = i;
+            hit(cx, y, cx + w, y + 11, k -> { commitEdit(); driveSel = idx; }, null, List.of(Component.translatable("nx.mcautomation.tip.drive_select")));
+            cx += w + 3;
+        }
+        CompoundTag d = drives.getCompound(driveSel);
+        var c = new com.jambonbeurre78.automation.drive.DriveConfig();
+        c.load(d.getCompound("Cfg"));
+        boolean servo = c.mode == com.jambonbeurre78.automation.drive.DriveConfig.MODE_POSITION;
+        int lx = x0 + 6, fx = x0 + 84, fw = 70;
+        y += 15;
+        small(g, tr("nx.mcautomation.servo.p.mode"), lx, y + 1, TEXT, false);
+        dfield(g, fx, y, fw, 60, tr("nx.mcautomation.servo.mode." + c.mode), "", dd -> driveSet(q -> q.mode = Math.floorMod(q.mode + dd, 2)), "nx.mcautomation.tip.servo_mode");
+        if (!servo) {
+            int ly = y + 16;
+            for (var line : font.split(Component.translatable("nx.mcautomation.servo.help"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        int st = d.getInt("Status");
+        int code = st >> 8 & 0xFF;
+        String state = code != 0 ? tr("nx.mcautomation.servo.fault." + code) : (st & 128) != 0 ? tr("nx.mcautomation.servo.state.homing")
+                : (st & 2) != 0 ? tr("nx.mcautomation.servo.state.moving") : (st & 4) != 0 ? tr("nx.mcautomation.servo.state.in_position")
+                : (st & 1) != 0 ? tr("nx.mcautomation.servo.state.ready") : tr("nx.mcautomation.servo.state.off");
+        text(g, state + ((st & 16) != 0 ? "  " + tr("nx.mcautomation.servo.state.homed") : ""), fx + fw + 10, y + 1, code != 0 ? RED : (st & 2) != 0 ? 0xFF108838 : TEXT);
+        small(g, tr("nx.mcautomation.servo.position") + " " + String.format(java.util.Locale.ROOT, "%.1f", d.getDouble("Pos")) + " / " + String.format(java.util.Locale.ROOT, "%.0f", d.getDouble("Goal"))
+                + "   " + d.getInt("Speed") + " rpm   " + (d.getBoolean("Enc") ? tr("nx.mcautomation.servo.encoder_ok") : tr("nx.mcautomation.servo.encoder_none")), lx, y + 15, GREY, false);
+        int ry = y + 28;
+        String[] labels = {"address", "units", "window", "ferr", "max", "accel", "decel", "hch", "hdir", "hrpm", "hoff", "htime"};
+        for (int i = 0; i < labels.length; i++) small(g, tr("nx.mcautomation.servo.p." + labels[i]), lx, ry + 11 * i + 1, TEXT, false);
+        dfield(g, fx, ry, fw, 1, c.address == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.address), String.valueOf(c.address), null, "nx.mcautomation.tip.drive_address");
+        dfield(g, fx, ry + 11, fw, 40, c.unitsPerRev + " /rev", String.valueOf(c.unitsPerRev), null, "nx.mcautomation.tip.servo_units");
+        dfield(g, fx, ry + 22, fw, 41, "+-" + c.window, String.valueOf(c.window), null, "nx.mcautomation.tip.servo_window");
+        dfield(g, fx, ry + 33, fw, 42, String.valueOf(c.followError), String.valueOf(c.followError), null, "nx.mcautomation.tip.servo_ferr");
+        dfield(g, fx, ry + 44, fw, 3, c.maxRpm + " rpm", String.valueOf(c.maxRpm), null, "nx.mcautomation.tip.drive_max");
+        dfield(g, fx, ry + 55, fw, 4, c.accelTicks + " t", String.valueOf(c.accelTicks), null, "nx.mcautomation.tip.drive_ramp");
+        dfield(g, fx, ry + 66, fw, 5, c.decelTicks + " t", String.valueOf(c.decelTicks), null, "nx.mcautomation.tip.drive_ramp");
+        dfield(g, fx, ry + 77, fw, 43, c.homeChannel < 0 ? tr("nx.mcautomation.servo.none") : "I" + c.homeChannel, c.homeChannel < 0 ? "" : String.valueOf(c.homeChannel), null, "nx.mcautomation.tip.servo_hch");
+        dfield(g, fx, ry + 88, fw, 44, c.homeDir < 0 ? "-" : "+", "", dd -> driveSet(q -> q.homeDir = -q.homeDir), "nx.mcautomation.tip.servo_hdir");
+        dfield(g, fx, ry + 99, fw, 45, c.homeRpm + " rpm", String.valueOf(c.homeRpm), null, "nx.mcautomation.tip.servo_hrpm");
+        dfield(g, fx, ry + 110, fw, 46, String.valueOf(c.homeOffset), String.valueOf(c.homeOffset), null, "nx.mcautomation.tip.servo_hoff");
+        dfield(g, fx, ry + 121, fw, 47, c.homeTimeout + " t", String.valueOf(c.homeTimeout), null, "nx.mcautomation.tip.servo_htime");
+        // right column: motion keypad
+        int kx = x0 + 176, ky = ry;
+        small(g, tr("nx.mcautomation.servo.keypad"), kx, ky - 1, GREY, false);
+        int bx = kx;
+        bx = button(g, bx, ky + 9, tr(d.getBoolean("KRun") ? "nx.mcautomation.servo.power_off" : "nx.mcautomation.servo.power_on"), true, d.getBoolean("KRun"),
+                () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RUN, d.getBoolean("KRun") ? 0 : 1), List.of(Component.translatable("nx.mcautomation.tip.servo_power")));
+        button(g, bx, ky + 9, tr("nx.mcautomation.drive.reset"), true, false, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_RESET, 0), null);
+        small(g, tr("nx.mcautomation.servo.target"), kx, ky + 28, TEXT, false);
+        dfield(g, kx + 40, ky + 27, 44, 50, String.valueOf(servoTarget), String.valueOf(servoTarget), null, "nx.mcautomation.tip.servo_target");
+        bx = kx;
+        bx = button(g, bx, ky + 41, tr("nx.mcautomation.servo.go_abs"), true, false, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_MOVE, servoTarget),
+                List.of(Component.translatable("nx.mcautomation.tip.servo_abs")));
+        button(g, bx, ky + 41, tr("nx.mcautomation.servo.go_rel"), true, false, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_MOVE_REL, servoTarget),
+                List.of(Component.translatable("nx.mcautomation.tip.servo_rel")));
+        bx = kx;
+        bx = button(g, bx, ky + 55, tr("nx.mcautomation.servo.home"), true, (st & 16) != 0, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_HOME, 0),
+                List.of(Component.translatable("nx.mcautomation.tip.servo_home")));
+        button(g, bx, ky + 55, tr("nx.mcautomation.servo.stop"), true, false, () -> driveKey(com.jambonbeurre78.automation.drive.DrivePayload.KEY_STOP, 0), null);
+        int slot = d.getInt("Slot");
+        int py = ky + 72;
+        if (slot < 0) {
+            small(g, b.online.getInt("NetSlots") <= 0 ? tr("nx.mcautomation.drive.no_card") : tr("nx.mcautomation.drive.no_slot"), kx, py, ORANGE, false);
+        } else {
+            small(g, "%QW" + com.jambonbeurre78.automation.drive.DriveBus.qwControl(slot) + " " + tr("nx.mcautomation.drive.w.control") + ", %QD"
+                    + com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(slot) + " " + tr("nx.mcautomation.servo.w.setpoint"), kx, py, TEXT, false);
+            small(g, "%IW" + com.jambonbeurre78.automation.drive.DriveBus.iwStatus(slot) + " " + tr("nx.mcautomation.drive.w.status") + ", %IW"
+                    + com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(slot) + " rpm, %ID" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " "
+                    + tr("nx.mcautomation.servo.position"), kx, py + 9, TEXT, false);
+            button(g, kx, py + 20, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.SERVO_TAGS, slot, 0, 0, d.getString("N")),
+                    List.of(Component.translatable("nx.mcautomation.tip.servo_tags")));
+        }
+    }
+
+    // ---- sensors and encoders: one page per sensor
+    private int sensorSel;
+
+    @Nullable
+    private CompoundTag sensorTag(LaptopBlockEntity b) {
+        ListTag l = b.online.getList("Sensors", Tag.TAG_COMPOUND);
+        return l.isEmpty() ? null : l.getCompound(Math.max(0, Math.min(sensorSel, l.size() - 1)));
+    }
+
+    private void sensorSet(java.util.function.Consumer<com.jambonbeurre78.automation.sensor.SensorConfig> f) {
+        LaptopBlockEntity b = be();
+        CompoundTag d = b == null ? null : sensorTag(b);
+        if (d == null) return;
+        var kind = com.jambonbeurre78.automation.sensor.SensorKind.values()[Math.max(0, Math.min(d.getInt("Kind"), com.jambonbeurre78.automation.sensor.SensorKind.values().length - 1))];
+        var c = new com.jambonbeurre78.automation.sensor.SensorConfig();
+        c.load(kind, d.getCompound("Cfg"));
+        f.accept(c);
+        c.clamp(kind);
+        d.put("Cfg", c.save());
+        PacketDistributor.sendToServer(new com.jambonbeurre78.automation.sensor.SensorPayload(BlockPos.of(d.getLong("Pos")),
+                com.jambonbeurre78.automation.sensor.SensorPayload.CONFIG, 0, c.save()));
+    }
+
+    /** Field ids: 0 name, 1 range, 2 invert, 3 limit, 4 low switch, 5 ppr, 6 reverse, 7 device number, 8 compare, 9 servo link, 10 zero angle. */
+    private void sensorCommit(int id, String t) {
+        if (id == 0) sensorSet(c -> c.name = t.trim());
+        else if (id == 3) sensorSet(c -> c.limit = parseInt(t, c.limit));
+        else if (id == 5) sensorSet(c -> c.ppr = parseInt(t, c.ppr));
+        else if (id == 7) sensorSet(c -> c.address = parseInt(t, c.address));
+        else if (id == 8) sensorSet(c -> c.cmp = parseInt(t, c.cmp));
+        else if (id == 9) sensorSet(c -> c.link = parseInt(t, c.link));
+        else if (id == 10) sensorSet(c -> c.zero = parseInt(t, c.zero));
+    }
+
+    private void sfield(GuiGraphics g, int x, int y, int w, int id, String shown, String raw, @Nullable IntConsumer cycle, String tipKey) {
+        if (editKind == E_SENSOR && editIndex == id) {
+            drawEditField(g, x, y - 1, x + w);
+            return;
+        }
+        field(g, x, y, w, shown, TEXT, false, k -> {
+            if (cycle != null) cycle.accept(k == 1 ? -1 : 1);
+            else startEdit(E_SENSOR, id, raw);
+        }, null, List.of(Component.translatable(tipKey)));
+    }
+
+    private void drawSensors(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0, x1 = PAL_X1, y0 = PANE_Y0, y1 = INSP_Y1;
+        panel(g, x0, y0, x1, y1, tr("nx.mcautomation.project") + " > " + tr("nx.mcautomation.sensors"));
+        ListTag list = b.online.getList("Sensors", Tag.TAG_COMPOUND);
+        int y = y0 + 12;
+        if (list.isEmpty()) {
+            int ly = y + 4;
+            for (var line : font.split(Component.translatable("nx.mcautomation.no_sensor"), x1 - x0 - 12)) {
+                g.drawString(font, line, x0 + 6, ly, GREY, false);
+                ly += 10;
+            }
+            return;
+        }
+        sensorSel = Math.max(0, Math.min(sensorSel, list.size() - 1));
+        int bx = x0 + 4;
+        bx = button(g, bx, y, "<", list.size() > 1, false, () -> { commitEdit(); sensorSel = Math.floorMod(sensorSel - 1, list.size()); }, null);
+        bx = button(g, bx, y, ">", list.size() > 1, false, () -> { commitEdit(); sensorSel = Math.floorMod(sensorSel + 1, list.size()); }, null);
+        CompoundTag d = list.getCompound(sensorSel);
+        var kinds = com.jambonbeurre78.automation.sensor.SensorKind.values();
+        var kind = kinds[Math.max(0, Math.min(d.getInt("Kind"), kinds.length - 1))];
+        var c = new com.jambonbeurre78.automation.sensor.SensorConfig();
+        c.load(kind, d.getCompound("Cfg"));
+        text(g, (sensorSel + 1) + "/" + list.size() + "  " + tr("nx.mcautomation.sensor.kind." + kind.id), bx + 4, y + 2, TEXT);
+        y += 15;
+        int ch = d.getInt("Ch");
+        String where = (kind.digital ? "%I" + ch / 8 + "." + ch % 8 : "") + (kind.analog && ch < 8 ? (kind.digital ? "  " : "") + "%IW" + ch : "");
+        boolean on = d.getBoolean("On");
+        String live = (kind.digital ? tr(on ? "nx.mcautomation.sensor.on" : "nx.mcautomation.sensor.off") : "")
+                + (kind.analog ? "  " + String.format(java.util.Locale.ROOT, "%.1f", d.getFloat("Val")) + (kind == com.jambonbeurre78.automation.sensor.SensorKind.LEVEL ? " %"
+                : kind == com.jambonbeurre78.automation.sensor.SensorKind.TEMPERATURE ? " C" : " deg") : "")
+                + (kind.counter ? "  " + tr("nx.mcautomation.sensor.count") + " " + d.getLong("Count") + "  " + d.getInt("Rpm") + " rpm" : "");
+        text(g, live, x0 + 6, y, on ? 0xFF108838 : TEXT);
+        small(g, where + "   " + d.getString("N"), x0 + 6, y + 11, GREY, false);
+        int ry = y + 26, lx = x0 + 6, fx = x0 + 84, fw = 76, row = 0;
+        small(g, tr("nx.mcautomation.sensor.p.name"), lx, ry + 1, TEXT, false);
+        sfield(g, fx, ry, fw, 0, c.name.isEmpty() ? "(" + d.getString("N") + ")" : c.name, c.name, null, "nx.mcautomation.tip.sensor_name");
+        row++;
+        if (kind.maxRange > 1) {
+            small(g, tr("nx.mcautomation.sensor.p.range"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 1, c.range + " " + tr("nx.mcautomation.sensor.blocks"), "", dd -> sensorSet(q -> q.range = Math.floorMod(q.range - 1 + dd, kind.maxRange) + 1), "nx.mcautomation.tip.sensor_range");
+            row++;
+        }
+        if (kind == com.jambonbeurre78.automation.sensor.SensorKind.LEVEL || kind == com.jambonbeurre78.automation.sensor.SensorKind.TEMPERATURE) {
+            small(g, tr("nx.mcautomation.sensor.p.limit"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 3, c.limit + (kind == com.jambonbeurre78.automation.sensor.SensorKind.LEVEL ? " %" : " C"), String.valueOf(c.limit), null, "nx.mcautomation.tip.sensor_limit");
+            row++;
+            small(g, tr("nx.mcautomation.sensor.p.low"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 4, tr(c.low ? "nx.mcautomation.sensor.low" : "nx.mcautomation.sensor.high"), "", dd -> sensorSet(q -> q.low = !q.low), "nx.mcautomation.tip.sensor_low");
+            row++;
+        }
+        if (kind == com.jambonbeurre78.automation.sensor.SensorKind.ROTARY || kind == com.jambonbeurre78.automation.sensor.SensorKind.LINEAR || kind == com.jambonbeurre78.automation.sensor.SensorKind.HALL) {
+            small(g, tr("nx.mcautomation.sensor.p.ppr." + kind.id), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 5, String.valueOf(c.ppr), String.valueOf(c.ppr), null, "nx.mcautomation.tip.sensor_ppr");
+            row++;
+        }
+        if (kind.shaft()) {
+            small(g, tr("nx.mcautomation.sensor.p.reverse"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 6, tr(c.reverse ? "nx.mcautomation.sensor.reversed" : "nx.mcautomation.sensor.forward"), "", dd -> sensorSet(q -> q.reverse = !q.reverse), "nx.mcautomation.tip.sensor_reverse");
+            row++;
+        }
+        if (kind == com.jambonbeurre78.automation.sensor.SensorKind.ANGLE) {
+            small(g, tr("nx.mcautomation.sensor.p.zero"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 10, c.zero + " deg", String.valueOf(c.zero), null, "nx.mcautomation.tip.sensor_zero");
+            row++;
+        }
+        if (kind.digital) {
+            small(g, tr("nx.mcautomation.sensor.p.contact"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 2, tr(c.invert ? "nx.mcautomation.sensor.nc" : "nx.mcautomation.sensor.no"), "", dd -> sensorSet(q -> q.invert = !q.invert), "nx.mcautomation.tip.sensor_contact");
+            row++;
+        }
+        if (kind.counter) {
+            small(g, tr("nx.mcautomation.sensor.p.address"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 7, c.address == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.address), String.valueOf(c.address), null, "nx.mcautomation.tip.sensor_address");
+            row++;
+            small(g, tr("nx.mcautomation.sensor.p.cmp"), lx, ry + 12 * row + 1, TEXT, false);
+            sfield(g, fx, ry + 12 * row, fw, 8, c.cmp == 0 ? tr("nx.mcautomation.servo.none") : String.valueOf(c.cmp), String.valueOf(c.cmp), null, "nx.mcautomation.tip.sensor_cmp");
+            row++;
+            if (kind != com.jambonbeurre78.automation.sensor.SensorKind.HALL) {
+                small(g, tr("nx.mcautomation.sensor.p.link"), lx, ry + 12 * row + 1, TEXT, false);
+                sfield(g, fx, ry + 12 * row, fw, 9, c.link == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.link), String.valueOf(c.link), null, "nx.mcautomation.tip.sensor_link");
+                row++;
+            }
+            int slot = d.getInt("Slot");
+            int py = ry + 12 * row + 6;
+            if (kind != com.jambonbeurre78.automation.sensor.SensorKind.HALL || c.address > 0) {
+                if (slot < 0) {
+                    small(g, b.online.getInt("HscCards") <= 0 ? tr("nx.mcautomation.sensor.no_card") : tr("nx.mcautomation.drive.no_slot"), lx, py, ORANGE, false);
+                } else {
+                    small(g, "%QW" + com.jambonbeurre78.automation.drive.DriveBus.qwControl(slot) + " " + tr("nx.mcautomation.drive.w.control") + ", %QD"
+                            + com.jambonbeurre78.automation.drive.DriveBus.qwSetpoint(slot) + " " + tr("nx.mcautomation.sensor.w.preset"), lx, py, TEXT, false);
+                    small(g, "%IW" + com.jambonbeurre78.automation.drive.DriveBus.iwStatus(slot) + " " + tr("nx.mcautomation.drive.w.status") + ", %IW"
+                            + com.jambonbeurre78.automation.drive.DriveBus.iwSpeed(slot) + " rpm, %ID" + com.jambonbeurre78.automation.drive.DriveBus.iwCurrent(slot) + " "
+                            + tr("nx.mcautomation.sensor.count"), lx, py + 9, TEXT, false);
+                    button(g, lx, py + 20, tr("nx.mcautomation.drive.make_tags"), true, false, () -> send(LaptopBlockEntity.HSC_TAGS, slot, 0, 0, d.getString("N")),
+                            List.of(Component.translatable("nx.mcautomation.tip.sensor_tags")));
+                }
+            }
+            button(g, x0 + 176, ry, tr("nx.mcautomation.sensor.reset_count"), true, false,
+                    () -> PacketDistributor.sendToServer(new com.jambonbeurre78.automation.sensor.SensorPayload(BlockPos.of(d.getLong("Pos")),
+                            com.jambonbeurre78.automation.sensor.SensorPayload.RESET_COUNT, 0, new CompoundTag())), List.of(Component.translatable("nx.mcautomation.tip.sensor_reset")));
+        } else if (kind.digital || kind.analog) {
+            small(g, tr("nx.mcautomation.sensor.wired_help"), lx, ry + 12 * row + 8, GREY, false);
         }
     }
 
@@ -2924,8 +3198,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     // ---- device configuration
-    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30", "6NX7 545-5DA00"};
-    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0, 0xFF3A8FD0};
+    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30", "6NX7 545-5DA00", "6NX7 538-2HC00"};
+    private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0, 0xFF3A8FD0, 0xFFC0407A};
 
     /** Colour / article of a module kind (index = ordinal), safe if a kind is added without its entry. */
     static int modCol(int k) { return k >= 0 && k < MOD_COL.length ? MOD_COL[k] : 0xFF808080; }
@@ -3741,7 +4015,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                     {"DRIVE_CTRL", "drv1(RUN := , REVERSE := FALSE, RESET := FALSE, PRESET := 0, STATUS := %IW8);"},
                     {"ROBOT_CTRL", "rob1(RUN := , RESET := FALSE, PROGRAM := 0, STEP := FALSE, INPUTS := 0, STATUS := %IW8, STEPW := %IW9, HOME := FALSE);"},
                     {"ROBOT_START", "rs1(START := , PROGRAM := 0, CTRL_IN := 0);"}, {"ROBOT_HOME", "rh1(HOME := , CTRL_IN := 0);"},
-                    {"ROBOT_FAULT_RESET", "rr1(RESET := , CTRL_IN := 0);"}, {"ROBOT_DONE", "rd1(STATUS := %IW8);"}},
+                    {"ROBOT_FAULT_RESET", "rr1(RESET := , CTRL_IN := 0);"}, {"ROBOT_DONE", "rd1(STATUS := %IW8);"},
+                    {"HSC_CTRL", "hsc1(ENABLE := TRUE, RESET := FALSE, PRESET := FALSE, INVERT := FALSE, STATUS := %IW8, COUNT := %ID10);"},
+                    {"MC_POWER", "pw1(ENABLE := , CTRL_IN := 0, STATUS := %IW8);"}, {"MC_RESET", "rs2(EXECUTE := , CTRL_IN := 0, STATUS := %IW8);"},
+                    {"MC_MOVEABSOLUTE", "mv1(EXECUTE := , POSITION := 90, OVERRIDE := 0, CTRL_IN := 0, SETPOINT_IN := 0, STATUS := %IW8);"},
+                    {"MC_MOVERELATIVE", "mr1(EXECUTE := , DISTANCE := 45, OVERRIDE := 0, CTRL_IN := 0, SETPOINT_IN := 0, STATUS := %IW8);"},
+                    {"MC_MOVEVELOCITY", "mj1(EXECUTE := , VELOCITY := 60, OVERRIDE := 0, CTRL_IN := 0, SETPOINT_IN := 0, STATUS := %IW8);"},
+                    {"MC_HOME", "mh1(EXECUTE := , CTRL_IN := 0, SETPOINT_IN := 0, STATUS := %IW8);"}, {"MC_STOP", "ms1(EXECUTE := , CTRL_IN := 0, SETPOINT_IN := 0, STATUS := %IW8);"},
+                    {"MC_STATUS", "mst1(STATUS := %IW8);"}},
             {{"AND OR XOR NOT", " AND "}, {"= <> < > <= >=", " >= "}, {"+ - * / MOD **", " MOD "}, {"ABS SQRT", "ABS()"}, {"SIN COS LN EXP", "SIN()"}, {"MIN MAX", "MAX(a, b)"},
                     {"LIMIT", "LIMIT(0, x, 100)"}, {"SEL MUX", "SEL(g, a, b)"}, {"SHL SHR", "SHL(x, 1)"}, {"ROL ROR", "ROL(x, 1)"},
                     {"GT LT chain", "LT(a, b, c)"}, {"NORM_X", "NORM_X(MIN := 0.0, VALUE := x, MAX := 100.0)"}, {"SCALE_X", "SCALE_X(MIN := 0.0, VALUE := x, MAX := 100.0)"},
@@ -3893,6 +4174,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (editKind == E_ROBOT) {
             editKind = 0;
             robotCommit(editIndex, edit.toString());
+            return;
+        }
+        if (editKind == E_SENSOR) {
+            editKind = 0;
+            sensorCommit(editIndex, edit.toString());
             return;
         }
         if (editKind == E_PIN) {

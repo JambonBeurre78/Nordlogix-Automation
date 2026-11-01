@@ -1,0 +1,90 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "body": "mcautomation:block/sensor/body",
+  "head": "mcautomation:block/sensor/linear_encoder_head",
+  "led": "mcautomation:block/sensor/led_off",
+  "particle": "mcautomation:block/sensor/body"
+ },
+ "elements": [
+  {
+   "name": "housing",
+   "from": [
+    4,
+    4,
+    0
+   ],
+   "to": [
+    12,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#head",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#body"
+    },
+    "east": {
+     "texture": "#body"
+    },
+    "west": {
+     "texture": "#body"
+    },
+    "up": {
+     "texture": "#head",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#body"
+    }
+   }
+  },
+  {
+   "name": "led",
+   "from": [
+    7.5,
+    12,
+    12
+   ],
+   "to": [
+    8.5,
+    13,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led"
+    },
+    "south": {
+     "texture": "#led"
+    },
+    "east": {
+     "texture": "#led"
+    },
+    "west": {
+     "texture": "#led"
+    },
+    "up": {
+     "texture": "#led"
+    },
+    "down": {
+     "texture": "#led"
+    }
+   }
+  }
+ ]
+}
