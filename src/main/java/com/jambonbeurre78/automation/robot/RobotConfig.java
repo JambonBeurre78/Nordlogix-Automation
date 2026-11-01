@@ -16,15 +16,30 @@ public final class RobotConfig {
     /** Control: the PLC when the network card reaches it, or only the keypad / pendant. */
     public static final int CTRL_AUTO = 0, CTRL_KEYPAD = 1;
 
-    /** A taught point: a block and the face its inventory is used from (a Direction's ordinal), or GROUND = pick up / drop at that cell. */
-    public record Point(BlockPos pos, int side) {
+    /**
+     * A taught point: a block and the face its inventory is used from (a Direction's ordinal), or GROUND = pick up / drop at that cell.
+     * The tool arrives perpendicular to that face (from above for the top face and the ground, from below for the bottom face, sideways
+     * otherwise); {@code roll} turns the gripper about the tool axis, in degrees (0 = the default orientation of the face; old points have 0).
+     */
+    public record Point(BlockPos pos, int side, int roll) {
+        public Point {
+            roll = Math.floorMod(roll, 360);
+        }
+
+        public Point(BlockPos pos, int side) { this(pos, side, 0); }
+
         public CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("X", pos.getX());
             t.putInt("Y", pos.getY());
             t.putInt("Z", pos.getZ());
             t.putInt("S", side);
+            if (roll != 0) t.putInt("R", roll);
             return t;
+        }
+
+        static Point load(CompoundTag p) {
+            return new Point(new BlockPos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")), p.getInt("S"), p.contains("R") ? p.getInt("R") : 0);
         }
     }
 
@@ -64,8 +79,8 @@ public final class RobotConfig {
         overridePct = clampPct(overridePct);
         control = Math.max(CTRL_AUTO, Math.min(CTRL_KEYPAD, control));
         for (int i = 0; i < POINTS; i++)
-            if (points[i] != null && (points[i].side < 0 || points[i].side > GROUND)) points[i] = new Point(points[i].pos, GROUND);
-        if (home != null && (home.side < 0 || home.side > GROUND)) home = new Point(home.pos, GROUND);
+            if (points[i] != null && (points[i].side < 0 || points[i].side > GROUND)) points[i] = new Point(points[i].pos, GROUND, points[i].roll);
+        if (home != null && (home.side < 0 || home.side > GROUND)) home = new Point(home.pos, GROUND, home.roll);
         program.clamp();
     }
 
@@ -98,10 +113,10 @@ public final class RobotConfig {
         ListTag pts = t.getList("Points", Tag.TAG_COMPOUND);
         for (int i = 0; i < POINTS; i++) {
             CompoundTag p = i < pts.size() ? pts.getCompound(i) : new CompoundTag();
-            points[i] = p.contains("X") ? new Point(new BlockPos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")), p.getInt("S")) : null;
+            points[i] = p.contains("X") ? Point.load(p) : null;
         }
         CompoundTag h = t.getCompound("Home");
-        home = h.contains("X") ? new Point(new BlockPos(h.getInt("X"), h.getInt("Y"), h.getInt("Z")), h.getInt("S")) : null;
+        home = h.contains("X") ? Point.load(h) : null;
         homeDrop = t.getBoolean("HomeDrop");
         program.load(t.getList("Prog", Tag.TAG_COMPOUND));
         clamp();

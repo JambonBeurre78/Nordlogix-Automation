@@ -1016,7 +1016,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (d != null) PacketDistributor.sendToServer(new com.jambonbeurre78.automation.robot.RobotPayload(BlockPos.of(d.getLong("Pos")), kind, a, new CompoundTag()));
     }
 
-    /** Field ids: 0 name, 1 device number, 2 move ticks, 3 speed %; 100 + 10 point + (0 x, 1 y, 2 z); 200 + 4 step + (1 argument, 2 filter, 3 count). */
+    /** Field ids: 0 name, 1 device number, 2 move ticks, 3 speed %; 100 + 10 point + (0 x, 1 y, 2 z); 300 + point = tool roll in degrees; 200 + 4 step + (1 argument, 2 filter, 3 count). */
     private void robotCommit(int id, String t) {
         LaptopBlockEntity b = be();
         CompoundTag d = b == null ? null : robotTag(b);
@@ -1035,7 +1035,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 if (axis == 0) x = parseInt(t, x);
                 else if (axis == 1) y = parseInt(t, y);
                 else z = parseInt(t, z);
-                robotSetPoint(c, pt, new com.jambonbeurre78.automation.robot.RobotConfig.Point(new BlockPos(x, y, z), p.side()));
+                robotSetPoint(c, pt, new com.jambonbeurre78.automation.robot.RobotConfig.Point(new BlockPos(x, y, z), p.side(), p.roll()));
+            });
+        } else if (id >= 300 && id < 310) {
+            int pt = id - 300;
+            robotSet(c -> {
+                var p = robotPoint(c, pt);
+                if (p != null) robotSetPoint(c, pt, new RobotConfig.Point(p.pos(), p.side(), parseInt(t, p.roll())));
             });
         } else if (id >= 200 && id < 264) {
             int st = (id - 200) / 4, f = (id - 200) % 4, pr = robotProg;
@@ -1165,11 +1171,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 rfield(g, x0 + 146, ry, 56, 1000 + i, p == null ? "-" : tr("nx.mcautomation.robot.side." + sides[p.side()]), "",
                         dd -> robotSet(q -> {
                             var pp = robotPoint(q, pi) != null ? robotPoint(q, pi) : new RobotConfig.Point(base, RobotConfig.GROUND);
-                            robotSetPoint(q, pi, new RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7)));
+                            robotSetPoint(q, pi, new RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7), pp.roll()));
                         }), "nx.mcautomation.tip.robot_side");
                 if (p != null) {
                     boolean ok = com.jambonbeurre78.automation.robot.RobotModel.byOrdinal(d.getInt("Model")).inReach(base, p.pos());
-                    int bx2 = button(g, x0 + 206, ry - 1, "x", true, false, () -> robotSet(q -> robotSetPoint(q, pi, null)), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
+                    rfield(g, x0 + 206, ry, 28, 300 + i, p.roll() + "\u00b0", String.valueOf(p.roll()), null, "nx.mcautomation.tip.robot_roll");
+                    int bx1 = button(g, x0 + 236, ry - 1, "<", true, false, () -> robotSet(q -> robotRoll(q, pi, -90)), List.of(Component.translatable("nx.mcautomation.tip.robot_roll")));
+                    bx1 = button(g, bx1 - 1, ry - 1, ">", true, false, () -> robotSet(q -> robotRoll(q, pi, 90)), List.of(Component.translatable("nx.mcautomation.tip.robot_roll")));
+                    int bx2 = button(g, bx1 - 1, ry - 1, "x", true, false, () -> robotSet(q -> robotSetPoint(q, pi, null)), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
                     small(g, (p.pos().getX() - base.getX()) + ", " + (p.pos().getY() - base.getY()) + ", " + (p.pos().getZ() - base.getZ()) + "  "
                             + tr(ok ? "nx.mcautomation.robot.in_reach" : "nx.mcautomation.robot.out_reach"), bx2 + 4, ry + 1, ok ? 0xFF108838 : RED, false);
                 } else if (i == RobotConfig.POINTS) {
@@ -1226,6 +1235,14 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Nullable
     private static RobotConfig.Point robotPoint(RobotConfig c, int i) { return i < RobotConfig.POINTS ? c.points[i] : c.home; }
+
+    /** Turns the tool roll of a point by a step, snapping to a multiple of the step first (a typed 45 goes to 0 / 90). */
+    private static void robotRoll(RobotConfig c, int i, int step) {
+        var p = robotPoint(c, i);
+        if (p == null) return;
+        int r = Math.floorMod(Math.floorDiv(p.roll() + 45, 90) * 90 + step, 360);
+        robotSetPoint(c, i, new RobotConfig.Point(p.pos(), p.side(), r));
+    }
 
     private static void robotSetPoint(RobotConfig c, int i, @Nullable RobotConfig.Point p) {
         if (i < RobotConfig.POINTS) c.points[i] = p;

@@ -210,6 +210,8 @@ public final class Automation {
                 com.jambonbeurre78.automation.robot.RobotPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.sensor.SensorPayload.TYPE, com.jambonbeurre78.automation.sensor.SensorPayload.CODEC,
                 com.jambonbeurre78.automation.sensor.SensorPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.robot.PendantRollPayload.TYPE, com.jambonbeurre78.automation.robot.PendantRollPayload.CODEC,
+                com.jambonbeurre78.automation.robot.PendantRollPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.hmi.HmiPayload.TYPE, com.jambonbeurre78.automation.hmi.HmiPayload.CODEC, com.jambonbeurre78.automation.hmi.HmiPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopProjectPayload.TYPE, com.jambonbeurre78.automation.station.LaptopProjectPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);

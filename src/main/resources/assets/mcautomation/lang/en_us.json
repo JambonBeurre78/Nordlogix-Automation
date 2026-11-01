@@ -864,6 +864,8 @@
   "nx.mcautomation.tip.robot_step": "Runs the program up to the next move, then stops",
   "nx.mcautomation.tip.robot_tags": "Create named tags for the four process words of this robot",
   "nx.mcautomation.tip.robot_point": "Coordinates of the block of this point (click, type, Enter). A pendant teaches them in the world.",
+  "nx.mcautomation.tip.robot_roll": "Tool roll: turns the gripper about its axis, in degrees (0 = the default orientation of the face; type any angle, or use the arrows for steps of 90). The gripper always arrives perpendicular to the face.",
+  "message.mcautomation.pendant.roll": "Tool roll for the next points: %s degrees",
   "nx.mcautomation.tip.robot_side": "Face the inventory is used from, or ground: items are picked up / dropped in that cell. Click: next, right click: previous.",
   "nx.mcautomation.tip.robot_clear": "Forget this point",
   "nx.mcautomation.tip.robot_prog": "Edit this program (the robot runs the program number of the control word)",
