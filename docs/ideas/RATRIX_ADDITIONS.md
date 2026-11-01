@@ -51,3 +51,12 @@ The linear encoder will work similar to create ganty making you able to read how
 The rotary encoder would have the create shaft on one end to read the rotations
 
 To process the signal you need to use a HSC module inside the cabinet and HSC blocks inside the PLC program.
+
+---
+
+# Ideas from Abel Official (Discord, 2026-11-01)
+
+1. Shutter: metal shutter opened by hand / redstone / control panel; status LED on the header box (off = no power, red = closed/locked, yellow = broken/low power, green = open/unlocked).
+2. Gate: 3x3 / 4x4 / 5x5 / 6x6 titanium gate with hydraulics that can break down; hydraulics and cables exposed until covered by (breakable, replaceable) panels; opened only by control panel or redstone. Modules: window (visibility vs durability; with lockdown a shutter drops), lights (spotlights, MK2 colours), locks (more durability, slower), lockdown (alarms, redstone ignored, durability up, extra locks), keycard/button (local open/close, disabled in lockdown), lockdown MK2 (emergency overdrive: opens just enough to let players pass).
+3. Monitor: multiblock screen connected to any machine, shows all its information.
+4. Control panel: adds modules to blocks and gives full control of them (e.g. generator fans).
