@@ -1,4 +1,4 @@
-# Industrial robot arms (0.27; HOME and the graphical sequence in 0.30)
+# Industrial robot arms (0.27; HOME and the graphical sequence in 0.30; RA-12 in 0.31)
 
 A robot arm picks items from an inventory (or the ground) and places them in another inventory within its reach, driven by a program
 and by the PLC. It does what hoppers do badly: take a chosen item (filter by id or tag) and a chosen count from one inventory, put it into
@@ -148,3 +148,16 @@ tree of the laptop; the lessons `/mca demo robot` (7), `robot_sort`, `robot_pall
 The server ticks a robot with a few integer operations; item handlers of the taught points are cached (`BlockCapabilityCache`), inventories are
 only read when a transfer is tried (waiting retries every 10 ticks), nothing scans the world each tick. The renderer draws about 40 boxes with
 the pose stack only (no allocation per frame).
+
+## Models: RA-6 and RA-12 (0.31)
+The reach is a property of the **model** (`RobotModel`), read by the arm animation, the reach checks (fault code 1), the teach pendant, NX Studio (in reach / out of reach)
+and Jade.
+
+| | RA-6 (`robot_arm`) | RA-12 (`robot_arm_large`) |
+|---|---|---|
+| Reach | 3 blocks around the base, 1 down to 3 up | 6 blocks around the base, 2 down to 5 up |
+| Arm | medium | the same arm drawn 2 times bigger |
+| FE per move | `robotMoveFe` (40) | 3 x `robotMoveFe` (120) |
+| Move time | the configured ticks | 1.5 x the configured ticks (slower) |
+
+Same points P1-P8, programs, HOME, NET card slot and control words. Recipe RA-12: 4 iron blocks, 2 copper blocks, a piston, a drive and an RA-6 (`IPI / CRC / IDI`).

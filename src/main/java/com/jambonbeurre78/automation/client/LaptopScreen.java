@@ -894,7 +894,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                             robotSetPoint(q, pi, new RobotConfig.Point(pp.pos(), Math.floorMod(pp.side() + dd, 7)));
                         }), "nx.mcautomation.tip.robot_side");
                 if (p != null) {
-                    boolean ok = RobotConfig.inReach(base, p.pos());
+                    boolean ok = com.jambonbeurre78.automation.robot.RobotModel.byOrdinal(d.getInt("Model")).inReach(base, p.pos());
                     int bx2 = button(g, x0 + 206, ry - 1, "x", true, false, () -> robotSet(q -> robotSetPoint(q, pi, null)), List.of(Component.translatable("nx.mcautomation.tip.robot_clear")));
                     small(g, (p.pos().getX() - base.getX()) + ", " + (p.pos().getY() - base.getY()) + ", " + (p.pos().getZ() - base.getZ()) + "  "
                             + tr(ok ? "nx.mcautomation.robot.in_reach" : "nx.mcautomation.robot.out_reach"), bx2 + 4, ry + 1, ok ? 0xFF108838 : RED, false);
@@ -1226,7 +1226,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 px += 40;
                 for (int i = 1; i <= RobotConfig.POINTS; i++) {
                     var pt = c.point(i);
-                    boolean ok = pt != null && RobotConfig.inReach(base, pt.pos());
+                    boolean ok = pt != null && com.jambonbeurre78.automation.robot.RobotModel.byOrdinal(d.getInt("Model")).inReach(base, pt.pos());
                     String lb = "P" + i;
                     int w = font.width(lb) + 6, fi = i;
                     boolean on = sel.arg == i;

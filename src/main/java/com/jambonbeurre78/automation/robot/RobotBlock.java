@@ -35,13 +35,20 @@ import javax.annotation.Nullable;
 public class RobotBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 16, 15);
 
+    public final RobotModel model;
+
     public RobotBlock(Properties p) {
+        this(p, RobotModel.RA_6);
+    }
+
+    public RobotBlock(Properties p, RobotModel model) {
         super(p);
+        this.model = model;
     }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(RobotBlock::new);
+        return simpleCodec(p -> new RobotBlock(p, model));
     }
 
     @Override

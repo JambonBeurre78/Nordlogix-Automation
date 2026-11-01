@@ -31,7 +31,8 @@ public class RobotRenderer implements BlockEntityRenderer<RobotBlockEntity> {
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(RobotBlockEntity be) {
         var q = be.getBlockPos();
-        return new net.minecraft.world.phys.AABB(q.getX() - 4, q.getY() - 1, q.getZ() - 4, q.getX() + 5, q.getY() + 6, q.getZ() + 5);
+        int r = be.model().reach + 1, up = be.model().above + 1;
+        return new net.minecraft.world.phys.AABB(q.getX() - r, q.getY() - be.model().below, q.getZ() - r, q.getX() + r + 1, q.getY() + up + 3, q.getZ() + r + 1);
     }
 
     @Override
@@ -55,7 +56,8 @@ public class RobotRenderer implements BlockEntityRenderer<RobotBlockEntity> {
             }
         }
         // inverse kinematics in the arm plane (px): wrist above the gripper tip
-        float qh = r * 16f, qv = (h + lift) * 16f + GRIP - SH;
+        float scale = be.model().scale;   // the large robot is the medium arm drawn 2 times bigger: the same maths in its own units
+        float qh = r * 16f / scale, qv = (h + lift) * 16f / scale + GRIP - SH;
         float dist = Math.max(10f, Math.min((float) Math.sqrt(qh * qh + qv * qv), L1 + L2 - 0.4f));
         float a = (float) Math.atan2(qv, qh);
         float c = Math.max(-1f, Math.min(1f, (L1 * L1 + dist * dist - L2 * L2) / (2f * L1 * dist)));
@@ -70,7 +72,7 @@ public class RobotRenderer implements BlockEntityRenderer<RobotBlockEntity> {
         ps.pushPose();
         ps.translate(0.5, 0, 0.5);
         rotY(ps, yaw);
-        ps.scale(1f / 16f, 1f / 16f, 1f / 16f);
+        ps.scale(scale / 16f, scale / 16f, scale / 16f);
         PoseStack.Pose p = ps.last();
         // turret: dark ring, orange column up to the shoulder yoke
         box(vc, p, -6, 8, -6, 6, 9, 6, DARK, light, overlay);

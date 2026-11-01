@@ -873,6 +873,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 c.putString("N", r.cfg.name.isEmpty() ? "ROBOT_" + (i + 1) : r.cfg.name);
                 c.put("Cfg", r.cfg.save());
                 c.putInt("Slot", map.indexOf(r));
+                c.putInt("Model", r.model().ordinal());
                 c.putInt("Status", r.statusWord());
                 c.putInt("Step", r.logic.stepWord());
                 c.putInt("Prog", r.program());

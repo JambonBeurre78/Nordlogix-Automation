@@ -185,7 +185,7 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
             pct = cfg.overridePct;
         }
         keyReset = false;
-        logic.tick(run, reset, step, home, prog, inputs, cfg.program.effective(prog), cfg.moveTicks, pct, env);
+        logic.tick(run, reset, step, home, prog, inputs, cfg.program.effective(prog), model().moveTicks(cfg.moveTicks), pct, env);
         int sig = logic.target * 31 + logic.from + logic.moveTotal * 7 + logic.faultCode() * 131 + (logic.atEnd ? 1 : 0) * 17
                 + (held.isEmpty() ? 0 : held.getCount() * 3 + BuiltInRegistries.ITEM.getId(held.getItem()) * 1009) + (logic.waiting ? 5 : 0);
         if (sig != lastSig) {
@@ -198,18 +198,23 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
         }
     }
 
+    /** The model of the block this is (RA-6 or RA-12). */
+    public RobotModel model() {
+        return getBlockState().getBlock() instanceof RobotBlock b ? b.model : RobotModel.RA_6;
+    }
+
     // ---- the world, as the interpreter sees it
     private final RobotLogic.Env env = new RobotLogic.Env() {
         @Override
         public int check(int n) {
             RobotConfig.Point p = cfg.point(n);
             if (p == null) return RobotLogic.F_NOT_TAUGHT;
-            return RobotConfig.inReach(worldPosition, p.pos()) ? 0 : RobotLogic.F_REACH;
+            return model().inReach(worldPosition, p.pos()) ? 0 : RobotLogic.F_REACH;
         }
 
         @Override
         public boolean takeEnergy() {
-            int fe = Config.robotFe();
+            int fe = Config.robotFe() * model().feFactor;
             if (energy < fe) return false;
             energy -= fe;
             return true;
@@ -308,8 +313,8 @@ public class RobotBlockEntity extends GridBlockEntity implements BusDevice {
     /** The gripper position of point n (1-8, 0 = home): yaw, radius and height above the base's bottom. */
     private float[] polar(int n) {
         RobotConfig.Point p = n == 0 ? null : cfg.point(n);
-        if (n == 0) p = cfg.home != null && RobotConfig.inReach(worldPosition, cfg.home.pos()) ? cfg.home : null;
-        if (p == null) return new float[]{0f, 0f, SHOULDER + 3.3f};
+        if (n == 0) p = cfg.home != null && model().inReach(worldPosition, cfg.home.pos()) ? cfg.home : null;
+        if (p == null) return new float[]{0f, 0f, (SHOULDER + 3.3f) * model().scale};
         double x = p.pos().getX() + 0.5 - (worldPosition.getX() + 0.5), z = p.pos().getZ() + 0.5 - (worldPosition.getZ() + 0.5);
         double y = p.pos().getY() - worldPosition.getY() + 0.5;
         if (p.side() == RobotConfig.GROUND) y = p.pos().getY() - worldPosition.getY() + 0.12;

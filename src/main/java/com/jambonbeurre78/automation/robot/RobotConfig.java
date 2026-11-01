@@ -44,8 +44,12 @@ public final class RobotConfig {
 
     /** Reach: within 3 blocks (centre to centre, horizontally) and from 1 below to 3 above the base block; not the base itself. */
     public static boolean inReach(BlockPos base, BlockPos p) {
-        int dx = p.getX() - base.getX(), dz = p.getZ() - base.getZ(), dy = p.getY() - base.getY();
-        return dx * dx + dz * dz <= 9 && dy >= -1 && dy <= 3 && !(dx == 0 && dz == 0 && dy <= 0);
+        return RobotModel.RA_6.inReach(base, p);
+    }
+
+    /** The same for a robot model (RA-12 reaches 6 blocks, 2 down to 5 up). */
+    public static boolean inReach(RobotModel model, BlockPos base, BlockPos p) {
+        return model.inReach(base, p);
     }
 
     public static int clampTicks(int v) { return Math.max(4, Math.min(200, v)); }

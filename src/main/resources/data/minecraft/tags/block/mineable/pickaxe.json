@@ -11,6 +11,7 @@
   "mcautomation:light_controller",
   "mcautomation:drive",
   "mcautomation:brake_resistor",
-  "mcautomation:robot_arm"
+  "mcautomation:robot_arm",
+  "mcautomation:robot_arm_large"
  ]
 }

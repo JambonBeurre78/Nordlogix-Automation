@@ -839,7 +839,7 @@
   "message.mcautomation.robot.named": "Robot named %s",
   "message.mcautomation.pendant.selected": "Pendant linked to %s. Sneak + right click a block face to teach P1.",
   "message.mcautomation.pendant.none": "No robot selected: right click a robot arm with the pendant first.",
-  "message.mcautomation.pendant.reach": "Out of reach of %s (3 blocks around it, 1 down to 3 up): point not stored.",
+  "message.mcautomation.pendant.reach": "Out of reach of %s (%s blocks around it, %s down to %s up): point not stored.",
   "message.mcautomation.pendant.taught": "P%s of %s: inventory at %s, %s, %s (%s face)",
   "message.mcautomation.pendant.taught_ground": "P%s of %s: ground at %s, %s, %s (in front of the %s face)",
   "message.mcautomation.side.down": "down",
@@ -906,7 +906,7 @@
   "nx.mcautomation.robot.w.step": "step",
   "nx.mcautomation.robot.w.held": "items held",
   "nx.mcautomation.robot.setup_help": "Control word: bit 0 run, 1 reset, 4-7 program, 8 step, 12-15 inputs 1-4. Status: 0 ready, 1 running, 2 done, 3 fault, 4 waiting, 5 holding, 8-15 code.",
-  "nx.mcautomation.robot.points_help": "Taught points (a teach pendant stores them in the world). Reach: 3 blocks around the base, 1 down to 3 up.",
+  "nx.mcautomation.robot.points_help": "Taught points (a teach pendant stores them in the world). Reach: RA-6 3 blocks around the base, 1 down to 3 up; RA-12 6 blocks, 2 down to 5 up.",
   "nx.mcautomation.robot.side.down": "Down",
   "nx.mcautomation.robot.side.up": "Up",
   "nx.mcautomation.robot.side.north": "North",
@@ -1237,5 +1237,10 @@
   "nx.mcautomation.tip.tag_retain": "Retain: the value survives RUN cold (M bits and MW words only)",
   "nx.mcautomation.tip.tag_filter": "Click and type to filter by name, address, type or comment (Ctrl+F)",
   "nx.mcautomation.tip.tag_sort": "Click: sort by this column (again: reverse)",
-  "ui.mcautomation.pick.type": "%s is %s (%s): its data type does not fit here"
+  "ui.mcautomation.pick.type": "%s is %s (%s): its data type does not fit here",
+  "block.mcautomation.robot_arm_large": "Nordlogix RA-12 Large Industrial Robot Arm",
+  "tip.mcautomation.robot_arm_large.what": "Large industrial robot arm: the RA-6 scaled up. Reaches 6 blocks around the base (2 down to 5 up) with the same taught points P1-P8, programs and PLC control. Costs 3 times the FE per move and moves 1.5 times slower. Right click: run / stop, sneak: next program. Config: NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_large.power": "Buffer of 20 000 FE (any energy cable); 3 x 40 FE per move at 100 % speed (server config robotMoveFe times 3). No energy, no move.",
+  "tip.mcautomation.robot_arm_large.channels": "Bus device 1-8 on a NET network card (shared with the drives and the other robots): control and override words out, status, step and items held in.",
+  "jade.mcautomation.robot.model": "%s, reach %s blocks"
 }

@@ -100,6 +100,8 @@ Hand-wired control panels idea: Ratrix1234 (Discord).
   off after 1 s); the NX Studio project tree **scrolls** (Drives / Robots / Files fell out of the panel with many blocks, so a hand-placed robot looked missing);
   analog `IW` / `QW` tags can be created by hand; PID with REAL outputs on word addresses and a clearer REAL / INT message. Tests: `couplerFailSafe`,
   `outputModuleFailSafe`, `handPlacedRobotAndDriveAreSeen`.
+  **RA-12 large robot arm**: reach 6 blocks (2 down to 5 up), arm 2 times bigger, 3 times the FE per move, 1.5 times slower; the reach is a per-model property
+  (`RobotModel`) used by the renderer, the checks, the pendant, NX Studio and Jade; the RA-6 is unchanged. Tests: `RobotModelTest`, `largeRobotReachesSixBlocks`.
 - **0.30.0-proto**: robot programs as a **graphical sequence** in NX Studio (Robots > Sequence: a chain of blocks with palette, drag and drop, pickers,
   keyboard entry, live highlight; same data as the step list); **HOME** for robots (a restart always goes through a HOME position, new step `HOME`, control
   bit 9, status bit HOMED, `ROBOT_CTRL` HOME / HOMED, taught with the pendant); LAD/FBD robot boxes `ROBOT_START`, `ROBOT_HOME`, `ROBOT_FAULT_RESET`,

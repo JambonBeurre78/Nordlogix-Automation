@@ -81,10 +81,15 @@ public final class Automation {
             () -> new com.jambonbeurre78.automation.robot.RobotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.5f, 6f)
                     .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredItem<BlockItem> ROBOT_ARM_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM);
+    /** RA-12: the large robot, reach 6 blocks (see RobotModel). */
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> ROBOT_ARM_LARGE = BLOCKS.register("robot_arm_large",
+            () -> new com.jambonbeurre78.automation.robot.RobotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(4f, 7f)
+                    .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), com.jambonbeurre78.automation.robot.RobotModel.RA_12));
+    public static final DeferredItem<BlockItem> ROBOT_ARM_LARGE_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM_LARGE);
     public static final DeferredItem<com.jambonbeurre78.automation.robot.TeachPendantItem> TEACH_PENDANT = ITEMS.register("teach_pendant",
             () -> new com.jambonbeurre78.automation.robot.TeachPendantItem(new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.robot.RobotBlockEntity>> ROBOT_BE =
-            BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get()).build(null));
+            BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get(), ROBOT_ARM_LARGE.get()).build(null));
 
     public static final DeferredBlock<com.jambonbeurre78.automation.demo.DemoPowerBlock> DEMO_POWER = BLOCKS.register("demo_power",
             () -> new com.jambonbeurre78.automation.demo.DemoPowerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.5f).sound(SoundType.METAL)));
@@ -148,6 +153,7 @@ public final class Automation {
                 out.accept(DRIVE_ITEM.get());
                 out.accept(BRAKE_RESISTOR_ITEM.get());
                 out.accept(ROBOT_ARM_ITEM.get());
+                out.accept(ROBOT_ARM_LARGE_ITEM.get());
                 out.accept(TEACH_PENDANT.get());
                 out.accept(DEMO_POWER_ITEM.get());
             }).build());

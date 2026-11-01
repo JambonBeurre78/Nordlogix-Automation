@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "R": {
+   "item": "mcautomation:robot_arm"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  },
+  "C": {
+   "item": "minecraft:copper_block"
+  }
+ },
+ "pattern": [
+  "IPI",
+  "CRC",
+  "IDI"
+ ],
+ "result": {
+  "id": "mcautomation:robot_arm_large",
+  "count": 1
+ }
+}

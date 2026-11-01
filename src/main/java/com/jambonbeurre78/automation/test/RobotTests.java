@@ -447,6 +447,42 @@ public final class RobotTests {
         });
     }
 
+    /** The large RA-12 reaches 6 blocks (2 down to 5 up) where the RA-6 faults, costs 3 times the FE per move and is slower. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void largeRobotReachesSixBlocks(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        level.setBlock(o, Automation.ROBOT_ARM_LARGE.get().defaultBlockState(), Block.UPDATE_ALL);
+        var r = (RobotBlockEntity) level.getBlockEntity(o);
+        var a = chest(level, o.offset(-5, 0, 3));   // 5.8 blocks away
+        var b = chest(level, o.offset(4, 2, 4));    // 5.7 blocks away, 2 up
+        a.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        h.assertTrue(r.model() == com.jambonbeurre78.automation.robot.RobotModel.RA_12, "model");
+        h.assertTrue(!RobotConfig.inReach(o, a.getBlockPos()) && !RobotConfig.inReach(o, b.getBlockPos()), "the RA-6 would not reach");
+        h.runAtTickTime(1, () -> r.energyIn.receiveEnergy(RobotBlockEntity.CAPACITY, false));
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            c.points[0] = new RobotConfig.Point(a.getBlockPos(), UP);
+            c.points[1] = new RobotConfig.Point(b.getBlockPos(), UP);
+            c.moveTicks = 20;
+            program(c, 0, pick(1, "", 0), place(2), end());
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(30, () -> h.assertTrue(count(b, Items.IRON_INGOT) == 0 && r.logic.faultCode() == 0, "a move of the large robot takes 30 ticks, not 20: fault " + r.logic.faultCode()));
+        h.runAtTickTime(250, () -> {
+            h.assertTrue(r.logic.faultCode() == 0, "fault " + r.logic.faultCode());
+            h.assertTrue(count(b, Items.IRON_INGOT) == 5, "chest B has " + count(b, Items.IRON_INGOT));
+            h.assertTrue(r.energy() == RobotBlockEntity.CAPACITY - 2 * 3 * com.jambonbeurre78.automation.Config.robotFe(), "3 times the FE per move: " + r.energy());
+            // a point beyond 6 blocks still faults
+            var c = r.cfg.copy();
+            c.points[2] = new RobotConfig.Point(o.offset(7, 0, 0), UP);
+            r.setConfig(c.save());
+            h.assertTrue(r.model().inReach(o, o.offset(6, 0, 0)) && !r.model().inReach(o, o.offset(7, 0, 0)) && !r.model().inReach(o, o.offset(0, 6, 0)), "limits");
+            h.succeed();
+        });
+    }
+
     /** A robot and a drive placed like a player does (the item used on the floor) join the network, show in NX Studio and the drive finds the motor next to it. */
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void handPlacedRobotAndDriveAreSeen(GameTestHelper h) {

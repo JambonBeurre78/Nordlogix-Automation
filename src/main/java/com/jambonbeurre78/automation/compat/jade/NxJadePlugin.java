@@ -157,6 +157,8 @@ public final class NxJadePlugin implements IWailaPlugin {
             data.putString("HeldName", r.heldName());
             data.putInt("Energy", r.energy());
             data.putBoolean("Net", r.networked());
+            data.putString("Model", r.model().label);
+            data.putInt("Reach", r.model().reach);
         }
     }
 
@@ -172,6 +174,7 @@ public final class NxJadePlugin implements IWailaPlugin {
             if (!d.contains("Status")) return;
             int st = d.getInt("Status"), code = st >> 8 & 0xFF;
             tooltip.add(Component.translatable("jade.mcautomation.robot", d.getString("Name")));
+            tooltip.add(Component.translatable("jade.mcautomation.robot.model", d.getString("Model"), d.getInt("Reach")).withStyle(ChatFormatting.DARK_GRAY));
             if (code != 0) tooltip.add(Component.translatable("nx.mcautomation.robot.fault." + code).withStyle(ChatFormatting.RED));
             else tooltip.add(Component.translatable((st & 4) != 0 ? "nx.mcautomation.robot.state.done" : (st & 16) != 0 ? "nx.mcautomation.robot.state.waiting"
                     : (st & 2) != 0 ? "nx.mcautomation.robot.state.running" : "nx.mcautomation.robot.state.ready").withStyle((st & 2) != 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY));

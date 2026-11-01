@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "mcautomation:block/robot_arm_large"
+  }
+ }
+}

@@ -78,8 +78,8 @@ public class TeachPendantItem extends Item {
         }
         boolean inv = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face) != null;
         RobotConfig.Point p = inv ? new RobotConfig.Point(pos, face.get3DDataValue()) : new RobotConfig.Point(pos.relative(face), RobotConfig.GROUND);
-        if (!RobotConfig.inReach(r.getBlockPos(), p.pos())) {
-            player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.reach", r.displayName()));
+        if (!r.model().inReach(r.getBlockPos(), p.pos())) {
+            player.sendSystemMessage(Component.translatable("message.mcautomation.pendant.reach", r.displayName(), r.model().reach, r.model().below, r.model().above));
             return InteractionResult.CONSUME;
         }
         CompoundTag t = data(stack);

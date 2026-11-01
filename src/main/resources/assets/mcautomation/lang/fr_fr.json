@@ -839,7 +839,7 @@
   "message.mcautomation.robot.named": "Robot nommé %s",
   "message.mcautomation.pendant.selected": "Console liée à %s. Sneak + clic droit sur une face de bloc pour apprendre P1.",
   "message.mcautomation.pendant.none": "Aucun robot sélectionné : fais d'abord un clic droit sur un bras robot avec la console.",
-  "message.mcautomation.pendant.reach": "Hors de portée de %s (3 blocs autour, de 1 en dessous à 3 au-dessus) : point non enregistré.",
+  "message.mcautomation.pendant.reach": "Hors de portée de %s (%s blocs autour, de %s en dessous à %s au-dessus) : point non enregistré.",
   "message.mcautomation.pendant.taught": "P%s de %s : inventaire en %s, %s, %s (face %s)",
   "message.mcautomation.pendant.taught_ground": "P%s de %s : sol en %s, %s, %s (devant la face %s)",
   "message.mcautomation.side.down": "du dessous",
@@ -906,7 +906,7 @@
   "nx.mcautomation.robot.w.step": "étape",
   "nx.mcautomation.robot.w.held": "objets tenus",
   "nx.mcautomation.robot.setup_help": "Mot de commande : bit 0 marche, 1 reset, 4-7 programme, 8 pas, 12-15 entrées 1-4. État : 0 prêt, 1 marche, 2 fini, 3 défaut, 4 attente, 5 tient, 8-15 code.",
-  "nx.mcautomation.robot.points_help": "Points appris (une console les enregistre dans le monde). Portée : 3 blocs autour du socle, de 1 en dessous à 3 au-dessus.",
+  "nx.mcautomation.robot.points_help": "Points appris (une console les enregistre dans le monde). Portée : RA-6 3 blocs autour du socle, de 1 en dessous à 3 au-dessus ; RA-12 6 blocs, de 2 en dessous à 5 au-dessus.",
   "nx.mcautomation.robot.side.down": "Dessous",
   "nx.mcautomation.robot.side.up": "Dessus",
   "nx.mcautomation.robot.side.north": "Nord",
@@ -1237,5 +1237,10 @@
   "nx.mcautomation.tip.tag_retain": "Rémanent : la valeur survit à RUN à froid (bits M et mots MW seulement)",
   "nx.mcautomation.tip.tag_filter": "Clic puis saisie : filtre par nom, adresse, type ou commentaire (Ctrl+F)",
   "nx.mcautomation.tip.tag_sort": "Clic : trier sur cette colonne (encore : inverser)",
-  "ui.mcautomation.pick.type": "%s est %s (%s) : son type de données ne convient pas ici"
+  "ui.mcautomation.pick.type": "%s est %s (%s) : son type de données ne convient pas ici",
+  "block.mcautomation.robot_arm_large": "Bras robot industriel Nordlogix RA-12 (grand)",
+  "tip.mcautomation.robot_arm_large.what": "Grand bras robot industriel : le RA-6 en plus grand. Portée de 6 blocs autour du socle (de 2 en dessous à 5 au-dessus), mêmes points P1-P8, mêmes programmes et même commande par automate. Coûte 3 fois plus de FE par mouvement et va 1,5 fois plus lentement. Clic droit : marche / arrêt, accroupi : programme suivant. Config : NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_large.power": "Tampon de 20 000 FE (n'importe quel câble d'énergie) ; 3 x 40 FE par mouvement à 100 % de vitesse (config serveur robotMoveFe fois 3). Sans énergie, pas de mouvement.",
+  "tip.mcautomation.robot_arm_large.channels": "Appareil de bus 1-8 sur une carte réseau NET (partagée avec les variateurs et les autres robots) : mots de commande et de vitesse en sortie, état, pas et objets tenus en entrée.",
+  "jade.mcautomation.robot.model": "%s, portée %s blocs"
 }
