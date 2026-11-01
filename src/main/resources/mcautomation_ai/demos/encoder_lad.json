@@ -1,0 +1,195 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_CountReset",
+      "address": "%M0.2",
+      "comment": "HMI: count to 0"
+    },
+    {
+      "name": "HMI_Preset",
+      "address": "%M0.3",
+      "comment": "HMI: load 1000"
+    },
+    {
+      "name": "Drv_Running",
+      "address": "%M1.0",
+      "comment": "drive running"
+    },
+    {
+      "name": "Cmp_Hit",
+      "address": "%M1.1",
+      "comment": "count >= compare"
+    },
+    {
+      "name": "Counting_Up",
+      "address": "%M1.2",
+      "comment": "counting up"
+    },
+    {
+      "name": "Angle_Raw",
+      "address": "%IW0",
+      "comment": "angle sensor, degrees"
+    },
+    {
+      "name": "HMI_Speed",
+      "address": "%MW0",
+      "comment": "speed preset 0..15 (HMI)"
+    },
+    {
+      "name": "Count",
+      "address": "%MW1",
+      "comment": "encoder count"
+    },
+    {
+      "name": "Rpm",
+      "address": "%MW2",
+      "comment": "shaft speed, rpm"
+    },
+    {
+      "name": "Revs",
+      "address": "%MW3",
+      "comment": "revolutions"
+    },
+    {
+      "name": "Angle",
+      "address": "%MW4",
+      "comment": "shaft angle, degrees"
+    },
+    {
+      "name": "Run",
+      "address": "%M2.0",
+      "comment": "run command (latched)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls ENCODER",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "ENCODER"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "ENCODER",
+      "networks": [
+        {
+          "title": "First scan: speed preset 6",
+          "lang": "LAD",
+          "a": [],
+          "cond": "FIRST_SCAN()",
+          "out": {
+            "op": "BOX",
+            "code": "\"HMI_Speed\" := MOVE(IN := 6.0);"
+          },
+          "n": 1
+        },
+        {
+          "title": "Run latch: Start sets, Stop clears",
+          "lang": "LAD",
+          "a": [
+            "HMI_Start",
+            "/HMI_Stop"
+          ],
+          "b": [
+            "Run",
+            "/HMI_Stop"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Run"
+          },
+          "n": 2
+        },
+        {
+          "title": "Drive control word",
+          "lang": "LAD",
+          "a": [],
+          "comment": "The drive is device 1 on the NET card: %QW8 out, %IW8 in.",
+          "out": {
+            "op": "BOX",
+            "code": "DRIVE_CTRL(RUN := \"Run\", REVERSE := FALSE, RESET := FALSE, PRESET := REAL_TO_INT(\"HMI_Speed\"), STATUS := %IW8, CTRL => %QW8, RUNNING => \"Drv_Running\")"
+          },
+          "n": 3
+        },
+        {
+          "title": "Counter control word",
+          "lang": "LAD",
+          "a": [],
+          "comment": "The encoder is device 2 on the HSC card: control %QW10, preset value %QW11, status %IW11, rpm %IW12, count %ID13.",
+          "out": {
+            "op": "BOX",
+            "code": "HSC_CTRL(ENABLE := TRUE, RESET := \"HMI_CountReset\", PRESET := \"HMI_Preset\", INVERT := FALSE, STATUS := %IW11, COUNT := %ID13, CTRL => %QW10, GE => \"Cmp_Hit\", UP => \"Counting_Up\")"
+          },
+          "n": 4
+        },
+        {
+          "title": "Preset value",
+          "lang": "LAD",
+          "a": [],
+          "comment": "The value a rising PRESET loads into the counter.",
+          "out": {
+            "op": "BOX",
+            "code": "%QW11 := MOVE(IN := 1000);"
+          },
+          "n": 5
+        },
+        {
+          "title": "Count for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Count\" := DINT_TO_REAL(%ID13);"
+          },
+          "n": 6
+        },
+        {
+          "title": "Revolutions",
+          "lang": "LAD",
+          "a": [],
+          "comment": "100 counts per revolution.",
+          "out": {
+            "op": "BOX",
+            "code": "\"Revs\" := DINT_TO_REAL(%ID13) / 100.0;"
+          },
+          "n": 7
+        },
+        {
+          "title": "Speed",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Rpm\" := INT_TO_REAL(%IW12);"
+          },
+          "n": 8
+        },
+        {
+          "title": "Angle",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Angle\" := MOVE(IN := \"Angle_Raw\");"
+          },
+          "n": 9
+        }
+      ]
+    }
+  ]
+}

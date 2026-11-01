@@ -88,7 +88,8 @@ public final class SensorDetect {
             if (ShaftSource.itemOnBelt(level, c)) return true;
             BlockState st = level.getBlockState(c);
             // the thin beam through the middle of the cell
-            AABB beam = new AABB(c).deflate(0.35 * (1 - Math.abs(f.getStepX())), 0.35 * (1 - Math.abs(f.getStepY())), 0.35 * (1 - Math.abs(f.getStepZ())));
+            // (narrow sideways, the full height of the cell: things lying on the ground cross it too)
+            AABB beam = new AABB(c).deflate(0.3 * (1 - Math.abs(f.getStepX())), 0, 0.3 * (1 - Math.abs(f.getStepZ())));
             if (anyEntity(level, beam, e -> true)) return true;
             if (!st.getCollisionShape(level, c).isEmpty() && st.isSolidRender(level, c)) return false;   // the beam ends on a wall
         }
@@ -151,10 +152,13 @@ public final class SensorDetect {
 
     // ---- temperature of an MDG machine (engine TEMP, motor winding), NaN when there is none
     /** Game tests stand in for the MDG machine (NaN = none). */
-    public static java.util.function.ToDoubleFunction<BlockPos> testTemperature;
+    public static final java.util.List<java.util.function.ToDoubleFunction<BlockPos>> TEST_TEMPERATURE = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public static double temperature(Level level, BlockPos target) {
-        if (testTemperature != null) return testTemperature.applyAsDouble(target);
+        for (var f : TEST_TEMPERATURE) {
+            double v = f.applyAsDouble(target);
+            if (!Double.isNaN(v)) return v;
+        }
         if (!level.hasChunkAt(target) || MdgMachines.kind(level, target) == null) return Double.NaN;
         Map<String, Double> m = MdgMachines.read(level, target);
         Double t = m.get("TEMP");

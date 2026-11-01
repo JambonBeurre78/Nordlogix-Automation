@@ -740,6 +740,202 @@ public final class DemoTests {
     }
 
     /** The listing names every lesson in order and every demo text exists. */
+    // ---- lessons 12-14: sensors, encoder, servo
+    private static net.minecraft.world.entity.item.ItemEntity drop(ServerLevel level, BlockPos cell, net.minecraft.world.item.ItemStack stack) {
+        return SensorTests.drop(level, cell, stack);
+    }
+
+    /** The lesson's motor, stood in for by the drive's own speed: the encoder and the Hall sensor read it whatever motor the environment has. */
+    private static boolean[] plant(GameTestHelper h, String n, DriveBlockEntity drive, int mx) {
+        BlockPos m = p(h, n, mx, 0, 2), m2 = p(h, n, mx + 1, 0, 2);
+        boolean[] frozen = new boolean[1];
+        com.jambonbeurre78.automation.sensor.ShaftSource.TEST_RPM.add(pos -> pos.equals(m) || pos.equals(m2) ? (frozen[0] ? 0 : drive.logic.actual) : Double.NaN);
+        return frozen;
+    }
+
+    /** Lesson 12: each sensor lights its bit, its lamp and the HMI; the level is in percent; the beam is counted. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "demo_sensors")
+    public static void demoSensors(GameTestHelper h) {
+        view = "st";
+        runSensors(h);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "demo_sensors_lad")
+    public static void demoSensorsLad(GameTestHelper h) {
+        view = "lad";
+        runSensors(h);
+    }
+
+    private static void runSensors(GameTestHelper h) {
+        String n = "sensors";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var items = new net.minecraft.world.entity.item.ItemEntity[5];
+        h.runAtTickTime(35, () -> {
+            running(h, head);
+            for (int i = 0; i < 6; i++) h.assertFalse(head.plc.out[i], "Q0." + i + " on before anything is in front of a sensor");
+            h.assertTrue(Math.abs(head.plc.mw[0] - 33.3f) < 0.5f, "level of the cauldron " + head.plc.mw[0]);
+            items[0] = drop(level, p(h, n, 3, 0, 3), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+            level.setBlock(p(h, n, 5, 0, 4), Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
+            items[2] = drop(level, p(h, n, 7, 0, 4), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+            items[3] = drop(level, p(h, n, 9, 0, 3), new net.minecraft.world.item.ItemStack(Automation.MAGNET.get()));
+            items[4] = drop(level, p(h, n, 11, 0, 3), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+            level.setBlock(p(h, n, 13, 0, 3), Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(70, () -> {
+            for (int i = 0; i < 6; i++) {
+                h.assertTrue(head.plc.in[i], "I0." + i + " (sensor " + i + ") not on");
+                h.assertTrue(head.plc.out[i], "Q0." + i + " not on");
+                h.assertTrue(lit(h, p(h, n, 18 + i, 1, 2)), "lamp " + i + " not lit");
+            }
+            h.assertTrue(head.plc.mw[0] == 100f && Math.round(head.plc.mw[1]) == 1, "level " + head.plc.mw[0] + " beam count " + head.plc.mw[1]);
+            for (var e : items) if (e != null) e.discard();
+            level.setBlock(p(h, n, 5, 0, 4), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(p(h, n, 13, 0, 3), Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 1), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(100, () -> {
+            for (int i = 0; i < 6; i++) {
+                h.assertFalse(head.plc.out[i], "Q0." + i + " still on");
+                h.assertFalse(lit(h, p(h, n, 18 + i, 1, 2)), "lamp " + i + " still lit");
+            }
+            h.assertTrue(Math.round(head.plc.mw[1]) == 1, "the count stays: " + head.plc.mw[1]);
+            items[1] = drop(level, p(h, n, 7, 0, 3), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        });
+        h.runAtTickTime(125, () -> {
+            h.assertTrue(Math.round(head.plc.mw[1]) == 2, "second crossing counted: " + head.plc.mw[1]);
+            items[1].discard();
+            head.plc.mem[0] = true;   // HMI Reset
+        });
+        h.runAtTickTime(135, () -> {
+            h.assertTrue(Math.round(head.plc.mw[1]) == 0, "reset: " + head.plc.mw[1]);
+            head.plc.mem[0] = false;
+            var hmi = (com.jambonbeurre78.automation.hmi.HmiPanelBlockEntity) level.getBlockEntity(p(h, n, 5, 1, 0));
+            h.assertTrue(hmi != null && hmi.master().layout().cols() == 3 && hmi.grid() != null, "HMI on the network");
+            var ind = (com.jambonbeurre78.automation.sensor.SensorNode) level.getBlockEntity(Lessons.lastSensors[0]);
+            h.assertTrue(ind != null && ind.cfg.range == 2 && ind.cfg.name.equals("Inductive") && ind.grid() != null, "sensors configured and on the network");
+            finish(h, n);
+        });
+    }
+
+    /** Lesson 13: Start turns the shaft; the HSC channel counts, gives rpm and angle; Zero, Load 1000 and the compare bit work; Stop holds the count. */
+    @GameTest(template = "empty", timeoutTicks = 560, batch = "demo_encoder")
+    public static void demoEncoder(GameTestHelper h) {
+        view = "st";
+        runEncoder(h);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 560, batch = "demo_encoder_lad")
+    public static void demoEncoderLad(GameTestHelper h) {
+        view = "lad";
+        runEncoder(h);
+    }
+
+    private static void runEncoder(GameTestHelper h) {
+        String n = "encoder";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var drive = (DriveBlockEntity) level.getBlockEntity(Lessons.lastDrive);
+        var enc = (com.jambonbeurre78.automation.sensor.SensorNode) level.getBlockEntity(Lessons.lastEncoder);
+        var ang = (com.jambonbeurre78.automation.sensor.SensorNode) level.getBlockEntity(Lessons.lastAngle);
+        plant(h, n, drive, 12);
+        h.runAtTickTime(50, () -> {
+            running(h, head);
+            h.assertTrue(drive.networked() && enc != null && enc.networked(), "drive and encoder served by their cards");
+            h.assertTrue(enc.cfg.address == 2 && enc.cfg.ppr == 100 && enc.cfg.cmp == 500 && ang != null, "encoder configured");
+            h.assertTrue(Math.round(head.plc.mw[1]) == 0, "no count before Start: " + head.plc.mw[1]);
+        });
+        pulse(h, head, 0, 54);   // Start
+        h.runAtTickTime(240, () -> {
+            h.assertTrue(drive.logic.actual > 60, "the drive turns the shaft: " + drive.logic.actual);
+            h.assertTrue(head.plc.mw[1] > 300, "count " + head.plc.mw[1]);
+            h.assertTrue(Math.abs(head.plc.mw[2] - drive.logic.actual) < 20, "rpm " + head.plc.mw[2] + " against " + drive.logic.actual);
+            h.assertTrue(head.plc.mw[3] > 3, "turns " + head.plc.mw[3]);
+            h.assertTrue(head.plc.mw[4] >= 0 && head.plc.mw[4] < 360 && Math.abs(ang.analog() - ((ang.shaftCounts() % 360 + 360) % 360)) < 1.1, "angle " + head.plc.mw[4] + " sensor " + ang.analog());
+            h.assertTrue(head.plc.mem[9], "compare lamp: count >= 500");
+            h.assertTrue(head.plc.mem[10], "counting up");
+        });
+        pulse(h, head, 2, 250);   // Zero
+        h.runAtTickTime(258, () -> h.assertTrue(head.plc.mw[1] < 250 && !head.plc.mem[9], "zeroed: " + head.plc.mw[1]));
+        pulse(h, head, 3, 270);   // Load 1000
+        h.runAtTickTime(280, () -> h.assertTrue(head.plc.mw[1] >= 1000 && head.plc.mw[1] < 1400, "preset 1000 loaded: " + head.plc.mw[1]));
+        pulse(h, head, 1, 290);   // Stop
+        h.runAtTickTime(520, () -> {
+            h.assertTrue(drive.logic.actual < 1, "the drive stopped: " + drive.logic.actual);
+            float c = head.plc.mw[1];
+            h.assertTrue(Math.abs(head.plc.mw[2]) < 3 && c > 1000, "rpm back to 0, the count holds: " + head.plc.mw[2] + " / " + c);
+            finish(h, n);
+        });
+    }
+
+    /** Lesson 14: Power, Home on the Hall sensor, then 90 / 180 / 270 / 0 degrees from the HMI with no overshoot beyond the window; a seized shaft is a following error, Reset clears it. */
+    @GameTest(template = "empty", timeoutTicks = 1800, batch = "demo_servo")
+    public static void demoServo(GameTestHelper h) {
+        view = "st";
+        runServo(h);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1800, batch = "demo_servo_lad")
+    public static void demoServoLad(GameTestHelper h) {
+        view = "lad";
+        runServo(h);
+    }
+
+    private static void runServo(GameTestHelper h) {
+        String n = "servo";
+        build(h, n);
+        SectionBlockEntity head = head(h, n);
+        var level = h.getLevel();
+        var drive = (DriveBlockEntity) level.getBlockEntity(Lessons.lastDrive);
+        boolean[] frozen = plant(h, n, drive, 12);
+        double[] over = new double[1];
+        int[] goal = {0};
+        h.runAtTickTime(50, () -> {
+            running(h, head);
+            h.assertTrue(drive.servoMode() && drive.networked() && drive.encoder() != null, "servo mode, on the NET card, encoder found");
+            h.assertTrue(drive.cfg.homeChannel == 0 && drive.cfg.unitsPerRev == 360, "configured");
+            head.plc.mem[0] = true;   // Power
+        });
+        pulse(h, head, 2, 70);   // Home
+        h.runAtTickTime(160, () -> {
+            h.assertTrue(drive.servo.homed && head.plc.mem[12], "homed on the Hall sensor: " + drive.servo.homed + " fault " + drive.servo.fault);
+            h.assertTrue(head.plc.mem[8], "ready");
+            h.assertTrue(Math.abs(head.plc.mw[0]) <= 4, "position after homing " + head.plc.mw[0]);
+        });
+        int[][] moves = {{5, 90}, {6, 180}, {7, 270}, {4, 0}};
+        double[] start = new double[1];
+        for (int i = 0; i < moves.length; i++) {
+            int bit = moves[i][0], deg = moves[i][1], t0 = 170 + i * 250;
+            h.runAtTickTime(t0, () -> {
+                goal[0] = deg;
+                start[0] = drive.servo.position;
+                over[0] = -1000;
+            });
+            pulse(h, head, bit, t0 + 2);
+            for (int t = t0 + 10; t < t0 + 240; t += 2)
+                h.runAtTickTime(t, () -> over[0] = Math.max(over[0], (drive.servo.position - goal[0]) * Math.signum(goal[0] - start[0])));
+            h.runAtTickTime(t0 + 240, () -> {
+                h.assertTrue(head.plc.mem[10], "in position at " + deg + ": position " + drive.servo.position + " fault " + drive.servo.fault + " status " + drive.servo.statusWord());
+                h.assertTrue(Math.abs(head.plc.mw[0] - deg) <= 3, "Pos_Deg " + head.plc.mw[0] + " for " + deg);
+                h.assertTrue(Math.abs(drive.servo.position - deg) <= 3 && !head.plc.mem[11], "arrived at " + deg + ": " + drive.servo.position);
+                h.assertTrue(over[0] <= drive.cfg.window + 1.0, "overshoot " + over[0] + " beyond the window going to " + deg);
+            });
+        }
+        // a seized shaft: following error, then a reset on a healthy shaft
+        h.runAtTickTime(1180, () -> frozen[0] = true);
+        pulse(h, head, 5, 1185);   // go to 90 with a jammed shaft
+        h.runAtTickTime(1250, () -> {
+            h.assertTrue(head.plc.mem[11] && Math.round(head.plc.mw[3]) == 1, "following error: fault " + head.plc.mem[11] + " code " + head.plc.mw[3]);
+            frozen[0] = false;
+        });
+        pulse(h, head, 1, 1260);   // Reset
+        h.runAtTickTime(1280, () -> h.assertTrue(!head.plc.mem[11] && drive.servo.fault == 0, "fault cleared by Reset"));
+        h.runAtTickTime(1310, () -> {
+            finish(h, n);
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void demoListing(GameTestHelper h) {
         var list = Demos.listing();

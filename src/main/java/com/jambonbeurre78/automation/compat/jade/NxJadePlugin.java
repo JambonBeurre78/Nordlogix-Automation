@@ -36,11 +36,13 @@ public final class NxJadePlugin implements IWailaPlugin {
     static final ResourceLocation CABINET_UID = Automation.id("cabinet");
     static final ResourceLocation MODULE_UID = Automation.id("module");
     static final ResourceLocation ROBOT_UID = Automation.id("robot");
+    static final ResourceLocation SENSOR_UID = Automation.id("sensor");
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(ModuleData.INSTANCE, ModuleNode.class);
         registration.registerBlockDataProvider(RobotData.INSTANCE, RobotBlockEntity.class);
+        registration.registerBlockDataProvider(SensorData.INSTANCE, com.jambonbeurre78.automation.sensor.SensorNode.class);
     }
 
     @Override
@@ -51,6 +53,7 @@ public final class NxJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(Module.INSTANCE, MotorTerminalBlock.class);
         registration.registerBlockComponent(Module.INSTANCE, LightControllerBlock.class);
         registration.registerBlockComponent(Robot.INSTANCE, RobotBlock.class);
+        registration.registerBlockComponent(Sensor.INSTANCE, com.jambonbeurre78.automation.sensor.SensorBlock.class);
     }
 
     /** What a cabinet shows, from its head section (either half of any section of the cabinet). */
@@ -183,6 +186,51 @@ public final class NxJadePlugin implements IWailaPlugin {
             tooltip.add(d.getInt("Held") > 0 ? Component.translatable("jade.mcautomation.robot.holding", d.getInt("Held"), d.getString("HeldName"))
                     : Component.translatable("nx.mcautomation.robot.empty"));
             tooltip.add(Component.translatable("jade.mcautomation.robot.energy", d.getInt("Energy")).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    /** Server side: what a sensor or encoder reads. */
+    enum SensorData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public ResourceLocation getUid() { return SENSOR_UID; }
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof com.jambonbeurre78.automation.sensor.SensorNode s)) return;
+            var k = s.kind();
+            data.putString("Name", s.displayName());
+            data.putInt("Ch", s.channel());
+            data.putBoolean("Dig", k.digital);
+            data.putBoolean("Ana", k.analog);
+            data.putBoolean("Cnt", k.counter);
+            data.putBoolean("On", s.digital());
+            data.putFloat("Val", s.analog());
+            data.putBoolean("Src", s.hasSource());
+            data.putLong("Count", s.hsc.count);
+            data.putInt("Rpm", (int) Math.round(s.rpm()));
+            data.putBoolean("NeedsSrc", k == com.jambonbeurre78.automation.sensor.SensorKind.LEVEL || k == com.jambonbeurre78.automation.sensor.SensorKind.TEMPERATURE);
+        }
+    }
+
+    enum Sensor implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public ResourceLocation getUid() { return SENSOR_UID; }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            var d = accessor.getServerData();
+            if (!d.contains("Name")) return;
+            int ch = d.getInt("Ch");
+            tooltip.add(Component.translatable("jade.mcautomation.sensor", d.getString("Name")));
+            if (d.getBoolean("Dig")) tooltip.add(Component.literal("%I" + ch / 8 + "." + ch % 8 + "  ").append(Component.translatable(d.getBoolean("On")
+                    ? "nx.mcautomation.sensor.on" : "nx.mcautomation.sensor.off")).withStyle(d.getBoolean("On") ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            if (d.getBoolean("Ana")) tooltip.add(d.getBoolean("NeedsSrc") && !d.getBoolean("Src") ? Component.translatable("jade.mcautomation.sensor.nosource").withStyle(ChatFormatting.GRAY)
+                    : Component.translatable("jade.mcautomation.sensor.value", String.format(Locale.ROOT, "%.1f", d.getFloat("Val"))));
+            if (d.getBoolean("Cnt")) tooltip.add(Component.translatable("jade.mcautomation.sensor.count", d.getLong("Count"), d.getInt("Rpm")));
         }
     }
 }

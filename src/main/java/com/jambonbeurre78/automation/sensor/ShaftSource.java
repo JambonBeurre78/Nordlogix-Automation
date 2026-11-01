@@ -17,15 +17,24 @@ import java.util.function.ToDoubleFunction;
 public final class ShaftSource {
     private ShaftSource() {}
 
-    /** Speed (rpm) of the block at a position, NaN = none; replaces the real lookup when set. */
-    public static ToDoubleFunction<BlockPos> testRpm;
+    /** Speed (rpm) of the block at a position, NaN = none: the first hook that knows the position wins, before the real lookup. Several game tests run at once, each hooks its own positions. */
+    public static final java.util.List<ToDoubleFunction<BlockPos>> TEST_RPM = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Extension (blocks) of a linear mover at a position, NaN = none. */
-    public static ToDoubleFunction<BlockPos> testLinear;
+    public static final java.util.List<ToDoubleFunction<BlockPos>> TEST_LINEAR = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private static double hooked(java.util.List<ToDoubleFunction<BlockPos>> hooks, BlockPos pos) {
+        for (var f : hooks) {
+            double v = f.applyAsDouble(pos);
+            if (!Double.isNaN(v)) return v;
+        }
+        return Double.NaN;
+    }
 
     private static boolean create() { return ModList.get().isLoaded("create"); }
 
     public static double rpm(Level level, BlockPos pos) {
-        if (testRpm != null) return testRpm.applyAsDouble(pos);
+        double hook = hooked(TEST_RPM, pos);
+        if (!Double.isNaN(hook)) return hook;
         if (!level.hasChunkAt(pos)) return Double.NaN;
         if (create()) {
             double r = CreateProbe.rpm(level, pos);
@@ -38,14 +47,15 @@ public final class ShaftSource {
 
     /** Absolute extension of a rope pulley / piston in blocks, NaN = none. */
     public static double linear(Level level, BlockPos pos) {
-        if (testLinear != null) return testLinear.applyAsDouble(pos);
+        double hook = hooked(TEST_LINEAR, pos);
+        if (!Double.isNaN(hook)) return hook;
         if (!level.hasChunkAt(pos) || !create()) return Double.NaN;
         return CreateProbe.linear(level, pos);
     }
 
     /** Travel speed (blocks per tick) of a gantry on the shaft at pos, NaN = none. */
     public static double gantry(Level level, BlockPos pos) {
-        if (testLinear != null || !level.hasChunkAt(pos) || !create()) return Double.NaN;
+        if (!level.hasChunkAt(pos) || !create()) return Double.NaN;
         return CreateProbe.gantry(level, pos);
     }
 

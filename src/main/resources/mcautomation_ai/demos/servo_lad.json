@@ -1,0 +1,285 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Home_Switch",
+      "address": "%I0.0",
+      "comment": "Hall sensor: home"
+    },
+    {
+      "name": "HMI_Power",
+      "address": "%M0.0",
+      "comment": "HMI Power (toggle)"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.1",
+      "comment": "HMI fault reset"
+    },
+    {
+      "name": "HMI_Home",
+      "address": "%M0.2",
+      "comment": "HMI Home"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.3",
+      "comment": "HMI Stop"
+    },
+    {
+      "name": "HMI_Go0",
+      "address": "%M0.4",
+      "comment": "HMI: go to 0"
+    },
+    {
+      "name": "HMI_Go1",
+      "address": "%M0.5",
+      "comment": "HMI: go to 90"
+    },
+    {
+      "name": "HMI_Go2",
+      "address": "%M0.6",
+      "comment": "HMI: go to 180"
+    },
+    {
+      "name": "HMI_Go3",
+      "address": "%M0.7",
+      "comment": "HMI: go to 270"
+    },
+    {
+      "name": "Svo_Ready",
+      "address": "%M1.0",
+      "comment": "servo ready"
+    },
+    {
+      "name": "Svo_Moving",
+      "address": "%M1.1",
+      "comment": "servo moving"
+    },
+    {
+      "name": "Svo_InPos",
+      "address": "%M1.2",
+      "comment": "in position"
+    },
+    {
+      "name": "Svo_Fault",
+      "address": "%M1.3",
+      "comment": "servo fault"
+    },
+    {
+      "name": "Svo_Homed",
+      "address": "%M1.4",
+      "comment": "homed"
+    },
+    {
+      "name": "Pos_Deg",
+      "address": "%MW0",
+      "comment": "position, degrees"
+    },
+    {
+      "name": "Speed_Rpm",
+      "address": "%MW1",
+      "comment": "speed, rpm"
+    },
+    {
+      "name": "Target_Deg",
+      "address": "%MW2",
+      "comment": "last target, degrees"
+    },
+    {
+      "name": "Fault_Code",
+      "address": "%MW3",
+      "comment": "servo fault code"
+    },
+    {
+      "name": "Go_Press",
+      "address": "%M2.0",
+      "comment": "a go button is pressed"
+    },
+    {
+      "name": "Go_Pulse",
+      "address": "%M2.1",
+      "comment": "execute pulse"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SERVO",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SERVO"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SERVO",
+      "networks": [
+        {
+          "title": "A go button is pressed",
+          "lang": "LAD",
+          "a": [],
+          "cond": "\"HMI_Go0\" OR \"HMI_Go1\" OR \"HMI_Go2\" OR \"HMI_Go3\"",
+          "out": {
+            "op": "COIL",
+            "operand": "Go_Press"
+          },
+          "n": 1
+        },
+        {
+          "title": "Target 0 degrees",
+          "lang": "LAD",
+          "a": [
+            "HMI_Go0"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "\"Target_Deg\" := MOVE(IN := 0.0);"
+          },
+          "n": 2
+        },
+        {
+          "title": "Target 90 degrees",
+          "lang": "LAD",
+          "a": [
+            "HMI_Go1"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "\"Target_Deg\" := MOVE(IN := 90.0);"
+          },
+          "n": 3
+        },
+        {
+          "title": "Target 180 degrees",
+          "lang": "LAD",
+          "a": [
+            "HMI_Go2"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "\"Target_Deg\" := MOVE(IN := 180.0);"
+          },
+          "n": 4
+        },
+        {
+          "title": "Target 270 degrees",
+          "lang": "LAD",
+          "a": [
+            "HMI_Go3"
+          ],
+          "out": {
+            "op": "BOX",
+            "code": "\"Target_Deg\" := MOVE(IN := 270.0);"
+          },
+          "n": 5
+        },
+        {
+          "title": "Execute pulse",
+          "lang": "LAD",
+          "a": [],
+          "comment": "A move starts on the rising edge of EXECUTE: a short pulse is enough.",
+          "out": {
+            "op": "BOX",
+            "code": "TP(IN := \"Go_Press\", PT := T#150ms, Q => \"Go_Pulse\")"
+          },
+          "n": 6
+        },
+        {
+          "title": "Power",
+          "lang": "LAD",
+          "a": [],
+          "comment": "MC_ blocks (PLCopen style) add their bits to CTRL_IN and pass the set point on.",
+          "out": {
+            "op": "BOX",
+            "code": "MC_POWER(ENABLE := \"HMI_Power\", CTRL_IN := 0, STATUS := %IW8, CTRL => %MW10)"
+          },
+          "n": 7
+        },
+        {
+          "title": "Fault reset",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "MC_RESET(EXECUTE := \"HMI_Reset\", CTRL_IN := %MW10, STATUS := %IW8, CTRL => %MW10)"
+          },
+          "n": 8
+        },
+        {
+          "title": "Home",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "MC_HOME(EXECUTE := \"HMI_Home\", CTRL_IN := %MW10, SETPOINT_IN := 0, STATUS := %IW8, CTRL => %MW10, SETPOINT => %MD11)"
+          },
+          "n": 9
+        },
+        {
+          "title": "Move to the target",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "MC_MOVEABSOLUTE(EXECUTE := \"Go_Pulse\", POSITION := REAL_TO_INT(\"Target_Deg\"), OVERRIDE := 0, CTRL_IN := %MW10, SETPOINT_IN := %MD11, STATUS := %IW8, CTRL => %MW10, SETPOINT => %MD11)"
+          },
+          "n": 10
+        },
+        {
+          "title": "Stop and send the words",
+          "lang": "LAD",
+          "a": [],
+          "comment": "Device 1 on the NET card: control word %QW8, position set point %QD9.",
+          "out": {
+            "op": "BOX",
+            "code": "MC_STOP(EXECUTE := \"HMI_Stop\", CTRL_IN := %MW10, SETPOINT_IN := %MD11, STATUS := %IW8, CTRL => %QW8, SETPOINT => %QD9)"
+          },
+          "n": 11
+        },
+        {
+          "title": "Status",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "MC_STATUS(STATUS := %IW8, READY => \"Svo_Ready\", BUSY => \"Svo_Moving\", DONE => \"Svo_InPos\", ERROR => \"Svo_Fault\", HOMED => \"Svo_Homed\", ERROR_ID => %MW13)"
+          },
+          "n": 12
+        },
+        {
+          "title": "Fault code",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Fault_Code\" := INT_TO_REAL(%MW13);"
+          },
+          "n": 13
+        },
+        {
+          "title": "Position and speed",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Pos_Deg\" := DINT_TO_REAL(%ID10);"
+          },
+          "n": 14
+        },
+        {
+          "title": "Speed",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Speed_Rpm\" := INT_TO_REAL(%IW9);"
+          },
+          "n": 15
+        }
+      ]
+    }
+  ]
+}

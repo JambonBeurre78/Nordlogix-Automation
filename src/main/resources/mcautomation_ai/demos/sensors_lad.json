@@ -1,0 +1,212 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Ind_Det",
+      "address": "%I0.0",
+      "comment": "inductive: metal"
+    },
+    {
+      "name": "Cap_Det",
+      "address": "%I0.1",
+      "comment": "capacitive: anything"
+    },
+    {
+      "name": "Photo_Det",
+      "address": "%I0.2",
+      "comment": "photoelectric beam"
+    },
+    {
+      "name": "Hall_Det",
+      "address": "%I0.3",
+      "comment": "Hall: a magnet"
+    },
+    {
+      "name": "Limit_Det",
+      "address": "%I0.4",
+      "comment": "limit switch"
+    },
+    {
+      "name": "Level_High",
+      "address": "%I0.5",
+      "comment": "level high switch"
+    },
+    {
+      "name": "Lamp_Ind",
+      "address": "%Q0.0",
+      "comment": "lamp: inductive"
+    },
+    {
+      "name": "Lamp_Cap",
+      "address": "%Q0.1",
+      "comment": "lamp: capacitive"
+    },
+    {
+      "name": "Lamp_Photo",
+      "address": "%Q0.2",
+      "comment": "lamp: beam"
+    },
+    {
+      "name": "Lamp_Hall",
+      "address": "%Q0.3",
+      "comment": "lamp: Hall"
+    },
+    {
+      "name": "Lamp_Limit",
+      "address": "%Q0.4",
+      "comment": "lamp: limit switch"
+    },
+    {
+      "name": "Lamp_Level",
+      "address": "%Q0.5",
+      "comment": "lamp: level high"
+    },
+    {
+      "name": "Level_Raw",
+      "address": "%IW5",
+      "comment": "level sensor, percent"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.0",
+      "comment": "HMI: reset the beam coun"
+    },
+    {
+      "name": "Level_Pct",
+      "address": "%MW0",
+      "comment": "level of the cauldron, %"
+    },
+    {
+      "name": "Beam_Count",
+      "address": "%MW1",
+      "comment": "beam crossings counted"
+    },
+    {
+      "name": "Cv",
+      "address": "%MW2",
+      "comment": "beam counter value (INT)"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SENSORS",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SENSORS"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SENSORS",
+      "networks": [
+        {
+          "title": "Inductive sensor lamp",
+          "lang": "LAD",
+          "a": [
+            "Ind_Det"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Ind"
+          },
+          "n": 1
+        },
+        {
+          "title": "Capacitive sensor lamp",
+          "lang": "LAD",
+          "a": [
+            "Cap_Det"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Cap"
+          },
+          "n": 2
+        },
+        {
+          "title": "Photoelectric beam lamp",
+          "lang": "LAD",
+          "a": [
+            "Photo_Det"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Photo"
+          },
+          "n": 3
+        },
+        {
+          "title": "Hall sensor lamp",
+          "lang": "LAD",
+          "a": [
+            "Hall_Det"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Hall"
+          },
+          "n": 4
+        },
+        {
+          "title": "Limit switch lamp",
+          "lang": "LAD",
+          "a": [
+            "Limit_Det"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Limit"
+          },
+          "n": 5
+        },
+        {
+          "title": "Level high lamp",
+          "lang": "LAD",
+          "a": [
+            "Level_High"
+          ],
+          "out": {
+            "op": "COIL",
+            "operand": "Lamp_Level"
+          },
+          "n": 6
+        },
+        {
+          "title": "Level in percent",
+          "lang": "LAD",
+          "a": [],
+          "comment": "The level sensor delivers percent already: no scaling needed.",
+          "out": {
+            "op": "BOX",
+            "code": "\"Level_Pct\" := MOVE(IN := \"Level_Raw\");"
+          },
+          "n": 7
+        },
+        {
+          "title": "Count the beam crossings",
+          "lang": "LAD",
+          "a": [],
+          "comment": "CU counts every rising edge of the beam bit; R clears the count.",
+          "out": {
+            "op": "BOX",
+            "code": "CTU(CU := \"Photo_Det\", R := \"HMI_Reset\", PV := 999, CV => %MW2)"
+          },
+          "n": 8
+        },
+        {
+          "title": "Count for the HMI",
+          "lang": "LAD",
+          "a": [],
+          "out": {
+            "op": "BOX",
+            "code": "\"Beam_Count\" := INT_TO_REAL(%MW2);"
+          },
+          "n": 9
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Home_Switch",
+      "address": "%I0.0",
+      "comment": "Hall sensor: home"
+    },
+    {
+      "name": "HMI_Power",
+      "address": "%M0.0",
+      "comment": "HMI Power (toggle)"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.1",
+      "comment": "HMI fault reset"
+    },
+    {
+      "name": "HMI_Home",
+      "address": "%M0.2",
+      "comment": "HMI Home"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.3",
+      "comment": "HMI Stop"
+    },
+    {
+      "name": "HMI_Go0",
+      "address": "%M0.4",
+      "comment": "HMI: go to 0"
+    },
+    {
+      "name": "HMI_Go1",
+      "address": "%M0.5",
+      "comment": "HMI: go to 90"
+    },
+    {
+      "name": "HMI_Go2",
+      "address": "%M0.6",
+      "comment": "HMI: go to 180"
+    },
+    {
+      "name": "HMI_Go3",
+      "address": "%M0.7",
+      "comment": "HMI: go to 270"
+    },
+    {
+      "name": "Svo_Ready",
+      "address": "%M1.0",
+      "comment": "servo ready"
+    },
+    {
+      "name": "Svo_Moving",
+      "address": "%M1.1",
+      "comment": "servo moving"
+    },
+    {
+      "name": "Svo_InPos",
+      "address": "%M1.2",
+      "comment": "in position"
+    },
+    {
+      "name": "Svo_Fault",
+      "address": "%M1.3",
+      "comment": "servo fault"
+    },
+    {
+      "name": "Svo_Homed",
+      "address": "%M1.4",
+      "comment": "homed"
+    },
+    {
+      "name": "Pos_Deg",
+      "address": "%MW0",
+      "comment": "position, degrees"
+    },
+    {
+      "name": "Speed_Rpm",
+      "address": "%MW1",
+      "comment": "speed, rpm"
+    },
+    {
+      "name": "Target_Deg",
+      "address": "%MW2",
+      "comment": "last target, degrees"
+    },
+    {
+      "name": "Fault_Code",
+      "address": "%MW3",
+      "comment": "servo fault code"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SERVO",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SERVO"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SERVO",
+      "st": "(* LESSON 14 - block SERVO\n   A VF-2 drive in position mode (a servo) turns a motor; a rotary encoder on the shaft closes the position loop. The units are degrees\n   (360 per revolution). The drive is device 1 on the NET card: the control word is %QW8, the position or distance %QD9 out; the status word\n   %IW8, the speed (rpm) %IW9 and the position %ID10 in. A Hall sensor on the shaft is the home switch (input I0.0).\n   The MC_ blocks are PLCopen style: each adds its bits to the control word CTRL_IN of the one before and passes the set point on.\n   HMI: Power, Reset, Home, Stop, and four buttons that move to 0, 90, 180, 270 degrees. *)\nVAR\n  pw : MC_POWER;\n  rs : MC_RESET;\n  hm : MC_HOME;\n  mv : MC_MOVEABSOLUTE;\n  sp : MC_STOP;\n  stt : MC_STATUS;\n  pulse : TP;\n  press : BOOL;\n  target : INT;\nEND_VAR\n\npress := \"HMI_Go0\" OR \"HMI_Go1\" OR \"HMI_Go2\" OR \"HMI_Go3\";\nIF \"HMI_Go0\" THEN\n  target := 0;\nEND_IF\nIF \"HMI_Go1\" THEN\n  target := 90;\nEND_IF\nIF \"HMI_Go2\" THEN\n  target := 180;\nEND_IF\nIF \"HMI_Go3\" THEN\n  target := 270;\nEND_IF\n(* a move starts on the rising edge of EXECUTE: a short pulse is enough *)\npulse(IN := press, PT := T#150ms);\n\npw(ENABLE := \"HMI_Power\", CTRL_IN := 0, STATUS := %IW8);\nrs(EXECUTE := \"HMI_Reset\", CTRL_IN := pw.CTRL, STATUS := %IW8);\nhm(EXECUTE := \"HMI_Home\", CTRL_IN := rs.CTRL, SETPOINT_IN := 0, STATUS := %IW8);\nmv(EXECUTE := pulse.Q, POSITION := target, OVERRIDE := 0, CTRL_IN := hm.CTRL, SETPOINT_IN := hm.SETPOINT, STATUS := %IW8);\nsp(EXECUTE := \"HMI_Stop\", CTRL_IN := mv.CTRL, SETPOINT_IN := mv.SETPOINT, STATUS := %IW8);\n%QW8 := sp.CTRL;\n%QD9 := sp.SETPOINT;\n\nstt(STATUS := %IW8);\n\"Svo_Ready\" := stt.READY;\n\"Svo_Moving\" := stt.BUSY;\n\"Svo_InPos\" := stt.DONE;\n\"Svo_Fault\" := stt.ERROR;\n\"Svo_Homed\" := stt.HOMED;\n\"Fault_Code\" := INT_TO_REAL(stt.ERROR_ID);\n\"Pos_Deg\" := DINT_TO_REAL(%ID10);\n\"Speed_Rpm\" := INT_TO_REAL(%IW9);\n\"Target_Deg\" := INT_TO_REAL(target);\n",
+      "stVersion": 2
+    }
+  ]
+}

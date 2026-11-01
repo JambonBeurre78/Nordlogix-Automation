@@ -327,6 +327,62 @@ p_fact = project("robot_factory", fact_tags, "FACTORY1", fact[:half] + [{"title"
 p_fact["blocks"].append({"name": "FACTORY2", "networks": number([dict(n) for n in fact[half:]])})
 projects["robot_factory_lad"] = p_fact
 
+# ---- lesson 12: sensors
+sens = []
+for lamp, det, title in (("Lamp_Ind", "Ind_Det", "Inductive sensor lamp"), ("Lamp_Cap", "Cap_Det", "Capacitive sensor lamp"), ("Lamp_Photo", "Photo_Det", "Photoelectric beam lamp"),
+                         ("Lamp_Hall", "Hall_Det", "Hall sensor lamp"), ("Lamp_Limit", "Limit_Det", "Limit switch lamp"), ("Lamp_Level", "Level_High", "Level high lamp")):
+    sens.append(net(title, a=[det], out=coil(lamp)))
+sens += [
+    net("Level in percent", out=box('"Level_Pct" := MOVE(IN := "Level_Raw");'), comment="The level sensor delivers percent already: no scaling needed."),
+    net("Count the beam crossings", out=box('CTU(CU := "Photo_Det", R := "HMI_Reset", PV := 999, CV => %MW2)'),
+        comment="CU counts every rising edge of the beam bit; R clears the count."),
+    net("Count for the HMI", out=box('"Beam_Count" := INT_TO_REAL(%MW2);')),
+]
+projects["sensors_lad"] = project("sensors", [tag("Cv", "%MW2", "beam counter value (INT)")], "SENSORS", sens)
+
+# ---- lesson 13: encoder
+enc = [
+    net("First scan: speed preset 6", cond="FIRST_SCAN()", out=box('"HMI_Speed" := MOVE(IN := 6.0);')),
+    net("Run latch: Start sets, Stop clears", a=["HMI_Start", "/HMI_Stop"], b=["Run", "/HMI_Stop"], out=coil("Run")),
+    net("Drive control word", out=box('DRIVE_CTRL(RUN := "Run", REVERSE := FALSE, RESET := FALSE, PRESET := REAL_TO_INT("HMI_Speed"), STATUS := %IW8, '
+                                      'CTRL => %QW8, RUNNING => "Drv_Running")'),
+        comment="The drive is device 1 on the NET card: %QW8 out, %IW8 in."),
+    net("Counter control word", out=box('HSC_CTRL(ENABLE := TRUE, RESET := "HMI_CountReset", PRESET := "HMI_Preset", INVERT := FALSE, STATUS := %IW11, COUNT := %ID13, '
+                                        'CTRL => %QW10, GE => "Cmp_Hit", UP => "Counting_Up")'),
+        comment="The encoder is device 2 on the HSC card: control %QW10, preset value %QW11, status %IW11, rpm %IW12, count %ID13."),
+    net("Preset value", out=box('%QW11 := MOVE(IN := 1000);'), comment="The value a rising PRESET loads into the counter."),
+    net("Count for the HMI", out=box('"Count" := DINT_TO_REAL(%ID13);')),
+    net("Revolutions", out=box('"Revs" := DINT_TO_REAL(%ID13) / 100.0;'), comment="100 counts per revolution."),
+    net("Speed", out=box('"Rpm" := INT_TO_REAL(%IW12);')),
+    net("Angle", out=box('"Angle" := MOVE(IN := "Angle_Raw");')),
+]
+projects["encoder_lad"] = project("encoder", [tag("Run", "%M2.0", "run command (latched)")], "ENCODER", enc)
+
+# ---- lesson 14: servo (the control word chains through %MW10; the set point through %MD11, %MD12)
+servo = [
+    net("A go button is pressed", cond='"HMI_Go0" OR "HMI_Go1" OR "HMI_Go2" OR "HMI_Go3"', out=coil("Go_Press")),
+    net("Target 0 degrees", a=["HMI_Go0"], out=box('"Target_Deg" := MOVE(IN := 0.0);')),
+    net("Target 90 degrees", a=["HMI_Go1"], out=box('"Target_Deg" := MOVE(IN := 90.0);')),
+    net("Target 180 degrees", a=["HMI_Go2"], out=box('"Target_Deg" := MOVE(IN := 180.0);')),
+    net("Target 270 degrees", a=["HMI_Go3"], out=box('"Target_Deg" := MOVE(IN := 270.0);')),
+    net("Execute pulse", out=box('TP(IN := "Go_Press", PT := T#150ms, Q => "Go_Pulse")'),
+        comment="A move starts on the rising edge of EXECUTE: a short pulse is enough."),
+    net("Power", out=box('MC_POWER(ENABLE := "HMI_Power", CTRL_IN := 0, STATUS := %IW8, CTRL => %MW10)'),
+        comment="MC_ blocks (PLCopen style) add their bits to CTRL_IN and pass the set point on."),
+    net("Fault reset", out=box('MC_RESET(EXECUTE := "HMI_Reset", CTRL_IN := %MW10, STATUS := %IW8, CTRL => %MW10)')),
+    net("Home", out=box('MC_HOME(EXECUTE := "HMI_Home", CTRL_IN := %MW10, SETPOINT_IN := 0, STATUS := %IW8, CTRL => %MW10, SETPOINT => %MD11)')),
+    net("Move to the target", out=box('MC_MOVEABSOLUTE(EXECUTE := "Go_Pulse", POSITION := REAL_TO_INT("Target_Deg"), OVERRIDE := 0, CTRL_IN := %MW10, '
+                                      'SETPOINT_IN := %MD11, STATUS := %IW8, CTRL => %MW10, SETPOINT => %MD11)')),
+    net("Stop and send the words", out=box('MC_STOP(EXECUTE := "HMI_Stop", CTRL_IN := %MW10, SETPOINT_IN := %MD11, STATUS := %IW8, CTRL => %QW8, SETPOINT => %QD9)'),
+        comment="Device 1 on the NET card: control word %QW8, position set point %QD9."),
+    net("Status", out=box('MC_STATUS(STATUS := %IW8, READY => "Svo_Ready", BUSY => "Svo_Moving", DONE => "Svo_InPos", ERROR => "Svo_Fault", HOMED => "Svo_Homed", '
+                          'ERROR_ID => %MW13)')),
+    net("Fault code", out=box('"Fault_Code" := INT_TO_REAL(%MW13);')),
+    net("Position and speed", out=box('"Pos_Deg" := DINT_TO_REAL(%ID10);')),
+    net("Speed", out=box('"Speed_Rpm" := INT_TO_REAL(%IW9);')),
+]
+projects["servo_lad"] = project("servo", [tag("Go_Press", "%M2.0", "a go button is pressed"), tag("Go_Pulse", "%M2.1", "execute pulse")], "SERVO", servo)
+
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:
         json.dump(p, f, indent=2)

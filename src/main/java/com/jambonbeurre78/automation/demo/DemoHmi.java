@@ -149,6 +149,83 @@ final class DemoHmi {
         return finish(screens);
     }
 
+    /** Lesson 12 (sensors), 3 x 2 panels: the six sensor lamps, the level, the beam counter. */
+    static CompoundTag sensors() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Sensor bench");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "SENSOR BENCH  (block SENSORS)", "").putInt("C", INK);
+        e(a, HmiConfig.LAMP, 6, 28, 84, 9, "Inductive (metal)", "Ind_Det").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 6, 39, 84, 9, "Capacitive (any)", "Cap_Det").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 6, 50, 84, 9, "Photo beam", "Photo_Det").putInt("C", RED);
+        e(a, HmiConfig.LAMP, 6, 61, 84, 9, "Hall (magnet)", "Hall_Det").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 6, 72, 84, 9, "Limit switch", "Limit_Det").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 6, 83, 84, 9, "Level high (60 %)", "Level_High").putInt("C", BLUE);
+        e(a, HmiConfig.BAR, 100, 28, 16, 64, "", "Level_Pct").putInt("C", BLUE);
+        e(a, HmiConfig.LABEL, 122, 30, 40, 8, "Level", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 122, 40, 56, 12, "%", "Level_Pct");
+        e(a, HmiConfig.LABEL, 122, 58, 56, 8, "Beam crossings", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 122, 68, 56, 12, "", "Beam_Count");
+        e(a, HmiConfig.BUTTON, 122, 86, 56, 14, "Reset", "HMI_Reset").putInt("C", RED);
+        e(a, HmiConfig.TREND, 6, 98, 110, 24, "Level %", "Level_Pct").putInt("C", GREEN);
+        return finish(screens);
+    }
+
+    /** Lesson 13 (encoder), 3 x 2 panels: drive keys, count, revolutions, rpm, angle, compare lamp. */
+    static CompoundTag encoder() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Encoder");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "ENCODER  (HSC card, 100 counts per turn)", "").putInt("C", INK);
+        e(a, HmiConfig.BUTTON, 6, 28, 44, 16, "Start", "HMI_Start").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 54, 28, 44, 16, "Stop", "HMI_Stop").putInt("C", RED);
+        e(a, HmiConfig.LABEL, 104, 32, 30, 8, "Speed", "").putInt("C", GREY);
+        CompoundTag sp = e(a, HmiConfig.SETPOINT, 136, 30, 46, 14, "P", "HMI_Speed");
+        sp.putFloat("A", 0);
+        sp.putFloat("B", 15);
+        e(a, HmiConfig.LABEL, 6, 52, 40, 8, "Count", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 50, 60, 12, "counts", "Count");
+        e(a, HmiConfig.LABEL, 6, 66, 40, 8, "Turns", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 64, 60, 12, "rev", "Revs");
+        e(a, HmiConfig.LABEL, 6, 80, 40, 8, "Speed", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 78, 60, 12, "rpm", "Rpm");
+        e(a, HmiConfig.LABEL, 6, 94, 40, 8, "Angle", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 92, 60, 12, "deg", "Angle");
+        e(a, HmiConfig.LAMP, 114, 52, 70, 9, "Running", "Drv_Running").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 114, 63, 70, 9, "Counting up", "Counting_Up").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 114, 74, 70, 9, "Count >= 500", "Cmp_Hit").putInt("C", ORANGE);
+        e(a, HmiConfig.BUTTON, 114, 88, 34, 16, "Zero", "HMI_CountReset").putInt("C", RED);
+        e(a, HmiConfig.BUTTON, 150, 88, 34, 16, "Load 1000", "HMI_Preset").putInt("C", ORANGE);
+        e(a, HmiConfig.TREND, 6, 108, 110, 14, "rpm", "Rpm").putInt("C", GREEN);
+        return finish(screens);
+    }
+
+    /** Lesson 14 (servo), 3 x 2 panels: power, reset, home, stop, four target buttons, the position and the lamps. */
+    static CompoundTag servo() {
+        ListTag screens = new ListTag();
+        ListTag a = screen(screens, "Servo 1");
+        e(a, HmiConfig.LABEL, 6, 15, 170, 9, "SERVO 1  (VF-2 in position mode, degrees)", "").putInt("C", INK);
+        CompoundTag pw = e(a, HmiConfig.BUTTON, 6, 28, 44, 16, "Power", "HMI_Power");
+        pw.putInt("C", GREEN);
+        pw.putInt("M", HmiConfig.TOGGLE);
+        e(a, HmiConfig.BUTTON, 54, 28, 44, 16, "Reset", "HMI_Reset").putInt("C", ORANGE);
+        e(a, HmiConfig.BUTTON, 102, 28, 44, 16, "Home", "HMI_Home").putInt("C", BLUE);
+        e(a, HmiConfig.BUTTON, 150, 28, 34, 16, "Stop", "HMI_Stop").putInt("C", RED);
+        e(a, HmiConfig.BUTTON, 6, 50, 40, 16, "0", "HMI_Go0").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 50, 50, 40, 16, "90", "HMI_Go1").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 94, 50, 40, 16, "180", "HMI_Go2").putInt("C", GREEN);
+        e(a, HmiConfig.BUTTON, 138, 50, 40, 16, "270", "HMI_Go3").putInt("C", GREEN);
+        e(a, HmiConfig.LABEL, 6, 74, 40, 8, "Position", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 72, 56, 12, "deg", "Pos_Deg");
+        e(a, HmiConfig.LABEL, 6, 90, 40, 8, "Speed", "").putInt("C", GREY);
+        e(a, HmiConfig.VALUE, 46, 88, 56, 12, "rpm", "Speed_Rpm");
+        e(a, HmiConfig.LAMP, 110, 72, 74, 9, "Ready", "Svo_Ready").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 110, 83, 74, 9, "Moving", "Svo_Moving").putInt("C", BLUE);
+        e(a, HmiConfig.LAMP, 110, 94, 74, 9, "In position", "Svo_InPos").putInt("C", GREEN);
+        e(a, HmiConfig.LAMP, 110, 105, 74, 9, "Homed", "Svo_Homed").putInt("C", ORANGE);
+        e(a, HmiConfig.LAMP, 110, 116, 74, 9, "Fault", "Svo_Fault").putInt("C", RED);
+        e(a, HmiConfig.TREND, 6, 104, 98, 20, "Position", "Pos_Deg").putInt("C", GREEN);
+        return finish(screens);
+    }
+
     /** Lesson 6 (drive on the NET card), 3 x 2 panels. */
     static CompoundTag drive() {
         ListTag screens = new ListTag();

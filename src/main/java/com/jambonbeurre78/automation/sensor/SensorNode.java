@@ -131,7 +131,7 @@ public class SensorNode extends GridBlockEntity implements BusDevice {
             case LIMIT -> { if (due(now, 2)) det = SensorDetect.limit(l, worldPosition, f); }
             case HALL -> {
                 double r = ShaftSource.rpm(l, front);
-                if (!Double.isNaN(r) && Math.abs(r) > 0.01) {
+                if (!Double.isNaN(r)) {   // on a shaft: the magnet passes once per turn per magnet, at rest it reads the phase it stopped in
                     rpm = cfg.reverse ? -r : r;
                     delta = tracker.advance(rpm, cfg.ppr);
                     det = tracker.pos - Math.floor(tracker.pos) < 0.5;

@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.31.0-proto** (playable prototype).
+**0.33.0-proto** (playable prototype).
 
 ## Features
 
@@ -47,7 +47,7 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   that call all of it from ladder / FBD, and a configurable editor size. Old programs run in a compatibility mode.
 - **Electrotechnics** (hand-wired control panels): set aside in 0.26 and removed from the mod; the code stays on the `electrotech`
   branch for a later redesign.
-- **Guided demos** (`/mca demo`, op): eleven small working installations placed north of you, to learn in order, each with numbered step
+- **Guided demos** (`/mca demo`, op): fourteen small working installations placed north of you, to learn in order, each with numbered step
   signs, a chat tutorial (goal, steps, a "try changing" exercise, a clickable link to the next lesson), a commented program already in RUN
   and a laptop with the project open. `/mca demo` lists them; a demo-only *Demo Power Source* block gives them infinite FE.
   1. `basics` - PSU + CPU + DI-8 + DO-8: start/stop latch (self-hold) with a lever, a lamp and a TON blinker (ladder).
@@ -63,12 +63,21 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
   10. `robot_tending` - a blast furnace tended with a hand-shake: the robot waits at `WAIT_INPUT` until a PLC timer says the machine has finished, then unloads; part counter.
   11. `robot_cell` - two robots (devices 1 and 2) share a buffer barrel through a PLC interlock; HMI with Start / Stop / E-stop / Reset and both robots' status.
 
+  12. `sensors` - a test bench of six sensors (inductive, capacitive, photoelectric, Hall, limit switch, level) with lamps, an HMI and a beam counter.
+  13. `encoder` - a rotary encoder on a motor shaft read through the HSC card (count, rpm, preset, reset, compare), an angle sensor, `DRIVE_CTRL` + `HSC_CTRL`.
+  14. `servo` - a drive in position mode with an encoder: Power, Home on a Hall sensor, 0 / 90 / 180 / 270 degrees from the HMI, a jammed shaft faults (PLCopen `MC_` blocks).
+
   Showcases: `robot_factory` (vanilla + Nordlogix only: raw chest, 3 blast furnaces, a transport line, sorting by filter and palletizing with four
   robots on one PLC, HMI overview + alarms, stack light, E-stop button, fences and safety stripes; the line is MDG item tubes with glass, else Create
   belts, else hoppers), `mega_factory` (the same idea with Mekanism enrichment chamber + energized smelter, a Create press on a creative motor and MDG
   tubes, built with whatever is loaded and saying in chat what was skipped) and `complete_demo` (all lessons and the showcases in numbered plots with
   walkways, built one per tick, with a clickable teleport list).
   Also `w50_kit` and `refinery_plant` (MDG). The lessons are written up in `docs/TUTORIALS.md`.
+- **Sensors and encoders (0.32, ideas by Ratrix1234)**: inductive, capacitive, photoelectric (also sees Create belts), Hall, limit switch, level (tanks, cauldrons, chests; high / low
+  switch), temperature (MDG), angle sensor, rotary and linear encoders, a permanent magnet and the **HSC-4 high speed counter card**; input bits, analog words or counter channels
+  (count as a DINT, rpm, preset, reset, compare), a *Sensors* page in NX Studio, `HSC_CTRL`. See `docs/SENSORS.md`.
+- **Servo (0.33)**: a VF-2 drive with an encoder in *position* mode: closed loop, speed profile, in-position window, homing on a limit switch / Hall sensor, following error fault, PLCopen-style
+  `MC_POWER` / `MC_HOME` / `MC_MOVEABSOLUTE` / `MC_MOVERELATIVE` / `MC_MOVEVELOCITY` / `MC_STOP` / `MC_RESET` / `MC_STATUS` blocks in ST, LAD and FBD, a *Servos* page. See `docs/SERVO.md`.
 - Shift tooltips on every item (what it does, power draw, channels); English and French.
 
 Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekanism, Jade.

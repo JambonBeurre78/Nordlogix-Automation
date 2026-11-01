@@ -1,0 +1,88 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "HMI_Start",
+      "address": "%M0.0",
+      "comment": "HMI Start button"
+    },
+    {
+      "name": "HMI_Stop",
+      "address": "%M0.1",
+      "comment": "HMI Stop button"
+    },
+    {
+      "name": "HMI_CountReset",
+      "address": "%M0.2",
+      "comment": "HMI: count to 0"
+    },
+    {
+      "name": "HMI_Preset",
+      "address": "%M0.3",
+      "comment": "HMI: load 1000"
+    },
+    {
+      "name": "Drv_Running",
+      "address": "%M1.0",
+      "comment": "drive running"
+    },
+    {
+      "name": "Cmp_Hit",
+      "address": "%M1.1",
+      "comment": "count >= compare"
+    },
+    {
+      "name": "Counting_Up",
+      "address": "%M1.2",
+      "comment": "counting up"
+    },
+    {
+      "name": "Angle_Raw",
+      "address": "%IW0",
+      "comment": "angle sensor, degrees"
+    },
+    {
+      "name": "HMI_Speed",
+      "address": "%MW0",
+      "comment": "speed preset 0..15 (HMI)"
+    },
+    {
+      "name": "Count",
+      "address": "%MW1",
+      "comment": "encoder count"
+    },
+    {
+      "name": "Rpm",
+      "address": "%MW2",
+      "comment": "shaft speed, rpm"
+    },
+    {
+      "name": "Revs",
+      "address": "%MW3",
+      "comment": "revolutions"
+    },
+    {
+      "name": "Angle",
+      "address": "%MW4",
+      "comment": "shaft angle, degrees"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls ENCODER",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "ENCODER"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "ENCODER",
+      "st": "(* LESSON 13 - block ENCODER\n   A VF-2 drive turns a motor (NET card, device 1: %QW8, %QW9 out, %IW8.. in). A rotary encoder (device 2 on the HSC card, 100 counts per\n   revolution) counts the shaft: its words are the control word %QW10, the preset value %QW11, the status %IW11, the speed in rpm %IW12 and the\n   count %IW13 (read as a DINT: %ID13). An angle sensor on the same shaft gives the angle 0..359 degrees as %IW0.\n   HSC_CTRL packs ENABLE / RESET / PRESET into the control word and unpacks the status (compare bits, direction).\n   HMI: Start, Stop, speed preset 0..15, Reset count, Preset 1000. Compare: the encoder is set to compare at 500 counts. *)\nVAR\n  d : DRIVE_CTRL;\n  h : HSC_CTRL;\n  run : BOOL;\nEND_VAR\n\nIF FIRST_SCAN() THEN\n  \"HMI_Speed\" := 6.0;\nEND_IF\nIF \"HMI_Start\" THEN\n  run := TRUE;\nEND_IF\nIF \"HMI_Stop\" THEN\n  run := FALSE;\nEND_IF\n\nd(RUN := run, REVERSE := FALSE, RESET := FALSE, PRESET := REAL_TO_INT(\"HMI_Speed\"), STATUS := %IW8);\n%QW8 := d.CTRL;\n\"Drv_Running\" := d.RUNNING;\n\n(* the counter is always enabled; a rising PRESET loads the value in %QW11 *)\nh(ENABLE := TRUE, RESET := \"HMI_CountReset\", PRESET := \"HMI_Preset\", INVERT := FALSE, STATUS := %IW11, COUNT := %ID13);\n%QW10 := h.CTRL;\n%QW11 := 1000;\n\n\"Count\" := DINT_TO_REAL(h.CV);\n\"Revs\" := DINT_TO_REAL(h.CV) / 100.0;        (* 100 counts per revolution *)\n\"Rpm\" := INT_TO_REAL(%IW12);\n\"Angle\" := \"Angle_Raw\";\n\"Cmp_Hit\" := h.GE;                          (* the count has reached the compare value (500) *)\n\"Counting_Up\" := h.UP;\n",
+      "stVersion": 2
+    }
+  ]
+}

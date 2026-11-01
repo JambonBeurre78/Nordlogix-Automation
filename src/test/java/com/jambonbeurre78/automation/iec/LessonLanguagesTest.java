@@ -207,4 +207,49 @@ class LessonLanguagesTest {
         assertTrue(everM(log, 9) && everQ(log, 2) && everQ(log, 1), "the line ran (green light), the e-stop raised the alarm");
         assertTrue(everM(log, 14) && everM(log, 18), "robots 1 and 3 were running");
     }
+
+    @Test
+    void sensors() throws Exception {
+        var log = same("sensors", "sensors_lad", 120, 2, (p, k, in) -> {
+            for (int i = 0; i < 6; i++) in[i] = (k / (3 + 2 * i)) % 2 == 1;
+            p.iw[5] = (k * 7) % 101;
+            p.mem[0] = k == 100;
+        });
+        assertTrue(everQ(log, 5), "the level lamp lit");
+    }
+
+    @Test
+    void encoder() throws Exception {
+        var log = same("encoder", "encoder_lad", 100, 5, (p, k, in) -> {
+            p.mem[0] = k == 3;
+            p.mem[1] = k == 80;
+            p.mem[2] = k == 50;
+            p.mem[3] = k == 60;
+            p.iw[8] = k < 10 ? 1 : 3;
+            p.iw[11] = k < 40 ? 1 : 1 + 4 + 8;      // enabled, then count >= compare and counting up
+            p.iw[12] = k * 3;
+            p.iw[13] = k * 11;
+            p.iw[0] = (k * 13) % 360;
+        });
+        assertTrue(log.stream().anyMatch(l -> l.contains(" 1000.0")), "the preset value 1000 reaches %QW11");
+        assertTrue(everM(log, 9), "compare bit seen");
+    }
+
+    @Test
+    void servo() throws Exception {
+        var log = same("servo", "servo_lad", 160, 4, (p, k, in) -> {
+            p.mem[0] = k > 2;                               // Power
+            p.mem[1] = k == 30;                             // Reset
+            p.mem[2] = k == 6;                              // Home
+            p.mem[3] = k == 140;                            // Stop
+            p.mem[4] = k == 40;
+            p.mem[5] = k == 60 || k == 100;
+            p.mem[6] = k == 80;
+            p.mem[7] = k == 120;
+            p.iw[8] = k < 3 ? 0 : k < 40 ? 1 + 32 + 64 : k < 90 ? 1 + 32 + 2 : 1 + 32 + 4 + 16;
+            p.iw[9] = k % 50;
+            p.iw[10] = k * 3;
+        });
+        assertTrue(log.stream().anyMatch(l -> l.contains(" 90.0")) && log.stream().anyMatch(l -> l.contains(" 270.0")), "targets 90 and 270 were chosen");
+    }
 }

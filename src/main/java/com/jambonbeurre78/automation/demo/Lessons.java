@@ -32,13 +32,13 @@ import net.neoforged.fml.ModList;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The eleven tutorial demos of /mca demo, in teaching order (basics -> robot_cell). Each one is a small working installation. */
+/** The tutorial demos of /mca demo, in teaching order (basics -> servo). Each one is a small working installation. */
 public final class Lessons {
     private Lessons() {}
 
     public static final List<String> NAMES = List.of("basics", "counter", "traffic", "analog", "drive_keypad", "drive", "robot",
-            "robot_sort", "robot_palletize", "robot_tending", "robot_cell");
-    private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6, 6, 6, 6, 6};
+            "robot_sort", "robot_palletize", "robot_tending", "robot_cell", "sensors", "encoder", "servo");
+    private static final int[] STEPS = {4, 4, 4, 5, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6};
 
     /** Number of numbered steps (signs and chat lines) of a lesson. */
     public static int steps(String name) { return NAMES.contains(name) ? STEPS[NAMES.indexOf(name)] : 6; }
@@ -49,7 +49,7 @@ public final class Lessons {
     /** The depth of the demo's footprint (z = 0..depth): 5 for the lessons, deeper for the factories. */
     public static int depth(String name) { return NAMES.contains(name) ? 5 : FactoryDemos.DEPTH; }
 
-    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20, 20, 20, 20, 20};
+    private static final int[] WIDTH = {16, 22, 20, 33, 14, 18, 20, 20, 20, 20, 20, 30, 22, 22};
 
     public static BlockPos origin(BlockPos at, String name) { return at.offset(-width(name) / 2, 0, -depth(name) - 1); }
 
@@ -71,6 +71,15 @@ public final class Lessons {
                 case "robot_palletize" -> k = robotPalletize(level, at);
                 case "robot_tending" -> k = robotTending(level, at);
                 case "robot_cell" -> k = robotCell(level, at);
+                case "sensors" -> k = sensors(level, at);
+                case "encoder" -> {
+                    k = encoder(level, at);
+                    motor = motorLine();
+                }
+                case "servo" -> {
+                    k = servo(level, at);
+                    motor = motorLine();
+                }
                 case "drive_keypad" -> {
                     k = driveKeypad(level, at);
                     motor = motorLine();
@@ -523,6 +532,155 @@ public final class Lessons {
         k.sign(6, 17, 4);
         return k;
     }
+
+    // ---- lessons 12-14: sensors, encoder, servo (ideas by Ratrix1234)
+    /** The sensors, the motor cell, the drive and the encoder of the last sensor lessons built (read by the game tests). */
+    public static BlockPos[] lastSensors = new BlockPos[8];
+    public static BlockPos lastEncoder, lastAngle, lastHall, lastCauldron, lastChestSensors;
+
+    /** A sensor block at (x, y, z) of the demo, looking in `look`, on channel ch, with its configuration tweaked by `cfg` (may be null). */
+    static com.jambonbeurre78.automation.sensor.SensorNode sensor(DemoKit k, com.jambonbeurre78.automation.sensor.SensorKind kind, int x, int y, int z, Direction look,
+                                                                  int ch, java.util.function.Consumer<com.jambonbeurre78.automation.sensor.SensorConfig> cfg) {
+        k.put(x, y, z, Automation.SENSORS.get(kind).get().defaultBlockState().setValue(com.jambonbeurre78.automation.sensor.SensorBlock.FACING, look)
+                .setValue(com.jambonbeurre78.automation.sensor.SensorBlock.CHANNEL, ch));
+        var n = (com.jambonbeurre78.automation.sensor.SensorNode) k.level.getBlockEntity(k.at(x, y, z));
+        var c = n.cfg;
+        if (cfg != null) {
+            cfg.accept(c);
+            n.setConfig(c.save());
+        }
+        return n;
+    }
+
+    private static DemoKit sensors(ServerLevel level, BlockPos at) throws Exception {
+        var kinds = com.jambonbeurre78.automation.sensor.SensorKind.values();
+        DemoKit k = new DemoKit(level, at, "sensors", width("sensors"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8, ModuleKind.AI4, ModuleKind.AI4);
+        k.cables(0, 26);
+        Direction s = Direction.SOUTH;
+        Block[] tiles = {Blocks.ORANGE_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.RED_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.GRAY_CONCRETE, Blocks.CYAN_CONCRETE};
+        lastSensors[0] = k.at(3, 0, 2);
+        sensor(k, kinds[0], 3, 0, 2, s, 0, c -> { c.name = "Inductive"; c.range = 2; });
+        sensor(k, kinds[1], 5, 0, 2, s, 1, c -> { c.name = "Capacitive"; c.range = 2; });
+        sensor(k, kinds[2], 7, 0, 2, s, 2, c -> { c.name = "Photo beam"; c.range = 3; });
+        lastHall = k.at(9, 0, 2);
+        sensor(k, kinds[3], 9, 0, 2, s, 3, c -> { c.name = "Hall"; c.range = 2; });
+        sensor(k, kinds[4], 11, 0, 2, s, 4, c -> c.name = "Limit switch");
+        lastCauldron = k.at(13, 0, 3);
+        sensor(k, kinds[5], 13, 0, 2, s, 5, c -> { c.name = "Level"; c.limit = 60; });
+        for (int i = 0; i < 6; i++) {
+            lastSensors[i] = k.at(3 + 2 * i, 0, 2);
+            k.put(3 + 2 * i, -1, 3, tiles[i]);
+        }
+        // the cauldron the level sensor looks at: a third full (33 %), a bucket of water makes it 100 %
+        k.put(13, 0, 3, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 1));
+        // a chest of things to test with
+        var chest = chestAt(k, 16, 3, Blocks.SMOOTH_STONE);
+        lastChestSensors = k.at(16, 0, 3);
+        fill(chest, of(Items.IRON_INGOT, 8), of(Items.GOLD_INGOT, 4), of(Items.COBBLESTONE, 8), of(Automation.MAGNET.get(), 1), of(Items.WATER_BUCKET, 1));
+        // six lamps repeat the six bits
+        Block[] caps = {Blocks.ORANGE_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.RED_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.GRAY_CONCRETE, Blocks.CYAN_CONCRETE};
+        for (int i = 0; i < 6; i++) {
+            k.output(18 + i, i);
+            k.lamp(18 + i, caps[i]);
+        }
+        k.program("sensors", "SENSORS1");
+        k.hmi(5, 3, 2, DemoHmi.sensors(), "SENSOR_HMI");
+        k.laptop(26, 2);
+        k.sign(1, 1, 4);
+        k.sign(2, 4, 4);
+        k.sign(3, 8, 4);
+        k.sign(4, 12, 4);
+        k.sign(5, 17, 4);
+        k.sign(6, 24, 4);
+        return k;
+    }
+
+    /** Places the motor of a shaft lesson at (mx, 0, 2) with the drive west of it and returns the drive; the sensors look at the motor. */
+    private static DriveBlockEntity shaftRig(DemoKit k, int mx, String name, int address, java.util.function.Consumer<DriveConfig> cfg) {
+        k.put(mx - 1, 0, 2, Automation.DRIVE.get().defaultBlockState().setValue(DriveBlock.FACING, Direction.SOUTH));
+        k.put(mx - 2, 0, 2, Automation.BRAKE_RESISTOR.get());
+        k.power(mx - 1, 1, 2);
+        lastDrive = k.at(mx - 1, 0, 2);
+        placeMotor(k, mx, 2, true);
+        var drive = (DriveBlockEntity) k.level.getBlockEntity(lastDrive);
+        var c = drive.cfg.copy();
+        c.name = name;
+        c.address = address;
+        c.accelTicks = 40;
+        c.decelTicks = 100;
+        c.maxRpm = 128;
+        c.brake = DriveConfig.BRAKE_RESISTOR;
+        for (int i = 0; i <= 8; i++) c.presets[i] = 32 * i;
+        cfg.accept(c);
+        drive.setConfig(c.save());
+        return drive;
+    }
+
+    private static DemoKit encoder(ServerLevel level, BlockPos at) throws Exception {
+        var kinds = com.jambonbeurre78.automation.sensor.SensorKind.values();
+        DemoKit k = new DemoKit(level, at, "encoder", width("encoder"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET, ModuleKind.HSC, ModuleKind.AI4);
+        k.cables(0, 17);
+        int mx = 12;
+        shaftRig(k, mx, "Drive 1", 1, c -> { });
+        // the encoder sits on the motor from above (device 2 on the HSC card, 100 counts per turn, compare at 500); the angle sensor beside it
+        k.cable(mx, 1, 1);
+        lastEncoder = k.at(mx, 1, 2);
+        sensor(k, kinds[8], mx, 1, 2, Direction.DOWN, 0, c -> { c.name = "Encoder"; c.address = 2; c.ppr = 100; c.cmp = 500; });
+        boolean create = lastMotorKind.equals("create");
+        int ay = create ? 1 : 0;   // on a Create shaft it looks down onto it, next to an MDG motor it looks west at it
+        k.cable(mx + 1, ay, 1);
+        lastAngle = k.at(mx + 1, ay, 2);
+        sensor(k, kinds[7], mx + 1, ay, 2, create ? Direction.DOWN : Direction.WEST, 0, c -> c.name = "Angle");
+        k.program("encoder", "ENCODER1");
+        k.hmi(5, 3, 2, DemoHmi.encoder(), "ENCODER_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 6, 4);
+        k.sign(4, 11, 4);
+        k.sign(5, 14, 4);
+        k.sign(6, 8, 4);
+        return k;
+    }
+
+    private static DemoKit servo(ServerLevel level, BlockPos at) throws Exception {
+        var kinds = com.jambonbeurre78.automation.sensor.SensorKind.values();
+        DemoKit k = new DemoKit(level, at, "servo", width("servo"));
+        k.cabinet(ModuleKind.PSU, ModuleKind.CPU, ModuleKind.NET, ModuleKind.DI8);
+        k.cables(0, 17);
+        int mx = 12;
+        shaftRig(k, mx, "Servo 1", 1, c -> {
+            c.mode = DriveConfig.MODE_POSITION;
+            c.unitsPerRev = 360;
+            c.window = 2;
+            c.followError = 360;
+            c.homeChannel = 0;
+            c.homeDir = -1;
+            c.homeRpm = 30;
+        });
+        k.cable(mx, 1, 1);
+        lastEncoder = k.at(mx, 1, 2);
+        sensor(k, kinds[8], mx, 1, 2, Direction.DOWN, 31, c -> { c.name = "Encoder"; c.ppr = 360; });
+        // the Hall sensor on the shaft is the home switch: one pulse per turn (input I0.0)
+        boolean create = lastMotorKind.equals("create");
+        int hx = mx + 1;
+        k.cable(hx, create ? 1 : 0, 1);
+        lastHall = k.at(hx, create ? 1 : 0, 2);
+        sensor(k, kinds[3], hx, create ? 1 : 0, 2, create ? Direction.DOWN : Direction.WEST, 0, c -> { c.name = "Home"; c.ppr = 1; });
+        k.program("servo", "SERVO1");
+        k.hmi(5, 3, 2, DemoHmi.servo(), "SERVO_HMI");
+        k.laptop(2, 2);
+        k.sign(1, 0, 4);
+        k.sign(2, 2, 4);
+        k.sign(3, 6, 4);
+        k.sign(4, 10, 4);
+        k.sign(5, 14, 4);
+        k.sign(6, 8, 4);
+        return k;
+    }
+
 
     // ---- motors
     /**

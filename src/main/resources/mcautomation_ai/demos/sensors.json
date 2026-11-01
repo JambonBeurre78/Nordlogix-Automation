@@ -1,0 +1,103 @@
+{
+  "format": "nx-studio-2",
+  "tags": [
+    {
+      "name": "Ind_Det",
+      "address": "%I0.0",
+      "comment": "inductive: metal"
+    },
+    {
+      "name": "Cap_Det",
+      "address": "%I0.1",
+      "comment": "capacitive: anything"
+    },
+    {
+      "name": "Photo_Det",
+      "address": "%I0.2",
+      "comment": "photoelectric beam"
+    },
+    {
+      "name": "Hall_Det",
+      "address": "%I0.3",
+      "comment": "Hall: a magnet"
+    },
+    {
+      "name": "Limit_Det",
+      "address": "%I0.4",
+      "comment": "limit switch"
+    },
+    {
+      "name": "Level_High",
+      "address": "%I0.5",
+      "comment": "level high switch"
+    },
+    {
+      "name": "Lamp_Ind",
+      "address": "%Q0.0",
+      "comment": "lamp: inductive"
+    },
+    {
+      "name": "Lamp_Cap",
+      "address": "%Q0.1",
+      "comment": "lamp: capacitive"
+    },
+    {
+      "name": "Lamp_Photo",
+      "address": "%Q0.2",
+      "comment": "lamp: beam"
+    },
+    {
+      "name": "Lamp_Hall",
+      "address": "%Q0.3",
+      "comment": "lamp: Hall"
+    },
+    {
+      "name": "Lamp_Limit",
+      "address": "%Q0.4",
+      "comment": "lamp: limit switch"
+    },
+    {
+      "name": "Lamp_Level",
+      "address": "%Q0.5",
+      "comment": "lamp: level high"
+    },
+    {
+      "name": "Level_Raw",
+      "address": "%IW5",
+      "comment": "level sensor, percent"
+    },
+    {
+      "name": "HMI_Reset",
+      "address": "%M0.0",
+      "comment": "HMI: reset the beam coun"
+    },
+    {
+      "name": "Level_Pct",
+      "address": "%MW0",
+      "comment": "level of the cauldron, %"
+    },
+    {
+      "name": "Beam_Count",
+      "address": "%MW1",
+      "comment": "beam crossings counted"
+    }
+  ],
+  "networks": [
+    {
+      "n": 1,
+      "title": "Main: calls SENSORS",
+      "a": [],
+      "out": {
+        "op": "CALL",
+        "operand": "SENSORS"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "name": "SENSORS",
+      "st": "(* LESSON 12 - block SENSORS\n   Six sensors on the ME network, each one an input bit of the PLC (the channel of the sensor is the bit):\n     Ind_Det    I0.0  inductive: metal only (an iron block, an iron ingot on the ground, a minecart)\n     Cap_Det    I0.1  capacitive: any block, item or creature\n     Photo_Det  I0.2  photoelectric beam, 3 blocks: someone or something crosses it\n     Hall_Det   I0.3  Hall: a magnet in front of it\n     Limit_Det  I0.4  limit switch: something touches it\n     Level_High I0.5  level sensor, high switch at 60 %\n   The level sensor also gives the analog word %IW5: the level of the cauldron in percent (0..100).\n   The six lamps copy the six bits. The photoelectric beam is counted: Beam_Count (%MW1), HMI_Reset clears it. *)\nVAR\n  cnt : CTU;        (* counts the rising edges of the beam bit *)\nEND_VAR\n\n\"Lamp_Ind\" := \"Ind_Det\";\n\"Lamp_Cap\" := \"Cap_Det\";\n\"Lamp_Photo\" := \"Photo_Det\";\n\"Lamp_Hall\" := \"Hall_Det\";\n\"Lamp_Limit\" := \"Limit_Det\";\n\"Lamp_Level\" := \"Level_High\";\n\n(* the level sensor delivers percent already: no scaling needed *)\n\"Level_Pct\" := \"Level_Raw\";\n\ncnt(CU := \"Photo_Det\", R := \"HMI_Reset\", PV := 999);\n\"Beam_Count\" := INT_TO_REAL(cnt.CV);\n",
+      "stVersion": 2
+    }
+  ]
+}

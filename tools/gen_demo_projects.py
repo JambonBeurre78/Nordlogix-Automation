@@ -280,6 +280,77 @@ projects["mega_factory"] = {
 }
 
 os.makedirs(OUT, exist_ok=True)
+projects["sensors"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("Ind_Det", "%I0.0", "inductive: metal"),
+        tag("Cap_Det", "%I0.1", "capacitive: anything"),
+        tag("Photo_Det", "%I0.2", "photoelectric beam"),
+        tag("Hall_Det", "%I0.3", "Hall: a magnet"),
+        tag("Limit_Det", "%I0.4", "limit switch"),
+        tag("Level_High", "%I0.5", "level high switch"),
+        tag("Lamp_Ind", "%Q0.0", "lamp: inductive"),
+        tag("Lamp_Cap", "%Q0.1", "lamp: capacitive"),
+        tag("Lamp_Photo", "%Q0.2", "lamp: beam"),
+        tag("Lamp_Hall", "%Q0.3", "lamp: Hall"),
+        tag("Lamp_Limit", "%Q0.4", "lamp: limit switch"),
+        tag("Lamp_Level", "%Q0.5", "lamp: level high"),
+        tag("Level_Raw", "%IW5", "level sensor, percent"),
+        tag("HMI_Reset", "%M0.0", "HMI: reset the beam coun"),
+        tag("Level_Pct", "%MW0", "level of the cauldron, %"),
+        tag("Beam_Count", "%MW1", "beam crossings counted"),
+    ],
+    "networks": [call("SENSORS")],
+    "blocks": [block("SENSORS", st("sensors"))],
+}
+
+projects["encoder"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("HMI_Start", "%M0.0", "HMI Start button"),
+        tag("HMI_Stop", "%M0.1", "HMI Stop button"),
+        tag("HMI_CountReset", "%M0.2", "HMI: count to 0"),
+        tag("HMI_Preset", "%M0.3", "HMI: load 1000"),
+        tag("Drv_Running", "%M1.0", "drive running"),
+        tag("Cmp_Hit", "%M1.1", "count >= compare"),
+        tag("Counting_Up", "%M1.2", "counting up"),
+        tag("Angle_Raw", "%IW0", "angle sensor, degrees"),
+        tag("HMI_Speed", "%MW0", "speed preset 0..15 (HMI)"),
+        tag("Count", "%MW1", "encoder count"),
+        tag("Rpm", "%MW2", "shaft speed, rpm"),
+        tag("Revs", "%MW3", "revolutions"),
+        tag("Angle", "%MW4", "shaft angle, degrees"),
+    ],
+    "networks": [call("ENCODER")],
+    "blocks": [block("ENCODER", st("encoder"))],
+}
+
+projects["servo"] = {
+    "format": "nx-studio-2",
+    "tags": [
+        tag("Home_Switch", "%I0.0", "Hall sensor: home"),
+        tag("HMI_Power", "%M0.0", "HMI Power (toggle)"),
+        tag("HMI_Reset", "%M0.1", "HMI fault reset"),
+        tag("HMI_Home", "%M0.2", "HMI Home"),
+        tag("HMI_Stop", "%M0.3", "HMI Stop"),
+        tag("HMI_Go0", "%M0.4", "HMI: go to 0"),
+        tag("HMI_Go1", "%M0.5", "HMI: go to 90"),
+        tag("HMI_Go2", "%M0.6", "HMI: go to 180"),
+        tag("HMI_Go3", "%M0.7", "HMI: go to 270"),
+        tag("Svo_Ready", "%M1.0", "servo ready"),
+        tag("Svo_Moving", "%M1.1", "servo moving"),
+        tag("Svo_InPos", "%M1.2", "in position"),
+        tag("Svo_Fault", "%M1.3", "servo fault"),
+        tag("Svo_Homed", "%M1.4", "homed"),
+        tag("Pos_Deg", "%MW0", "position, degrees"),
+        tag("Speed_Rpm", "%MW1", "speed, rpm"),
+        tag("Target_Deg", "%MW2", "last target, degrees"),
+        tag("Fault_Code", "%MW3", "servo fault code"),
+    ],
+    "networks": [call("SERVO")],
+    "blocks": [block("SERVO", st("servo"))],
+}
+
 for name, p in projects.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:
         json.dump(p, f, indent=2)
