@@ -1490,5 +1490,6 @@
   "demo.mcautomation.servo.sign6.l1": "MC_ blocks: a",
   "demo.mcautomation.servo.sign6.l2": "rising EXECUTE",
   "demo.mcautomation.servo.sign6.l3": "starts a move",
-  "demo.mcautomation.servo.try": "Try: change the window to 10 degrees or the speed limit to 40 rpm on the Servos page, add a button that moves by +45 with MC_MOVERELATIVE, or run it at 50 %% with OVERRIDE := 50 on MC_MOVEABSOLUTE."
+  "demo.mcautomation.servo.try": "Try: change the window to 10 degrees or the speed limit to 40 rpm on the Servos page, add a button that moves by +45 with MC_MOVERELATIVE, or run it at 50 %% with OVERRIDE := 50 on MC_MOVEABSOLUTE.",
+  "nx.mcautomation.sensor.none": "none"
 }

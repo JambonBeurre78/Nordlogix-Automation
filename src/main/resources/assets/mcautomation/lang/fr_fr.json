@@ -1490,5 +1490,6 @@
   "demo.mcautomation.servo.sign6.l1": "Blocs MC_ : un",
   "demo.mcautomation.servo.sign6.l2": "EXECUTE montant",
   "demo.mcautomation.servo.sign6.l3": "lance un mvt",
-  "demo.mcautomation.servo.try": "Essayez : passez la fenêtre à 10 degrés ou la vitesse limite à 40 tr/min sur la page Servos, ajoutez un bouton qui déplace de +45 avec MC_MOVERELATIVE, ou allez à 50 %% avec OVERRIDE := 50 sur MC_MOVEABSOLUTE."
+  "demo.mcautomation.servo.try": "Essayez : passez la fenêtre à 10 degrés ou la vitesse limite à 40 tr/min sur la page Servos, ajoutez un bouton qui déplace de +45 avec MC_MOVERELATIVE, ou allez à 50 %% avec OVERRIDE := 50 sur MC_MOVEABSOLUTE.",
+  "nx.mcautomation.sensor.none": "aucune"
 }

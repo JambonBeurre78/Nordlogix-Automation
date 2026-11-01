@@ -957,7 +957,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             sfield(g, fx, ry + 12 * row, fw, 7, c.address == 0 ? tr("nx.mcautomation.drive.auto") : String.valueOf(c.address), String.valueOf(c.address), null, "nx.mcautomation.tip.sensor_address");
             row++;
             small(g, tr("nx.mcautomation.sensor.p.cmp"), lx, ry + 12 * row + 1, TEXT, false);
-            sfield(g, fx, ry + 12 * row, fw, 8, c.cmp == 0 ? tr("nx.mcautomation.servo.none") : String.valueOf(c.cmp), String.valueOf(c.cmp), null, "nx.mcautomation.tip.sensor_cmp");
+            sfield(g, fx, ry + 12 * row, fw, 8, c.cmp == 0 ? tr("nx.mcautomation.sensor.none") : String.valueOf(c.cmp), String.valueOf(c.cmp), null, "nx.mcautomation.tip.sensor_cmp");
             row++;
             if (kind != com.jambonbeurre78.automation.sensor.SensorKind.HALL) {
                 small(g, tr("nx.mcautomation.sensor.p.link"), lx, ry + 12 * row + 1, TEXT, false);
