@@ -58,7 +58,7 @@ public final class StMsgs {
         m("init_const", "the start value must be a constant");
         m("mismatch", "cannot put a %s into a %s%s");
         m("hint_none", "");
-        m("hint_real_int", " (use REAL_TO_INT)");
+        m("hint_real_int", " (use REAL_TO_INT, or a Real tag)");
         m("hint_bool_int", " (use BOOL_TO_INT)");
         m("hint_int_bool", " (compare it, e.g. x <> 0, or INT_TO_BOOL)");
         m("hint_time", " (write a time like T#5s)");

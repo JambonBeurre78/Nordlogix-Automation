@@ -216,6 +216,9 @@ public final class Plc {
 
     /** Symbol table: operand to {name, comment}. Sorted by address. */
     public final java.util.TreeMap<Integer, String[]> tags = new java.util.TreeMap<>();
+    /** Data type chosen in the tag table (a tag without an entry has the type of its address) and the RETAIN flag (kept by RUN cold). */
+    public final java.util.HashMap<Integer, TagType> tagTypes = new java.util.HashMap<>();
+    public final java.util.HashSet<Integer> tagRetain = new java.util.HashSet<>();
     public static final int AND = 0, OR = 1, XOR = 2;
     public static final String[] GATE_NAME = {"&", ">=1", "X"};
     public static final int MAX_TEXT = 24, MAX_TAGS = 256;
@@ -797,8 +800,19 @@ public final class Plc {
     public void start(boolean cold) {
         for (Block b : blocks) b.restart = cold ? 2 : 1;
         if (cold) {
+            boolean[] keepBit = new boolean[mem.length];
+            float[] keepMw = new float[mw.length];
+            for (int op : tagRetain) {
+                if (!tags.containsKey(op)) continue;
+                int i = Operand.index(op), a = Operand.area(op), n = tagType(op).isByte() ? 8 : 1;
+                for (int k = 0; k < n; k++)
+                    if (a == Operand.M && i + k < mem.length) keepBit[i + k] = mem[i + k];
+                if (a == Operand.MW) keepMw[i] = mw[i];
+            }
             java.util.Arrays.fill(mem, false);
             java.util.Arrays.fill(mw, 0f);
+            System.arraycopy(keepBit, 0, mem, 0, mem.length);
+            System.arraycopy(keepMw, 0, mw, 0, mw.length);
             java.util.Arrays.fill(x, false);
             java.util.Arrays.fill(counter, 0);
             java.util.Arrays.fill(counterDone, false);
@@ -913,7 +927,9 @@ public final class Plc {
             if (dot > 0) return external(name.substring(0, dot).toUpperCase(java.util.Locale.ROOT), name.substring(dot + 1).toUpperCase(java.util.Locale.ROOT));
             Integer op = findTag(name);
             if (op == null) return null;
-            return Operand.numeric(op) ? new NumRef(op, com.jambonbeurre78.automation.iec.Type.REAL) : bitRef(op);   // tags of numbers are REAL (the tag table says Real)
+            TagType tt = tagType(op);   // the data type of the tag table
+            if (tt.isByte() && tt.fits(op)) return new ByteRef(Operand.area(op), Operand.index(op) / 8);
+            return Operand.numeric(op) ? new NumRef(op, tt.iec) : bitRef(op);
         }
 
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
@@ -1057,6 +1073,8 @@ public final class Plc {
         java.util.Arrays.fill(blocks.get(0).boxProg, null);
         addDefaultBlocks();
         tags.clear();
+        tagTypes.clear();
+        tagRetain.clear();
         java.util.Arrays.fill(mem, false);
         java.util.Arrays.fill(counter, 0);
         java.util.Arrays.fill(counterDone, false);
@@ -1206,6 +1224,8 @@ public final class Plc {
             c.putInt("Op", e.getKey());
             c.putString("Name", e.getValue()[0]);
             c.putString("Comment", e.getValue()[1]);
+            if (tagTypes.containsKey(e.getKey())) c.putString("Type", tagTypes.get(e.getKey()).label);
+            if (tagRetain.contains(e.getKey())) c.putBoolean("Retain", true);
             tg.add(c);
         }
         t.put("Tags", tg);
@@ -1249,6 +1269,8 @@ public final class Plc {
     /** Symbols for every operand used, and default symbols ("Tag_n", no comment) no longer used are dropped. */
     public void tidyTags() {
         tags.entrySet().removeIf(e -> e.getValue()[0].matches("Tag_\\d+") && e.getValue()[1].isEmpty() && !uses(e.getKey()));
+        tagTypes.keySet().removeIf(o -> !tags.containsKey(o));
+        tagRetain.removeIf(o -> !tags.containsKey(o));
         autoTagAll();
     }
 
@@ -1260,6 +1282,64 @@ public final class Plc {
     public String tagName(int op) {
         String[] t = tags.get(op);
         return t == null ? "" : t[0];
+    }
+
+    /** The data type of a tag: the chosen one, else the one of its address (Bool for bits, Real for word cells). */
+    public TagType tagType(int op) {
+        TagType t = tags.containsKey(op) ? tagTypes.get(op) : null;
+        return t != null ? t : TagType.inferred(op);
+    }
+
+    /** The value of a tag in its data type (a byte tag: the 8 bits as a number). */
+    public float tagValue(int op) { return tagValue(op, tagType(op)); }
+
+    /** The same for a type given by the caller (the live PLC knows no table of types: the offline project has it). */
+    public float tagValue(int op, TagType t) {
+        if (t.isByte() && t.fits(op)) {
+            int v = 0;
+            for (int i = 0; i < 8; i++) if (bit(Operand.of(Operand.area(op), Operand.index(op) + i))) v |= 1 << i;
+            return v;
+        }
+        return Operand.numeric(op) ? value(op) : bit(op) ? 1 : 0;
+    }
+
+    /** The value formatted by the type of the tag (REAL with decimals, TIME as T#.., hex for WORD). */
+    public String tagText(int op) { return tagType(op).format(tagValue(op)); }
+
+    public boolean isRetain(int op) { return tags.containsKey(op) && tagRetain.contains(op); }
+
+    /** The address of a tag as the tag table shows it (%MD3 for a DInt, %MB0 for a byte...). */
+    public String tagAddress(int op) { return tagType(op).address(op); }
+
+    /** Removes a tag with its type and flags. */
+    public void removeTag(int op) {
+        tags.remove(op);
+        tagTypes.remove(op);
+        tagRetain.remove(op);
+    }
+
+    /** Sets the type of an existing tag (Real / Bool, the default of the address, is stored as no entry). */
+    public void setTagType(int op, TagType t) {
+        if (!tags.containsKey(op)) return;
+        if (t == TagType.inferred(op)) tagTypes.remove(op);
+        else tagTypes.put(op, t);
+    }
+
+    /** The other tags that share a cell with a tag of this type at this address (a byte covers 8 bits of its area). */
+    public java.util.List<Integer> tagOverlaps(int op, TagType t) {
+        java.util.List<Integer> l = new java.util.ArrayList<>();
+        for (int o : tags.keySet()) if (o != op && TagType.overlap(t, op, tagType(o), o)) l.add(o);
+        return l;
+    }
+
+    /** The first free address for a tag of this type in the I, Q or M family (nothing tagged or covered), -1 if there is none. */
+    public int nextFree(TagType t, int family) {
+        int area = t.isWord() ? TagType.wordArea(family) : family;
+        for (int i = 0; i < Operand.SIZE[area]; i++) {
+            int op = Operand.of(area, i);
+            if (t.fits(op) && !tags.containsKey(op) && tagOverlaps(op, t).isEmpty()) return op;
+        }
+        return -1;
     }
 
     public String tagComment(int op) {
@@ -1345,11 +1425,17 @@ public final class Plc {
             binds.add(new String[]{clean(c.getString("P")), clean(c.getString("M")), c.getString("D").equals("out") ? "out" : "in", c.getString("T")});
         }
         tags.clear();
+        tagTypes.clear();
+        tagRetain.clear();
         net.minecraft.nbt.ListTag tg = t.getList("Tags", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < tg.size() && tags.size() < MAX_TAGS; i++) {
             CompoundTag c = tg.getCompound(i);
             int op = c.getInt("Op");
-            if (Operand.valid(op)) tags.put(op, new String[]{clean(c.getString("Name")), clean(c.getString("Comment"))});
+            if (!Operand.valid(op)) continue;
+            tags.put(op, new String[]{clean(c.getString("Name")), clean(c.getString("Comment"))});
+            TagType ty = c.contains("Type") ? TagType.parse(c.getString("Type")) : null;   // old projects: the type comes from the address
+            if (ty != null && ty.fits(op) && ty != TagType.inferred(op)) tagTypes.put(op, ty);
+            if (c.getBoolean("Retain")) tagRetain.add(op);
         }
     }
 

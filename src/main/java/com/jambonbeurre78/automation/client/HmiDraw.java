@@ -55,6 +55,12 @@ public final class HmiDraw {
     /** The whole screen: w x h pixels, values by element (null in the editor), trends by element, plant snapshot. */
     public static void screen(Canvas c, Font f, CompoundTag cfg, int screen, int w, int h, float[] vals, Map<Integer, float[]> trends, CompoundTag data,
                               String panelName) {
+        screen(c, f, cfg, screen, w, h, vals, null, trends, data, panelName);
+    }
+
+    /** fmts: the value of each element as text by the data type of its tag (null or empty: plain numbers). */
+    public static void screen(Canvas c, Font f, CompoundTag cfg, int screen, int w, int h, float[] vals, String[] fmts, Map<Integer, float[]> trends, CompoundTag data,
+                              String panelName) {
         c.fill(0, 0, w, h, BG);
         ListTag screens = HmiConfig.screens(cfg);
         String title = screen < screens.size() ? screens.getCompound(screen).getString("N") : "";
@@ -76,7 +82,8 @@ public final class HmiDraw {
         c.text(f, fit(f, title, rx - 6, 1), 3, 2, HEAD_TXT);
         ListTag es = HmiConfig.elements(cfg, screen);
         for (int i = 0; i < es.size(); i++)
-            element(c, f, es.getCompound(i), vals == null ? null : i < vals.length ? vals[i] : Float.NaN, trends.get(i), data);
+            element(c, f, es.getCompound(i), vals == null ? null : i < vals.length ? vals[i] : Float.NaN, trends.get(i), data,
+                    fmts != null && i < fmts.length ? fmts[i] : "");
         // alarm line
         ListTag alarms = data.getList("Alarms", Tag.TAG_STRING);
         int by = h - FOOT_H;
@@ -88,6 +95,10 @@ public final class HmiDraw {
 
     /** One element; v = its tag's value, null in the editor (draws the tag name instead). */
     public static void element(Canvas c, Font f, CompoundTag e, Float v, float[] trend, CompoundTag data) {
+        element(c, f, e, v, trend, data, "");
+    }
+
+    public static void element(Canvas c, Font f, CompoundTag e, Float v, float[] trend, CompoundTag data, String fmt) {
         int t = e.getInt("T"), x = e.getInt("X"), y = e.getInt("Y"), w = e.getInt("W"), h = e.getInt("H"), col = e.getInt("C") | 0xFF000000;
         String s = e.getString("S"), g = e.getString("G");
         float lo = e.getFloat("A"), hi = e.getFloat("B");
@@ -103,7 +114,7 @@ public final class HmiDraw {
                 c.fill(x, y, x + w, y + h, FIELD);
                 frame(c, x, y, x + w, y + h, EDGE);
                 float sc = scaleFor(h);
-                String txt = edit ? (g.isEmpty() ? "0.0" : g) : num(val) + (s.isEmpty() ? "" : " " + s);
+                String txt = edit ? (g.isEmpty() ? "0.0" : g) : (fmt.isEmpty() ? num(val) : fmt) + (s.isEmpty() ? "" : " " + s);
                 if (f.width(txt) * sc > w - 4) sc = Math.max(0.45f, (w - 4) / (float) Math.max(1, f.width(txt)));
                 txt = fit(f, txt, w - 4, sc);
                 c.text(f, txt, x + w - 2 - f.width(txt) * sc, y + h / 2f - 4 * sc, !edit && Float.isNaN(val) ? BAD : INK, sc);
@@ -116,7 +127,7 @@ public final class HmiDraw {
                 c.fill(x + w - third, y + 1, x + w - 1, y + h - 1, BTN);
                 centred(c, f, "-", x, y, x + third, y + h, INK, sc);
                 centred(c, f, "+", x + w - third, y, x + w, y + h, INK, sc);
-                centred(c, f, edit ? (g.isEmpty() ? "SP" : g) : num(val) + (s.isEmpty() ? "" : " " + s), x + third, y, x + w - third, y + h,
+                centred(c, f, edit ? (g.isEmpty() ? "SP" : g) : (fmt.isEmpty() ? num(val) : fmt) + (s.isEmpty() ? "" : " " + s), x + third, y, x + w - third, y + h,
                         !edit && Float.isNaN(val) ? BAD : INK, Math.min(sc, 1));
             }
             case HmiConfig.BAR -> {

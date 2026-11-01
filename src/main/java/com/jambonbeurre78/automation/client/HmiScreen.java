@@ -83,7 +83,7 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
         g.pose().pushPose();
         g.pose().translate(rx, ry, 0);
         g.pose().scale(rs, rs, 1);
-        HmiDraw.screen(new Canvas.Gui(g), font, b.config(), b.screen(), w, h, b.vals, b.clientTrends, b.data, b.name());
+        HmiDraw.screen(new Canvas.Gui(g), font, b.config(), b.screen(), w, h, b.vals, b.fmts, b.clientTrends, b.data, b.name());
         g.pose().popPose();
     }
 

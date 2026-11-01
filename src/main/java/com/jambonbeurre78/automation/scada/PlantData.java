@@ -61,9 +61,13 @@ public final class PlantData {
                 g.putInt("Op", op);
                 g.putString("N", e.getValue()[0]);
                 g.putString("C", e.getValue()[1]);
-                boolean numeric = Operand.numeric(op);
+                var ty = p.tagType(op);
+                boolean numeric = !ty.isBit();
                 g.putBoolean("Num", numeric);
-                g.putFloat("V", numeric ? p.value(op) : p.bit(op) ? 1 : 0);
+                g.putString("Ty", ty.label);
+                float tv = p.tagValue(op);
+                g.putFloat("V", tv);
+                if (numeric) g.putString("S", ty.format(tv));   // shown by its data type: 16#00FF, T#1s, 12.50
                 boolean alarm = e.getValue()[1].toLowerCase().contains("#alarm");
                 g.putBoolean("Alarm", alarm);
                 if (alarm && !numeric && p.bit(op)) alarmsNow.add(SectionBlockEntity.nameOf(heads, k) + "  " + e.getValue()[0]);

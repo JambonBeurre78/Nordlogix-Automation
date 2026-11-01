@@ -126,7 +126,7 @@ public final class ProcessView {
                 box(g, tx, ty, tx + tw - 3, ty + 14, PANEL);
                 if (numeric) {
                     g.text(f, fit(f, tg.getString("N"), tw - 40), tx + 3, ty + 3, TEXT);
-                    String s = num(v);
+                    String s = tg.getString("S").isEmpty() ? num(v) : tg.getString("S");
                     g.text(f, s, tx + tw - 6 - f.width(s), ty + 3, ACC);
                 } else {
                     boolean on = v != 0;

@@ -70,3 +70,14 @@ L'IHM, les repères et le comportement sont les mêmes : `LessonLanguagesTest` f
 scriptées et compare toutes les sorties, les bits mémoire et les mots vers les robots ; `DemoTests` construit chaque leçon robot en LAD et refait les
 mêmes vérifications que la version ST. Les leçons LAD gardent leur état dans des bits %M3.x et des mots %MW10.. (un bloc contient 30 réseaux : la
 demo robot_factory est faite de deux blocs, le second appelé par le premier). Seule drive_keypad reste en ST.
+
+## Reperes types (0.31) et PID avec valeurs analogiques
+
+La table des reperes a une colonne **Type de donnees** (voir `TAG_TABLE.md`). Le `PID` travaille en REAL. Une cellule de mot (`%MW`, `%IW`, `%QW`) est un INT,
+sauf si le repere est de type **Real** (`%MD3`, cellule REAL). Exemple (un reseau LAD ou une boite FBD) :
+```
+ |-- (toujours) --[ PID  PV := Level, SP := 50.0, KP := 2.0, TI := 10.0, MIN := 0.0, MAX := 100.0, OUT => Pump_Cmd ]
+```
+avec `Level` (Real, `%MD0`, alimente par `INT_TO_REAL(IN := Raw_Level)`, `Raw_Level` etant l'entree analogique Int `%IW0`) et `Pump_Cmd` (Real, `%QD0`). Une sortie REAL
+peut aller directement sur une adresse de mot : `OUT => %QW8`. Les blocs de conversion sont dans la bibliotheque (categorie *convert*) : `INT_TO_REAL`, `REAL_TO_INT`...
+Un REAL mis dans un INT donne : `impossible de mettre un REAL dans un INT (utilise REAL_TO_INT, ou une variable de type Real)`.

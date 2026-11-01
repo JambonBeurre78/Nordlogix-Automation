@@ -41,7 +41,19 @@ public final class HmiTags {
         public float read() {
             if (unit != null) return (float) unit.signal(key);
             if (plc == null) return 0;
-            return Operand.numeric(op) ? plc.value(op) : plc.bit(op) ? 1 : 0;
+            return plc.tagValue(op);
+        }
+
+        /** The data type of the tag in the PLC's tag table (null for a machine signal). */
+        @Nullable
+        public com.jambonbeurre78.automation.plc.TagType type() {
+            return plc == null || unit != null ? null : plc.tagType(op);
+        }
+
+        /** The value as text by its data type (16#00FF, T#1s, 12.50), empty for a plain number / bit. */
+        public String text() {
+            var t = type();
+            return t == null || t.isBit() || t == com.jambonbeurre78.automation.plc.TagType.REAL ? "" : t.format(read());
         }
 
         public boolean writable() {

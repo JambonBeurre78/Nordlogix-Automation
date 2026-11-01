@@ -251,7 +251,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private List<Component> opTip(Plc p, int op) {
         List<Component> l = new ArrayList<>();
         String n = p.tagName(op);
-        l.add(Component.literal((n.isEmpty() ? "" : "\"" + n + "\"  ") + Operand.address(op) + "  " + Operand.type(op)));
+        l.add(Component.literal((n.isEmpty() ? "" : "\"" + n + "\"  ") + p.tagAddress(op) + "  " + p.tagType(op).label));
         if (!p.tagComment(op).isEmpty()) l.add(Component.literal(p.tagComment(op)).withStyle(net.minecraft.ChatFormatting.GRAY));
         l.add(Component.translatable("nx.mcautomation.tip.operand").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         return l;
@@ -287,6 +287,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         drawLibrary(g, b);
         drawBoxDialog(g, b);
         drawPicker(g, b);
+        drawTypeMenu(g, b);
         g.pose().popPose();
         // tooltip of the hovered area
         for (int i = hits.size() - 1; i >= 0; i--) {
@@ -2280,10 +2281,13 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 fill(g, fx1 + 1, ry, fx1 + 11, ry + 10, 0xFFF7F8FA);
                 frame(g, fx1 + 1, ry, fx1 + 11, ry + 10, 0xFFB5BEC8);
                 small(g, "...", fx1 + 6, ry + 2, TEXT, true);
-                hit(fx1 + 1, ry, fx1 + 11, ry + 10, k -> openPicker(-1, ALL_AREAS, o -> {
-                    applyPin(b.project, ri, operandText(b.project, o));
-                    boxChecked = "";
-                }), null, List.of(Component.translatable("nx.mcautomation.tip.pin_pick")));
+                hit(fx1 + 1, ry, fx1 + 11, ry + 10, k -> {
+                    openPicker(-1, ALL_AREAS, o -> {
+                        applyPin(b.project, ri, operandText(b.project, o));
+                        boxChecked = "";
+                    });
+                    picker.pin = row.type();   // only the tags whose data type fits the pin
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.pin_pick")));
             }
             if (!live.isEmpty()) small(g, fit(live, 36), fx1 + 14, ry + 2, live.equals("TRUE") ? TRUE_C : live.equals("FALSE") ? FALSE_C : 0xFF8A4B00, false);
         }
@@ -2387,9 +2391,25 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             this.apply = apply;
         }
 
+        String error = "";
+        /** The type of the pin being filled (a block), null for contacts, coils and values. */
+        String pin;
+
         boolean allowed(int op) {
             for (int a : areas) if (Operand.area(op) == a) return true;
             return false;
+        }
+
+        /** Whether the data type of the tag fits the place: a contact or a coil takes a Bool, never a byte or a word. */
+        boolean typeFits(Plc p, int op) {
+            var t = p.tagType(op);
+            if (pin != null && !pin.isEmpty()) return pin.equals("BOOL") == t.isBit();   // a pin of a block: BOOL pins take bits, the others values
+            boolean hasBit = false, hasNum = false;
+            for (int a : areas) {
+                if (a >= Operand.MW && a <= Operand.QW) hasNum = true;
+                else hasBit = true;
+            }
+            return hasBit && hasNum || (hasBit ? t.isBit() : t.isWord());
         }
     }
 
@@ -2406,9 +2426,15 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private List<Integer> pickChoices(Plc p, Picker k) {
         String q = k.q.toString().trim().toLowerCase(java.util.Locale.ROOT);
         List<Integer> out = new ArrayList<>(), later = new ArrayList<>();
+        k.error = "";
         for (var e : p.tags.entrySet()) {
             int op = e.getKey();
             if (!k.allowed(op)) continue;
+            if (!k.typeFits(p, op)) {
+                if (e.getValue()[0].equalsIgnoreCase(k.q.toString().trim()))
+                    k.error = Tx.t("pick.type", e.getValue()[0], p.tagType(op).label, p.tagAddress(op));
+                continue;
+            }
             String n = e.getValue()[0].toLowerCase(java.util.Locale.ROOT), a = Operand.address(op).toLowerCase(java.util.Locale.ROOT);
             if (q.isEmpty() || n.startsWith(q) || a.startsWith(q) || a.substring(1).startsWith(q)) out.add(op);
             else if (n.contains(q) || e.getValue()[1].toLowerCase(java.util.Locale.ROOT).contains(q)) later.add(op);
@@ -2423,7 +2449,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             for (int a : k.areas)
                 for (int i = 0; i < Operand.SIZE[a] && out.size() < 64; i++) {
                     int op = Operand.of(a, i);
-                    if (!p.tags.containsKey(op)) out.add(op);
+                    if (!p.tags.containsKey(op) && (k.pin == null || k.pin.isEmpty() || k.pin.equals("BOOL") != Operand.numeric(op))) out.add(op);
                 }
         return out;
     }
@@ -2487,7 +2513,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 String nm = p.tagName(op);
                 fill(g, x0 + 4, y + 2, x0 + 8, y + 6, Operand.numeric(op) ? 0xFF8A4B00 : 0xFF2F6FD6);
                 text(g, fitBig(nm.isEmpty() ? "(" + tr("nx.mcautomation.pick.free") + ")" : nm, 92), x0 + 11, y + 1, nm.isEmpty() ? GREY : TEXT);
-                small(g, Operand.address(op), x0 + 108, y + 2, 0xFF2B4A5E, false);
+                small(g, p.tags.containsKey(op) ? p.tagAddress(op) + " " + p.tagType(op).label : Operand.address(op), x0 + 108, y + 2, 0xFF2B4A5E, false);
                 String c = p.tagComment(op);
                 if (!c.isEmpty()) small(g, fit(c, x1 - x0 - 142), x0 + 138, y + 2, GREY, false);
                 if (op == k.current) small(g, "*", x1 - 8, y + 2, ORANGE, false);
@@ -2495,7 +2521,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             k.rows.add(new int[]{op, x0 + 1, y - 1, x1 - 1, y + 11});
             y += 12;
         }
-        if (ch.isEmpty()) small(g, tr("nx.mcautomation.pick.none"), x0 + 5, y + 2, GREY, false);
+        if (!k.error.isEmpty()) small(g, fit(k.error, PICK_W - 8), x0 + 5, y + 2, RED, false);
+        else if (ch.isEmpty()) small(g, tr("nx.mcautomation.pick.none"), x0 + 5, y + 2, GREY, false);
         small(g, tr("nx.mcautomation.pick.keys"), x0 + 4, y1 - 9, GREY, false);
         g.pose().popPose();
     }
@@ -2628,41 +2655,190 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         send(LaptopBlockEntity.OUTPUT, r, 0, Plc.cell(p.outType[r], op));
     }
 
-    // ---- tag table
-    private static final int[] TAG_COL = {0, 76, 112, 150, 188};
+    // ---- tag table (TIA Portal "PLC tags": name, data type, address, monitor value, retain, comment)
+    private static final int[] TAG_COL = {0, 62, 94, 132, 178, 192};
+    private static final int E_TADDR = 13, E_TVALUE = 14, E_TFILTER = 15;
+    private String tagFilter = "";
+    private int tagSort;   // 0 address, 1 name, 2 data type
+    private boolean tagDesc;
+    private com.jambonbeurre78.automation.plc.TagType newTagType = com.jambonbeurre78.automation.plc.TagType.BOOL;
+    /** The open data type list: the tag (-1: the type of the next new tag), its place, the highlighted row and the rows of the last frame. */
+    private int typeMenuOp = -2, typeMenuX, typeMenuY, typeMenuSel;
+    private final List<int[]> typeMenuRows = new ArrayList<>();
+
+    private List<Integer> tagRows(Plc p) {
+        String q = editKind == E_TFILTER ? edit.toString() : tagFilter;
+        q = q.trim().toLowerCase(java.util.Locale.ROOT);
+        List<Integer> ops = new ArrayList<>();
+        for (int op : p.tags.keySet()) {
+            if (!q.isEmpty()) {
+                String hay = (p.tagName(op) + " " + p.tagAddress(op) + " " + p.tagType(op).label + " " + p.tagComment(op)).toLowerCase(java.util.Locale.ROOT);
+                if (!hay.contains(q)) continue;
+            }
+            ops.add(op);
+        }
+        java.util.Comparator<Integer> c = tagSort == 1 ? java.util.Comparator.comparing((Integer o) -> p.tagName(o).toLowerCase(java.util.Locale.ROOT))
+                : tagSort == 2 ? java.util.Comparator.comparing((Integer o) -> p.tagType(o).ordinal()).thenComparing(o -> o)
+                : java.util.Comparator.<Integer>naturalOrder();
+        ops.sort(tagDesc ? c.reversed() : c);
+        return ops;
+    }
+
+    private void openTypeMenu(int op, int x, int y, com.jambonbeurre78.automation.plc.TagType cur) {
+        commitEdit();
+        typeMenuOp = op;
+        typeMenuX = x;
+        typeMenuY = Math.min(y, H - 14 - 10 * com.jambonbeurre78.automation.plc.TagType.values().length);
+        typeMenuSel = cur.ordinal();
+    }
+
+    private void chooseType(LaptopBlockEntity b, int ordinal) {
+        int op = typeMenuOp;
+        typeMenuOp = -2;
+        if (op == -1) newTagType = com.jambonbeurre78.automation.plc.TagType.byOrdinal(ordinal);
+        else if (op >= 0) send(LaptopBlockEntity.TAG_TYPE, op, ordinal, 0);
+    }
+
+    private void drawTypeMenu(GuiGraphics g, LaptopBlockEntity b) {
+        typeMenuRows.clear();
+        if (typeMenuOp == -2) return;
+        var all = com.jambonbeurre78.automation.plc.TagType.values();
+        int w = 54, x0 = typeMenuX, y0 = typeMenuY, y1 = y0 + 2 + all.length * 10;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        fill(g, x0 + 2, y0 + 2, x0 + w + 2, y1 + 2, 0x60000000);
+        fill(g, x0, y0, x0 + w, y1, WHITE);
+        frame(g, x0, y0, x0 + w, y1, 0xFF3A7BC8);
+        for (int i = 0; i < all.length; i++) {
+            int ry = y0 + 1 + i * 10;
+            boolean h = i == typeMenuSel || hover(x0, ry, x0 + w, ry + 10);
+            if (h) fill(g, x0 + 1, ry, x0 + w - 1, ry + 10, SEL);
+            small(g, all[i].label, x0 + 4, ry + 2, TEXT, false);
+            small(g, all[i].isBit() ? "x.y" : all[i].isByte() ? "B" : all[i].size == 3 ? "D" : "W", x0 + w - 12, ry + 2, GREY, false);
+            typeMenuRows.add(new int[]{i, x0, ry, x0 + w, ry + 10});
+        }
+        g.pose().popPose();
+    }
+
+    private boolean typeMenuKey(LaptopBlockEntity b, int key) {
+        int n = com.jambonbeurre78.automation.plc.TagType.values().length;
+        if (key == GLFW.GLFW_KEY_DOWN) typeMenuSel = (typeMenuSel + 1) % n;
+        else if (key == GLFW.GLFW_KEY_UP) typeMenuSel = (typeMenuSel + n - 1) % n;
+        else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) chooseType(b, typeMenuSel);
+        else if (key == GLFW.GLFW_KEY_ESCAPE) typeMenuOp = -2;
+        else if (key == GLFW.GLFW_KEY_TAB) {
+            // Tab: take the type and go on to the address of the same tag
+            int op = typeMenuOp;
+            chooseType(b, typeMenuSel);
+            if (op >= 0 && b != null) startEdit(E_TADDR, op, b.project.tags.containsKey(op) ? b.project.tagAddress(op) : "");
+        }
+        return true;
+    }
+
+    private boolean typeMenuChar(char c) {
+        var all = com.jambonbeurre78.automation.plc.TagType.values();
+        for (int k = 1; k <= all.length; k++) {
+            int i = (typeMenuSel + k) % all.length;
+            if (Character.toLowerCase(all[i].label.charAt(0)) == Character.toLowerCase(c)) {
+                typeMenuSel = i;
+                break;
+            }
+        }
+        return true;
+    }
+
+    /** The row of the table after/before this one for the keyboard (Tab to the next field of the row, then the next row). */
+    private void nextField(LaptopBlockEntity b, int kind, int op) {
+        Plc p = b.project;
+        commitEdit();
+        if (!p.tags.containsKey(op)) return;
+        switch (kind) {
+            case E_TAG -> openTypeMenu(op, EX0 + 3 + TAG_COL[1], PANE_Y0 + 36, p.tagType(op));
+            case E_TADDR -> startEdit(E_COMMENT, op, p.tagComment(op));
+            default -> {
+                List<Integer> rows = tagRows(p);
+                int i = rows.indexOf(op);
+                if (i >= 0 && i + 1 < rows.size()) {
+                    selTag = rows.get(i + 1);
+                    startEdit(E_TAG, selTag, p.tagName(selTag));
+                }
+            }
+        }
+    }
 
     private void drawTags(GuiGraphics g, LaptopBlockEntity b) {
         Plc p = b.project;
         int x = EX0 + 3, y = PANE_Y0 + 12;
+        // filter line
+        fill(g, EX0 + 1, y - 1, EX1 - 1, y + 9, 0xFFEEF2F6);
+        small(g, tr("nx.mcautomation.tag_filter"), x + 2, y + 1, GREY, false);
+        int fx0 = x + 4 + smallWidth(tr("nx.mcautomation.tag_filter")), fx1 = fx0 + 80;
+        if (editKind == E_TFILTER) drawEditField(g, fx0, y - 1, fx1);
+        else {
+            fill(g, fx0, y - 1, fx1, y + 9, WHITE);
+            frame(g, fx0, y - 1, fx1, y + 9, 0xFFB5BEC8);
+            small(g, fit(tagFilter, 76), fx0 + 2, y + 1, TEXT, false);
+            hit(fx0, y - 1, fx1, y + 9, k -> startEdit(E_TFILTER, 0, tagFilter), null, List.of(Component.translatable("nx.mcautomation.tip.tag_filter")));
+        }
+        small(g, Component.translatable("nx.mcautomation.tag_count", p.tags.size(), Plc.MAX_TAGS).getString(), fx1 + 6, y + 1, GREY, false);
+        y += 11;
         fill(g, EX0 + 1, y, EX1 - 1, y + 10, 0xFFF4F6F8);
-        String[] heads = {"nx.mcautomation.col.name", "nx.mcautomation.col.type", "nx.mcautomation.col.address", "nx.mcautomation.col.value", "nx.mcautomation.col.comment"};
-        for (int c = 0; c < 5; c++) small(g, tr(heads[c]), x + TAG_COL[c] + 2, y + 2, 0xFF4A5560, false);
+        String[] heads = {"nx.mcautomation.col.name", "nx.mcautomation.col.type", "nx.mcautomation.col.address", "nx.mcautomation.col.value", "nx.mcautomation.col.retain", "nx.mcautomation.col.comment"};
+        int[] sortOf = {1, 2, 0, -1, -1, -1};
+        for (int c = 0; c < heads.length; c++) {
+            String head = tr(heads[c]) + (sortOf[c] == tagSort && sortOf[c] >= 0 ? (tagDesc ? " v" : " ^") : "");
+            small(g, c == 4 ? "R" : head, x + TAG_COL[c] + 2, y + 2, 0xFF4A5560, false);
+            if (sortOf[c] >= 0) {
+                final int so = sortOf[c];
+                hit(x + TAG_COL[c], y, x + TAG_COL[c + 1], y + 10, k -> {
+                    if (tagSort == so) tagDesc = !tagDesc;
+                    else {
+                        tagSort = so;
+                        tagDesc = false;
+                    }
+                }, null, List.of(Component.translatable("nx.mcautomation.tip.tag_sort")));
+            }
+        }
         fill(g, EX0 + 1, y + 10, EX1 - 1, y + 11, EDGE);
         hit(EX0 + 1, y + 11, EX1 - 1, PANE_Y1 - 1, null, d -> tagScroll -= d, null);
-        List<Integer> ops = new ArrayList<>(p.tags.keySet());
+        List<Integer> ops = tagRows(p);
         int rowsShown = (PANE_Y1 - (y + 12)) / 10 - 1;
         tagScroll = Math.max(0, Math.min(tagScroll, ops.size() + 1 - rowsShown));
         int ry = y + 12;
         boolean mon = monitor && online && live != null;
         for (int i = tagScroll; i < ops.size() && ry < PANE_Y1 - 11; i++) {
             int op = ops.get(i);
+            var ty = p.tagType(op);
+            var clash = p.tagOverlaps(op, ty);
             if (selTag == op) fill(g, EX0 + 1, ry - 1, EX1 - 1, ry + 9, SEL);
             else if (i % 2 == 1) fill(g, EX0 + 1, ry - 1, EX1 - 1, ry + 9, 0xFFF7F9FB);
             // name
             if (editKind == E_TAG && editIndex == op) drawEditField(g, x + TAG_COL[0], ry - 1, x + TAG_COL[1] - 2);
             else small(g, fit(p.tagName(op), TAG_COL[1] - 4), x + TAG_COL[0] + 2, ry + 1, TEXT, false);
+            final int rowY = ry;
             hit(x + TAG_COL[0], ry - 1, x + TAG_COL[1], ry + 9, k -> {
                 selTag = op;
                 selNet = -1;
                 if (k == 0) startEdit(E_TAG, op, b.project.tagName(op));
             }, null, List.of(Component.translatable("nx.mcautomation.tip.tag_name")));
-            small(g, Operand.type(op), x + TAG_COL[1] + 2, ry + 1, 0xFF4A5560, false);
-            small(g, Operand.address(op), x + TAG_COL[2] + 2, ry + 1, TEXT, false);
+            // data type: a list
+            small(g, ty.label, x + TAG_COL[1] + 2, ry + 1, 0xFF2B4A5E, false);
+            small(g, "v", x + TAG_COL[2] - 8, ry + 1, GREY, false);
+            hit(x + TAG_COL[1], ry - 1, x + TAG_COL[2], ry + 9, k -> {
+                selTag = op;
+                openTypeMenu(op, x + TAG_COL[1], rowY + 9, b.project.tagType(op));
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.tag_type")));
+            // address: typed, checked against the data type
+            if (editKind == E_TADDR && editIndex == op) drawEditField(g, x + TAG_COL[2], ry - 1, x + TAG_COL[3] - 2);
+            else small(g, p.tagAddress(op), x + TAG_COL[2] + 2, ry + 1, clash.isEmpty() ? TEXT : RED, false);
+            List<Component> addrTip = new ArrayList<>();
+            addrTip.add(Component.translatable("nx.mcautomation.tip.tag_addr"));
+            if (!clash.isEmpty()) addrTip.add(Component.translatable("info.mcautomation.tag_overlap", p.tagAddress(op), p.tagAddress(clash.get(0)), p.tagName(clash.get(0))).withStyle(net.minecraft.ChatFormatting.RED));
             hit(x + TAG_COL[2], ry - 1, x + TAG_COL[3], ry + 9, k -> {
                 selTag = op;
-                if (k == 1) moveTag(b, op, Operand.stepArea(op, Screen.hasShiftDown() ? -1 : 1, CONTACT_AREAS));
-            }, d -> moveTag(b, op, Operand.stepIndex(op, -d)), List.of(Component.translatable("nx.mcautomation.tip.tag_addr")));
-            // monitor value
+                if (k == 0) startEdit(E_TADDR, op, b.project.tagAddress(op));
+            }, null, addrTip);
+            // monitor value, by type
             if (mon) {
                 String v;
                 int col;
@@ -2673,57 +2849,62 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 } else if (Operand.area(op) == Operand.C) {
                     v = live.counter[Math.min(idx, 7)] + "/" + live.counterPv[Math.min(idx, 7)];
                     col = live.bit(op) ? TRUE_C : TEXT;
-                } else if (Operand.numeric(op)) {
-                    v = num(live.value(op));
+                } else if (!ty.isBit()) {
+                    v = ty.format(live.tagValue(op, ty));
                     col = 0xFF8A4B00;
-                    if (Operand.area(op) == Operand.MW) {
-                        float cur = live.value(op);
-                        hit(x + TAG_COL[3], ry - 1, x + TAG_COL[4], ry + 9, null,
-                                d -> send(LaptopBlockEntity.VALUE_WRITE, op, 0, 0, String.valueOf(cur + d * step(false))),
+                    if (Operand.area(op) == Operand.MW)
+                        hit(x + TAG_COL[3], ry - 1, x + TAG_COL[4], ry + 9, k -> startEdit(E_TVALUE, op, ""), null,
                                 List.of(Component.translatable("nx.mcautomation.tip.value_write")));
-                    }
                 } else {
                     v = live.bit(op) ? "TRUE" : "FALSE";
                     col = live.bit(op) ? TRUE_C : FALSE_C;
                 }
-                if (live.bit(op) && Operand.area(op) <= Operand.M) fill(g, x + TAG_COL[3] + 1, ry - 1, x + TAG_COL[4] - 1, ry + 9, 0xFFD8F3DE);
-                small(g, v, x + TAG_COL[3] + 2, ry + 1, col, false);
-                if (Operand.area(op) == Operand.M)
+                if (live.bit(op) && ty.isBit() && Operand.area(op) <= Operand.M) fill(g, x + TAG_COL[3] + 1, ry - 1, x + TAG_COL[4] - 1, ry + 9, 0xFFD8F3DE);
+                if (editKind == E_TVALUE && editIndex == op) drawEditField(g, x + TAG_COL[3], ry - 1, x + TAG_COL[4] - 1);
+                else small(g, fit(v, TAG_COL[4] - TAG_COL[3] - 3), x + TAG_COL[3] + 2, ry + 1, col, false);
+                if (Operand.area(op) == Operand.M && ty.isBit())
                     hit(x + TAG_COL[3], ry - 1, x + TAG_COL[4], ry + 9, k -> send(LaptopBlockEntity.MODIFY, op, 0, live.bit(op) ? 0 : 1), null,
                             List.of(Component.translatable("nx.mcautomation.tip.modify")));
             } else small(g, "-", x + TAG_COL[3] + 2, ry + 1, 0xFFB0B8C0, false);
+            // retain
+            boolean ret = p.isRetain(op);
+            boolean mem = Operand.area(op) == Operand.M || Operand.area(op) == Operand.MW;
+            fill(g, x + TAG_COL[4] + 2, ry, x + TAG_COL[4] + 10, ry + 8, mem ? WHITE : 0xFFE6EAEE);
+            frame(g, x + TAG_COL[4] + 2, ry, x + TAG_COL[4] + 10, ry + 8, 0xFF8E9AA6);
+            if (ret) fill(g, x + TAG_COL[4] + 4, ry + 2, x + TAG_COL[4] + 8, ry + 6, 0xFF2F6FD6);
+            hit(x + TAG_COL[4], ry - 1, x + TAG_COL[5], ry + 9, k -> {
+                selTag = op;
+                send(LaptopBlockEntity.TAG_RETAIN, op, ret ? 0 : 1, 0);
+            }, null, List.of(Component.translatable("nx.mcautomation.tip.tag_retain")));
             // comment
-            if (editKind == E_COMMENT && editIndex == op) drawEditField(g, x + TAG_COL[4], ry - 1, EX1 - 2);
-            else small(g, fit(p.tagComment(op), EX1 - x - TAG_COL[4] - 6), x + TAG_COL[4] + 2, ry + 1, 0xFF4A5560, false);
-            hit(x + TAG_COL[4], ry - 1, EX1 - 1, ry + 9, k -> {
+            if (editKind == E_COMMENT && editIndex == op) drawEditField(g, x + TAG_COL[5], ry - 1, EX1 - 2);
+            else small(g, fit(p.tagComment(op), EX1 - x - TAG_COL[5] - 6), x + TAG_COL[5] + 2, ry + 1, 0xFF4A5560, false);
+            hit(x + TAG_COL[5], ry - 1, EX1 - 1, ry + 9, k -> {
                 selTag = op;
                 if (k == 0) startEdit(E_COMMENT, op, b.project.tagComment(op));
             }, null, List.of(Component.translatable("nx.mcautomation.tip.comment")));
             ry += 10;
         }
-        // add row
+        // add row: the data type of the new tag, then the area
         if (ry < PANE_Y1 - 10) {
             small(g, tr("nx.mcautomation.add_tag"), x + 2, ry + 1, GREY, false);
             int bx = x + 4 + smallWidth(tr("nx.mcautomation.add_tag")) + 4;
-            for (int a : new int[]{Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.MW}) {
-                fill(g, bx, ry - 1, bx + 14, ry + 8, 0xFFE8EEF4);
-                frame(g, bx, ry - 1, bx + 14, ry + 8, 0xFFB5BEC8);
-                small(g, Operand.AREA[a], bx + 7, ry + 1, TEXT, true);
+            final int tx = bx, tyy = ry;
+            fill(g, bx, ry - 1, bx + 36, ry + 8, 0xFFE8EEF4);
+            frame(g, bx, ry - 1, bx + 36, ry + 8, 0xFFB5BEC8);
+            small(g, newTagType.label + " v", bx + 2, ry + 1, 0xFF2B4A5E, false);
+            hit(bx, ry - 1, bx + 36, ry + 8, k -> openTypeMenu(-1, tx, tyy + 9, newTagType), null, List.of(Component.translatable("nx.mcautomation.tip.tag_newtype")));
+            bx += 38;
+            for (int a : new int[]{Operand.I, Operand.Q, Operand.M, Operand.T, Operand.C, Operand.IW, Operand.QW, Operand.MW}) {
+                int w = Operand.AREA[a].length() * 5 + 5;
+                fill(g, bx, ry - 1, bx + w, ry + 8, 0xFFE8EEF4);
+                frame(g, bx, ry - 1, bx + w, ry + 8, 0xFFB5BEC8);
+                small(g, Operand.AREA[a], bx + w / 2f, ry + 1, TEXT, true);
                 final int area = a;
-                hit(bx, ry - 1, bx + 14, ry + 8, k -> send(LaptopBlockEntity.TAG_ADD, area, 0, 0), null, null);
-                bx += 16;
+                hit(bx, ry - 1, bx + w, ry + 8, k -> send(LaptopBlockEntity.TAG_ADD, area, newTagType.ordinal(), 0), null,
+                        List.of(Component.translatable("nx.mcautomation.tip.tag_add")));
+                bx += w + 2;
             }
-        }
-    }
-
-    private void moveTag(LaptopBlockEntity b, int from, int to) {
-        // skip addresses already named
-        int dir = to - from;
-        int guard = 0;
-        while (b.project.tags.containsKey(to) && to != from && guard++ < 64) to = Operand.stepIndex(to, dir >= 0 ? 1 : -1);
-        if (to != from && !b.project.tags.containsKey(to)) {
-            send(LaptopBlockEntity.TAG_ADDR, from, to, 0);
-            selTag = to;
         }
     }
 
@@ -3354,12 +3535,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 if (!boxError.isEmpty()) small(g, fit(boxError, mid - x - 6), x, y + 27, RED, false);
             }
             if (op >= 0) {
-                small(g, Operand.address(op) + "   " + Operand.type(op) + "   " + addr(p, op), x, y + 8, TEXT, false);
+                small(g, p.tagAddress(op) + "   " + p.tagType(op).label + "   " + addr(p, op), x, y + 8, TEXT, false);
                 if (!p.tagComment(op).isEmpty()) small(g, fit(p.tagComment(op), mid - x - 6), x, y + 15, GREY, false);
             }
             if (!(selCell == 12 && p.outType[selNet] == Plc.BOX)) small(g, tr("nx.mcautomation.prop_hint"), x, y + 23, 0xFF8A949E, false);
         } else if (view == V_TAGS && selTag >= 0 && p.tags.containsKey(selTag)) {
-            small(g, "\"" + p.tagName(selTag) + "\"  " + Operand.address(selTag) + "  " + Operand.type(selTag), x, y, TEXT, false);
+            small(g, "\"" + p.tagName(selTag) + "\"  " + p.tagAddress(selTag) + "  " + p.tagType(selTag).label + (p.isRetain(selTag) ? "  RETAIN" : ""), x, y, TEXT, false);
             small(g, fit(p.tagComment(selTag), mid - x - 6), x, y + 8, GREY, false);
             small(g, tr("nx.mcautomation.prop_hint_tag"), x, y + 23, 0xFF8A949E, false);
         } else {
@@ -3725,6 +3906,24 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             if (b != null && editIndex >= 0 && editIndex < b.project.rungs) b.project.boxes[editIndex] = Plc.cleanBox(edit.toString());
             return;
         }
+        if (editKind == E_TADDR) {
+            editKind = 0;
+            send(LaptopBlockEntity.TAG_ADDR, editIndex, -1, 0, edit.toString());
+            return;
+        }
+        if (editKind == E_TVALUE) {
+            editKind = 0;
+            Float v = com.jambonbeurre78.automation.plc.TagType.parseValue(edit.toString());
+            LaptopBlockEntity b = be();
+            if (v != null && b != null) send(LaptopBlockEntity.VALUE_WRITE, editIndex, 0, 0, String.valueOf(v));
+            return;
+        }
+        if (editKind == E_TFILTER) {
+            editKind = 0;
+            tagFilter = edit.toString().trim();
+            tagScroll = 0;
+            return;
+        }
         int action = editKind == E_TITLE ? LaptopBlockEntity.TITLE : editKind == E_TAG ? LaptopBlockEntity.TAG_NAME
                 : editKind == E_PLCNAME ? LaptopBlockEntity.PLC_RENAME : LaptopBlockEntity.TAG_COMMENT;
         send(action, editIndex, 0, 0, edit.toString());
@@ -3757,6 +3956,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (typeMenuOp != -2) return typeMenuChar(c);
         if (picker != null) {
             if (c >= 32 && c != 127 && c != '"' && picker.q.length() < 24) {
                 picker.q.append(c);
@@ -3786,6 +3986,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (typeMenuOp != -2) return typeMenuKey(be(), key);
         if (picker != null && pickerKey(key)) return true;
         if (seqActive() && seqKey(key)) return true;
         if (libOpen && libKey(key)) return true;
@@ -3809,10 +4010,39 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             return true;
         }
         if (editKind != 0) {
+            if (key == GLFW.GLFW_KEY_TAB && (editKind == E_TAG || editKind == E_TADDR || editKind == E_COMMENT) && be() != null) {
+                nextField(be(), editKind, editIndex);   // keyboard entry of the tag table: name, type, address, comment, next row
+                return true;
+            }
             if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) edit.setLength(edit.length() - 1);
             else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) commitEdit();
             else if (key == GLFW.GLFW_KEY_ESCAPE) editKind = 0;
             return true;
+        }
+        if (view == V_TAGS && be() != null && editKind == 0) {
+            LaptopBlockEntity tb = be();
+            List<Integer> rows = tagRows(tb.project);
+            int at = rows.indexOf(selTag);
+            if (key == GLFW.GLFW_KEY_DOWN && !rows.isEmpty()) {
+                selTag = rows.get(Math.min(rows.size() - 1, at + 1));
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_UP && !rows.isEmpty()) {
+                selTag = rows.get(Math.max(0, at - 1));
+                return true;
+            }
+            if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_F2) && tb.project.tags.containsKey(selTag)) {
+                startEdit(E_TAG, selTag, tb.project.tagName(selTag));
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_INSERT) {
+                send(LaptopBlockEntity.TAG_ADD, Operand.M, newTagType.ordinal(), 0);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_F && Screen.hasControlDown()) {
+                startEdit(E_TFILTER, 0, tagFilter);
+                return true;
+            }
         }
         if (key == GLFW.GLFW_KEY_S && Screen.hasControlDown()) {
             saveProject(saveName.isEmpty() ? "project" : saveName);
@@ -3839,6 +4069,15 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         int x = (int) Math.floor((mx - ox) / s), y = (int) Math.floor((my - oy) / s);
+        if (typeMenuOp != -2) {
+            for (int[] r : typeMenuRows)
+                if (x >= r[1] && x < r[3] && y >= r[2] && y < r[4]) {
+                    chooseType(be(), r[0]);
+                    return true;
+                }
+            typeMenuOp = -2;   // a click elsewhere closes it
+            return true;
+        }
         if (picker != null) {
             Picker k = picker;
             LaptopBlockEntity b = be();

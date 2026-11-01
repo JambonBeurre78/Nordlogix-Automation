@@ -1022,6 +1022,9 @@ final class Compiler {
     }
 
     /** A variable, an element, a field, a tag: for reading or (write) for assigning. */
+    /** The type an address gets by the output pin it is bound to (see io.address(addr, want)). */
+    private Type addrWant;
+
     Code.Ex place(Ast.Expr e, Scope sc, boolean write) {
         Code.Ex r = place0(e, sc, write);
         if (r != null && r.line == 0) r.at(e.line, e.col);
@@ -1052,7 +1055,7 @@ final class Compiler {
             return ext(ref, ref.type(), e, write, n.name);
         }
         if (e instanceof Ast.Addr a) {
-            IoBridge.Ref ref = io.address(a.text, null);
+            IoBridge.Ref ref = io.address(a.text, addrWant);
             if (ref == null) {
                 err(e, "no_address", a.text);
                 return null;
@@ -1676,7 +1679,9 @@ final class Compiler {
                 continue;
             }
             if (prm.dir == 'O') {
+                addrWant = prm.type;   // PID OUT => %QW8: a REAL output wants the float view of the cell
                 Code.Ex dest = place(a.e(), sc, true);
+                addrWant = null;
                 if (dest == null) continue;
                 if (!(dest instanceof Code.Place) && !(dest instanceof Code.Ext)) {
                     err(a.e(), "arrow_var");

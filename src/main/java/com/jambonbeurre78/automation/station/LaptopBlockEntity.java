@@ -6,6 +6,7 @@ import com.jambonbeurre78.automation.cabinet.RackModuleItem;
 import com.jambonbeurre78.automation.cabinet.SectionBlockEntity;
 import com.jambonbeurre78.automation.plc.Operand;
 import com.jambonbeurre78.automation.plc.Plc;
+import com.jambonbeurre78.automation.plc.TagType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -157,7 +158,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -222,7 +223,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 if (!Operand.valid(a)) return;
                 String n = Plc.clean(text).replace(' ', '_');
                 if (n.isEmpty()) {
-                    p.tags.remove(a);
+                    p.removeTag(a);
                     break;
                 }
                 Integer other = p.findTag(n);
@@ -238,19 +239,84 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 p.tags.put(a, new String[]{p.tagName(a), Plc.clean(text)});
             }
             case TAG_ADD -> {
+                // a = area (the I, Q or M family for the sizes), b = data type (default: the type of the area)
                 if (a < 0 || a >= Operand.SIZE.length) return;
-                for (int i = 0; i < Operand.SIZE[a]; i++) {
-                    int op = Operand.of(a, i);
-                    if (!p.tags.containsKey(op)) {
-                        p.autoTag(op);
+                int base = Operand.of(a, 0), fam = TagType.family(base);
+                TagType ty = TagType.byOrdinal(b);
+                if (ty == null || Operand.numeric(base) && !ty.isWord()) ty = TagType.inferred(base);
+                if (!ty.isBit() && fam < 0) ty = TagType.BOOL;
+                int op = -1;
+                if (ty.isBit()) {
+                    for (int i = 0; i < Operand.SIZE[a] && op < 0; i++) {
+                        int o = Operand.of(a, i);
+                        if (!p.tags.containsKey(o) && p.tagOverlaps(o, ty).isEmpty()) op = o;
+                    }
+                } else op = p.nextFree(ty, fam);
+                if (op < 0) {
+                    message(true, "info.mcautomation.tag_no_free", ty.label);
+                    break;
+                }
+                p.autoTag(op);
+                p.setTagType(op, ty);
+            }
+            case TAG_DEL -> p.removeTag(a);
+            case TAG_ADDR -> {
+                // a = the cell now, b = the cell wanted (-1 with a text: the address typed, validated against the data type)
+                if (!p.tags.containsKey(a)) return;
+                TagType ty = p.tagType(a);
+                int to = b;
+                if (text != null && !text.isBlank()) {
+                    to = ty.parseAddress(text);
+                    if (to < 0) {
+                        message(true, "info.mcautomation.tag_addr_bad", text.trim(), ty.label, ty.address(Operand.of(ty.isWord() ? Operand.MW : Operand.M, 0)));
                         break;
                     }
                 }
+                if (!Operand.valid(to) || !ty.fits(to)) {
+                    message(true, "info.mcautomation.tag_addr_bad", String.valueOf(text), ty.label, ty.address(Operand.of(ty.isWord() ? Operand.MW : Operand.M, 0)));
+                    break;
+                }
+                if (to == a) break;
+                if (p.tags.containsKey(to)) {
+                    message(true, "info.mcautomation.tag_addr_used", ty.address(to), p.tagName(to));
+                    break;
+                }
+                var clash = p.tagOverlaps(to, ty);
+                p.tags.put(to, p.tags.remove(a));
+                p.tagTypes.remove(a);
+                p.setTagType(to, ty);
+                if (p.tagRetain.remove(a)) p.tagRetain.add(to);
+                if (!clash.isEmpty()) message(true, "info.mcautomation.tag_overlap", ty.address(to), p.tagAddress(clash.get(0)), p.tagName(clash.get(0)));
             }
-            case TAG_DEL -> p.tags.remove(a);
-            case TAG_ADDR -> {
-                if (!p.tags.containsKey(a) || !Operand.valid(b) || p.tags.containsKey(b)) return;
-                p.tags.put(b, p.tags.remove(a));
+            case TAG_TYPE -> {
+                TagType ty = TagType.byOrdinal(b);
+                if (ty == null || !p.tags.containsKey(a)) return;
+                int op = a;
+                if (!ty.fits(op)) {
+                    // another size: the tag moves to the next free address of that size in the same family
+                    int fam = TagType.family(op);
+                    int to = fam < 0 ? -1 : p.nextFree(ty, fam);
+                    if (to < 0) {
+                        message(true, "info.mcautomation.tag_no_free", ty.label);
+                        break;
+                    }
+                    p.tags.put(to, p.tags.remove(op));
+                    p.tagTypes.remove(op);
+                    if (p.tagRetain.remove(op) && (Operand.area(to) == Operand.M || Operand.area(to) == Operand.MW)) p.tagRetain.add(to);
+                    op = to;
+                }
+                p.setTagType(op, ty);
+                var clash = p.tagOverlaps(op, ty);
+                if (!clash.isEmpty()) message(true, "info.mcautomation.tag_overlap", p.tagAddress(op), p.tagAddress(clash.get(0)), p.tagName(clash.get(0)));
+            }
+            case TAG_RETAIN -> {
+                if (!p.tags.containsKey(a)) return;
+                if (Operand.area(a) != Operand.M && Operand.area(a) != Operand.MW) {
+                    message(true, "info.mcautomation.tag_retain_na", p.tagName(a));
+                    break;
+                }
+                if (b != 0) p.tagRetain.add(a);
+                else p.tagRetain.remove(a);
             }
             case CLEAR_NET -> {
                 if (!rungOk) return;

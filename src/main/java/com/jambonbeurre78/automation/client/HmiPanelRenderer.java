@@ -52,7 +52,7 @@ public class HmiPanelRenderer implements BlockEntityRenderer<HmiPanelBlockEntity
             pose.scale(1 / k, 1 / k, 1);
             overview.draw(new Canvas.World(pose, buf, 0.0015f), font, be.data, 0, 0, Math.round(w * k), Math.round(h * k), false);
         } else {
-            HmiDraw.screen(new Canvas.World(pose, buf, 0.0015f), font, be.config(), be.screen(), w, h, be.vals, be.clientTrends, be.data, be.name());
+            HmiDraw.screen(new Canvas.World(pose, buf, 0.0015f), font, be.config(), be.screen(), w, h, be.vals, be.fmts, be.clientTrends, be.data, be.name());
         }
         pose.popPose();
     }

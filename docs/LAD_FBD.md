@@ -22,7 +22,7 @@ French version: `LAD_FBD_fr.md`.
 | EN / ENO | EN is the power of the network; ENO is drawn on the right rail (box executed) |
 | Constants without mouse wheel | done: every pin is a text field |
 | Several boxes in series in one network | one box per network (chain them through variables; open) |
-| Typed tags (tag with a type other than REAL/BOOL) | open |
+| Typed tags (tag with a type other than REAL/BOOL) | done in 0.31: the Data type column of the tag table, see `TAG_TABLE.md` |
 
 ## How to use
 
@@ -80,6 +80,17 @@ FBD: the same boxes, wired in a row (the output `CTRL` of one box into the pin `
 ```
 A start always goes through HOME (the arm goes home and the program restarts at step 1); `HOME := Start` just makes that visible on the press of the button.
 `ROBOT_CTRL` does all of it in one box (`HOME` input, `HOMED` output). Project files: `robot_lad.json` (small boxes), `robot_cell_lad.json` (two robots, interlock).
+
+### PID with analog values (typed tags, 0.31)
+`PID` works on REAL values. A word cell is an INT (`%MW`, `%IW`, `%QW`) unless the tag has the data type **Real** (then it is `%MD3`, a REAL cell). In
+LAD (one network) or FBD (the same box):
+```
+ |-- (always) --[ PID  PV := Level, SP := 50.0, KP := 2.0, TI := 10.0, MIN := 0.0, MAX := 100.0, OUT => Pump_Cmd ]
+```
+with the tags `Level` (Real, `%MD0`, fed by a block `INT_TO_REAL(IN := Raw_Level)` from the analog input `Raw_Level` Int `%IW0`) and `Pump_Cmd`
+(Real, `%QD0`). A REAL output can also go straight to a word address: `OUT => %QW8` writes the float view of the cell. Conversion boxes are in the
+library (category *convert*): `INT_TO_REAL`, `REAL_TO_INT`, `DINT_TO_REAL`, `REAL_TO_DINT`. A REAL put into an INT pin says
+`cannot put a REAL into a INT (use REAL_TO_INT, or a Real tag)`.
 
 Project files: network keys `"cond"` and `"comment"`; a box is `{"op": "BOX", "code": "<ST call>"}`.
 

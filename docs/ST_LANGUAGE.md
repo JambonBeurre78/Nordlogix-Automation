@@ -83,6 +83,10 @@ hist[1] := hist[1] + 1;
 Addresses in IEC mode: `%IX0.0` / `%I0.0` (BOOL), `%IB0` (BYTE, bits 0..7; `%QB`, `%MB` too, 4 bytes each), `%IW0` / `%QW0` / `%MW0`
 (INT, the word areas), `%ID0` / `%QD0` / `%MD0` (DINT, same cells). A word cell is a float: `x AT %MD3 : REAL` gives its real value.
 
+Tags (the tag table of NX Studio, 0.31) have the **data type** chosen there: `Int` / `UInt` / `Word` / `Char` (16 bit, `%MW`), `DInt` / `UDInt` / `DWord` / `Real` / `Time`
+(`%MD`), `Byte` (`%MB`), `Bool`. `Count := Count + 1` on an Int tag wraps like an INT; a Real tag is a REAL; a REAL output pin can be bound to a word address
+(`pid(..., OUT => %QW8)`). See `TAG_TABLE.md`.
+
 ## Standard library
 
 Conversions `X_TO_Y` (every pair of elementary types, plus `TO_Y`, `INT_TO_<enumeration>`), `TRUNC FLOOR CEIL ROUND`; `ABS SQRT LN LOG

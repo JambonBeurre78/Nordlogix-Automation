@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.30.0-proto** (playable prototype).
+**0.31.0-proto** (playable prototype).
 
 ## Features
 
@@ -91,6 +91,10 @@ Hand-wired control panels idea: Ratrix1234 (Discord).
 
 ## Changelog
 
+- **0.31.0-proto**: **data types in the tag table** (TIA-style: Bool, Byte, Word, DWord, Int, DInt, UInt, UDInt, Real, Time, Char; address checked against the type,
+  next free address of the size, overlap warning, Retain, sort / filter, keyboard entry, no wheel editing; analog IW / QW tags can be created by hand). The type is used by
+  Structured Text, LAD / FBD pickers (clear error), online monitoring, HMI and SCADA values and project files; old projects infer the type from the address. A REAL output pin
+  (PID `OUT`) can be bound to `%QW`/`%MW` addresses. See `docs/TAG_TABLE.md`. Tests: `TagTypesTest`, game test `laptopTagTypes`. Tag table idea: Ratrix1234.
 - **0.30.0-proto**: robot programs as a **graphical sequence** in NX Studio (Robots > Sequence: a chain of blocks with palette, drag and drop, pickers,
   keyboard entry, live highlight; same data as the step list); **HOME** for robots (a restart always goes through a HOME position, new step `HOME`, control
   bit 9, status bit HOMED, `ROBOT_CTRL` HOME / HOMED, taught with the pendant); LAD/FBD robot boxes `ROBOT_START`, `ROBOT_HOME`, `ROBOT_FAULT_RESET`,

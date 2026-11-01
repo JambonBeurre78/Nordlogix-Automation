@@ -51,6 +51,8 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
     public CompoundTag data = new CompoundTag();
     /** Client: tag values of the shown screen's elements (NaN = unknown tag), and trends by element. */
     public float[] vals = new float[0];
+    /** The values of the elements as text by the data type of their tag (empty: a plain number). */
+    public String[] fmts = new String[0];
     public final Map<Integer, float[]> clientTrends = new HashMap<>();
 
     public HmiPanelBlockEntity(BlockPos pos, BlockState state) {
@@ -190,11 +192,14 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
     private float[] values() {
         ListTag es = HmiConfig.elements(config, screen);
         float[] v = new float[es.size()];
+        fmts = new String[es.size()];
+        java.util.Arrays.fill(fmts, "");
         HmiTags tags = grid() == null ? null : new HmiTags(grid());
         for (int i = 0; i < es.size(); i++) {
             CompoundTag e = es.getCompound(i);
             HmiTags.Ref r = tags == null || !HmiConfig.bound(e.getInt("T")) ? null : tags.resolve(e.getString("G"));
             v[i] = r == null ? Float.NaN : r.read();
+            if (r != null) fmts[i] = r.text();
         }
         return v;
     }
@@ -287,6 +292,9 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
         int[] bits = new int[v.length];
         for (int i = 0; i < v.length; i++) bits[i] = Float.floatToIntBits(v[i]);
         t.putIntArray("Vals", bits);
+        ListTag fm = new ListTag();
+        for (String f : fmts) fm.add(net.minecraft.nbt.StringTag.valueOf(f));
+        t.put("Fmts", fm);
         ListTag tr = new ListTag();
         for (var e : trends.entrySet()) {
             CompoundTag c = new CompoundTag();
@@ -320,6 +328,9 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
         name = tag.getString("Name");
         if (tag.contains("Config")) config = tag.getCompound("Config");
         int[] bits = tag.getIntArray("Vals");
+        var fm = tag.getList("Fmts", net.minecraft.nbt.Tag.TAG_STRING);
+        fmts = new String[fm.size()];
+        for (int i = 0; i < fmts.length; i++) fmts[i] = fm.getString(i);
         vals = new float[bits.length];
         for (int i = 0; i < bits.length; i++) vals[i] = Float.intBitsToFloat(bits[i]);
         clientTrends.clear();

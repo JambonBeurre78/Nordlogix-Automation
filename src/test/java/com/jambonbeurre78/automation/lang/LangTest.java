@@ -87,7 +87,7 @@ class LangTest {
 
     @Test
     void nestedHintIsFormatted() {
-        assertEquals("cannot put a REAL into a INT (use REAL_TO_INT)",
+        assertEquals("cannot put a REAL into a INT (use REAL_TO_INT, or a Real tag)",
                 StMsgs.format("mismatch", "REAL", "INT", new StError.Msg("hint_real_int")));
         assertEquals("expected an address like %I0.0 after AT", StMsgs.format("expected_addr"));
     }

@@ -36,7 +36,9 @@ public final class ProjectFile {
         for (var e : p.tags.entrySet()) {
             JsonObject t = new JsonObject();
             t.addProperty("name", e.getValue()[0]);
-            t.addProperty("address", Operand.address(e.getKey()));
+            t.addProperty("address", p.tagAddress(e.getKey()));
+            t.addProperty("type", p.tagType(e.getKey()).label);
+            if (p.isRetain(e.getKey())) t.addProperty("retain", true);
             if (!e.getValue()[1].isEmpty()) t.addProperty("comment", e.getValue()[1]);
             tags.add(t);
         }
@@ -184,7 +186,14 @@ public final class ProjectFile {
                 }
                 JsonObject t = tags.get(i).getAsJsonObject();
                 String name = Plc.clean(str(t.get("name"))).replace(' ', '_');
+                com.jambonbeurre78.automation.plc.TagType ty = t.has("type") ? com.jambonbeurre78.automation.plc.TagType.parse(str(t.get("type"))) : null;
+                if (t.has("type") && ty == null) err.add(path + ".type: '" + str(t.get("type")) + "' is not a data type (Bool, Byte, Word, DWord, Int, DInt, UInt, UDInt, Real, Time, Char)");
                 Integer op = address(str(t.get("address")));
+                if (ty != null) {
+                    int typed = ty.parseAddress(str(t.get("address")));
+                    if (typed >= 0) op = typed;   // %MD3, %MB0...
+                    else if (op != null && !ty.fits(op)) op = null;   // the old spelling (%MW3, %M0.0) is read too when it fits
+                }
                 if (name.isEmpty()) err.add(path + ".name: missing");
                 else if (!name.matches("[A-Za-z_][A-Za-z0-9_]*")) err.add(path + ".name: '" + name + "' (letters, digits, _ only)");
                 if (op == null) err.add(path + ".address: '" + str(t.get("address")) + "' is not an address (%I0.0, %Q1.7, %M3.2, %T0, %C1, %D0, %S0)");
@@ -192,7 +201,11 @@ public final class ProjectFile {
                 if (p.findTag(name) != null) err.add(path + ".name: '" + name + "' used twice");
                 else if (p.tags.containsKey(op)) err.add(path + ".address: " + Operand.address(op) + " already has the tag '" + p.tagName(op) + "'");
                 else if (p.tags.size() >= Plc.MAX_TAGS) err.add(path + ": more than " + Plc.MAX_TAGS + " tags");
-                else p.tags.put(op, new String[]{name, Plc.clean(str(t.get("comment")))});
+                else {
+                    p.tags.put(op, new String[]{name, Plc.clean(str(t.get("comment")))});
+                    if (ty != null) p.setTagType(op, ty);
+                    if (t.has("retain") && t.get("retain").getAsBoolean() && (Operand.area(op) == Operand.M || Operand.area(op) == Operand.MW)) p.tagRetain.add(op);
+                }
             }
         }
         p.noBlocks();

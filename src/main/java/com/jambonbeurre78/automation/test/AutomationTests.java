@@ -296,6 +296,66 @@ public final class AutomationTests {
     }
 
     /** FBD gates: (I0 & I1) XOR (I2 >=1 /I3) drives Q0, scanned like any network; the simple LAD shape stays LAD. */
+    /** The tag table of the laptop (0.31): data types, addresses checked against the type, overlap, retain, analog tags by hand, download. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void laptopTagTypes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity head = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        BlockPos lp = o.offset(4, 0, 2);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(3, () -> {
+            var p = lap.project;
+            // analog tags created by hand: an Int on the analog inputs, a Real on the outputs, a DInt in memory
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.IW, com.jambonbeurre78.automation.plc.TagType.INT.ordinal(), 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.QW, com.jambonbeurre78.automation.plc.TagType.REAL.ordinal(), 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.M, com.jambonbeurre78.automation.plc.TagType.DINT.ordinal(), 0, "");
+            int iw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.IW, 0);
+            int qw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.QW, 0);
+            int mw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
+            h.assertTrue(p.tags.containsKey(iw0) && p.tags.containsKey(qw0) && p.tags.containsKey(mw0), "analog tags by hand " + p.tags.keySet());
+            h.assertTrue(p.tagAddress(iw0).equals("%IW0") && p.tagAddress(qw0).equals("%QD0") && p.tagAddress(mw0).equals("%MD0"), p.tagAddress(iw0) + p.tagAddress(qw0) + p.tagAddress(mw0));
+            // a bit tag turned into a byte (%M0.0 is %MB0); a typed address is checked
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.M, 0, 0, "");
+            int m00 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 0);
+            h.assertTrue(p.tags.containsKey(m00) && p.tagType(m00) == com.jambonbeurre78.automation.plc.TagType.BOOL, "bit tag");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_TYPE, m00, com.jambonbeurre78.automation.plc.TagType.BYTE.ordinal(), 0, "");
+            int mb1 = m00;
+            h.assertTrue(p.tagType(mb1) == com.jambonbeurre78.automation.plc.TagType.BYTE && p.tagAddress(mb1).equals("%MB0"), "bit tag at a byte boundary becomes the byte " + p.tags.keySet());
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADDR, mb1, -1, 0, "%MW3");
+            h.assertTrue(lap.messageIsError() && p.tags.containsKey(mb1), "a word address is refused for a byte");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADDR, mb1, -1, 0, "%MB3");
+            h.assertTrue(p.tags.containsKey(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 24)) && !p.tags.containsKey(mb1), "byte re-addressed");
+            // a bit tag that is not on a byte boundary becomes a word tag: it moves to the next free word cell
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.M, 0, 0, "");
+            int bit = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 0);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_TYPE, bit, com.jambonbeurre78.automation.plc.TagType.WORD.ordinal(), 0, "");
+            h.assertTrue(!p.tags.containsKey(bit) && p.tagType(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 1)) == com.jambonbeurre78.automation.plc.TagType.WORD, "bit became a word " + p.tags.keySet());
+            // a bit tag inside that byte: overlap warning, still created
+            int mb3 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 24);
+            h.assertTrue(!p.tagOverlaps(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 26), com.jambonbeurre78.automation.plc.TagType.BOOL).isEmpty(), "overlap");
+            // retain
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_RETAIN, mw0, 1, 0, "");
+            h.assertTrue(p.isRetain(mw0), "retain");
+            // download: the types travel to the CPU and back (the unused default names Tag_n are dropped on a download: name them)
+            for (int key : new java.util.ArrayList<>(p.tags.keySet()))
+                lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_NAME, key, 0, 0, "Var_" + key);
+            int q0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CONTACT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(1, com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0)), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.OUTPUT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(1, q0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TARGET, 0, 0, 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            var back = new com.jambonbeurre78.automation.plc.Plc();
+            Hardware.readProgram(head.slots.getStackInSlot(1), back);
+            h.assertTrue(back.tagType(mw0) == com.jambonbeurre78.automation.plc.TagType.DINT && back.isRetain(mw0) && back.tagType(mb3) == com.jambonbeurre78.automation.plc.TagType.BYTE
+                    && back.tagType(qw0) == com.jambonbeurre78.automation.plc.TagType.REAL, "types not stored on the CPU: " + back.tags.keySet() + " " + back.tagTypes + " retain " + back.tagRetain);
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void fbdGatesScan(GameTestHelper h) {
         var p = new com.jambonbeurre78.automation.plc.Plc();
