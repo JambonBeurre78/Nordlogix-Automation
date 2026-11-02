@@ -232,10 +232,11 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
                 }
             }
             else {
-                // left third: down a step, right third: up a step
-                float step = e.getFloat("P") == 0 ? 1 : Math.abs(e.getFloat("P"));
+                // left third: down a step, right third: up a step; the middle is typed on the GUI (setValue)
+                float k = timeScale(r);
+                float step = (e.getFloat("P") == 0 ? 1 : Math.abs(e.getFloat("P"))) * k;
                 float val = r.read() + (u < x + w / 3f ? -step : u >= x + 2 * w / 3f ? step : 0);
-                float lo = Math.min(e.getFloat("A"), e.getFloat("B")), hi = Math.max(e.getFloat("A"), e.getFloat("B"));
+                float lo = Math.min(e.getFloat("A"), e.getFloat("B")) * k, hi = Math.max(e.getFloat("A"), e.getFloat("B")) * k;
                 r.write(Math.max(lo, Math.min(hi, val)));
             }
             click();
@@ -243,6 +244,38 @@ public class HmiPanelBlockEntity extends GridBlockEntity {
             return true;
         }
         return false;
+    }
+
+    /** The step, range and typed values of a set point on a Time tag are in seconds (the tag holds milliseconds). */
+    private static float timeScale(HmiTags.Ref r) {
+        return r.type() == com.jambonbeurre78.automation.plc.TagType.TIME ? 1000f : 1f;
+    }
+
+    /**
+     * A value typed by the operator into the set point i of the screen (12.5, 16#FF, or T#2s / 2s / 1500ms for a Time tag, so a
+     * delay is changed from the HMI): written into the tag within the range of the element. Returns whether it was written.
+     */
+    public boolean setValue(Player player, int i, String text) {
+        ListTag es = HmiConfig.elements(config, screen);
+        if (i < 0 || i >= es.size() || es.getCompound(i).getInt("T") != HmiConfig.SETPOINT) return false;
+        CompoundTag e = es.getCompound(i);
+        HmiTags.Ref r = grid() == null ? null : new HmiTags(grid()).resolve(e.getString("G"));
+        if (r == null || !r.writable()) {
+            player.displayClientMessage(Component.translatable("info.mcautomation.hmi.readonly", e.getString("G")), true);
+            return false;
+        }
+        var type = r.type() == null ? com.jambonbeurre78.automation.plc.TagType.REAL : r.type();
+        Float v = com.jambonbeurre78.automation.plc.TagType.parseValue(text, type);
+        if (v == null) {
+            player.displayClientMessage(Component.translatable("info.mcautomation.hmi.bad_value", text), true);
+            return false;
+        }
+        float k = timeScale(r);
+        float lo = Math.min(e.getFloat("A"), e.getFloat("B")) * k, hi = Math.max(e.getFloat("A"), e.getFloat("B")) * k;
+        r.write(Math.max(lo, Math.min(hi, v)));
+        click();
+        sync();
+        return true;
     }
 
     /** A touch at a point of the world on the face. */

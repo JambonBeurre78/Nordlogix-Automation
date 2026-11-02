@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * From the HMI editor: the screens of a panel (kind 0), a touch on a pixel of its screen from the GUI (kind 1, a = x, b = y)
- * or a screen change (kind 2, a = screen). Allowed next to the panel, or from a laptop on the same ME network.
+ * a screen change (kind 2, a = screen) or a value typed into a set point (kind 3, a = element, cfg.V = the text). Allowed next to the panel, or from a laptop on the same ME network.
  */
 public record HmiConfigPayload(BlockPos pos, int kind, int a, int b, CompoundTag cfg) implements CustomPacketPayload {
     public static final Type<HmiConfigPayload> TYPE = new Type<>(Automation.id("hmi_config"));
@@ -22,7 +22,7 @@ public record HmiConfigPayload(BlockPos pos, int kind, int a, int b, CompoundTag
             BlockPos.STREAM_CODEC, HmiConfigPayload::pos, ByteBufCodecs.VAR_INT, HmiConfigPayload::kind, ByteBufCodecs.VAR_INT, HmiConfigPayload::a,
             ByteBufCodecs.VAR_INT, HmiConfigPayload::b, ByteBufCodecs.COMPOUND_TAG, HmiConfigPayload::cfg, HmiConfigPayload::new);
 
-    public static final int CONFIG = 0, TOUCH = 1, SCREEN = 2;
+    public static final int CONFIG = 0, TOUCH = 1, SCREEN = 2, VALUE = 3;
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -45,6 +45,7 @@ public record HmiConfigPayload(BlockPos pos, int kind, int a, int b, CompoundTag
                 case CONFIG -> master.setConfig(m.cfg);
                 case TOUCH -> master.touch(player, m.a, m.b);
                 case SCREEN -> master.showScreen(m.a);
+                case VALUE -> master.setValue(player, m.a, m.cfg.getString("V"));
                 default -> { }
             }
         });

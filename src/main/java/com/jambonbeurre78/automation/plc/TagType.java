@@ -138,9 +138,10 @@ public enum TagType {
             if (u.equals("FALSE")) return 0f;
             if (u.matches("16#[0-9A-F]+")) return (float) Long.parseLong(u.substring(3), 16);
             if (u.matches("2#[01]+")) return (float) Long.parseLong(u.substring(2), 2);
-            if (u.startsWith("T#")) {
-                int ticks = IecTime.parse(u);
-                return ticks < 0 ? null : ticks * 50f;
+            // a duration: T#1m30s, TIME#2s, or just 2s / 1500ms (milliseconds kept as typed)
+            if (u.startsWith("T#") || u.startsWith("TIME#") || u.matches("[0-9.]+(MS|S|M|H|D)([0-9.]+(MS|S|M|H|D))*")) {
+                long ms = IecTime.parseMs(u);
+                return ms == Long.MIN_VALUE ? null : (float) ms;
             }
             if (t.length() == 3 && t.charAt(0) == '\'' && t.charAt(2) == '\'') return (float) t.charAt(1);
             float v = Float.parseFloat(t);
@@ -148,5 +149,11 @@ public enum TagType {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** parseValue for a tag of a known type: a bare number in a Time tag is seconds (2.5 = T#2s500ms), like the PT field. */
+    public static Float parseValue(String text, TagType type) {
+        if (type == TIME && text.trim().matches("[0-9]+(\\.[0-9]+)?")) return (float) Math.round(Double.parseDouble(text.trim()) * 1000);
+        return parseValue(text);
     }
 }

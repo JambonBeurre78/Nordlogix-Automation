@@ -69,7 +69,7 @@ public final class Compiler {
             switch (t) {
                 case Plc.TON, Plc.TOF, Plc.TP -> {
                     if (a != Operand.T) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %T");
-                    else if (p.preset[r] <= 0) res.warning(r, "info.mcautomation.compile.preset", Plc.OUT_NAME[t]);
+                    else if (p.preset[r] == 0) res.warning(r, "info.mcautomation.compile.preset", Plc.OUT_NAME[t]);
                 }
                 case Plc.CTU, Plc.CTD, Plc.CRES -> {
                     if (a != Operand.C) res.error(r, "info.mcautomation.compile.area", Plc.OUT_NAME[t] + " -> %C");

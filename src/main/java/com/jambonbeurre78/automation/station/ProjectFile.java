@@ -137,8 +137,9 @@ public final class ProjectFile {
                 o.addProperty("op", t == Plc.CALL ? "CALL" : t == Plc.TP ? "TP" : t == Plc.CTD ? "CTD" : t == Plc.BOX ? "BOX" : OUT[t]);
                 if (t == Plc.BOX) o.addProperty("code", p.boxes[r]);
                 else o.addProperty("operand", t == Plc.CALL ? p.blockName(p.outOp[r]) : symbol(p, p.outOp[r]));
-                if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
-                if (t == Plc.CTU || t == Plc.CTD) o.addProperty("preset", p.preset[r]);
+                if (p.preset[r] < 0 && (t == Plc.TON || t == Plc.TOF || t == Plc.TP || t == Plc.CTU || t == Plc.CTD)) o.addProperty("preset", symbol(p, Plc.presetOp(p.preset[r])));   // bound to a tag
+                else if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) o.addProperty("preset", String.format(Locale.ROOT, "%.2fs", p.preset[r] / 20f).replaceAll("\\.?0+s$", "s"));
+                else if (t == Plc.CTU || t == Plc.CTD) o.addProperty("preset", p.preset[r]);
                 n.add("out", o);
             }
             nets.add(n);
@@ -484,14 +485,18 @@ public final class ProjectFile {
         }
         p.outType[r] = t;
         p.outOp[r] = op;
-        if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
+        Integer bound = preset != null && preset.isJsonPrimitive() && preset.getAsJsonPrimitive().isString() ? presetTag(p, preset.getAsString(), t) : null;
+        if (bound != null) {
+            // a tag that holds the preset (a Time word for a timer): "preset": "Delay"
+            p.preset[r] = Plc.presetBind(bound);
+        } else if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
             Integer ticks = time(preset);
-            if (ticks == null) err.add(path + ".preset: a time, like \"2s\", \"500ms\", \"40t\" (ticks) or 2.5 (seconds)");
-            else p.preset[r] = Math.max(0, Math.min(ticks, 20 * 3600));
+            if (ticks == null) err.add(path + ".preset: a time, like \"T#2s\", \"2s\", \"500ms\", \"40t\" (ticks), 2.5 (seconds) or the name of a Time tag");
+            else p.preset[r] = Math.max(0, Math.min(ticks, Plc.MAX_PT));
         } else if (t == Plc.CTU || t == Plc.CTD) {
             int v = preset == null ? -1 : intOf(preset, -1);
-            if (v < 0) err.add(path + ".preset: a count (whole number)");
-            else p.preset[r] = Math.min(v, 20 * 3600);
+            if (v < 0) err.add(path + ".preset: a count (whole number) or the name of a tag");
+            else p.preset[r] = Math.min(v, Plc.MAX_PV);
         }
     }
 
@@ -535,12 +540,22 @@ public final class ProjectFile {
         };
     }
 
+    /** The numeric operand a preset text names (a tag or an address) when it is not a time, else null. */
+    private static Integer presetTag(Plc p, String text, int type) {
+        String s = text.trim();
+        if (s.isEmpty() || com.jambonbeurre78.automation.iec.IecTime.parse(s) >= 0 || s.toLowerCase(Locale.ROOT).matches("[0-9.]+t?")) return null;
+        Integer op = operand(p, s);
+        return op != null && Operand.numeric(op) ? op : null;
+    }
+
     private static Integer time(JsonElement e) {
         if (e == null || !e.isJsonPrimitive()) return null;
         JsonPrimitive p = e.getAsJsonPrimitive();
         try {
             if (p.isNumber()) return Math.round(p.getAsFloat() * 20);
             String s = p.getAsString().trim().toLowerCase(Locale.ROOT);
+            int iec = com.jambonbeurre78.automation.iec.IecTime.parse(s);
+            if (iec >= 0 && !s.endsWith("t")) return iec;
             if (s.endsWith("ms")) return Math.round(Float.parseFloat(s.substring(0, s.length() - 2).trim()) / 50f);
             if (s.endsWith("s")) return Math.round(Float.parseFloat(s.substring(0, s.length() - 1).trim()) * 20);
             if (s.endsWith("t")) return Integer.parseInt(s.substring(0, s.length() - 1).trim());

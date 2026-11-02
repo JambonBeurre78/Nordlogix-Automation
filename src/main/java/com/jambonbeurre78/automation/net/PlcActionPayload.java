@@ -55,7 +55,7 @@ public record PlcActionPayload(BlockPos pos, int action, int rung, int index, in
                 }
                 case PRESET -> {
                     if (!rungOk) return;
-                    p.preset[m.rung] = Math.max(0, Math.min(m.value, 20 * 3600));
+                    p.preset[m.rung] = Math.max(0, Math.min(m.value, Plc.MAX_PT));
                 }
                 case RUN -> {
                     // value: 0 STOP, 1 RUN (warm restart), 2 RUN cold

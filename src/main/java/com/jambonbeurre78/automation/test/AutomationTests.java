@@ -427,6 +427,68 @@ public final class AutomationTests {
         });
     }
 
+    /**
+     * Changing the T of a timer from NX Studio (0.33.1): PT typed on a running TON reaches the controller without a download, a PT bound
+     * to a Time tag follows the tag written online, and the project keeps it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void laptopTimerPresetOnline(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity head = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        BlockPos lp = o.offset(4, 0, 2);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(3, () -> {
+            int i0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0);
+            int t0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.T, 0);
+            int md = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 10);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.CONTACT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(1, i0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.OUTPUT, 0, 0, com.jambonbeurre78.automation.plc.Plc.cell(com.jambonbeurre78.automation.plc.Plc.TON, t0), "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.PRESET, 0, 0, 40, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TARGET, 0, 0, 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            var live = head.plc;
+            h.assertTrue(live.preset[0] == 40 && live.outType[0] == com.jambonbeurre78.automation.plc.Plc.TON, "downloaded: PT " + live.preset[0]);
+            live.running = true;
+            boolean[] in = new boolean[32];
+            in[0] = true;
+            for (int k = 0; k < 10; k++) live.scan(in);
+            h.assertTrue(!live.bit(t0) && live.timerEt[0] == 10, "T#2s not reached yet");
+            // PT typed in NX Studio (T#0.25s): the running controller takes it at once, no download
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.PRESET, 0, 0, com.jambonbeurre78.automation.iec.IecTime.parse("T#250ms"), "");
+            h.assertTrue(live.preset[0] == 5 && lap.project.preset[0] == 5, "online PT " + live.preset[0] + " project " + lap.project.preset[0]);
+            live.scan(in);
+            h.assertTrue(live.bit(t0), "the timer uses the new PT");
+            // PT bound to a Time tag: a tag of the project (typed Time), written online
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.PRESET, 0, 0, com.jambonbeurre78.automation.plc.Plc.presetBind(md), "");
+            var p = lap.project;
+            h.assertTrue(p.tags.containsKey(md) && p.tagType(md) == com.jambonbeurre78.automation.plc.TagType.TIME, "the bound tag is a Time tag " + p.tags.keySet());
+            h.assertTrue(com.jambonbeurre78.automation.plc.Plc.presetOp(live.preset[0]) == md, "bound online");
+            in[0] = false;
+            live.scan(in);
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.VALUE_WRITE, md, 0, 0, "1000");
+            h.assertTrue(live.mw[10] == 1000f, "Time tag written online");
+            in[0] = true;
+            int done = -1;
+            for (int k = 1; k <= 40 && done < 0; k++) {
+                live.scan(in);
+                if (live.bit(t0)) done = k;
+            }
+            h.assertTrue(done == 20, "T#1s from the tag: done after " + done + " scans");
+            // the project file keeps it through a save and reload
+            try {
+                var back = com.jambonbeurre78.automation.station.ProjectFile.read(com.jambonbeurre78.automation.station.ProjectFile.write(p));
+                h.assertTrue(back.preset[0] == p.preset[0], "saved preset " + back.preset[0]);
+            } catch (com.jambonbeurre78.automation.station.ProjectFile.Problems e) {
+                h.fail("project file: " + e.getMessage());
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void fbdGatesScan(GameTestHelper h) {
         var p = new com.jambonbeurre78.automation.plc.Plc();
@@ -472,7 +534,6 @@ public final class AutomationTests {
         BlockPos lp = o.offset(4, 0, 2);
         level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
         var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
-        var L = com.jambonbeurre78.automation.station.LaptopBlockEntity.class;
         h.runAtTickTime(3, () -> {
             int q0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.Q, 0);
             int i0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.I, 0);
@@ -722,7 +783,6 @@ public final class AutomationTests {
         BlockPos lp = h.absolutePos(new BlockPos(1, 2, 1));
         level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
         var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
-        var L = com.jambonbeurre78.automation.station.LaptopBlockEntity.class;
         int mw0 = com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 0);
         lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.BIND_ADD, 0, 0, 0, "mekanism:digital_miner_0|getEnergy");
         lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.BIND_ADD, 0, 0, 0, "mekanism:digital_miner_0|setAutoEject");

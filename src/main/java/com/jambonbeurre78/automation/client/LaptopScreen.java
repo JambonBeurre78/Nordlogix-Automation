@@ -1814,6 +1814,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int t = p.outType[r];
         int op = p.outOp[r];
         int x1 = EX1 - 8;
+        Runnable presetHit = null;   // the PT / PV field is registered after the cell: the last hit under the mouse wins
         if (t == Plc.BOX) {
             // the box itself is drawn under the contacts (drawBoxArea)
             wire(g, x, x + 6, y, power, mon);
@@ -1852,20 +1853,22 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             int i = Operand.index(op);
             if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
                 small(g, "IN", bx + 2, y + 1, GREY, false);
-                // PT like TIA: click it and type a duration (T#5s, T#1m30s, 500ms)
+                // PT like TIA: click it and type a duration (T#5s, 2s, 1500ms, T#1m30s) or the name of a Time tag
                 if (editKind == E_PRESET && editIndex == r) drawEditField(g, bx + 1, y + 6, bx + bw - 1);
-                else small(g, fit("PT " + com.jambonbeurre78.automation.iec.IecTime.format(p.preset[r]), bw - 4), bx + 2, y + 8, 0xFF2B4A5E, false);
+                else small(g, fit(presetText(p, r, true), bw - 4), bx + 2, y + 8, 0xFF2B4A5E, false);
                 if (mon) small(g, fit("ET " + com.jambonbeurre78.automation.iec.IecTime.format(p.timerEt[Math.min(i, 15)]), bw - 4), bx + 2, y + 15, TRUE_C, false);
+                else if (p.preset[r] < 0) small(g, fit("= " + com.jambonbeurre78.automation.iec.IecTime.format(p.presetNow(r)), bw - 4), bx + 2, y + 15, GREY, false);
                 small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
-                hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, com.jambonbeurre78.automation.iec.IecTime.format(b.project.preset[r])), null,
+                presetHit = () -> hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, presetEditText(b.project, r)), null,
                         List.of(Component.translatable("nx.mcautomation.tip.preset_time")));
             } else if (t == Plc.CTU || t == Plc.CTD) {
                 small(g, t == Plc.CTD ? "CD" : "CU", bx + 2, y + 1, GREY, false);
                 if (editKind == E_PRESET && editIndex == r) drawEditField(g, bx + 1, y + 6, bx + bw - 1);
-                else small(g, "PV " + p.preset[r], bx + 2, y + 8, 0xFF2B4A5E, false);
+                else small(g, fit(presetText(p, r, false), bw - 4), bx + 2, y + 8, 0xFF2B4A5E, false);
                 if (mon) small(g, "CV " + p.counter[Math.min(i, 7)], bx + 2, y + 15, TRUE_C, false);
+                else if (p.preset[r] < 0) small(g, fit("= " + p.presetNow(r), bw - 4), bx + 2, y + 15, GREY, false);
                 small(g, "Q", bx + bw - 6, y + 1, q ? TRUE_C : GREY, false);
-                hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, Integer.toString(b.project.preset[r])), null,
+                presetHit = () -> hit(bx, y + 6, bx + bw, y + 14, k -> startEdit(E_PRESET, r, presetEditText(b.project, r)), null,
                         List.of(Component.translatable("nx.mcautomation.tip.preset_count")));
             } else if (t == Plc.BOX) {
                 small(g, "EN", bx + 2, y + 1, GREY, false);
@@ -1880,6 +1883,59 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         hit(x + 2, y - 16, x + 54, y + 24, k -> clickOutput(b, r, k), d -> wheelOutput(b, r, d),
                 t == Plc.NONE ? List.of(Component.translatable("nx.mcautomation.tip.output")) : t == Plc.BOX
                         ? List.of(Component.translatable("nx.mcautomation.tip.box"), Component.literal(p.boxes[r]).withStyle(net.minecraft.ChatFormatting.GRAY)) : opTip(b.project, op));
+        if (presetHit != null) presetHit.run();
+    }
+
+    /** "PT T#5s" / "PV 5", or "PT "Delay"" when a tag holds the preset. */
+    private static String presetText(Plc p, int r, boolean timer) {
+        int v = p.preset[r];
+        String label = timer ? "PT " : "PV ";
+        if (v < 0) return label + addr(p, Plc.presetOp(v));
+        return label + (timer ? com.jambonbeurre78.automation.iec.IecTime.format(v) : Integer.toString(v));
+    }
+
+    /** What the PT / PV field starts with: the constant as typed in TIA (T#5s, 5) or the name of the bound tag. */
+    private static String presetEditText(Plc p, int r) {
+        int v = p.preset[r];
+        boolean timer = p.outType[r] != Plc.CTU && p.outType[r] != Plc.CTD;
+        if (v < 0) {
+            int op = Plc.presetOp(v);
+            String n = p.tagName(op);
+            return n.isEmpty() ? Operand.address(op) : n;
+        }
+        return timer ? com.jambonbeurre78.automation.iec.IecTime.format(v) : Integer.toString(v);
+    }
+
+    /** The numeric cell a PT / PV field names: a tag of the table (Delay, "Delay") or an address (%MD10, %MW3, MW3); null when it is none. */
+    @Nullable
+    static Integer presetOperand(Plc p, String text) {
+        String t = text.trim();
+        if (t.length() > 1 && t.startsWith("\"") && t.endsWith("\"")) t = t.substring(1, t.length() - 1).trim();
+        if (t.isEmpty()) return null;
+        Integer op = p.findTag(t);
+        if (op == null) {
+            for (var ty : new com.jambonbeurre78.automation.plc.TagType[]{com.jambonbeurre78.automation.plc.TagType.TIME, com.jambonbeurre78.automation.plc.TagType.INT}) {
+                int o = ty.parseAddress(t);
+                if (o >= 0) {
+                    op = o;
+                    break;
+                }
+            }
+        }
+        if (op == null) {
+            int o = Plc.parseAddress(t.toUpperCase(java.util.Locale.ROOT));
+            if (o >= 0) op = o;
+        }
+        return op != null && Operand.valid(op) && Operand.numeric(op) ? op : null;
+    }
+
+    /** The PRESET value a PT / PV text means (ticks, counts, or a bound tag as Plc.presetBind), null when it means nothing. */
+    @Nullable
+    static Integer presetValue(Plc p, String text, boolean timer) {
+        int v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(text) : parseCount(text);
+        if (v >= 0) return Math.min(v, timer ? Plc.MAX_PT : Plc.MAX_PV);
+        Integer op = presetOperand(p, text);
+        return op == null ? null : Plc.presetBind(op);
     }
 
     private static String secs(int ticks) {
@@ -2488,6 +2544,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         PinRow row = rows.get(rowIdx);
         var c = v.call();
         String val = value.strip();
+        // a time pin takes 2s / 1500ms / 2.5 like the PT field of a timer: stored as the literal T#2s
+        if (row.type().equals("TIME") && !val.isEmpty() && !val.startsWith("\"")) {
+            long ms = com.jambonbeurre78.automation.iec.IecTime.parseMs(val);
+            if (ms == Long.MIN_VALUE && val.matches("[0-9]+(\\.[0-9]+)?")) ms = Math.round(Double.parseDouble(val) * 1000);
+            if (ms >= 0 && !val.toUpperCase(java.util.Locale.ROOT).startsWith("T#")) val = com.jambonbeurre78.automation.iec.IecTime.formatMs(ms);
+        }
         switch (row.kind()) {
             case 'I' -> {
                 if (val.isEmpty() || val.matches("[A-Za-z_][A-Za-z0-9_]*")) c.instance = val;
@@ -4165,7 +4227,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         editIndex = index;
         edit.setLength(0);
         edit.append(current);
+        editFresh = kind == E_PRESET;   // like a selected field: the first key replaces the value, Backspace clears it
     }
+
+    private boolean editFresh;
 
     private void commitEdit() {
         if (editKind == 0) return;
@@ -4179,8 +4244,15 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             LaptopBlockEntity b = be();
             if (b == null || editIndex < 0 || editIndex >= b.project.rungs) return;
             boolean timer = b.project.outType[editIndex] != Plc.CTU && b.project.outType[editIndex] != Plc.CTD;
-            int v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(edit.toString()) : parseCount(edit.toString());
-            if (v >= 0) send(LaptopBlockEntity.PRESET, editIndex, 0, v);
+            Integer v = presetValue(b.project, edit.toString(), timer);
+            if (v != null) {
+                send(LaptopBlockEntity.PRESET, editIndex, 0, v);
+                if (v >= 0) b.project.preset[editIndex] = v;   // shown at once, the server answers with the same
+                saveMsg = "";
+            } else {
+                saveMsg = tr(timer ? "nx.mcautomation.preset.bad_time" : "nx.mcautomation.preset.bad_count");
+                saveErr = true;
+            }
             return;
         }
         if (editKind == E_DRIVE) {
@@ -4231,8 +4303,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         if (editKind == E_TVALUE) {
             editKind = 0;
-            Float v = com.jambonbeurre78.automation.plc.TagType.parseValue(edit.toString());
             LaptopBlockEntity b = be();
+            Float v = com.jambonbeurre78.automation.plc.TagType.parseValue(edit.toString(), b == null ? com.jambonbeurre78.automation.plc.TagType.REAL : b.project.tagType(editIndex));
             if (v != null && b != null) send(LaptopBlockEntity.VALUE_WRITE, editIndex, 0, 0, String.valueOf(v));
             return;
         }
@@ -4266,7 +4338,8 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         fill(g, x0, y0, x1, y0 + 10, WHITE);
         frame(g, x0, y0, x1, y0 + 10, 0xFF3A7BC8);
         String t = edit.toString();
-        boolean caret = (System.currentTimeMillis() / 400) % 2 == 0;
+        boolean caret = (System.currentTimeMillis() / 400) % 2 == 0 && !editFresh;
+        if (editFresh) fill(g, x0 + 1, y0 + 1, x0 + 3 + smallWidth(t), y0 + 9, 0xFFB9D6F2);
         String shown = t + (caret ? "_" : "");
         if (tail) while (shown.length() > 1 && smallWidth(shown) > x1 - x0 - 4) shown = shown.substring(1);
         small(g, shown, x0 + 2, y0 + 2, TEXT, false);
@@ -4295,7 +4368,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         if (editKind != 0) {
             boolean free = editKind == E_BOX || editKind == E_PIN || editKind == E_COND || editKind == E_NOTE || editKind == E_TITLE;
             int cap = editKind == E_BOX || editKind == E_PIN || editKind == E_COND ? Plc.MAX_BOX : editKind == E_NOTE || editKind == E_TITLE ? Plc.MAX_NOTE : Plc.MAX_TEXT;
-            if (c >= 32 && c != 127 && (c != '"' || free) && edit.length() < cap) edit.append(c);
+            if (c >= 32 && c != 127 && (c != '"' || free) && edit.length() < cap) {
+                if (editFresh) edit.setLength(0);
+                editFresh = false;
+                edit.append(c);
+            }
             return true;
         }
         if (boxDlg) return true;
@@ -4332,7 +4409,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
                 nextField(be(), editKind, editIndex);   // keyboard entry of the tag table: name, type, address, comment, next row
                 return true;
             }
-            if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) edit.setLength(edit.length() - 1);
+            if (key == GLFW.GLFW_KEY_BACKSPACE && edit.length() > 0) {
+                edit.setLength(editFresh ? 0 : edit.length() - 1);
+                editFresh = false;
+            }
             else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) commitEdit();
             else if (key == GLFW.GLFW_KEY_ESCAPE) editKind = 0;
             return true;

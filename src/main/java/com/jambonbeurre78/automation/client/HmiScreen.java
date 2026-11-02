@@ -21,6 +21,9 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
     private final ProcessView view = new ProcessView();
     private final HmiEditor editor;
     private boolean editing, loaded;
+    /** The set point being typed (index of its element, -1 none) and its text: click the middle of a set point, type, Enter. */
+    private int typeEl = -1;
+    private final StringBuilder typed = new StringBuilder();
     private float rx, ry, rs;
 
     public HmiScreen(HmiMenu menu, Inventory inv, Component title) {
@@ -84,6 +87,20 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
         g.pose().translate(rx, ry, 0);
         g.pose().scale(rs, rs, 1);
         HmiDraw.screen(new Canvas.Gui(g), font, b.config(), b.screen(), w, h, b.vals, b.fmts, b.clientTrends, b.data, b.name());
+        var es = HmiConfig.elements(b.config(), b.screen());
+        if (typeEl >= 0 && typeEl < es.size()) {
+            CompoundTag e = es.getCompound(typeEl);
+            int x = e.getInt("X"), y = e.getInt("Y"), ew = e.getInt("W"), eh = e.getInt("H");
+            g.fill(x, y, x + ew, y + eh, 0xFFFFFFFF);
+            g.renderOutline(x, y, ew, eh, 0xFF3A7BC8);
+            String t = typed + ((System.currentTimeMillis() / 400) % 2 == 0 ? "_" : "");
+            float sc = Math.min(1f, (eh - 2) / 9f);
+            g.pose().pushPose();
+            g.pose().translate(x + 2, y + eh / 2f - 4 * sc, 0);
+            g.pose().scale(sc, sc, 1);
+            g.drawString(font, t, 0, 0, 0xFF1E2A35, false);
+            g.pose().popPose();
+        }
         g.pose().popPose();
     }
 
@@ -108,6 +125,21 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
         if (editing) return editor.mouseClicked(x, y, button) || super.mouseClicked(x, y, button);
         if (custom()) {
             float u = (float) ((x - rx) / rs), v = (float) ((y - ry) / rs);
+            typeEl = -1;
+            HmiPanelBlockEntity pb = be();
+            var es = pb == null ? new net.minecraft.nbt.ListTag() : HmiConfig.elements(pb.config(), pb.screen());
+            for (int i = es.size() - 1; i >= 0; i--) {
+                CompoundTag e = es.getCompound(i);
+                int ex = e.getInt("X"), ey = e.getInt("Y"), ew = e.getInt("W"), eh = e.getInt("H");
+                if (u < ex || v < ey || u >= ex + ew || v >= ey + eh) continue;
+                if (e.getInt("T") == HmiConfig.SETPOINT && u >= ex + ew / 3f && u < ex + 2 * ew / 3f) {
+                    // the middle of a set point: keyboard entry (T#2s, 2s, 1500ms for a Time tag), Enter writes it
+                    typeEl = i;
+                    typed.setLength(0);
+                    return true;
+                }
+                break;
+            }
             PacketDistributor.sendToServer(new HmiConfigPayload(menu.pos, HmiConfigPayload.TOUCH, Math.round(u), Math.round(v), new CompoundTag()));
             return true;
         }
@@ -134,6 +166,16 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (typeEl >= 0) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                CompoundTag v = new CompoundTag();
+                v.putString("V", typed.toString());
+                if (typed.length() > 0) PacketDistributor.sendToServer(new HmiConfigPayload(menu.pos, HmiConfigPayload.VALUE, typeEl, 0, v));
+                typeEl = -1;
+            } else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) typeEl = -1;
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && typed.length() > 0) typed.setLength(typed.length() - 1);
+            return true;
+        }
         if (editing) {
             boolean typing = editor.typing();
             if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE || typing) {
@@ -145,6 +187,10 @@ public class HmiScreen extends AbstractContainerScreen<HmiMenu> {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (typeEl >= 0) {
+            if (c >= 32 && c != 127 && typed.length() < 24) typed.append(c);
+            return true;
+        }
         if (editing && editor.charTyped(c)) return true;
         return super.charTyped(c, mods);
     }

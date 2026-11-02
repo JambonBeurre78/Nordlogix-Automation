@@ -166,6 +166,21 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         if (!project.programTag().equals(before)) fileDirty = true;
     }
 
+    /**
+     * Online change of a preset: the running controller takes the new value of network r of the block being edited at once,
+     * without a download, when it holds the same network (same block, same output) and the player may command it.
+     */
+    private void pushPreset(@javax.annotation.Nullable ServerPlayer player, int r) {
+        SectionBlockEntity h = head();
+        Plc live = h == null ? null : h.plc;
+        if (live == null || project.active >= live.blocks.size()) return;
+        Plc.Block lb = live.blocks.get(project.active), pb = project.blocks.get(project.active);
+        if (r >= lb.rungs || lb.outType[r] != pb.outType[r] || lb.outOp[r] != pb.outOp[r] || lb.outType[r] == Plc.NONE) return;
+        if (player != null && !com.jambonbeurre78.automation.security.PlcAccess.mayControl(h, player)) return;
+        lb.preset[r] = pb.preset[r];
+        h.sync();
+    }
+
     /** Actions that command the controller itself (the laptop's own project is anybody's). */
     private static boolean commandsController(int action) {
         return action == DOWNLOAD || action == RUN || action == DRIVE_PARAM || action == PLC_RENAME || action == VALUE_WRITE || action == MODIFY;
@@ -200,7 +215,17 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             }
             case PRESET -> {
                 if (!rungOk) return;
-                p.preset[a] = Math.max(0, Math.min(c, 20 * 3600));
+                boolean timer = p.outType[a] == Plc.TON || p.outType[a] == Plc.TOF || p.outType[a] == Plc.TP;
+                if (c < 0) {
+                    // bound to a tag: a Time word of a timer, a number for a counter (a new tag gets the Time type)
+                    int op = Plc.presetOp(c);
+                    if (!Operand.valid(op) || !Operand.numeric(op)) return;
+                    boolean fresh = !p.tags.containsKey(op);
+                    p.autoTag(op);
+                    if (fresh && timer) p.setTagType(op, com.jambonbeurre78.automation.plc.TagType.TIME);
+                    p.preset[a] = c;
+                } else p.preset[a] = Math.min(c, timer ? Plc.MAX_PT : Plc.MAX_PV);
+                pushPreset(player, a);
             }
             case GATE -> {
                 if (!rungOk || b < 0 || b > 2 || c < Plc.AND || c > Plc.XOR || !p.isFbd(a)) return;

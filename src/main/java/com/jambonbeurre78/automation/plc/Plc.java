@@ -281,6 +281,27 @@ public final class Plc {
         p.preset[rung] = preset;
     }
 
+    /** The longest timer preset (a day) in ticks, and the highest counter preset. */
+    public static final int MAX_PT = 20 * 3600 * 24, MAX_PV = 20 * 3600;
+
+    /** A preset below zero is not a constant but the tag that holds it (a Time word for a timer, a number for a counter): -(operand + 1). */
+    public static int presetBind(int op) { return -op - 1; }
+
+    /** The operand a preset is bound to, -1 for a constant. */
+    public static int presetOp(int preset) { return preset < 0 ? -preset - 1 : -1; }
+
+    /** The preset of a network as the scan uses it: ticks of a timer (a bound Time tag is in milliseconds), counts of a counter. */
+    public int presetNow(int r) {
+        int v = preset[r], t = outType[r];
+        boolean timer = t == TON || t == TOF || t == TP;
+        if (v >= 0) return v;
+        int op = presetOp(v);
+        if (!Operand.valid(op) || !Operand.numeric(op)) return 0;
+        float f = value(op);
+        if (!Float.isFinite(f) || f <= 0) return 0;
+        return timer ? (int) Math.min(MAX_PT, Math.round(f / 50.0)) : (int) Math.min(MAX_PV, Math.round(f));
+    }
+
     public static int kind(int cell) { return cell >>> 16; }
 
     public static int op(int cell) { return cell & 0xffff; }
@@ -571,16 +592,17 @@ public final class Plc {
             boolean p = (outType[r] == CALL || outType[r] == BOX) && rungEmpty(r) && conds[r].isBlank() || rungPower(r);
             int op = outOp[r];
             int i = Operand.index(op);
+            int pr = presetNow(r);
             switch (outType[r]) {
                 case COIL -> setBit(op, p);
                 case SET -> { if (p) setBit(op, true); }
                 case RESET -> { if (p) setBit(op, false); }
                 case TON -> {
                     if (Operand.area(op) != Operand.T) break;
-                    timerPt[i] = preset[r];
+                    timerPt[i] = pr;
                     if (p) {
-                        if (timerEt[i] < preset[r]) timerEt[i]++;
-                        timerDone[i] = timerEt[i] >= preset[r];
+                        if (timerEt[i] < pr) timerEt[i]++;
+                        timerDone[i] = timerEt[i] >= pr;
                     } else {
                         timerEt[i] = 0;
                         timerDone[i] = false;
@@ -588,33 +610,33 @@ public final class Plc {
                 }
                 case TOF -> {
                     if (Operand.area(op) != Operand.T) break;
-                    timerPt[i] = preset[r];
+                    timerPt[i] = pr;
                     if (p) {
                         timerDone[i] = true;
                         timerEt[i] = 0;
                     } else if (timerDone[i]) {
-                        if (++timerEt[i] >= preset[r]) timerDone[i] = false;
+                        if (++timerEt[i] >= pr) timerDone[i] = false;
                     }
                 }
                 case TP -> {
                     if (Operand.area(op) != Operand.T) break;
-                    timerPt[i] = preset[r];
+                    timerPt[i] = pr;
                     if (timerDone[i]) {
-                        if (++timerEt[i] >= preset[r]) timerDone[i] = false;
+                        if (++timerEt[i] >= pr) timerDone[i] = false;
                     } else if (p && !lastPower[r]) {
-                        timerDone[i] = preset[r] > 0;
+                        timerDone[i] = pr > 0;
                         timerEt[i] = 0;
                     } else if (!p) timerEt[i] = 0;
                 }
                 case CTU -> {
                     if (Operand.area(op) != Operand.C) break;
-                    counterPv[i] = preset[r];
+                    counterPv[i] = pr;
                     if (p && !lastPower[r]) counter[i]++;
-                    counterDone[i] = counter[i] >= preset[r];
+                    counterDone[i] = counter[i] >= pr;
                 }
                 case CTD -> {
                     if (Operand.area(op) != Operand.C) break;
-                    counterPv[i] = preset[r];
+                    counterPv[i] = pr;
                     counterDown[i] = true;
                     if (p && !lastPower[r]) counter[i]--;
                     counterDone[i] = counter[i] <= 0;

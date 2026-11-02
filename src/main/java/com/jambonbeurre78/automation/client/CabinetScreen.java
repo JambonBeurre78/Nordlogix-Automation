@@ -199,10 +199,12 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
                 small(g, code.length() > 12 ? code.substring(0, 12) : code, x + OUT_X + 21, oy + 5, INK);
             }
             if (t == Plc.TON || t == Plc.TOF || t == Plc.TP) {
-                small(g, "PT " + secs(p.preset[r]), x + OUT_X + 21, oy + 5, INK);
+                if (presetEdit == r) small(g, pe + "_", x + OUT_X + 21, oy + 5, 0xFF3A7BC8);
+                else small(g, "PT " + secs(p.presetNow(r)), x + OUT_X + 21, oy + 5, INK);
                 small(g, "ET " + secs(p.timerEt[Math.min(i, 15)]), x + OUT_X + 21, oy + 12, 0xFF108838);
             } else if (t == Plc.CTU || t == Plc.CTD) {
-                small(g, "PV " + p.preset[r], x + OUT_X + 21, oy + 5, INK);
+                if (presetEdit == r) small(g, pe + "_", x + OUT_X + 21, oy + 5, 0xFF3A7BC8);
+                else small(g, "PV " + p.presetNow(r), x + OUT_X + 21, oy + 5, INK);
                 small(g, "CV " + p.counter[Math.min(i, 7)], x + OUT_X + 21, oy + 12, 0xFF108838);
             }
         }
@@ -267,6 +269,45 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
             small(g, Component.translatable(clear ? "screen.mcautomation.clear" : "screen.mcautomation.template." + Templates.KEYS[i]).getString(),
                     x + 32, by + 2, 0xFFFFFFFF);
         }
+    }
+
+    /** The preset being typed (rung, -1 none) and its text: click the PT / PV, type T#5s / 2s / 1500ms or a count, Enter. */
+    private int presetEdit = -1;
+    private final StringBuilder pe = new StringBuilder();
+
+    private void commitPreset() {
+        Plc p = plc();
+        int r = presetEdit;
+        presetEdit = -1;
+        if (p == null || r < 0 || r >= p.rungs) return;
+        boolean timer = p.outType[r] == Plc.TON || p.outType[r] == Plc.TOF || p.outType[r] == Plc.TP;
+        int v;
+        try {
+            v = timer ? com.jambonbeurre78.automation.iec.IecTime.parse(pe.toString()) : Integer.parseInt(pe.toString().trim());
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (v >= 0) send(PlcActionPayload.PRESET, r, 0, v);
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        if (presetEdit >= 0) {
+            if (c >= 32 && c != 127 && pe.length() < 16) pe.append(c);
+            return true;
+        }
+        return super.charTyped(c, mods);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (presetEdit >= 0) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) commitPreset();
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) presetEdit = -1;
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && pe.length() > 0) pe.setLength(pe.length() - 1);
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     /** {rung, slot}: slot 0..11 = contact, -1 = output, -2 = preset; null if nothing. */
@@ -359,10 +400,14 @@ public class CabinetScreen extends AbstractContainerScreen<CabinetMenu> {
                 return true;
             }
             int[] h = hit(mx, my);
+            if (presetEdit >= 0) commitPreset();
             if (h != null) {
                 int r = h[0];
                 if (button == 0) {
-                    if (h[1] >= 0) {
+                    if (h[1] == -2 && p.preset[r] >= 0 && p.outType[r] != Plc.NONE && p.outType[r] != Plc.CALL && p.outType[r] != Plc.BOX) {
+                        presetEdit = r;
+                        pe.setLength(0);
+                    } else if (h[1] >= 0) {
                         int cell = p.contacts[r][h[1]];
                         int k = (Plc.kind(cell) + 1) % 3;
                         int op = Plc.kind(cell) == Plc.EMPTY ? Operand.of(Operand.I, 0) : Plc.op(cell);
