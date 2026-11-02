@@ -3,13 +3,13 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "X": {
    "item": "minecraft:repeater"
   },
   "R": {
-   "item": "minecraft:copper_ingot"
+   "tag": "c:ingots/copper"
   }
  },
  "pattern": [

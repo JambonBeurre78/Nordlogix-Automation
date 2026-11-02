@@ -3,7 +3,7 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_block"
+   "tag": "c:storage_blocks/iron"
   },
   "R": {
    "item": "mcautomation:robot_arm"
@@ -15,7 +15,7 @@
    "item": "mcautomation:drive"
   },
   "C": {
-   "item": "minecraft:copper_block"
+   "tag": "c:storage_blocks/copper"
   }
  },
  "pattern": [

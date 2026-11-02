@@ -3,13 +3,13 @@
  "category": "redstone",
  "key": {
   "G": {
-   "item": "minecraft:glass_pane"
+   "tag": "c:glass_panes"
   },
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "R": {
-   "item": "minecraft:redstone"
+   "tag": "c:dusts/redstone"
   }
  },
  "pattern": [

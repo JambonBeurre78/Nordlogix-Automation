@@ -3,13 +3,13 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "F": {
    "item": "minecraft:iron_bars"
   },
   "C": {
-   "item": "minecraft:copper_ingot"
+   "tag": "c:ingots/copper"
   },
   "S": {
    "item": "minecraft:comparator"

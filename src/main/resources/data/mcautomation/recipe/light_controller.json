@@ -3,7 +3,7 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "A": {
    "item": "minecraft:lightning_rod"

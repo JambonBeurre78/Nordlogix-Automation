@@ -3,19 +3,19 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "G": {
-   "item": "minecraft:gold_ingot"
+   "tag": "c:ingots/gold"
   },
   "C": {
-   "item": "minecraft:copper_ingot"
+   "tag": "c:ingots/copper"
   },
   "R": {
    "item": "minecraft:comparator"
   },
   "Q": {
-   "item": "minecraft:quartz"
+   "tag": "c:gems/quartz"
   }
  },
  "pattern": [

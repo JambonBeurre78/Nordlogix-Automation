@@ -3,13 +3,13 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "X": {
    "item": "minecraft:redstone_torch"
   },
   "R": {
-   "item": "minecraft:redstone"
+   "tag": "c:dusts/redstone"
   }
  },
  "pattern": [

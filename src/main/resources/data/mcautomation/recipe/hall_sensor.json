@@ -6,10 +6,10 @@
    "item": "mcautomation:magnet"
   },
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "R": {
-   "item": "minecraft:redstone"
+   "tag": "c:dusts/redstone"
   }
  },
  "pattern": [

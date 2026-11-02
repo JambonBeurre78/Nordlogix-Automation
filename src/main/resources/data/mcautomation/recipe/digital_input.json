@@ -3,13 +3,13 @@
  "category": "redstone",
  "key": {
   "I": {
-   "item": "minecraft:iron_ingot"
+   "tag": "c:ingots/iron"
   },
   "X": {
    "item": "minecraft:lever"
   },
   "F": {
-   "item": "ae2:fluix_crystal"
+   "tag": "c:gems/fluix"
   }
  },
  "pattern": [
