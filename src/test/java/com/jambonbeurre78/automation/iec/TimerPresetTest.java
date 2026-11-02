@@ -173,4 +173,16 @@ class TimerPresetTest {
         String json = ProjectFile.write(p).replace("\"preset\": \"2s\"", "\"preset\": \"T#1m30s\"");
         assertEquals(1800, ProjectFile.read(json).preset[0]);
     }
+
+    @Test
+    void tidyKeepsTheTagOfABoundPreset() {
+        Plc p = tonPlc(0);
+        int md = Operand.of(Operand.MW, 10);
+        p.tags.put(md, new String[]{"Tag_9", ""});
+        p.setTagType(md, TagType.TIME);
+        p.preset[0] = Plc.presetBind(md);
+        p.tidyTags();
+        assertTrue(p.tags.containsKey(md), "a default-named tag used as PT is kept on a download");
+        assertEquals(TagType.TIME, p.tagType(md));
+    }
 }

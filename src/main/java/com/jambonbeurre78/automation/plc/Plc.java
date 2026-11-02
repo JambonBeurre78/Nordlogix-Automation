@@ -1275,6 +1275,7 @@ public final class Plc {
             for (int r = 0; r < rungs; r++) {
                 for (int c : b.contacts[r]) if (kind(c) != EMPTY) autoTag(op(c));
                 if (b.outType[r] != NONE && b.outType[r] != CALL && b.outType[r] != BOX) autoTag(b.outOp[r]);
+                if (b.preset[r] < 0) autoTag(presetOp(b.preset[r]));   // the tag that holds a PT / PV
             }
     }
 
@@ -1284,6 +1285,7 @@ public final class Plc {
             for (int r = 0; r < rungs; r++) {
                 for (int c : b.contacts[r]) if (kind(c) != EMPTY && op(c) == op) return true;
                 if (b.outType[r] != NONE && b.outType[r] != CALL && b.outType[r] != BOX && b.outOp[r] == op) return true;
+                if (b.preset[r] < 0 && presetOp(b.preset[r]) == op && b.outType[r] != NONE) return true;
             }
         return false;
     }
