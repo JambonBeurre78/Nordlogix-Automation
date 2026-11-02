@@ -602,7 +602,7 @@ public final class Lessons {
         k.put(mx - 2, 0, 2, Automation.BRAKE_RESISTOR.get());
         k.power(mx - 1, 1, 2);
         lastDrive = k.at(mx - 1, 0, 2);
-        placeMotor(k, mx, 2, true);
+        placeMotor(k, mx, 2, false);   // the drive is west of the motor: the motor and its shafts go east (not over the drive)
         var drive = (DriveBlockEntity) k.level.getBlockEntity(lastDrive);
         var c = drive.cfg.copy();
         c.name = name;

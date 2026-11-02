@@ -887,6 +887,8 @@ public final class DemoTests {
         build(h, n);
         SectionBlockEntity head = head(h, n);
         var level = h.getLevel();
+        // with Create the motor and its shafts used to be built over the drive (the demo failed): the drive must still be there
+        h.assertTrue(level.getBlockEntity(Lessons.lastDrive) instanceof DriveBlockEntity, "the motor and its shafts must not replace the drive: " + level.getBlockState(Lessons.lastDrive));
         var drive = (DriveBlockEntity) level.getBlockEntity(Lessons.lastDrive);
         boolean[] frozen = plant(h, n, drive, 12);
         double[] over = new double[1];

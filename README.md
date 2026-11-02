@@ -1,7 +1,7 @@
 # Nordlogix Automation (working name)
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**0.33.0-proto** (playable prototype).
+**0.33.1-proto** (playable prototype).
 
 ## Features
 

@@ -41,7 +41,7 @@ public final class Ae2Compat {
         modBus.addListener(Ae2Compat::capabilities);
     }
 
-    /** The cabinet sections, the laptop and the patch cabinet are nodes AE2 cables connect to. */
+    /** Every Nordlogix grid block (cabinet sections, laptop, patch cabinet, modules, HMI, drives, robots, sensors) is a node AE2 cables connect to. */
     private static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.SECTION_BE.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.LAPTOP_BE.get(), (be, ctx) -> be);
@@ -49,5 +49,8 @@ public final class Ae2Compat {
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.MODULE_BE.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.HMI_BE.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.DRIVE_BE.get(), (be, ctx) -> be);
+        // the robots and the sensors too: without the capability a cable placed AFTER them never saw them (a cable placed first found them by the node scan)
+        event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.ROBOT_BE.get(), (be, ctx) -> be);
+        event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, Automation.SENSOR_BE.get(), (be, ctx) -> be);
     }
 }

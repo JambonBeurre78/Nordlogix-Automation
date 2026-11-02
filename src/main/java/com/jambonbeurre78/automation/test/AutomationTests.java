@@ -489,6 +489,38 @@ public final class AutomationTests {
         });
     }
 
+    /** A robot or a sensor joins the ME network whichever comes first, the block or the cable next to it (AE2 asks the capability when a cable is placed later). */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void gridBlocksConnectInAnyOrder(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        SectionBlockEntity head = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU);
+        cable(level, o, 0, 6, true);
+        var kind = com.jambonbeurre78.automation.sensor.SensorKind.values()[0];
+        // block first, cable afterwards: x 7 (robot) and 8 (sensor); cable first, block afterwards: x 9 (robot) and 10 (sensor)
+        h.runAtTickTime(2, () -> {
+            level.setBlock(o.offset(7, 0, 2), Automation.ROBOT_ARM.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(o.offset(8, 0, 2), Automation.SENSORS.get(kind).get().defaultBlockState(), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(12, () -> {
+            for (int x = 7; x <= 10; x++) meCable(level, o.offset(x, 0, 1));
+        });
+        h.runAtTickTime(20, () -> {
+            level.setBlock(o.offset(9, 0, 2), Automation.ROBOT_ARM.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(o.offset(10, 0, 2), Automation.SENSORS.get(kind).get().defaultBlockState(), Block.UPDATE_ALL);
+        });
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(head.grid() != null, "the cabinet is on a grid");
+            String[] names = {"robot placed first", "sensor placed first", "robot placed after the cable", "sensor placed after the cable"};
+            for (int i = 0; i < 4; i++) {
+                var be = (com.jambonbeurre78.automation.grid.GridBlockEntity) level.getBlockEntity(o.offset(7 + i, 0, 2));
+                h.assertTrue(be != null && be.grid() != null && be.grid() == head.grid(), names[i] + ": not on the cabinet's ME network");
+            }
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void fbdGatesScan(GameTestHelper h) {
         var p = new com.jambonbeurre78.automation.plc.Plc();

@@ -17,6 +17,23 @@ stocke en ST : LAD, FBD et ST executent **le meme code** (test `LadFbdParityTest
 
 Un bloc s'execute seulement quand son reseau est alimente (EN). Sans contact ni condition, il s'execute toujours.
 
+## Changer la durée (T) d'une temporisation (0.33.1)
+
+Les quatre façons, toutes au clavier (jamais à la molette) :
+
+1. **Cliquer le PT** d'une boîte TON / TOF / TP (en LAD comme en FBD) : un champ s'ouvre avec la valeur, la première touche la remplace.
+   Tapez `T#2s`, `2s`, `1500ms`, `T#1m30s` ou `2.5` (secondes) ; Entrée applique, Échap annule. Même chose pour le **PV** d'un compteur
+   (un entier). La valeur part dans le projet **et** dans l'automate en marche, sans télécharger de nouveau (si le réseau est le même).
+2. **Lier le PT à un tag Time** : dans ce même champ, tapez le nom d'un tag (`Delai`) ou une adresse (`%MD10`). Un tag nouveau reçoit le type
+   Time. La boîte affiche `PT "Delai"` et la valeur en dessous. Changez la valeur du tag en ligne (colonne Surveillance/Modification de la
+   table des repères : `T#2s`, `2s`, `1500ms` ; un nombre seul = secondes pour un tag Time), depuis un programme ST (`Delai := T#3s;`) ou depuis un HMI.
+3. **Boîte de bibliothèque / éditeur de broches** (TON en BOX) : cliquez la broche PT, tapez `T#2s` (ou `2s`, `1500ms`, `2.5` : écrit `T#...`)
+   ou le nom d'un tag Time. En ST : `t(IN := go, PT := T#2s);`, ou `PT := Delai` avec un tag Time.
+4. **HMI** : un élément *Set point* lié à un tag Time. Cliquez le milieu de l'élément sur l'écran du HMI (GUI), tapez `T#2s`, Entrée. Les boutons
+   `-` / `+` changent d'un pas ; pour un tag Time, le pas et les bornes A / B de l'élément sont en secondes.
+
+Dans l'armoire (écran de la section), cliquez aussi le PT / PV pour le taper.
+
 ## Schemas
 
 Auto-maintien marche / arret :
