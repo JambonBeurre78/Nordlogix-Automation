@@ -11,8 +11,10 @@ import org.junit.jupiter.api.Test;
 class GuiIconFitTest {
     @Test
     void everyInventoryIconFitsItsSlot() throws Exception {
-        File script = new File("tools/check_gui_fit.py");
-        Assumptions.assumeTrue(script.exists(), "run from the project root");
+        File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
+        while (dir != null && !new File(dir, "tools/check_gui_fit.py").exists()) dir = dir.getParentFile();
+        Assumptions.assumeTrue(dir != null, "project root not found");
+        File script = new File(dir, "tools/check_gui_fit.py");
         Process p = null;
         for (String py : new String[] {"python3", "python"}) {
             try {
