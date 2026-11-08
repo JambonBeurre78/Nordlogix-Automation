@@ -6,134 +6,347 @@
  },
  "elements": [
   {
-   "name": "plinth",
+   "name": "foot",
+   "from": [
+    -3,
+    0,
+    -3
+   ],
+   "to": [
+    19,
+    2,
+    19
+   ],
+   "faces": {
+    "north": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    },
+    "down": {
+     "texture": "#base",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "name": "skirt",
+   "from": [
+    -1,
+    2,
+    -1
+   ],
+   "to": [
+    17,
+    6,
+    17
+   ],
+   "faces": {
+    "north": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    },
+    "south": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    },
+    "east": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    },
+    "west": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    },
+    "up": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    },
+    "down": {
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "name": "collar",
    "from": [
     0,
-    0,
+    6,
     0
    ],
    "to": [
     16,
-    3,
+    8,
     16
    ],
    "faces": {
     "north": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     },
     "south": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     },
     "east": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     },
     "west": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     },
     "up": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     },
     "down": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ]
     }
    }
   },
   {
-   "name": "step",
+   "name": "housing",
    "from": [
     1,
-    3,
+    8,
     1
    ],
    "to": [
     15,
-    5,
+    14,
     15
    ],
    "faces": {
     "north": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     },
     "south": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     },
     "east": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     },
     "west": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     },
     "up": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     },
     "down": {
-     "texture": "#base"
-    }
-   }
-  },
-  {
-   "name": "pedestal",
-   "from": [
-    3,
-    5,
-    3
-   ],
-   "to": [
-    13,
-    15,
-    13
-   ],
-   "faces": {
-    "north": {
-     "texture": "#base"
-    },
-    "south": {
-     "texture": "#base"
-    },
-    "east": {
-     "texture": "#base"
-    },
-    "west": {
-     "texture": "#base"
-    },
-    "up": {
-     "texture": "#base"
-    },
-    "down": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ]
     }
    }
   },
   {
    "name": "seat",
    "from": [
-    2,
-    15,
-    2
+    -1,
+    14,
+    -1
    ],
    "to": [
-    14,
+    17,
     16,
-    14
+    17
    ],
    "faces": {
     "north": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     },
     "south": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     },
     "east": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     },
     "west": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     },
     "up": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     },
     "down": {
-     "texture": "#base"
+     "texture": "#base",
+     "uv": [
+      0,
+      5,
+      16,
+      8
+     ]
     }
    }
   }
