@@ -1,0 +1,469 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "alu": "mcautomation:block/sensor/alu",
+  "back": "mcautomation:block/sensor/back",
+  "dark": "mcautomation:block/sensor/dark",
+  "front_linear_encoder": "mcautomation:block/sensor/front_linear_encoder",
+  "scale": "mcautomation:block/sensor/scale",
+  "sides_linear_encoder": "mcautomation:block/sensor/sides_linear_encoder",
+  "status_off": "mcautomation:block/sensor/status_off",
+  "particle": "mcautomation:block/sensor/steel"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    4,
+    4,
+    4
+   ],
+   "to": [
+    12,
+    12,
+    6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front_linear_encoder",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      14,
+      4,
+      16,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      0,
+      4,
+      2,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      0,
+      12,
+      2
+     ]
+    },
+    "down": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "step1",
+   "from": [
+    5,
+    5,
+    6
+   ],
+   "to": [
+    11,
+    11,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sides_linear_encoder"
+    },
+    "south": {
+     "texture": "#sides_linear_encoder"
+    },
+    "east": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      13,
+      5,
+      14,
+      11
+     ]
+    },
+    "west": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      2,
+      5,
+      3,
+      11
+     ]
+    },
+    "up": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      5,
+      2,
+      11,
+      3
+     ]
+    },
+    "down": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      5,
+      13,
+      11,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "name": "step2",
+   "from": [
+    6,
+    6,
+    7
+   ],
+   "to": [
+    10,
+    10,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sides_linear_encoder"
+    },
+    "south": {
+     "texture": "#back",
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ]
+    },
+    "east": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      12,
+      6,
+      13,
+      10
+     ]
+    },
+    "west": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      3,
+      6,
+      4,
+      10
+     ]
+    },
+    "up": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      6,
+      3,
+      10,
+      4
+     ]
+    },
+    "down": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      6,
+      12,
+      10,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "name": "status",
+   "from": [
+    6,
+    6,
+    8
+   ],
+   "to": [
+    10,
+    10,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#status_off"
+    },
+    "south": {
+     "texture": "#back",
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ]
+    },
+    "east": {
+     "texture": "#status_off"
+    },
+    "west": {
+     "texture": "#status_off"
+    },
+    "up": {
+     "texture": "#status_off"
+    },
+    "down": {
+     "texture": "#status_off"
+    }
+   }
+  },
+  {
+   "name": "neck",
+   "from": [
+    6.5,
+    6.5,
+    9
+   ],
+   "to": [
+    9.5,
+    9.5,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "name": "foot2",
+   "from": [
+    5,
+    5,
+    12.5
+   ],
+   "to": [
+    11,
+    11,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sides_linear_encoder"
+    },
+    "south": {
+     "texture": "#sides_linear_encoder"
+    },
+    "east": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      13,
+      5,
+      14,
+      11
+     ]
+    },
+    "west": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      2,
+      5,
+      3,
+      11
+     ]
+    },
+    "up": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      5,
+      2,
+      11,
+      3
+     ]
+    },
+    "down": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      5,
+      13,
+      11,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "name": "foot",
+   "from": [
+    4,
+    4,
+    13.5
+   ],
+   "to": [
+    12,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#sides_linear_encoder"
+    },
+    "east": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      14,
+      4,
+      16,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      0,
+      4,
+      2,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      0,
+      12,
+      2
+     ]
+    },
+    "down": {
+     "texture": "#sides_linear_encoder",
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "rail",
+   "from": [
+    0,
+    6.2,
+    3
+   ],
+   "to": [
+    16,
+    9.8,
+    4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#scale"
+    },
+    "south": {
+     "texture": "#alu"
+    },
+    "east": {
+     "texture": "#alu"
+    },
+    "west": {
+     "texture": "#alu"
+    },
+    "up": {
+     "texture": "#alu"
+    },
+    "down": {
+     "texture": "#alu"
+    }
+   }
+  },
+  {
+   "name": "slider",
+   "from": [
+    5,
+    5.4,
+    0.8
+   ],
+   "to": [
+    11,
+    10.6,
+    3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front_linear_encoder",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  }
+ ]
+}

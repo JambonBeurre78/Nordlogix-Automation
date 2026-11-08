@@ -1,0 +1,253 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "band_photo_sensor": "mcautomation:block/sensor/band_photo_sensor",
+  "bevel": "mcautomation:block/sensor/bevel",
+  "body_photo_sensor": "mcautomation:block/sensor/body_photo_sensor",
+  "face_photo_sensor": "mcautomation:block/sensor/face_photo_sensor",
+  "led_on": "mcautomation:block/sensor/led_on",
+  "plate": "mcautomation:block/sensor/plate",
+  "steel": "mcautomation:block/sensor/steel",
+  "particle": "mcautomation:block/sensor/steel"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    1,
+    1,
+    14
+   ],
+   "to": [
+    15,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plate"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#plate"
+    },
+    "west": {
+     "texture": "#plate"
+    },
+    "up": {
+     "texture": "#plate"
+    },
+    "down": {
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "plate2",
+   "from": [
+    2,
+    2,
+    13
+   ],
+   "to": [
+    14,
+    14,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bevel"
+    },
+    "south": {
+     "texture": "#bevel"
+    },
+    "east": {
+     "texture": "#bevel"
+    },
+    "west": {
+     "texture": "#bevel"
+    },
+    "up": {
+     "texture": "#bevel"
+    },
+    "down": {
+     "texture": "#bevel"
+    }
+   }
+  },
+  {
+   "name": "collar",
+   "from": [
+    4,
+    4,
+    11.5
+   ],
+   "to": [
+    12,
+    12,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "housing",
+   "from": [
+    3.8,
+    2.5999999999999996,
+    4
+   ],
+   "to": [
+    12.2,
+    13.4,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_photo_sensor",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#body_photo_sensor"
+    },
+    "east": {
+     "texture": "#body_photo_sensor"
+    },
+    "west": {
+     "texture": "#body_photo_sensor"
+    },
+    "up": {
+     "texture": "#body_photo_sensor"
+    },
+    "down": {
+     "texture": "#body_photo_sensor"
+    }
+   }
+  },
+  {
+   "name": "ears",
+   "from": [
+    3,
+    6,
+    11
+   ],
+   "to": [
+    13,
+    10,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bevel"
+    },
+    "south": {
+     "texture": "#bevel"
+    },
+    "east": {
+     "texture": "#bevel"
+    },
+    "west": {
+     "texture": "#bevel"
+    },
+    "up": {
+     "texture": "#bevel"
+    },
+    "down": {
+     "texture": "#bevel"
+    }
+   }
+  },
+  {
+   "name": "topband",
+   "from": [
+    3.8,
+    13.4,
+    4
+   ],
+   "to": [
+    12.2,
+    14.200000000000001,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#band_photo_sensor"
+    },
+    "south": {
+     "texture": "#band_photo_sensor"
+    },
+    "east": {
+     "texture": "#band_photo_sensor"
+    },
+    "west": {
+     "texture": "#band_photo_sensor"
+    },
+    "up": {
+     "texture": "#band_photo_sensor"
+    },
+    "down": {
+     "texture": "#band_photo_sensor"
+    }
+   }
+  },
+  {
+   "name": "led",
+   "from": [
+    6.5,
+    14.200000000000001,
+    6
+   ],
+   "to": [
+    9.5,
+    15.4,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led_on"
+    },
+    "south": {
+     "texture": "#led_on"
+    },
+    "east": {
+     "texture": "#led_on"
+    },
+    "west": {
+     "texture": "#led_on"
+    },
+    "up": {
+     "texture": "#led_on"
+    },
+    "down": {
+     "texture": "#led_on"
+    }
+   }
+  }
+ ]
+}

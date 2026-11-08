@@ -1,0 +1,288 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "band_linear_encoder": "mcautomation:block/sensor/band_linear_encoder",
+  "bevel": "mcautomation:block/sensor/bevel",
+  "body_linear_encoder": "mcautomation:block/sensor/body_linear_encoder",
+  "dark": "mcautomation:block/sensor/dark",
+  "face_linear_encoder": "mcautomation:block/sensor/face_linear_encoder",
+  "led_on": "mcautomation:block/sensor/led_on",
+  "plate": "mcautomation:block/sensor/plate",
+  "scale": "mcautomation:block/sensor/scale",
+  "steel": "mcautomation:block/sensor/steel",
+  "particle": "mcautomation:block/sensor/steel"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    1,
+    1,
+    14
+   ],
+   "to": [
+    15,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plate"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#plate"
+    },
+    "west": {
+     "texture": "#plate"
+    },
+    "up": {
+     "texture": "#plate"
+    },
+    "down": {
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "plate2",
+   "from": [
+    2,
+    2,
+    13
+   ],
+   "to": [
+    14,
+    14,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bevel"
+    },
+    "south": {
+     "texture": "#bevel"
+    },
+    "east": {
+     "texture": "#bevel"
+    },
+    "west": {
+     "texture": "#bevel"
+    },
+    "up": {
+     "texture": "#bevel"
+    },
+    "down": {
+     "texture": "#bevel"
+    }
+   }
+  },
+  {
+   "name": "collar",
+   "from": [
+    4,
+    4,
+    11.5
+   ],
+   "to": [
+    12,
+    12,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "profile",
+   "from": [
+    0,
+    4.5,
+    9
+   ],
+   "to": [
+    16,
+    11.5,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#scale"
+    },
+    "south": {
+     "texture": "#body_linear_encoder"
+    },
+    "east": {
+     "texture": "#body_linear_encoder"
+    },
+    "west": {
+     "texture": "#body_linear_encoder"
+    },
+    "up": {
+     "texture": "#body_linear_encoder"
+    },
+    "down": {
+     "texture": "#body_linear_encoder"
+    }
+   }
+  },
+  {
+   "name": "slider",
+   "from": [
+    5,
+    3.5,
+    4
+   ],
+   "to": [
+    11,
+    12.5,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_linear_encoder",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "name": "cover",
+   "from": [
+    5.4,
+    12.5,
+    5
+   ],
+   "to": [
+    10.6,
+    13.1,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bevel"
+    },
+    "south": {
+     "texture": "#bevel"
+    },
+    "east": {
+     "texture": "#bevel"
+    },
+    "west": {
+     "texture": "#bevel"
+    },
+    "up": {
+     "texture": "#bevel"
+    },
+    "down": {
+     "texture": "#bevel"
+    }
+   }
+  },
+  {
+   "name": "led",
+   "from": [
+    7.4,
+    13.1,
+    6
+   ],
+   "to": [
+    8.6,
+    14.1,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led_on"
+    },
+    "south": {
+     "texture": "#led_on"
+    },
+    "east": {
+     "texture": "#led_on"
+    },
+    "west": {
+     "texture": "#led_on"
+    },
+    "up": {
+     "texture": "#led_on"
+    },
+    "down": {
+     "texture": "#led_on"
+    }
+   }
+  },
+  {
+   "name": "stripe",
+   "from": [
+    0,
+    11.5,
+    9
+   ],
+   "to": [
+    16,
+    12.2,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#band_linear_encoder"
+    },
+    "south": {
+     "texture": "#band_linear_encoder"
+    },
+    "east": {
+     "texture": "#band_linear_encoder"
+    },
+    "west": {
+     "texture": "#band_linear_encoder"
+    },
+    "up": {
+     "texture": "#band_linear_encoder"
+    },
+    "down": {
+     "texture": "#band_linear_encoder"
+    }
+   }
+  }
+ ]
+}

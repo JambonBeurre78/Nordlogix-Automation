@@ -1,0 +1,664 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "band_rotary_encoder": "mcautomation:block/sensor/band_rotary_encoder",
+  "bevel": "mcautomation:block/sensor/bevel",
+  "body_rotary_encoder": "mcautomation:block/sensor/body_rotary_encoder",
+  "led_on": "mcautomation:block/sensor/led_on",
+  "nut": "mcautomation:block/sensor/nut",
+  "plate": "mcautomation:block/sensor/plate",
+  "steel": "mcautomation:block/sensor/steel",
+  "particle": "mcautomation:block/sensor/steel"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    1,
+    1,
+    14
+   ],
+   "to": [
+    15,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plate"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#plate"
+    },
+    "west": {
+     "texture": "#plate"
+    },
+    "up": {
+     "texture": "#plate"
+    },
+    "down": {
+     "texture": "#plate"
+    }
+   }
+  },
+  {
+   "name": "plate2",
+   "from": [
+    2,
+    2,
+    13
+   ],
+   "to": [
+    14,
+    14,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bevel"
+    },
+    "south": {
+     "texture": "#bevel"
+    },
+    "east": {
+     "texture": "#bevel"
+    },
+    "west": {
+     "texture": "#bevel"
+    },
+    "up": {
+     "texture": "#bevel"
+    },
+    "down": {
+     "texture": "#bevel"
+    }
+   }
+  },
+  {
+   "name": "collar",
+   "from": [
+    4,
+    4,
+    11.5
+   ],
+   "to": [
+    12,
+    12,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "flange",
+   "from": [
+    3,
+    3,
+    8
+   ],
+   "to": [
+    13,
+    13,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plate"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "body0",
+   "from": [
+    2.375,
+    5.6701250000000005,
+    9.6
+   ],
+   "to": [
+    13.625,
+    10.329875,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#body_rotary_encoder"
+    },
+    "south": {
+     "texture": "#body_rotary_encoder"
+    },
+    "east": {
+     "texture": "#body_rotary_encoder"
+    },
+    "west": {
+     "texture": "#body_rotary_encoder"
+    },
+    "up": {
+     "texture": "#body_rotary_encoder"
+    },
+    "down": {
+     "texture": "#body_rotary_encoder"
+    }
+   }
+  },
+  {
+   "name": "body1",
+   "from": [
+    5.6701250000000005,
+    2.375,
+    9.6
+   ],
+   "to": [
+    10.329875,
+    13.625,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#body_rotary_encoder"
+    },
+    "south": {
+     "texture": "#body_rotary_encoder"
+    },
+    "east": {
+     "texture": "#body_rotary_encoder"
+    },
+    "west": {
+     "texture": "#body_rotary_encoder"
+    },
+    "up": {
+     "texture": "#body_rotary_encoder"
+    },
+    "down": {
+     "texture": "#body_rotary_encoder"
+    }
+   }
+  },
+  {
+   "name": "body2",
+   "from": [
+    2.375,
+    5.6701250000000005,
+    9.6
+   ],
+   "to": [
+    13.625,
+    10.329875,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#body_rotary_encoder"
+    },
+    "south": {
+     "texture": "#body_rotary_encoder"
+    },
+    "east": {
+     "texture": "#body_rotary_encoder"
+    },
+    "west": {
+     "texture": "#body_rotary_encoder"
+    },
+    "up": {
+     "texture": "#body_rotary_encoder"
+    },
+    "down": {
+     "texture": "#body_rotary_encoder"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     12.05
+    ],
+    "axis": "z",
+    "angle": 45
+   }
+  },
+  {
+   "name": "body3",
+   "from": [
+    2.375,
+    5.6701250000000005,
+    9.6
+   ],
+   "to": [
+    13.625,
+    10.329875,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#body_rotary_encoder"
+    },
+    "south": {
+     "texture": "#body_rotary_encoder"
+    },
+    "east": {
+     "texture": "#body_rotary_encoder"
+    },
+    "west": {
+     "texture": "#body_rotary_encoder"
+    },
+    "up": {
+     "texture": "#body_rotary_encoder"
+    },
+    "down": {
+     "texture": "#body_rotary_encoder"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     12.05
+    ],
+    "axis": "z",
+    "angle": -45
+   }
+  },
+  {
+   "name": "band0",
+   "from": [
+    1.875,
+    5.463025,
+    11
+   ],
+   "to": [
+    14.125,
+    10.536975,
+    12.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#band_rotary_encoder"
+    },
+    "west": {
+     "texture": "#band_rotary_encoder"
+    },
+    "up": {
+     "texture": "#band_rotary_encoder"
+    },
+    "down": {
+     "texture": "#band_rotary_encoder"
+    }
+   }
+  },
+  {
+   "name": "band1",
+   "from": [
+    5.463025,
+    1.875,
+    11
+   ],
+   "to": [
+    10.536975,
+    14.125,
+    12.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#band_rotary_encoder"
+    },
+    "west": {
+     "texture": "#band_rotary_encoder"
+    },
+    "up": {
+     "texture": "#band_rotary_encoder"
+    },
+    "down": {
+     "texture": "#band_rotary_encoder"
+    }
+   }
+  },
+  {
+   "name": "band2",
+   "from": [
+    1.875,
+    5.463025,
+    11
+   ],
+   "to": [
+    14.125,
+    10.536975,
+    12.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#band_rotary_encoder"
+    },
+    "west": {
+     "texture": "#band_rotary_encoder"
+    },
+    "up": {
+     "texture": "#band_rotary_encoder"
+    },
+    "down": {
+     "texture": "#band_rotary_encoder"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     11.6
+    ],
+    "axis": "z",
+    "angle": 45
+   }
+  },
+  {
+   "name": "band3",
+   "from": [
+    1.875,
+    5.463025,
+    11
+   ],
+   "to": [
+    14.125,
+    10.536975,
+    12.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#band_rotary_encoder"
+    },
+    "west": {
+     "texture": "#band_rotary_encoder"
+    },
+    "up": {
+     "texture": "#band_rotary_encoder"
+    },
+    "down": {
+     "texture": "#band_rotary_encoder"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     11.6
+    ],
+    "axis": "z",
+    "angle": -45
+   }
+  },
+  {
+   "name": "shaft0",
+   "from": [
+    6.4,
+    7.33728,
+    1
+   ],
+   "to": [
+    9.6,
+    8.66272,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#nut"
+    },
+    "south": {
+     "texture": "#nut"
+    },
+    "east": {
+     "texture": "#nut"
+    },
+    "west": {
+     "texture": "#nut"
+    },
+    "up": {
+     "texture": "#nut"
+    },
+    "down": {
+     "texture": "#nut"
+    }
+   }
+  },
+  {
+   "name": "shaft1",
+   "from": [
+    7.33728,
+    6.4,
+    1
+   ],
+   "to": [
+    8.66272,
+    9.6,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#nut"
+    },
+    "south": {
+     "texture": "#nut"
+    },
+    "east": {
+     "texture": "#nut"
+    },
+    "west": {
+     "texture": "#nut"
+    },
+    "up": {
+     "texture": "#nut"
+    },
+    "down": {
+     "texture": "#nut"
+    }
+   }
+  },
+  {
+   "name": "shaft2",
+   "from": [
+    6.4,
+    7.33728,
+    1
+   ],
+   "to": [
+    9.6,
+    8.66272,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#nut"
+    },
+    "south": {
+     "texture": "#nut"
+    },
+    "east": {
+     "texture": "#nut"
+    },
+    "west": {
+     "texture": "#nut"
+    },
+    "up": {
+     "texture": "#nut"
+    },
+    "down": {
+     "texture": "#nut"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     4.5
+    ],
+    "axis": "z",
+    "angle": 45
+   }
+  },
+  {
+   "name": "shaft3",
+   "from": [
+    6.4,
+    7.33728,
+    1
+   ],
+   "to": [
+    9.6,
+    8.66272,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#nut"
+    },
+    "south": {
+     "texture": "#nut"
+    },
+    "east": {
+     "texture": "#nut"
+    },
+    "west": {
+     "texture": "#nut"
+    },
+    "up": {
+     "texture": "#nut"
+    },
+    "down": {
+     "texture": "#nut"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     4.5
+    ],
+    "axis": "z",
+    "angle": -45
+   }
+  },
+  {
+   "name": "key",
+   "from": [
+    7.4,
+    9,
+    1.5
+   ],
+   "to": [
+    8.6,
+    9.8,
+    6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "name": "led",
+   "from": [
+    7.4,
+    13,
+    8.5
+   ],
+   "to": [
+    8.6,
+    14.0,
+    10.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led_on"
+    },
+    "south": {
+     "texture": "#led_on"
+    },
+    "east": {
+     "texture": "#led_on"
+    },
+    "west": {
+     "texture": "#led_on"
+    },
+    "up": {
+     "texture": "#led_on"
+    },
+    "down": {
+     "texture": "#led_on"
+    }
+   }
+  }
+ ]
+}

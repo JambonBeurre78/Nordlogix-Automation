@@ -1,0 +1,505 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "anth": "mcautomation:block/sensor/anth",
+  "code_inductive_sensor": "mcautomation:block/sensor/code_inductive_sensor",
+  "dark": "mcautomation:block/sensor/dark",
+  "face_inductive_sensor": "mcautomation:block/sensor/face_inductive_sensor",
+  "front_inductive_sensor": "mcautomation:block/sensor/front_inductive_sensor",
+  "galv": "mcautomation:block/sensor/galv",
+  "led_off": "mcautomation:block/sensor/led_off",
+  "rail": "mcautomation:block/sensor/rail",
+  "slot": "mcautomation:block/sensor/slot",
+  "steel": "mcautomation:block/sensor/steel",
+  "particle": "mcautomation:block/sensor/steel"
+ },
+ "elements": [
+  {
+   "name": "plate",
+   "from": [
+    1,
+    1,
+    15
+   ],
+   "to": [
+    15,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#galv"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#galv"
+    },
+    "west": {
+     "texture": "#galv"
+    },
+    "up": {
+     "texture": "#galv"
+    },
+    "down": {
+     "texture": "#galv"
+    }
+   }
+  },
+  {
+   "name": "rail_a",
+   "from": [
+    1,
+    5.5,
+    14
+   ],
+   "to": [
+    15,
+    6.8,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rail"
+    },
+    "south": {
+     "texture": "#rail"
+    },
+    "east": {
+     "texture": "#rail"
+    },
+    "west": {
+     "texture": "#rail"
+    },
+    "up": {
+     "texture": "#rail"
+    },
+    "down": {
+     "texture": "#rail"
+    }
+   }
+  },
+  {
+   "name": "rail_b",
+   "from": [
+    1,
+    9.2,
+    14
+   ],
+   "to": [
+    15,
+    10.5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#rail"
+    },
+    "south": {
+     "texture": "#rail"
+    },
+    "east": {
+     "texture": "#rail"
+    },
+    "west": {
+     "texture": "#rail"
+    },
+    "up": {
+     "texture": "#rail"
+    },
+    "down": {
+     "texture": "#rail"
+    }
+   }
+  },
+  {
+   "name": "rail_web",
+   "from": [
+    1,
+    6.8,
+    14.4
+   ],
+   "to": [
+    15,
+    9.2,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#slot"
+    },
+    "south": {
+     "texture": "#slot"
+    },
+    "east": {
+     "texture": "#slot"
+    },
+    "west": {
+     "texture": "#slot"
+    },
+    "up": {
+     "texture": "#slot"
+    },
+    "down": {
+     "texture": "#slot"
+    }
+   }
+  },
+  {
+   "name": "clip",
+   "from": [
+    5,
+    4.5,
+    13.2
+   ],
+   "to": [
+    11,
+    11.5,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "name": "module",
+   "from": [
+    3.5,
+    3,
+    5
+   ],
+   "to": [
+    12.5,
+    13,
+    13.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#front_inductive_sensor"
+    },
+    "south": {
+     "texture": "#anth"
+    },
+    "east": {
+     "texture": "#anth"
+    },
+    "west": {
+     "texture": "#anth"
+    },
+    "up": {
+     "texture": "#anth"
+    },
+    "down": {
+     "texture": "#anth"
+    }
+   }
+  },
+  {
+   "name": "stripe",
+   "from": [
+    3.5,
+    13,
+    5
+   ],
+   "to": [
+    12.5,
+    13.6,
+    13.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#code_inductive_sensor"
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   }
+  },
+  {
+   "name": "led_pwr",
+   "from": [
+    4.6,
+    8.9,
+    4.4
+   ],
+   "to": [
+    5.8,
+    10.1,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led_off"
+    },
+    "south": {
+     "texture": "#led_off"
+    },
+    "east": {
+     "texture": "#led_off"
+    },
+    "west": {
+     "texture": "#led_off"
+    },
+    "up": {
+     "texture": "#led_off"
+    },
+    "down": {
+     "texture": "#led_off"
+    }
+   }
+  },
+  {
+   "name": "led_out",
+   "from": [
+    10.2,
+    8.9,
+    4.4
+   ],
+   "to": [
+    11.4,
+    10.1,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#led_off"
+    },
+    "south": {
+     "texture": "#led_off"
+    },
+    "east": {
+     "texture": "#led_off"
+    },
+    "west": {
+     "texture": "#led_off"
+    },
+    "up": {
+     "texture": "#led_off"
+    },
+    "down": {
+     "texture": "#led_off"
+    }
+   }
+  },
+  {
+   "name": "nose0",
+   "from": [
+    5.5,
+    4.9645,
+    2.4
+   ],
+   "to": [
+    10.5,
+    7.0355,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#code_inductive_sensor"
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   }
+  },
+  {
+   "name": "nose1",
+   "from": [
+    6.9645,
+    3.5,
+    2.4
+   ],
+   "to": [
+    9.0355,
+    8.5,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#code_inductive_sensor"
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   }
+  },
+  {
+   "name": "nose2",
+   "from": [
+    5.5,
+    4.9645,
+    2.4
+   ],
+   "to": [
+    10.5,
+    7.0355,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#code_inductive_sensor"
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     6.0,
+     3.7
+    ],
+    "axis": "z",
+    "angle": 45
+   }
+  },
+  {
+   "name": "nose3",
+   "from": [
+    5.5,
+    4.9645,
+    2.4
+   ],
+   "to": [
+    10.5,
+    7.0355,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#code_inductive_sensor"
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     6.0,
+     3.7
+    ],
+    "axis": "z",
+    "angle": -45
+   }
+  },
+  {
+   "name": "tip",
+   "from": [
+    6,
+    4.0,
+    1.8
+   ],
+   "to": [
+    10,
+    8.0,
+    2.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_inductive_sensor",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#code_inductive_sensor"
+    },
+    "east": {
+     "texture": "#code_inductive_sensor"
+    },
+    "west": {
+     "texture": "#code_inductive_sensor"
+    },
+    "up": {
+     "texture": "#code_inductive_sensor"
+    },
+    "down": {
+     "texture": "#code_inductive_sensor"
+    }
+   }
+  }
+ ]
+}
