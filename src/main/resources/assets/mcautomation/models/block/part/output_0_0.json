@@ -1,9 +1,9 @@
 {
  "textures": {
-  "sides": "ae2:part/export_bus_sides",
-  "back": "ae2:part/monitor_back",
+  "sides": "mcautomation:part/import_bus_sides",
+  "back": "mcautomation:part/monitor_back",
   "front": "mcautomation:part/output",
-  "particle": "ae2:part/monitor_back"
+  "particle": "mcautomation:part/monitor_back"
  },
  "elements": [
   {

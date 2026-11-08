@@ -121,8 +121,6 @@ write(os.path.join(A, "blockstates", "laptop.json"),
       {"variants": {"facing=" + f: ({"model": M + ":block/bus/laptop_0_0", "y": r} if r else {"model": M + ":block/bus/laptop_0_0"})
                     for f, r in ROT.items()}})
 write(os.path.join(A, "models", "item", "laptop.json"), {"parent": M + ":block/bus/laptop_0_0"})
-write(os.path.join(A, "blockstates", "creative_power_feed.json"), {"variants": {"": {"model": M + ":block/bus/power_feed_0_0"}}})
-write(os.path.join(A, "models", "item", "creative_power_feed.json"), {"parent": M + ":block/bus/power_feed_0_0"})
 
 # loot: the section drops from its lower half only (its rack contents drop when it is broken)
 write(os.path.join(D, "loot_table", "blocks", "cabinet_section.json"), {
@@ -184,7 +182,7 @@ os.makedirs(os.path.join(A, "textures", "block"), exist_ok=True)
 img.save(os.path.join(A, "textures", "block", "hmi_panel.png"))
 side = {"texture": "#side"}
 write(os.path.join(A, "models", "block", "hmi_panel.json"), {
-    "parent": "minecraft:block/block", "textures": {"front": M + ":block/hmi_panel", "side": "minecraft:block/gray_concrete", "particle": M + ":block/hmi_panel"},
+    "parent": "minecraft:block/block", "textures": {"front": M + ":block/hmi_panel", "side": M + ":block/theme/housing_dark", "particle": M + ":block/hmi_panel"},
     "elements": [{"from": [0, 0, 13], "to": [16, 16, 16], "faces": {"north": {"texture": "#front"}, "south": side, "east": side, "west": side, "up": side, "down": side}}]})
 write(os.path.join(A, "blockstates", "hmi_panel.json"),
       {"variants": {"facing=" + f: ({"model": M + ":block/hmi_panel", "y": r} if r else {"model": M + ":block/hmi_panel"}) for f, r in ROT.items()}})
@@ -244,7 +242,7 @@ dr.save(os.path.join(A, "textures", "block", "drive.png"))
 side = {"texture": "#side"}
 write(os.path.join(A, "models", "block", "drive.json"), {
     "parent": "minecraft:block/block",
-    "textures": {"front": M + ":block/drive", "side": "minecraft:block/light_gray_concrete", "particle": "minecraft:block/light_gray_concrete"},
+    "textures": {"front": M + ":block/drive", "side": M + ":block/sensor/body", "particle": M + ":block/sensor/body"},
     "elements": [{"name": "enclosure", "from": [1, 1, 10], "to": [15, 15, 16],
                   "faces": {"north": {"texture": "#front"}, "south": side, "east": side, "west": side, "up": side, "down": side}},
                  {"name": "gland", "from": [7, 0, 12], "to": [9, 1, 14], "faces": {f: {"texture": "#side"} for f in ("north", "south", "east", "west", "up", "down")}}]})
@@ -319,8 +317,8 @@ write(os.path.join(A, "blockstates", "robot_arm.json"), {"variants": {"": {"mode
 oe = lambda name, a, b: els(name, a, b, "#orange")
 write(os.path.join(A, "models", "item", "robot_arm.json"), {
     "parent": "minecraft:block/block",
-    "textures": {"base": M + ":block/robot_arm", "orange": "minecraft:block/orange_concrete", "grey": "minecraft:block/gray_concrete",
-                 "steel": "minecraft:block/light_gray_concrete", "particle": M + ":block/robot_arm"},
+    "textures": {"base": M + ":block/robot_arm", "orange": M + ":block/theme/housing_orange", "grey": M + ":block/theme/housing_dark",
+                 "steel": M + ":block/sensor/body", "particle": M + ":block/robot_arm"},
     "elements": [els("plinth", [1, 0, 1], [15, 3, 15], "#base"), els("j1_base", [3, 3, 3], [13, 8, 13], "#base"),
                  oe("turret", [4, 8, 4], [12, 12, 12]), oe("yoke", [3, 11, 3], [9, 17, 13]), els("cap", [5, 12, 13], [7, 16, 14], "#grey"),
                  oe("upper", [4, 12, 5], [8, 28, 11]), oe("elbow", [3, 26, 4], [9, 32, 12]), oe("forearm", [8, 27, 6], [27, 31, 10]),

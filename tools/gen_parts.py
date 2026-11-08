@@ -61,7 +61,7 @@ def model(tex):
             faces["north"] = face(north_tex)
         return {"from": a, "to": b, "faces": faces}
     return {
-        "textures": {"sides": "ae2:part/export_bus_sides", "back": "ae2:part/monitor_back", "front": tex, "particle": "ae2:part/monitor_back"},
+        "textures": {"sides": "mcautomation:part/import_bus_sides", "back": "mcautomation:part/monitor_back", "front": tex, "particle": "mcautomation:part/monitor_back"},
         "elements": [box([4, 4, 2], [12, 12, 4], "sides", "back", "front"),
                      box([5, 5, 1], [11, 11, 2], "sides", "back", "front"),
                      box([6, 6, 0], [10, 10, 1], "sides", "back", "front"),

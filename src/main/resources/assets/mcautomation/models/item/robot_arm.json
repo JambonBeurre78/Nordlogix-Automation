@@ -2,9 +2,9 @@
  "parent": "minecraft:block/block",
  "textures": {
   "base": "mcautomation:block/robot_arm",
-  "orange": "minecraft:block/orange_concrete",
-  "grey": "minecraft:block/gray_concrete",
-  "steel": "minecraft:block/light_gray_concrete",
+  "orange": "mcautomation:block/theme/housing_orange",
+  "grey": "mcautomation:block/theme/housing_dark",
+  "steel": "mcautomation:block/sensor/body",
   "particle": "mcautomation:block/robot_arm"
  },
  "elements": [

@@ -2,7 +2,7 @@
  "parent": "minecraft:block/block",
  "textures": {
   "front": "mcautomation:block/hmi_panel",
-  "side": "minecraft:block/gray_concrete",
+  "side": "mcautomation:block/theme/housing_dark",
   "particle": "mcautomation:block/hmi_panel"
  },
  "elements": [
