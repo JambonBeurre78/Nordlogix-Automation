@@ -79,10 +79,4 @@ def run():
         tdir = os.path.join(A, "textures", "part")
         os.makedirs(tdir, exist_ok=True)
         front(name, col, kind).save(os.path.join(tdir, name + ".png"))
-        write(os.path.join(A, "models", "block", "part", name + "_0_0.json"), model(M + ":part/" + name))
-        write(os.path.join(A, "models", "item", item + ".json"),
-              {"parent": M + ":block/part/" + name + "_0_0",
-               "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [2, 2, 2]},
-                           "ground": {"scale": [1, 1, 1]}, "fixed": {"rotation": [0, 180, 0], "scale": [2, 2, 2]},
-                           "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [1, 1, 1]},
-                           "firstperson_righthand": {"rotation": [0, 135, 0], "scale": [1.4, 1.4, 1.4]}}})
+        # block and item models: adapter_0_0.json is hand made (Blockbench, Sea_Kerman); the other parts derive from it in gen_theme.part_models()

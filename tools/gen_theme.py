@@ -119,9 +119,26 @@ def patch_models():
     own = {"ae2:part/export_bus_sides": M + ":part/import_bus_sides", "ae2:part/monitor_back": M + ":part/monitor_back",
            "minecraft:block/gray_concrete": M + ":block/theme/housing_dark", "minecraft:block/light_gray_concrete": M + ":block/sensor/body",
            "minecraft:block/orange_concrete": M + ":block/theme/housing_orange"}
-    for rel in ("block/part/input_0_0.json", "block/part/output_0_0.json", "block/part/stock_0_0.json", "block/drive.json",
+    for rel in ("block/drive.json",
                 "block/hmi_panel.json", "item/robot_arm.json"):
         patch(rel, lambda t: t.update({k: own.get(v, v) for k, v in t.items()}))
+
+
+def part_models():
+    """digital_input / digital_output / stock_reader: the network adapter's import-bus geometry (by Sea_Kerman, adapter_0_0.json)
+    with the mod's own front plate (part/input, part/output, part/stock) stretched over the whole 8x8 front face."""
+    with open(os.path.join(A, "models", "block", "part", "adapter_0_0.json")) as f:
+        base = json.load(f)
+    with open(os.path.join(A, "models", "item", "network_adapter.json")) as f:
+        disp = json.load(f)["display"]
+    for name, item in (("input", "digital_input"), ("output", "digital_output"), ("stock", "stock_reader")):
+        m = json.loads(json.dumps(base))
+        m["textures"]["front"] = M + ":part/" + name
+        m["elements"][0]["faces"]["north"]["uv"] = [0, 0, 16, 16]
+        for fn, obj in (("block/part/%s_0_0.json" % name, m),
+                        ("item/%s.json" % item, {"parent": M + ":block/part/%s_0_0" % name, "display": disp})):
+            with open(os.path.join(A, "models", fn), "w") as f:
+                json.dump(obj, f, indent=1)
 
 
 if __name__ == "__main__":
@@ -131,3 +148,4 @@ if __name__ == "__main__":
     parts()
     lamps()
     patch_models()
+    part_models()
