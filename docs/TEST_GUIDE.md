@@ -1,7 +1,7 @@
-# Minecraft Automation 0.6.0-proto : guide de test / test guide
+# Nordlogix Automation 1.0.0 : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
-**Prototype** : les mondes de test peuvent casser d'une version à l'autre / test worlds may break between versions.
+Les mondes de test peuvent casser d une version à l autre / test worlds may break between versions.
 
 **Valeurs numériques et ComputerCraft** : mots `%MW` (réels), comparaisons `%X`, calculs (MOVE, ADD, SUB, MUL, DIV, MIN, MAX, SCALE), liaisons avec n'importe quel périphérique CC. Voir `docs/COMPUTERCRAFT.md`.
 

@@ -27,7 +27,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Nordlogix Automation (working name): industrial controller cabinets. Prototype. */
+/** Nordlogix Automation: industrial controller cabinets. */
 @Mod(Automation.MODID)
 public final class Automation {
     public static final String MODID = "mcautomation";

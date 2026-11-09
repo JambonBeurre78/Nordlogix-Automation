@@ -5,10 +5,10 @@ license="All rights reserved"
 [[mods]]
 modId="mcautomation"
 version="${file.jarVersion}"
-displayName="Nordlogix Automation (prototype)"
+displayName="Nordlogix Automation"
 authors="JambonBeurre78"
 credits="Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI)"
-description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, redstone and analog I/O, the whole bus runs on the AE2 (ME) network. Prototype.'''
+description='''Industrial PLC cabinets for Minecraft: ladder / FBD programming, redstone and analog I/O, the whole bus runs on the AE2 (ME) network.'''
 
 [[dependencies.mcautomation]]
     modId="neoforge"
