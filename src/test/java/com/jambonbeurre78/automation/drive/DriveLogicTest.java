@@ -233,6 +233,53 @@ class DriveLogicTest {
     }
 
     @Test
+    void aSlowDownToALowerSpeedDoesNotBrakeTheMotorToAStop() {
+        // MDG's MotorBrake.brake starts the motor's stop ramp: called on a slow-down to a lower speed, the motor went to 0 and back
+        DriveConfig c = cfg();
+        c.brake = DriveConfig.BRAKE_REGEN;
+        DriveLogic l = new DriveLogic();
+        run(l, c, 200, 60, false, 100_000);
+        boolean excess = false;
+        for (int i = 0; i < 40; i++) {
+            l.step(c, 100, false, true, false, 100_000, 3f);
+            excess |= l.excessFe > 0;
+            assertFalse(l.brakesMotor(), "tick " + i + ": braking the motor on the way to 100 rpm");
+        }
+        assertTrue(excess, "the short ramp gave no excess energy");
+        assertEquals(100f, l.actual, 0.01f);
+        l.step(c, 0, false, true, false, 100_000, 3f);
+        assertTrue(l.brakesMotor(), "a stop takes the energy out of the motor");
+        run(l, c, 0, 40, false, 100_000);
+        run(l, c, 100, 40, false, 100_000);
+        l.step(c, -100, false, true, false, 100_000, 3f);
+        assertTrue(l.brakesMotor(), "a reversal brakes the motor down to 0 first");
+    }
+
+    @Test
+    void aWeakSupplyDoesNotFlipTheTargetEveryTick() {
+        // a supply weaker than the draw: the drive used to be on and off every other tick, the target speed flipping 0 / setpoint
+        DriveConfig c = cfg();
+        DriveLogic l = new DriveLogic();
+        int energy = DriveLogic.RESTART_FE, flips = 0;
+        boolean was = false;
+        for (int i = 0; i < 400; i++) {
+            energy += 20;
+            boolean p = l.supply(energy);
+            if (p) energy -= l.drawFe;
+            l.step(c, 256, false, p, false, 0, DriveLogic.DEFAULT_K);
+            if (p != was) flips++;
+            was = p;
+        }
+        assertTrue(flips <= 30, flips + " power flips in 400 ticks");
+        DriveLogic full = new DriveLogic();
+        for (int i = 0; i < 100; i++) {
+            assertTrue(full.supply(DriveBlockEntity.CAPACITY), "a full buffer always feeds");
+            full.step(c, 256, false, true, false, 0, DriveLogic.DEFAULT_K);
+        }
+        assertFalse(new DriveLogic().supply(0));
+    }
+
+    @Test
     void currentFollowsTheSpeed() {
         DriveConfig c = cfg();
         DriveLogic l = new DriveLogic();

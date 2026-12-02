@@ -181,7 +181,7 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
             double e = MdgBrake.kineticEnergy(level, motor);
             if (e > 0) k = (float) (e / ((double) logic.actual * logic.actual));
         }
-        boolean powered = energy >= logic.drawFe && energy > 0;
+        boolean powered = logic.supply(energy);
         if (powered) energy -= logic.drawFe;
         int fault0 = logic.fault;
         logic.step(cfg, asked, reset, powered, resistor, CAPACITY - energy, k);
@@ -275,7 +275,7 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
                     MdgMotors.set(level, motor, target);
                     sentRpm = target;
                 }
-                if (logic.excessFe > 0) MdgBrake.brake(level, motor, (int) Math.ceil(logic.excessFe), false);
+                if (logic.brakesMotor()) MdgBrake.brake(level, motor, (int) Math.ceil(logic.excessFe), false);
             } else {
                 int rpm = Math.round(logic.actual);
                 if (rpm != sentRpm && (now - lastSend >= (servoMode() ? 2 : 5) || rpm == target)) {

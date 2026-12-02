@@ -23,6 +23,9 @@ public final class DriveLogic {
     public static final float REGEN_EFFICIENCY = 0.8f;
     /** FE per tick a drive draws at full speed. */
     public static final int FULL_SPEED_FE = 32;
+    /** FE a drive that lost its supply waits for before it runs again (1 s at full speed): on a supply weaker than the drive's
+     *  draw it cycles every second or so, not every other tick (which made the target speed flip between 0 and the setpoint). */
+    public static final int RESTART_FE = FULL_SPEED_FE * 20;
 
     // ---- state
     public float actual;
@@ -34,6 +37,8 @@ public final class DriveLogic {
     /** Energy (FE) the last step took out of the motor beyond its natural run-down. */
     public float excessFe;
     private float target;
+    /** Whether the supply fed the drive at the last {@link #supply} (hysteresis of the power-on). */
+    public boolean supplied;
 
     public static int preset(int ctrl) { return (ctrl >> C_PRESET_SHIFT) & C_PRESET_MASK; }
 
@@ -54,6 +59,24 @@ public final class DriveLogic {
         if (!run) return 0;
         rpm = Math.max(c.minRpm, Math.min(c.maxRpm, rpm));
         return reverse ? -rpm : rpm;
+    }
+
+    /**
+     * Whether the drive's buffer (energy FE) can feed this tick: while supplied, as long as it holds the draw of the last tick;
+     * once it ran dry, only from {@link #RESTART_FE} on.
+     */
+    public boolean supply(int energy) {
+        supplied = energy > 0 && energy >= (supplied ? drawFe : Math.max(drawFe, RESTART_FE));
+        return supplied;
+    }
+
+    /**
+     * Whether the energy of a fast deceleration is taken out of the motor (MDG MotorBrake.brake): only on the way to a stop
+     * or a reversal. MDG's brake starts the motor's stop ramp (its contract: the setting at 0), so braking a slow-down to a
+     * lower speed sent the motor to a standstill and restarted it (the speed went down to 0 and back up, again and again).
+     */
+    public boolean brakesMotor() {
+        return excessFe > 0 && target * actual <= 0;
     }
 
     private static float toward(float a, float goal, float step) {

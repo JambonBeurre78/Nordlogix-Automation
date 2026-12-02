@@ -59,6 +59,8 @@ back into the drive (E = K x rpm squared; K from the motor via MDG `MotorBrake.k
 
 With MDG `MotorBrake` (reflection, warn once and free run-down when absent): the drive sets the motor's ramps (`setRamp`), sends the target
 speed and takes the energy out of the motor each tick (`brake`).
+Only a stop or a reversal brakes the motor (MDG's `brake` starts its stop ramp): a slow-down to a lower speed follows the motor's own
+ramp (1.0.1 fix: the motor used to drop to 0 and restart). A drive whose FE buffer ran dry restarts at 640 FE (no on/off every tick on a weak supply).
 
 ## Compatibility
 Projects and worlds with the VF-1 card keep working. Operand `IW` / `QW` grew from 8 to 32 words: older saves load with zeros.
