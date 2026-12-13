@@ -129,3 +129,13 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// neoforge.mods.toml uses ${file.jarVersion}, which FML reads from the jar manifest: without this the mod shows as 0.0NONE in game
+tasks.named('jar') {
+    manifest {
+        attributes(
+            'Implementation-Title': 'Nordlogix Automation',
+            'Implementation-Version': project.version
+        )
+    }
+}

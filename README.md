@@ -1,7 +1,7 @@
 # Nordlogix Automation
 
 Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**1.0.0**.
+**1.0.1** (changelogs: `docs/changelog-1.0.0.md`, `docs/changelog-1.0.1.md`).
 
 ## Features
 
@@ -97,6 +97,7 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).
 Hand-wired control panels idea: Ratrix1234 (Discord).
+Third-party notices (Mekanism, MIT): `THIRD_PARTY_NOTICES.md` (also inside the jar).
 
 ## Changelog
 
