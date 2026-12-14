@@ -89,8 +89,27 @@ public class NetworkAdapterPart extends AutoPart {
         }
     }
 
+    /**
+     * Every coupler in a loaded world. AE2 does not tick the grid of a cable cut off from the power (the watchdog above then never
+     * runs), so the server tick checks them too: a coupler nobody flushes any more takes its commands back.
+     */
+    private static final java.util.Set<NetworkAdapterPart> LIVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Called every server tick: the link watchdog of every coupler (every 5th tick). */
+    public static void watchAll(long gameTime) {
+        if (gameTime % 5 != 0) return;
+        for (NetworkAdapterPart a : LIVE) a.watchdog();
+    }
+
+    @Override
+    public void addToWorld() {
+        super.addToWorld();
+        LIVE.add(this);
+    }
+
     @Override
     public void removeFromWorld() {
+        LIVE.remove(this);
         failSafe();
         super.removeFromWorld();
     }

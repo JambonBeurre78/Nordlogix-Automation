@@ -195,6 +195,8 @@ public final class Automation {
         com.jambonbeurre78.automation.compat.ae2.Ae2Compat.init(modBus);
         modBus.addListener(Automation::registerPayloads);
         modBus.addListener(Automation::registerCapabilities);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) ->
+                com.jambonbeurre78.automation.part.NetworkAdapterPart.watchAll(e.getServer().getTickCount()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
                 com.jambonbeurre78.automation.command.AutomationCommands.register(e.getDispatcher()));
     }

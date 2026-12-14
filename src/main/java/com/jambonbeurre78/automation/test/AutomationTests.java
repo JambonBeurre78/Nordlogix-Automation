@@ -1477,7 +1477,7 @@ public final class AutomationTests {
      * 0 never reached the motor (the coupler restores its live commands from the save and takes them back unless a PLC sends them).
      * Skipped without MDG + Create.
      */
-    @GameTest(template = "empty", timeoutTicks = 1300)
+    @GameTest(template = "empty", timeoutTicks = 1300, batch = "mdglink")   // own batch: couplerFailSafe swaps the global command sink
     public static void mdgMotorStopsWhenLinkIsLost(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
