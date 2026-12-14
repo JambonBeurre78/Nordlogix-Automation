@@ -45,7 +45,7 @@ import java.util.WeakHashMap;
  * The lower half of a cabinet section: its 8 rack slots. The head section (leftmost seen from the front) also runs the
  * controller of the whole cabinet: hardware check, program from the CPU module, I/O modules around, drives, doors.
  */
-public class SectionBlockEntity extends GridBlockEntity {
+public class SectionBlockEntity extends GridBlockEntity implements com.jambonbeurre78.automation.net.NetDevice {
     public static final int SLOTS = 8;
     /** PLC cabinets one ME network (one patch cabinet's sub-network) can run: {@link Config#maxPlc()}. */
 
@@ -97,6 +97,62 @@ public class SectionBlockEntity extends GridBlockEntity {
 
     // ---- head only
     public final Plc plc = new Plc();
+
+    // ---- network level 1: the address of this PLC (made only when something needs it), and its remote tags
+    private final com.jambonbeurre78.automation.net.NetIdentity netId = new com.jambonbeurre78.automation.net.NetIdentity();
+    @Nullable
+    private com.jambonbeurre78.automation.net.NetPlc netPlc;
+
+    @Override public com.jambonbeurre78.automation.net.NetIdentity netIdentity() { return netId; }
+    @Override public String netKind() { return "plc"; }
+    @Override public String netName() { return plcName; }
+    @Override public BlockPos netPos() { return worldPosition; }
+
+    @Override
+    public boolean sameDevice(net.minecraft.world.level.block.entity.BlockEntity other) {
+        return other instanceof SectionBlockEntity s && (sectionEntities().contains(s) || s.sectionEntities().contains(this));
+    }
+
+    @Override
+    public void netChanged() {
+        for (SectionBlockEntity s : sectionEntities()) if (s != this) {
+            s.netId.copyFrom(netId);
+            s.setChanged();
+        }
+        setChanged();
+    }
+
+    @Override
+    public String netState() {
+        return fault != Hardware.Fault.NONE ? "fault" : plc.running ? "run" : "stop";
+    }
+
+    /** The remote tags this PLC uses right now, for the network page. */
+    public net.minecraft.nbt.ListTag netLinks() {
+        var out = new net.minecraft.nbt.ListTag();
+        if (netPlc == null) return out;
+        for (var l : netPlc.exchange().links()) {
+            var c = new CompoundTag();
+            c.putString("Unit", l.unit);
+            c.putString("Key", l.key);
+            c.putInt("Q", l.quality().ordinal());
+            c.putInt("W", l.writeQuality().ordinal());
+            c.putBoolean("Wr", l.writeQuality() != com.jambonbeurre78.automation.net.lan.TagExchange.Quality.PENDING);
+            c.putDouble("V", l.value());
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** The address of this cabinet (made now if it has none); a section added at the left of a cabinet keeps the address of the cabinet. */
+    @Nullable
+    public com.jambonbeurre78.automation.net.lan.AddressDirectory.Entry ensureNet() {
+        if (!netId.has()) for (SectionBlockEntity s : sectionEntities()) if (s != this && s.netId.has()) {
+            netId.copyFrom(s.netId);
+            break;
+        }
+        return com.jambonbeurre78.automation.net.NetService.ensure(this);
+    }
     public static final int MAX_CC_PERIPHERALS = 48, MAX_CC_METHODS = 96;
     /** What the ComputerCraft bridge last reported seeing: {name, type} and the methods of each. Not saved. */
     private final List<String[]> ccPeripherals = new ArrayList<>();
@@ -587,11 +643,23 @@ public class SectionBlockEntity extends GridBlockEntity {
         java.util.Set<String> peers = new java.util.HashSet<>();
         for (int k = 0; k < heads.size(); k++) peers.add(nameOf(heads, k).toUpperCase(java.util.Locale.ROOT));
         plc.peerNames = peers;
+        // network level 1 (config): remote tags and the quality / fallback of the ones that are down; nothing at all while it is off
+        if (Config.netEnabled() && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            if (netPlc == null) netPlc = new com.jambonbeurre78.automation.net.NetPlc(this, com.jambonbeurre78.automation.net.NetPlc.budget(sl));
+            netPlc.setLocal(level.getGameTime(), heads);
+            if (netId.has() && (level.getGameTime() + worldPosition.asLong()) % com.jambonbeurre78.automation.net.NetService.MAINTAIN_TICKS == 0)
+                com.jambonbeurre78.automation.net.NetService.maintain(this);
+        } else netPlc = null;
+        final com.jambonbeurre78.automation.net.NetPlc netNow = netPlc;
         plc.external = new com.jambonbeurre78.automation.plc.Plc.External() {
             @Override
             public double get(String unit, String key) {
                 NetworkAdapterPart a = units.get(unit);
                 if (a != null) return a.signal(key);
+                if (netNow != null) {
+                    Double d = netNow.get(unit, key);
+                    if (d != null) return d;
+                }
                 // PLC_n.Tag / NAME.MW3: another PLC of the network (by its name or PLC_n), its #shared tags only
                 int named = -1;
                 for (int k = 0; k < heads.size(); k++) if (nameOf(heads, k).equalsIgnoreCase(unit)) named = k;
@@ -616,11 +684,13 @@ public class SectionBlockEntity extends GridBlockEntity {
             public void set(String unit, String key, double value) {
                 NetworkAdapterPart a = units.get(unit);
                 if (a != null) a.command(key, value);
+                else if (netNow != null) netNow.set(unit, key, value);
             }
         };
         long t0 = System.nanoTime();
         plc.dayTime = level == null ? 0 : level.getDayTime();
         boolean[] out = plc.scan(inputs);
+        if (netNow != null) netNow.tick(level.getGameTime(), heads);
         scanMicros = (int) Math.min(Integer.MAX_VALUE, (System.nanoTime() - t0) / 1000);
         if (plc.running && fault == Hardware.Fault.NONE) for (NetworkAdapterPart a : adapters) a.flushCommands();
         else for (NetworkAdapterPart a : adapters) a.failSafe();   // a stopped or faulted PLC takes its commands back to 0
@@ -770,6 +840,7 @@ public class SectionBlockEntity extends GridBlockEntity {
             tag.putString("OwnerName", ownerName);
         }
         tag.putBoolean("Locked", locked);
+        netId.save(tag);
         tag.putInt("ScanUs", scanMicros);
         tag.putInt("Channels", channelsUsed);
         tag.putBoolean("Resume", resumeAfterPower);
@@ -792,6 +863,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
         locked = tag.getBoolean("Locked");
+        netId.load(tag);
         scanMicros = tag.getInt("ScanUs");
         channelsUsed = tag.getInt("Channels");
         resumeAfterPower = tag.getBoolean("Resume");

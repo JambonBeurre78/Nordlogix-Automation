@@ -52,6 +52,27 @@ public final class Config {
             .defineInRange("maxProgramBlocks", DEF_BLOCKS, 11, 64);
     private static final ModConfigSpec.BooleanValue LOCK_NEW = B.comment("New PLCs start locked (only their owner, owner's team and operators can run / stop / edit them)")
             .define("lockNewPlcs", false);
+    // ---- network level 1 (addresses, tunnel through the patch cabinets, remote tags): [network]
+    public static final int DEF_NET_LATENCY = 2, DEF_NET_REFRESH = 5, DEF_NET_TIMEOUT = 40, DEF_NET_BUDGET = 32, DEF_NET_LINKS = 64, DEF_NET_RESEND = 100;
+    private static final boolean NET_PUSH = B.push("network") != null;
+    private static final ModConfigSpec.BooleanValue NET_ON = B.comment("Network level 1: addresses (MAC + IPv4 style) for the PLCs and patch cabinets, and remote tags (PLC_2.Tag, IP_10_77_0_3.Tag) between PLC cabinets",
+                    "on different sub-networks through the patch cabinets of one ME network. Off: nothing of it exists and the mod behaves exactly as before.")
+            .define("enabled", true);
+    private static final ModConfigSpec.IntValue NET_LATENCY = B.comment("Ticks a remote tag update takes to cross one tunnel (patch cabinet pair)")
+            .defineInRange("tunnelLatencyTicks", DEF_NET_LATENCY, 0, 200);
+    private static final ModConfigSpec.IntValue NET_REFRESH = B.comment("Ticks between two refreshes of a remote tag a program uses")
+            .defineInRange("refreshTicks", DEF_NET_REFRESH, 1, 200);
+    private static final ModConfigSpec.IntValue NET_TIMEOUT = B.comment("Ticks without an answer after which a remote tag has bad quality")
+            .defineInRange("timeoutTicks", DEF_NET_TIMEOUT, 5, 1200);
+    private static final ModConfigSpec.IntValue NET_BUDGET = B.comment("Messages (remote tag reads and writes) the whole server handles per tick (anti-lag); the others wait for the next tick")
+            .defineInRange("messageBudgetPerTick", DEF_NET_BUDGET, 1, 4096);
+    private static final ModConfigSpec.IntValue NET_LINKS = B.comment("Remote tags one PLC may use at the same time")
+            .defineInRange("maxRemoteTagsPerPlc", DEF_NET_LINKS, 1, 1024);
+    private static final ModConfigSpec.IntValue NET_RESEND = B.comment("Ticks after which a written remote tag is sent again even if the program wrote the same value")
+            .defineInRange("resendTicks", DEF_NET_RESEND, 5, 6000);
+    private static final ModConfigSpec.ConfigValue<String> NET_FAIL = B.comment("What a remote tag reads while its quality is bad: HOLD (the last good value) or ZERO")
+            .define("badQualityValue", "HOLD", o -> o instanceof String s && (s.equalsIgnoreCase("HOLD") || s.equalsIgnoreCase("ZERO")));
+    private static final boolean NET_POP = B.pop() != null;
     public static final ModConfigSpec SPEC = B.build();
 
     private static int get(ModConfigSpec.IntValue v, int def) {
@@ -77,6 +98,19 @@ public final class Config {
     public static int ladderColumns() { return get(COLS, DEF_COLS); }
     public static int maxProgramBlocks() { return get(BLOCKS, DEF_BLOCKS); }
     public static boolean lockNew() { return SPEC.isLoaded() && LOCK_NEW.get(); }
+    public static boolean netEnabled() { return !SPEC.isLoaded() || NET_ON.get(); }
+    public static int netLatency() { return get(NET_LATENCY, DEF_NET_LATENCY); }
+    public static int netRefresh() { return get(NET_REFRESH, DEF_NET_REFRESH); }
+    public static int netTimeout() { return get(NET_TIMEOUT, DEF_NET_TIMEOUT); }
+    public static int netBudget() { return get(NET_BUDGET, DEF_NET_BUDGET); }
+    public static int netLinks() { return get(NET_LINKS, DEF_NET_LINKS); }
+    public static int netResend() { return get(NET_RESEND, DEF_NET_RESEND); }
+    public static boolean netHoldLast() { return !SPEC.isLoaded() || !"ZERO".equalsIgnoreCase(NET_FAIL.get()); }
+
+    /** The exchange settings, as the pure network engine takes them. */
+    public static com.jambonbeurre78.automation.net.lan.TagExchange.Policy netPolicy() {
+        return new com.jambonbeurre78.automation.net.lan.TagExchange.Policy(netLatency(), netRefresh(), netTimeout(), 200, netLinks(), netHoldLast(), netResend());
+    }
 
     /** Pushes the values that live in engine classes (no Minecraft there) into them. */
     public static void apply() {
@@ -85,5 +119,7 @@ public final class Config {
         com.jambonbeurre78.automation.plc.Plc.RUNGS = ladderNetworks();
         com.jambonbeurre78.automation.plc.Plc.COLS = ladderColumns();
         com.jambonbeurre78.automation.plc.Plc.MAX_BLOCKS = maxProgramBlocks();
+        com.jambonbeurre78.automation.plc.Plc.NETWORK_WRITES = netEnabled();
+        com.jambonbeurre78.automation.net.NetService.configChanged();
     }
 }

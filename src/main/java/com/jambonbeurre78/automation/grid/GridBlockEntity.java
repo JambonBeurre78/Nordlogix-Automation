@@ -61,6 +61,12 @@ public abstract class GridBlockEntity extends BlockEntity implements IInWorldGri
         return exposedSides().contains(dir) ? node.getNode() : null;
     }
 
+    /** Whether this block's node is powered and booted (its ME network has energy): the tunnel of a patch cabinet is up only then. */
+    public boolean nodeActive() {
+        var n = node.getNode();
+        return node.isReady() && n != null && n.isActive();
+    }
+
     /** The ME network this block is on (null while it is not in one yet). */
     @Nullable
     public IGrid grid() {

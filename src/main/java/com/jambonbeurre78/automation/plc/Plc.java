@@ -855,6 +855,8 @@ public final class Plc {
     }
 
     @javax.annotation.Nullable public transient External external;
+    /** Network level 1 is on (config network.enabled): a program may write the exported tags of another PLC, and NAME_Q / NAME_R keys exist. */
+    public static boolean NETWORK_WRITES;
     /** Whether a key is a machine signal (the I/O list of a coupler); anything else after a dot is another PLC's tag. */
     public static boolean machineKey(String key) {
         String k = key.toUpperCase(java.util.Locale.ROOT);
@@ -957,11 +959,14 @@ public final class Plc {
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
         private Ref external(String unit, String key) {
             // another PLC: an address gives its type, a tag name is a BOOL; a machine: its BOOL signals, the rest REAL
-            boolean plc = unit.matches("PLC_\\d+") || peerNames.contains(unit) || !machineKey(key);
+            boolean plc = unit.matches("PLC_\\d+") || peerNames.contains(unit) || unit.startsWith("IP_") || !machineKey(key);
             int ad = plc ? parseAddress(key) : -1;
-            boolean bool = plc ? ad < 0 || !Operand.numeric(ad) : BOOL_SIGNALS.contains(key);
+            // network level 1: NAME_Q / LINK_Q is the quality of a remote tag (BOOL), NAME_R reads / writes a numeric tag by name (REAL)
+            boolean quality = plc && NETWORK_WRITES && (key.endsWith("_Q"));
+            boolean real = plc && NETWORK_WRITES && key.endsWith("_R") && key.length() > 2;
+            boolean bool = quality || !real && (plc ? ad < 0 || !Operand.numeric(ad) : BOOL_SIGNALS.contains(key));
             com.jambonbeurre78.automation.iec.Type t = bool ? com.jambonbeurre78.automation.iec.Type.BOOL : com.jambonbeurre78.automation.iec.Type.REAL;
-            boolean cmd = !plc && COMMANDS.contains(key);
+            boolean cmd = !plc && COMMANDS.contains(key) || plc && NETWORK_WRITES && !quality;
             return new Ref() {
                 @Override public com.jambonbeurre78.automation.iec.Type type() { return t; }
                 @Override public double get() { return external == null ? 0 : external.get(unit, key); }
@@ -1373,7 +1378,19 @@ public final class Plc {
 
     /** A tag whose comment contains "#shared" is open to the cabinets above in the chain (data only flows downstream otherwise). */
     public boolean isShared(int op) {
-        return tagComment(op).toLowerCase().contains("#shared");
+        return shareMode(op) > 0;
+    }
+
+    public static final int SHARE_NONE = 0, SHARE_READ = 1, SHARE_RW = 2;
+
+    /**
+     * How far a tag is exported to the other PLCs: "#shared" (read only) or "#shared:rw" / "#shared rw" / "#rw" (another PLC may also write it).
+     * A tag without the marker is private (the default).
+     */
+    public int shareMode(int op) {
+        String c = tagComment(op).toLowerCase(java.util.Locale.ROOT);
+        if (c.contains("#shared:rw") || c.contains("#shared rw") || c.contains("#rw")) return SHARE_RW;
+        return c.contains("#shared") ? SHARE_READ : SHARE_NONE;
     }
 
     @javax.annotation.Nullable
