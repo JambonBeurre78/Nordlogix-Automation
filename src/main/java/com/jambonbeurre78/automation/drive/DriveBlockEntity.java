@@ -278,7 +278,8 @@ public class DriveBlockEntity extends GridBlockEntity implements BusDevice {
                 if (logic.brakesMotor()) MdgBrake.brake(level, motor, (int) Math.ceil(logic.excessFe), false);
             } else {
                 int rpm = Math.round(logic.actual);
-                if (rpm != sentRpm && (now - lastSend >= (servoMode() ? 2 : 5) || rpm == target)) {
+                // a speed on the motor is refreshed every second (MDG can take back a remote speed nobody refreshes)
+                if (rpm != sentRpm && (now - lastSend >= (servoMode() ? 2 : 5) || rpm == target) || rpm != 0 && now % 20 == 0) {
                     MdgMotors.set(level, motor, rpm);
                     sentRpm = rpm;
                     lastSend = now;
