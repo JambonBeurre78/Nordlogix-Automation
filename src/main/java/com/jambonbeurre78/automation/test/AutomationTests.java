@@ -1459,6 +1459,122 @@ public final class AutomationTests {
         });
     }
 
+    /** The speed setting (rpm) held by the MDG motor at pos (its value box), -1 when it cannot be read. */
+    private static int motorSetting(ServerLevel level, BlockPos pos) {
+        try {
+            var end = (BlockPos) Class.forName("com.jambonbeurre78.mdg.api.MotorSpeed").getMethod("driveEnd", net.minecraft.world.level.Level.class, BlockPos.class).invoke(null, level, pos);
+            if (end == null) return -1;
+            var be = level.getBlockEntity(end);
+            return ((Number) be.getClass().getMethod("speedSettingValue").invoke(be)).intValue();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Community report (Nordlogix + MDG): a motor commanded through the network coupler must stop when the link goes away. With the
+     * real MDG motor: PLC stopped, cable cut, coupler removed, the whole cable block broken, cabinet broken, and a reload where the
+     * 0 never reached the motor (the coupler restores its live commands from the save and takes them back unless a PLC sends them).
+     * Skipped without MDG + Create.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1300)
+    public static void mdgMotorStopsWhenLinkIsLost(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos mp = o.offset(5, 0, 5);
+        var motor = smallMotor(h, mp);
+        if (motor == null) { h.succeed(); return; }
+        SectionBlockEntity cab = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 6, true);
+        for (int z = 2; z <= 4; z++) meCable(level, o.offset(5, 0, z));   // down to the coupler on the motor's north side
+        var adapter = clip(level, mp, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ADAPTER.get());
+        BlockPos host = mp.north();
+        int[] t = {2};
+        // 1. the PLC runs and commands 120 rpm: the motor's setting follows, then the PLC stops
+        h.runAtTickTime(t[0], () -> cab.plc.start(false));
+        h.runAtTickTime(t[0] += 3, () -> adapter.command("SPEED", 120));
+        h.runAtTickTime(t[0] += 10, () -> {
+            h.assertTrue(motorSetting(level, mp) == 120, "the PLC command did not reach the MDG motor: " + motorSetting(level, mp));
+            cab.plc.stop();
+        });
+        h.runAtTickTime(t[0] += 8, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "PLC stopped, motor setting " + motorSetting(level, mp));
+            cab.plc.start(false);
+            adapter.command("SPEED", 90);
+        });
+        // 2. a cable is cut between the cabinet and the coupler
+        h.runAtTickTime(t[0] += 10, () -> {
+            h.assertTrue(motorSetting(level, mp) == 90, "command 2 not applied: " + motorSetting(level, mp));
+            level.removeBlock(o.offset(5, 0, 3), false);
+        });
+        h.runAtTickTime(t[0] += 30, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "cable cut, motor setting " + motorSetting(level, mp));
+            meCable(level, o.offset(5, 0, 3));
+            adapter.command("SPEED", 60);
+        });
+        // 3. the coupler part is removed
+        h.runAtTickTime(t[0] += 15, () -> {
+            h.assertTrue(motorSetting(level, mp) == 60, "command 3 not applied: " + motorSetting(level, mp));
+            appeng.api.parts.PartHelper.getPartHost(level, host).removePartFromSide(Direction.SOUTH);
+        });
+        h.runAtTickTime(t[0] += 5, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "coupler removed, motor setting " + motorSetting(level, mp));
+        });
+        // 4. the whole cable block holding the coupler is broken (as a player does)
+        h.runAtTickTime(t[0] += 2, () -> {
+            var a2 = clip(level, mp, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ADAPTER.get());
+            a2.command("SPEED", 70);
+        });
+        h.runAtTickTime(t[0] += 15, () -> {
+            h.assertTrue(motorSetting(level, mp) == 70, "command 4 not applied: " + motorSetting(level, mp));
+            level.destroyBlock(host, false);
+        });
+        h.runAtTickTime(t[0] += 5, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "cable block broken, motor setting " + motorSetting(level, mp));
+        });
+        // 4b. a reload where the 0 never reached the motor (crash, kill): the coupler comes back from its save with the live command
+        // it held and no PLC sends it again, so it takes it back to 0 after the grace time
+        var saved = new Object[2];
+        h.runAtTickTime(t[0] += 2, () -> {
+            var a2 = clip(level, mp, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ADAPTER.get());
+            a2.command("SPEED", 55);
+        });
+        h.runAtTickTime(t[0] += 15, () -> {
+            h.assertTrue(motorSetting(level, mp) == 55, "command 4b not applied: " + motorSetting(level, mp));
+            saved[0] = level.getBlockState(host);
+            saved[1] = level.getBlockEntity(host).saveWithFullMetadata(level.registryAccess());
+            var old = com.jambonbeurre78.automation.part.NetworkAdapterPart.sink;
+            com.jambonbeurre78.automation.part.NetworkAdapterPart.sink = (lv, pos, key, v) -> true;   // the 0 is lost
+            level.removeBlock(host, false);
+            com.jambonbeurre78.automation.part.NetworkAdapterPart.sink = old;
+            h.assertTrue(motorSetting(level, mp) == 55, "the lost 0 reached the motor: " + motorSetting(level, mp));
+        });
+        h.runAtTickTime(t[0] += 3, () -> {
+            level.setBlock(host, (BlockState) saved[0], Block.UPDATE_ALL);
+            level.getBlockEntity(host).loadWithComponents((net.minecraft.nbt.CompoundTag) saved[1], level.registryAccess());
+        });
+        h.runAtTickTime(t[0] += 40, () -> h.assertTrue(motorSetting(level, mp) == 55, "restored coupler dropped the speed before the grace time: " + motorSetting(level, mp)));
+        h.runAtTickTime(t[0] += 130, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "reload: the motor keeps its old setting " + motorSetting(level, mp));
+            level.removeBlock(host, false);
+        });
+        // 5. the cabinet is broken
+        h.runAtTickTime(t[0] += 2, () -> {
+            meCable(level, host);
+            var a3 = appeng.api.parts.PartHelper.setPart(level, host, Direction.SOUTH, null, com.jambonbeurre78.automation.compat.ae2.Ae2Compat.ADAPTER.get());
+            a3.command("SPEED", 80);
+        });
+        h.runAtTickTime(t[0] += 15, () -> {
+            h.assertTrue(motorSetting(level, mp) == 80, "command 5 not applied: " + motorSetting(level, mp));
+            level.destroyBlock(o, false);
+        });
+        h.runAtTickTime(t[0] += 40, () -> {
+            h.assertTrue(motorSetting(level, mp) == 0, "cabinet broken, motor setting " + motorSetting(level, mp));
+            h.succeed();
+        });
+    }
+
     /** Analog word setpoint (rpm, negative = reverse) and the scaled 0..15 word between min and max. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void driveAnalogAndScaledSetpoint(GameTestHelper h) {

@@ -56,6 +56,10 @@ public class NetworkAdapterPart extends AutoPart {
     /** A scanning PLC flushes every tick; this long without a flush is a lost link. */
     public static final int LINK_TIMEOUT = 20;
     private long flushedAt = -1;
+    /** Set when live commands were restored from the save and no scan has flushed since (the PLC has this long to take over again). */
+    private long restoredAt = -1;
+    /** After a load, how long the PLC has to send its commands again before the restored ones are taken back to 0. */
+    public static final int RESTORE_GRACE = 100;
 
     /**
      * Fail-safe: the link to the PLC is lost (PLC stopped or faulted, cable cut, coupler broken, cabinet unloaded): the commands this
@@ -68,11 +72,21 @@ public class NetworkAdapterPart extends AutoPart {
         commands.clear();
         sent.clear();
         flushedAt = -1;
+        restoredAt = -1;
     }
 
     private void watchdog() {
         var level = world();
-        if (level != null && flushedAt >= 0 && level.getGameTime() - flushedAt > LINK_TIMEOUT) failSafe();
+        if (level == null) return;
+        long now = level.getGameTime();
+        if (flushedAt >= 0) {
+            if (now - flushedAt > LINK_TIMEOUT) failSafe();
+        } else if (!sent.isEmpty()) {
+            // commands restored from the save (world reload, chunk reload) and no PLC has taken them over: the motor still holds
+            // the speed it was given before the shutdown, so give the PLC a few seconds to scan, then take them back to 0
+            if (restoredAt < 0) restoredAt = now;
+            else if (now - restoredAt > RESTORE_GRACE) failSafe();
+        }
     }
 
     @Override
@@ -142,6 +156,7 @@ public class NetworkAdapterPart extends AutoPart {
         var level = world();
         if (level == null || commands.isEmpty()) return;
         flushedAt = level.getGameTime();
+        restoredAt = -1;
         boolean again = level.getGameTime() - sentAt >= 20;
         if (again) sentAt = level.getGameTime();
         for (var e : commands.entrySet()) {
@@ -157,12 +172,20 @@ public class NetworkAdapterPart extends AutoPart {
     public void writeToNBT(net.minecraft.nbt.CompoundTag data, net.minecraft.core.HolderLookup.Provider reg) {
         super.writeToNBT(data, reg);
         if (!name.isEmpty()) data.putString("UnitName", name);
+        // the live commands the machine holds (a motor's speed...): after a reload they are taken back unless the PLC sends them again
+        var live = new net.minecraft.nbt.CompoundTag();
+        for (var e : sent.entrySet()) if (LIVE_COMMANDS.contains(e.getKey()) && e.getValue() != 0) live.putDouble(e.getKey(), e.getValue());
+        if (!live.isEmpty()) data.put("Live", live);
     }
 
     @Override
     public void readFromNBT(net.minecraft.nbt.CompoundTag data, net.minecraft.core.HolderLookup.Provider reg) {
         super.readFromNBT(data, reg);
         name = data.getString("UnitName");
+        sent.clear();
+        var live = data.getCompound("Live");
+        for (String k : live.getAllKeys()) if (LIVE_COMMANDS.contains(k)) sent.put(k, live.getDouble(k));
+        restoredAt = -1;
     }
 
     /** A renamed name tag names the machine for the programs (the tag is kept). */
