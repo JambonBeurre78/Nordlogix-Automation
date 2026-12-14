@@ -41,6 +41,7 @@ public class HmiPanelRenderer implements BlockEntityRenderer<HmiPanelBlockEntity
         double far = 24 + 4 * Math.max(lay.cols(), lay.rows());
         if (cam.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())) > far * far) {
             Canvas c = new Canvas.World(pose, buf, 0.0015f);
+            c.clip(0, 0, w, h);
             c.fill(0, 0, w, h, HmiDraw.BG);
             c.fill(0, 0, w, HmiDraw.HEAD_H, HmiDraw.HEAD);
             c.fill(0, h - HmiDraw.FOOT_H, w, h, be.data.getList("Alarms", 8).isEmpty() ? HmiDraw.HEAD : 0xFF8A1E1E);
@@ -50,9 +51,13 @@ public class HmiPanelRenderer implements BlockEntityRenderer<HmiPanelBlockEntity
         if (HmiConfig.elements(be.config(), be.screen()).isEmpty()) {
             float k = Math.max(1, 300f / w);
             pose.scale(1 / k, 1 / k, 1);
-            overview.draw(new Canvas.World(pose, buf, 0.0015f), font, be.data, 0, 0, Math.round(w * k), Math.round(h * k), false);
+            Canvas c = new Canvas.World(pose, buf, 0.0015f);
+            c.clip(0, 0, Math.round(w * k), Math.round(h * k));
+            overview.draw(c, font, be.data, 0, 0, Math.round(w * k), Math.round(h * k), false);
         } else {
-            HmiDraw.screen(new Canvas.World(pose, buf, 0.0015f), font, be.config(), be.screen(), w, h, be.vals, be.fmts, be.clientTrends, be.data, be.name());
+            Canvas c = new Canvas.World(pose, buf, 0.0015f);
+            c.clip(0, 0, w, h);
+            HmiDraw.screen(c, font, be.config(), be.screen(), w, h, be.vals, be.fmts, be.clientTrends, be.data, be.name());
         }
         pose.popPose();
     }

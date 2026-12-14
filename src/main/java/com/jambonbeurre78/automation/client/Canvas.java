@@ -81,6 +81,22 @@ public interface Canvas {
         private final MultiBufferSource buf;
         private final float step;
         private final List<float[]> drawn = new ArrayList<>();
+        /** The area everything is kept inside (screen pixels): fills are cut to it, text is trimmed, nothing outside is drawn. */
+        private float cx0 = Float.NEGATIVE_INFINITY, cy0 = Float.NEGATIVE_INFINITY, cx1 = Float.POSITIVE_INFINITY, cy1 = Float.POSITIVE_INFINITY;
+
+        @Override
+        public void clip(int x0, int y0, int x1, int y1) {
+            cx0 = x0;
+            cy0 = y0;
+            cx1 = x1;
+            cy1 = y1;
+        }
+
+        @Override
+        public void unclip() {
+            cx0 = cy0 = Float.NEGATIVE_INFINITY;
+            cx1 = cy1 = Float.POSITIVE_INFINITY;
+        }
 
         /** step: depth between two layers, in pose units along z. */
         public World(PoseStack pose, MultiBufferSource buf, float step) {
@@ -99,6 +115,10 @@ public interface Canvas {
 
         @Override
         public void fill(float x0, float y0, float x1, float y1, int argb) {
+            x0 = Math.max(x0, cx0);
+            y0 = Math.max(y0, cy0);
+            x1 = Math.min(x1, cx1);
+            y1 = Math.min(y1, cy1);
             if (x1 <= x0 || y1 <= y0) return;
             float z = layer(x0, y0, x1, y1);
             Matrix4f m = pose.last().pose();
@@ -111,7 +131,16 @@ public interface Canvas {
 
         @Override
         public void text(Font f, String s, float x, float y, int argb, float scale) {
-            if (s.isEmpty()) return;
+            if (s.isEmpty() || y + 8 * scale <= cy0 || y >= cy1 || x >= cx1 || x + f.width(s) * scale <= cx0) return;
+            if (x + f.width(s) * scale > cx1 || x < cx0) {
+                // the end (and the start) that falls outside the area is cut off, a character at a time
+                int a = 0, b = s.length();
+                while (a < b && x + f.width(s.substring(0, a)) * scale < cx0) a++;
+                while (b > a && x + f.width(s.substring(0, b)) * scale > cx1) b--;
+                if (a >= b) return;
+                x += f.width(s.substring(0, a)) * scale;
+                s = s.substring(a, b);
+            }
             float z = layer(x, y, x + f.width(s) * scale, y + 8 * scale);
             Matrix4f m = new Matrix4f(pose.last().pose()).translate(x, y, z).scale(scale, scale, 1);
             f.drawInBatch(s, 0, 0, argb, false, m, buf, Font.DisplayMode.POLYGON_OFFSET, 0, LIGHT);

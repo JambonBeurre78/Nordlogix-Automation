@@ -27,10 +27,38 @@ public final class HmiDraw {
         return Math.abs(v - Math.round(v)) < 0.01 ? String.valueOf(Math.round(v)) : String.format(Locale.ROOT, "%.1f", v);
     }
 
-    private static String fit(Font f, String s, float w, float scale) {
-        if (f.width(s) * scale <= w) return s;
-        while (s.length() > 1 && f.width(s + "..") * scale > w) s = s.substring(0, s.length() - 1);
-        return s + "..";
+    static String fit(Font f, String s, float w, float scale) {
+        return fitText(f::width, s, w, scale);
+    }
+
+    /** s cut with ".." so that it is at most w pixels wide at the scale; "" when not even the dots fit. width = the font's metric. */
+    public static String fitText(java.util.function.ToIntFunction<String> width, String s, float w, float scale) {
+        if (width.applyAsInt(s) * scale <= w) return s;
+        for (int n = s.length() - 1; n >= 1; n--) {
+            String t = s.substring(0, n) + "..";
+            if (width.applyAsInt(t) * scale <= w) return t;
+        }
+        return width.applyAsInt("..") * scale <= w ? ".." : "";
+    }
+
+    /** The element rectangle {x, y, w, h} cut to a screen of sw x sh pixels, or null when nothing of it is on the screen. */
+    public static int[] clampRect(int x, int y, int w, int h, int sw, int sh) {
+        int x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(sw, x + w), y1 = Math.min(sh, y + h);
+        return x1 - x0 < 2 || y1 - y0 < 2 ? null : new int[]{x0, y0, x1 - x0, y1 - y0};
+    }
+
+    /** An element made for a bigger screen (a wall of 8 blocks shown on a smaller one) cut to the screen, so nothing is drawn outside. */
+    private static CompoundTag onScreen(CompoundTag e, int sw, int sh) {
+        int x = e.getInt("X"), y = e.getInt("Y"), w = e.getInt("W"), h = e.getInt("H");
+        int[] r = clampRect(x, y, w, h, sw, sh);
+        if (r == null) return null;
+        if (r[0] == x && r[1] == y && r[2] == w && r[3] == h) return e;
+        CompoundTag c = e.copy();
+        c.putInt("X", r[0]);
+        c.putInt("Y", r[1]);
+        c.putInt("W", r[2]);
+        c.putInt("H", r[3]);
+        return c;
     }
 
     private static void frame(Canvas c, float x0, float y0, float x1, float y1, int col) {
@@ -81,9 +109,12 @@ public final class HmiDraw {
         }
         c.text(f, fit(f, title, rx - 6, 1), 3, 2, HEAD_TXT);
         ListTag es = HmiConfig.elements(cfg, screen);
-        for (int i = 0; i < es.size(); i++)
-            element(c, f, es.getCompound(i), vals == null ? null : i < vals.length ? vals[i] : Float.NaN, trends.get(i), data,
+        for (int i = 0; i < es.size(); i++) {
+            CompoundTag el = onScreen(es.getCompound(i), w, h - FOOT_H);
+            if (el == null) continue;
+            element(c, f, el, vals == null ? null : i < vals.length ? vals[i] : Float.NaN, trends.get(i), data,
                     fmts != null && i < fmts.length ? fmts[i] : "");
+        }
         // alarm line
         ListTag alarms = data.getList("Alarms", Tag.TAG_STRING);
         int by = h - FOOT_H;
@@ -144,7 +175,7 @@ public final class HmiDraw {
             }
             case HmiConfig.LAMP -> {
                 boolean on = !edit && !Float.isNaN(val) && val != 0;
-                int d = h;
+                int d = Math.min(h, w);
                 c.fill(x, y, x + d, y + d, DARK);
                 c.fill(x + 1, y + 1, x + d - 1, y + d - 1, on ? col : OFF);
                 if (on) c.fill(x + 2, y + 2, x + d / 2f, y + d / 2f, 0x60FFFFFF);
@@ -173,16 +204,19 @@ public final class HmiDraw {
                         float py = y + h - 2 - (h - 4) * Math.max(0, Math.min(1, (trend[k] - lo) / range));
                         c.fill(px, py - 0.5f, px + 1.5f, py + 1, col);
                     }
-                c.text(f, num(hi), x + 2, y + 2, 0xFF8A96A3, 0.6f);
-                c.text(f, num(lo), x + 2, y + h - 7, 0xFF8A96A3, 0.6f);
+                if (w >= 40 && h >= 20) {
+                    c.text(f, num(hi), x + 2, y + 2, 0xFF8A96A3, 0.6f);
+                    c.text(f, num(lo), x + 2, y + h - 7, 0xFF8A96A3, 0.6f);
+                }
                 String txt = edit ? (g.isEmpty() ? "trend" : g) : (s.isEmpty() ? g : s) + "  " + (trend == null ? "" : num(trend[trend.length - 1]));
-                c.text(f, fit(f, txt, w - 30, 0.75f), x + w - 3 - Math.min(w - 30, f.width(txt) * 0.75f), y + 2, col, 0.75f);
+                String shown = fit(f, txt, Math.max(0, w - (w >= 40 ? 30 : 6)), 0.75f);
+                c.text(f, shown, x + w - 3 - f.width(shown) * 0.75f, y + 2, col, 0.75f);
             }
             case HmiConfig.ALARMS -> {
                 c.fill(x, y, x + w, y + h, FIELD);
                 frame(c, x, y, x + w, y + h, EDGE);
                 c.fill(x + 1, y + 1, x + w - 1, y + 8, BTN);
-                c.text(f, s.isEmpty() ? Tx.t("hmi.alarms") : s, x + 3, y + 2, INK, 0.65f);
+                c.text(f, fit(f, s.isEmpty() ? Tx.t("hmi.alarms") : s, w - 6, 0.65f), x + 3, y + 2, INK, 0.65f);
                 ListTag log = data.getList("Log", Tag.TAG_COMPOUND);
                 float ly = y + 10;
                 for (int i = 0; i < log.size() && ly + 6 <= y + h; i++, ly += 7) {
@@ -191,7 +225,7 @@ public final class HmiDraw {
                     String txt = l.getString("T") + " " + (on ? "ON  " : "OFF ") + l.getString("A");
                     c.text(f, fit(f, txt, w - 6, 0.65f), x + 3, ly, on ? BAD : 0xFF7D8892, 0.65f);
                 }
-                if (log.isEmpty()) c.text(f, Tx.t("hmi.no_alarm"), x + 3, ly, 0xFF7D8892, 0.65f);
+                if (log.isEmpty()) c.text(f, fit(f, Tx.t("hmi.no_alarm"), w - 6, 0.65f), x + 3, ly, 0xFF7D8892, 0.65f);
             }
             case HmiConfig.UNIT -> {
                 CompoundTag u = null;
