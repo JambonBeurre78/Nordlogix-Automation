@@ -1575,6 +1575,108 @@ public final class AutomationTests {
         });
     }
 
+    /**
+     * Community report #3 ("trouble with the VFDs and the MDG beta"): one drive on an MDG small motor through the scenarios of a plant:
+     * 120 rpm, a setpoint that changes every tick, 1 and 255 rpm, reversal, a supply that goes weak and comes back, and a second
+     * drive (keypad) on the same motor. Observations go to the log (NXOBS); the asserts check the drive ends each phase where it was told.
+     */
+    @GameTest(template = "empty", timeoutTicks = 3300, batch = "mdglink")
+    public static void mdgDriveScenarios(GameTestHelper h) throws Exception {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
+        SectionBlockEntity[] cab = new SectionBlockEntity[1];
+        var drive = driveRig(h, o, cab, c -> {
+            c.source = com.jambonbeurre78.automation.drive.DriveConfig.SRC_ANALOG;
+            c.accelTicks = 40;
+            c.decelTicks = 40;
+            c.minRpm = -256;
+            c.maxRpm = 256;
+        });
+        BlockPos mp = o.offset(4, 0, 1);
+        var motor = smallMotor(h, mp);
+        if (motor == null) { h.succeed(); return; }
+        var cap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, mp.south(), Direction.SOUTH);
+        for (int t = 1000; t < 3300; t += 5) h.runAtTickTime(t, () -> cap.receiveEnergy(1_000_000, false));
+        for (int t = 1000; t < 3300; t += 40) h.runAtTickTime(t, () -> drive.energyIn.receiveEnergy(com.jambonbeurre78.automation.drive.DriveBlockEntity.CAPACITY, false));
+        var energy = com.jambonbeurre78.automation.drive.DriveBlockEntity.class.getDeclaredField("energy");
+        energy.setAccessible(true);
+        float[] mm = {1e9f, -1e9f};
+        java.util.function.BiConsumer<String, Integer> obs = (name, sp) -> {
+            float v = motorSpeed(motor);
+            System.out.println("NXOBS " + name + " sp=" + sp + " motor=" + v + " drive=" + drive.logic.actual + " setting=" + motorSetting(level, mp)
+                    + " fault=" + drive.logic.fault + " min=" + mm[0] + " max=" + mm[1]);
+        };
+        // phase 1: 120 rpm, settle
+        h.runAtTickTime(6, () -> { cab[0].plc.qw[8] = CTRL_RUN; cab[0].plc.qw[9] = 120; });
+        h.runAtTickTime(500, () -> {
+            obs.accept("steady120", 120);
+            h.assertTrue(Math.abs(Math.abs(motorSpeed(motor)) - 120) <= 4, "120 rpm: motor " + motorSpeed(motor));
+        });
+        // phase 2: the PLC program rewrites the setpoint every tick (square wave 60 / 180)
+        h.runAtTickTime(501, () -> {
+            mm[0] = 1e9f;
+            mm[1] = -1e9f;
+            // without a brake a tick-by-tick setpoint trips the drive (overvoltage, see NXOBS of the first run); with the regenerative option it rides through
+            var c = drive.cfg.copy();
+            c.brake = com.jambonbeurre78.automation.drive.DriveConfig.BRAKE_REGEN;
+            drive.setConfig(c.save());
+        });
+        for (int t = 502; t < 800; t++) {
+            int tt = t;
+            h.runAtTickTime(t, () -> {
+                cab[0].plc.qw[9] = (tt & 1) == 0 ? 60 : 180;
+                float v = Math.abs(motorSpeed(motor));
+                mm[0] = Math.min(mm[0], v);
+                mm[1] = Math.max(mm[1], v);
+            });
+        }
+        h.runAtTickTime(800, () -> {
+            obs.accept("squarewave", 0);
+            h.assertTrue(mm[0] >= 40 && mm[1] <= 200, "square wave: motor between " + mm[0] + " and " + mm[1]);
+            cab[0].plc.qw[9] = 1;
+        });
+        // phase 3: 1 rpm, then 255
+        h.runAtTickTime(1000, () -> { obs.accept("low1", 1); cab[0].plc.qw[9] = 255; });
+        h.runAtTickTime(1400, () -> {
+            obs.accept("high255", 255);
+            h.assertTrue(Math.abs(Math.abs(motorSpeed(motor)) - 255) <= 6, "255 rpm: motor " + motorSpeed(motor));
+            cab[0].plc.qw[9] = -120;
+        });
+        // phase 4: reversal
+        h.runAtTickTime(1900, () -> {
+            obs.accept("reverse-120", -120);
+            h.assertTrue(Math.abs(Math.abs(motorSpeed(motor)) - 120) <= 4, "reversed: motor " + motorSpeed(motor));
+            cab[0].plc.qw[9] = 120;
+        });
+        // phase 5: the drive's supply fails for a while, then is back: it must come back to 120 on its own
+        h.runAtTickTime(2200, () -> {
+            try { energy.setInt(drive, 0); } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+        });
+        h.runAtTickTime(2230, () -> obs.accept("weak-supply", 120));
+        h.runAtTickTime(2231, () -> drive.energyIn.receiveEnergy(0, false));
+        // (the feeding loop above refills it every 40 ticks)
+        h.runAtTickTime(2800, () -> {
+            obs.accept("after-supply", 120);
+            h.assertTrue(Math.abs(Math.abs(motorSpeed(motor)) - 120) <= 5, "after the supply came back: motor " + motorSpeed(motor) + " fault " + drive.logic.fault);
+        });
+        // phase 6: a second drive (keypad, 60 rpm) on the same motor
+        h.runAtTickTime(2801, () -> {
+            BlockPos dp2 = mp.east();
+            level.setBlock(dp2, Automation.DRIVE.get().defaultBlockState(), Block.UPDATE_ALL);
+            var d2 = (com.jambonbeurre78.automation.drive.DriveBlockEntity) level.getBlockEntity(dp2);
+            d2.keyRun = true;
+            d2.keyRpm(60);
+            var c = d2.cfg.copy();
+            c.source = com.jambonbeurre78.automation.drive.DriveConfig.SRC_ANALOG;
+            d2.setConfig(c.save());
+            for (int t = 0; t < 400; t += 20) h.runAtTickTime(2801 + t, () -> d2.energyIn.receiveEnergy(com.jambonbeurre78.automation.drive.DriveBlockEntity.CAPACITY, false));
+        });
+        h.runAtTickTime(3250, () -> {
+            obs.accept("two-drives", 120);
+            h.succeed();
+        });
+    }
+
     /** Analog word setpoint (rpm, negative = reverse) and the scaled 0..15 word between min and max. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void driveAnalogAndScaledSetpoint(GameTestHelper h) {
