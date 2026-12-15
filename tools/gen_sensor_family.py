@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sensor family assets: ONE common stepped square-section body for the ten sensors (the Network Coupler's frame plate and neck on the
 cable / wall side, a 4x4 gland, a 6x6 body with a thin collar in the standards colour, an 8x8 bezel head with a sober detailed face, one
-2x2 IEC status LED) and the rotary encoder as a through-shaft block. Also the plain faces of the digital input / output / stock reader
+2x2 IEC status LED) and the rotary encoder as a stepped body with one shaft stub. Also the plain faces of the digital input / output / stock reader
 parts. 1 texel per pixel, flat tones, bevel light top-left / shade bottom-right, no glyphs, no text. Writes models/block/sensor/*.json
 and textures/block/sensor/sf_*.png, textures/part/{input,output,stock}.png. Idempotent. ASCII only.
 
@@ -177,14 +177,13 @@ def body_model(kind, lit):
 
 
 def rotary_model(lit):
-    """Through-shaft block: shaft along z (the blockstate turns it to x / y), housing 10 px, collars in grey, four cable ports + the shaft ends."""
-    m = Model()
-    m.box((3, 3, 3), (13, 13, 13), "body", north=("axis", "sf_enc_axis"), south=("axis", "sf_enc_axis"),
-          east=("port", "sf_enc_port"), west=("port", "sf_enc_port"), up=("port", "sf_enc_port"), down=("port", "sf_enc_port"))
-    m.box((6, 6, 0), (10, 10, 16), "steel")
-    m.box((5, 5, 2), (11, 11, 3), "col_rotary_encoder")
-    m.box((5, 5, 13), (11, 11, 14), "col_rotary_encoder")
-    m.led(8, 13, 8, lit)
+    """Real encoder: same stepped square body as the other sensors, ONE short 4 x 4 shaft stub on the front (facing) face only."""
+    m = body_model("rotary_encoder", lit)
+    m.els = [e for e in m.els if e["from"][2] != 3 or e["to"][2] != 6]   # drop the bezel head: the front is a plain flange + the stub
+    m.box((4, 4, 3), (12, 12, 6), "head")
+    m.box((6, 6, 0), (10, 10, 3), "steel")
+    used = {f["texture"][1:] for e in m.els for f in e["faces"].values()}
+    m.tex = {k: v for k, v in m.tex.items() if k in used}
     return m
 
 
@@ -192,18 +191,6 @@ def faces():
     os.makedirs(SB, exist_ok=True)
     for k in KINDS:
         bezel_face(ID[k], DETAIL[k]).save(os.path.join(SB, "sf_face_%s.png" % k))
-    # rotary encoder block textures
-    base = Image.new("RGBA", (16, 16), (60, 64, 72, 255))
-    d = ImageDraw.Draw(base)
-    d.rectangle([0, 0, 15, 15], outline=(36, 38, 44, 255))
-    d.line([(1, 1), (14, 1)], fill=(92, 98, 110, 255))
-    d.line([(1, 1), (1, 14)], fill=(92, 98, 110, 255))
-    d.line([(1, 14), (14, 14)], fill=(44, 47, 54, 255))
-    d.line([(14, 1), (14, 14)], fill=(44, 47, 54, 255))
-    bev(d, 4, 4, 11, 11, (150, 156, 166))
-    d.rectangle([6, 6, 9, 9], fill=(20, 22, 28, 255))
-    base.save(os.path.join(SB, "sf_enc_port.png"))
-    bezel_face(ID["rotary_encoder"], lambda dd: None).save(os.path.join(SB, "sf_enc_axis.png"))
 
 
 def parts():
