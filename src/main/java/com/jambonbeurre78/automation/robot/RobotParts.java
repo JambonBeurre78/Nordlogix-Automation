@@ -120,7 +120,8 @@ public final class RobotParts {
             a(s, t, GRIP - 3, -3, p0, GRIP, 3, p1, PAD, "pad");
         }
         s.held(GRIP - 3.5f);
-        s.pop();
+        s.pop();          // upper arm frame
+        s.pop();          // turret (yaw) frame: push and pop must balance, the renderer's pose stack must be empty again
     }
 
     /** A box in an arm frame: x along the arm as is, the two other sizes (y, z) times the thickness factor of the model. */
