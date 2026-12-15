@@ -131,6 +131,7 @@ public final class Mfg {
     }
 
     public static void init(IEventBus bus) {
+        MfgPlanItem.touch();
         RECIPE_TYPES.register(bus);
         SERIALIZERS.register(bus);
     }
@@ -140,6 +141,7 @@ public final class Mfg {
         for (var m : CONTROLLER_ITEMS.values()) out.accept(m.get());
         out.accept(CASING_ITEM.get());
         for (var m : PORT_ITEMS.values()) out.accept(m.get());
+        out.accept(MfgPlanItem.PLAN.get());
         out.accept(KEY_BLANK.get());
         for (var i : ITEMS.values()) if (i != KEY_BLANK) out.accept(i.get());
     }
