@@ -366,59 +366,13 @@ for name, col in (("off", (86, 24, 24, 255)), ("on", (96, 255, 110, 255))):
     Image.new("RGBA", (16, 16), col).save(os.path.join(SB, "led_%s.png" % name))
 
 
-def head(name, base, draw):
-    im = Image.new("RGBA", (16, 16), base)
-    dd = ImageDraw.Draw(im)
-    dd.rectangle([0, 0, 15, 15], outline=tuple(max(0, c - 50) for c in base[:3]) + (255,))
-    draw(dd)
-    im.save(os.path.join(SB, name + "_head.png"))
-
-
-def rings(dd, col):
-    for r, c in ((6, col), (4, (230, 235, 240, 255)), (2, col)):
-        dd.ellipse([8 - r, 8 - r, 7 + r, 7 + r], outline=c)
-
-
-head("inductive_sensor", (40, 104, 196, 255), lambda dd: rings(dd, (20, 50, 110, 255)))
-head("capacitive_sensor", (232, 204, 70, 255), lambda dd: [dd.line([(2, y), (13, y)], fill=(150, 125, 20, 255)) for y in range(3, 14, 3)])
-head("photo_sensor", (36, 38, 42, 255), lambda dd: (dd.ellipse([3, 3, 12, 12], fill=(190, 36, 36, 255)), dd.ellipse([6, 6, 9, 9], fill=(255, 150, 130, 255))))
-head("hall_sensor", (48, 158, 82, 255), lambda dd: (dd.line([(4, 3), (4, 12)], fill=(255, 255, 255, 255)), dd.line([(11, 3), (11, 12)], fill=(255, 255, 255, 255)), dd.line([(4, 7), (11, 7)], fill=(255, 255, 255, 255))))
-head("limit_switch", (230, 132, 30, 255), lambda dd: (dd.rectangle([5, 5, 10, 10], fill=(30, 30, 34, 255)), dd.rectangle([7, 7, 8, 8], fill=(200, 200, 205, 255))))
-head("level_sensor", (46, 166, 200, 255), lambda dd: [dd.line([(2, y), (13, y)], fill=(210, 245, 255, 255)) for y in (5, 8, 11)])
-head("temperature_sensor", (214, 70, 40, 255), lambda dd: (dd.line([(8, 3), (8, 10)], fill=(255, 235, 200, 255)), dd.ellipse([6, 9, 9, 12], fill=(255, 235, 200, 255))))
-head("angle_sensor", (122, 80, 180, 255), lambda dd: (dd.arc([3, 3, 12, 12], 200, 340, fill=(240, 235, 255, 255)), dd.line([(8, 8), (11, 4)], fill=(255, 255, 255, 255))))
-head("rotary_encoder", (44, 46, 52, 255), lambda dd: (dd.ellipse([2, 2, 13, 13], outline=(206, 212, 218, 255)), dd.ellipse([6, 6, 9, 9], fill=(206, 212, 218, 255)), [dd.point([(8 + int(5 * __import__("math").cos(a * 0.785)), 8 + int(5 * __import__("math").sin(a * 0.785)))], fill=(206, 212, 218, 255)) for a in range(8)]))
-head("linear_encoder", (58, 62, 70, 255), lambda dd: [dd.line([(x, 4), (x, 4 + (4 if x % 4 == 0 else 2))], fill=(220, 224, 228, 255)) for x in range(2, 14, 2)])
-
 full = lambda t: {f: {"texture": t} for f in ("north", "south", "east", "west", "up", "down")}
 
 
-def sensor_model(name, led_on):
-    els = [{"name": "flange", "from": [3, 3, 13], "to": [13, 13, 16], "faces": full("#body")},
-           {"name": "barrel", "from": [5, 5, 3], "to": [11, 11, 13], "faces": full("#body")},
-           {"name": "led", "from": [7.5, 11, 7], "to": [8.5, 12, 9], "faces": full("#led")}]
-    hd = {"name": "head", "from": [4.5, 4.5, 1], "to": [11.5, 11.5, 3], "faces": full("#body")}
-    hd["faces"]["north"] = {"texture": "#head", "uv": [0, 0, 16, 16]}
-    els.append(hd)
-    if name == "rotary_encoder":
-        els = [{"name": "housing", "from": [3, 3, 6], "to": [13, 13, 16], "faces": full("#body")},
-               {"name": "led", "from": [7.5, 13, 8], "to": [8.5, 14, 10], "faces": full("#led")},
-               {"name": "shaft", "from": [6, 6, 0], "to": [10, 10, 6], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]})}]
-    if name == "linear_encoder":
-        els = [{"name": "housing", "from": [4, 4, 0], "to": [12, 12, 16], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]}, up={"texture": "#head", "uv": [0, 0, 16, 16]})},
-               {"name": "led", "from": [7.5, 12, 12], "to": [8.5, 13, 14], "faces": full("#led")}]
-    if name == "limit_switch":
-        els.append({"name": "roller", "from": [7, 7, -2], "to": [9, 9, 1], "faces": dict(full("#body"), north={"texture": "#head", "uv": [0, 0, 16, 16]})})
-    return {"parent": "minecraft:block/block", "ambientocclusion": False,
-            "textures": {"body": M + ":block/sensor/body", "head": M + ":block/sensor/%s_head" % name,
-                         "led": M + ":block/sensor/led_%s" % ("on" if led_on else "off"), "particle": M + ":block/sensor/body"},
-            "elements": els}
-
-
 ROT3 = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
+import gen_sensor_family
+gen_sensor_family.run()    # models + textures of the sensor family (stepped square body, v6 design)
 for name in SENSORS:
-    for on in (False, True):
-        write(os.path.join(A, "models", "block", "sensor", "%s_%s.json" % (name, "on" if on else "off")), sensor_model(name, on))
     v = {}
     for f, rot in ROT3.items():
         for ch in range(32):

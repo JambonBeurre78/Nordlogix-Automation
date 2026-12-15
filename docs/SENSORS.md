@@ -4,7 +4,7 @@ Ideas from Ratrix1234 (see `docs/ideas/RATRIX_ADDITIONS.md`): inductive, capacit
 and HSC blocks in the program. Ten small blocks, one new rack card, and function blocks for the three languages.
 
 ## The blocks
-Every sensor is a small body that **looks the way you look when you place it** (the front face is the sensing head, the LED on top is lit while the output is on). It is a node of the
+Every sensor is a small body that **looks the way you look when you place it** (the front face is the sensing head, the LED on top is lit while the output is on). All of them share one family look with the Network Coupler: its frame plate and neck, a thin collar in the standards colour of the type (blue inductive, white capacitive, yellow photo, brown Hall, orange limit, green level, red temperature, light blue angle, grey rotary / linear) and a detailed bezel face; the rotary encoder is a cube with the shaft going through it. It is a node of the
 ME network like the field modules: touch the cabinet or an ME cable. **Right click**: next channel (sneak: previous); **redstone dust** (blocks with a range): next range; a
 renamed **name tag** names it. Everything else is on its page in NX Studio (*Sensors*): name, range, contact, switch point, counts, device number.
 
@@ -18,7 +18,7 @@ renamed **name tag** names it. Everything else is on its page in NX Studio (*Sen
 | **LV-1 Level** (`level_sensor`) | the tank / cauldron / inventory in front: Mekanism, MDG and Create tanks (fluid handler), MDG `*_LVL` signals, cauldrons, chests (fill percent) | `%IW(channel)` in percent (0-100) and a **high or low switch** bit `I(channel)` at the limit |
 | **TS-1 Temperature** (`temperature_sensor`) | the MDG engine (`TEMP`) or motor winding (`WINDING_C`) in front, through the MDG `MachineInfo` API (soft dependency; "nothing to measure" without it) | `%IW(channel)` in degrees C, switch bit `I(channel)` |
 | **AS-1 Angle** (`angle_sensor`) | the absolute angle 0-359 degrees of the Create shaft / MDG motor in front (kept in the block, offset in NX Studio) | `%IW(channel)` |
-| **RE-100 Rotary encoder** (`rotary_encoder`) | counts the turns of the shaft in front, counts per revolution configurable (default 100) | an HSC channel (below) |
+| **RE-100 Rotary encoder** (`rotary_encoder`) | counts the turns of the shaft at either end (it is a through-shaft block: the shaft runs along the axis you look along), counts per revolution configurable (default 100) | an HSC channel (below) |
 | **LE-16 Linear encoder** (`linear_encoder`) | how far a Create **rope pulley or mechanical piston** (extension) or a **gantry shaft** (carriage travel) moved, counts per block configurable (default 16) | an HSC channel |
 
 Digital sensors are also **redstone sources** (15 while lit): they work without any PLC. Analog channels are `%IW0..7`: the sensor's channel must be below the number of analog

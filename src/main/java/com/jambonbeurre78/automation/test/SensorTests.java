@@ -163,6 +163,25 @@ public final class SensorTests {
         });
     }
 
+    /** The rotary encoder is a through-shaft block: it reads the machine on the back end as well as on the front end, and nothing when neither end has one. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void rotaryEncoderReadsEitherEnd(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h).east(10);
+        BlockPos back = o.north();                       // the encoder faces south: its back end is the north neighbour
+        java.util.function.ToDoubleFunction<BlockPos> hook = p -> p.equals(back) ? 60 : Double.NaN;
+        ShaftSource.TEST_RPM.add(hook);
+        var enc = sensor(level, o, SensorKind.ROTARY, Direction.SOUTH, c -> c.ppr = 100);
+        var idle = sensor(level, o.east(2), SensorKind.ROTARY, Direction.SOUTH, c -> c.ppr = 100);
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(enc.hasSource() && Math.abs(enc.rpm() - 60) < 0.1, "reads the shaft on the back end: " + enc.rpm());
+            h.assertTrue(Math.abs(enc.hsc.count - 200) <= 8, "2 turns at 100 per turn: " + enc.hsc.count);
+            h.assertTrue(!idle.hasSource() && idle.rpm() == 0, "no machine on either end: nothing");
+            ShaftSource.TEST_RPM.remove(hook);
+            h.succeed();
+        });
+    }
+
     /** The shaft sensors with a stand-in for the machine they look at: encoder counts and rpm, direction, angle sensor, Hall pulses, linear encoder, persistence. */
     @GameTest(template = "empty", timeoutTicks = 160)
     public static void encodersFollowTheShaft(GameTestHelper h) {
