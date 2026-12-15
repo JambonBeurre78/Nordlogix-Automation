@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "inject",
+ "program": "casing_mould",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "mcautomation:plastic_feed"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "mcautomation:plastic_casing",
+  "count": 4
+ },
+ "ticks": 100,
+ "fe": 80,
+ "tool": "mcautomation:mould_die",
+ "wear": 1,
+ "value": 230
+}

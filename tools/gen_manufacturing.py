@@ -142,6 +142,47 @@ CRAFT = {
     "key_blank": (["IQI", "CRC"], {"I": IRON, "Q": "#c:gems/quartz", "C": COPPER_, "R": "#c:dusts/redstone"}, 2),
 }
 
+# ---- stage B: metal SLS printer, press brake, wire drawing machine, injection moulding press
+SHAPES.update({
+    "sls": [([0, 0, 0], [16, 3, 16], DARK), ([1, 3, 1], [15, 11, 10], WHITE), ([3, 5, 0.5], [13, 9, 1], GLASS), ([1, 11, 2], [5, 16, 6], YEL),
+            ([11, 11, 2], [15, 16, 6], STEEL), ([6, 11, 5], [10, 16, 9], RED), ([10, 3, 11], [15, 12, 15], PCB), ([1, 3, 11], [9, 8, 15], BLUE)],
+    "brake": [([0, 0, 0], [16, 4, 16], DARK), ([0, 4, 3], [2, 16, 13], BLUE), ([14, 4, 3], [16, 16, 13], BLUE), ([1, 4, 5], [15, 6, 11], STEEL),
+              ([0, 9, 4], [16, 14, 12], WHITE), ([2, 6.5, 6], [14, 9, 10], YEL), ([3, 6, 3], [13, 6.5, 13], LSTEEL), ([7, 14, 6], [9, 16, 10], STEEL)],
+    "wire": [([0, 0, 0], [16, 4, 16], DARK), ([1, 4, 6], [6, 10, 10], STEEL), ([8, 4, 2], [15, 14, 14], COPPER), ([10, 6, 7], [13, 12, 9], DARK),
+             ([6, 6, 7], [8, 8, 9], LSTEEL), ([0, 4, 11], [6, 10, 15], BLUE), ([0, 4, 1], [6, 7, 5], YEL)],
+    "inject": [([0, 0, 0], [16, 4, 16], DARK), ([0, 5, 4], [10, 9, 12], STEEL), ([0, 9, 6], [4, 14, 10], ORANGE), ([2, 5, 4], [3, 9, 12], RED),
+               ([10, 4, 2], [12, 14, 14], BLUE), ([14, 4, 2], [16, 14, 14], BLUE), ([12, 6, 5], [14, 12, 11], DARK), ([10, 5, 2], [16, 6, 3], LSTEEL),
+               ([10, 5, 13], [16, 6, 14], LSTEEL)],
+})
+MACHINES.update({
+    "sls": ("sls_printer", ["ILI", "BDB", "III"], {"I": "#c:ingots/iron", "L": M + ":laser_lens", "B": M + ":steel_blank", "D": M + ":drive"}),
+    "brake": ("press_brake", ["IPI", "BDC", "III"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "B": M + ":steel_blank", "D": M + ":drive", "C": "minecraft:comparator"}),
+    "wire": ("wire_drawer", ["IGI", "KDK", "III"], {"I": "#c:ingots/iron", "G": M + ":gear_set", "K": "#c:ingots/copper", "D": M + ":drive"}),
+    "inject": ("injection_press", ["IPI", "HDC", "III"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "H": "minecraft:hopper", "D": M + ":drive", "C": "minecraft:comparator"}),
+})
+KEYS.update({
+    "key_sls_metal": ("sls", ["precision"], "#c:ingots/gold", (84, 200, 110)),
+    "key_brake_bend": ("brake", ["enclosure"], "minecraft:anvil", (190, 196, 204)),
+    "key_wire_draw": ("wire", ["copper_wire"], "#c:ingots/copper", (196, 120, 70)),
+    "key_inject_mould": ("inject", ["casing_mould"], "minecraft:hopper", (240, 130, 40)),
+})
+TOOLS.update({
+    "bending_die": (200, ["IQI", "III"], {"I": "#c:ingots/iron", "Q": "#c:gems/quartz"}, 1),
+    "drawing_die": (256, [" I ", "IQI", " I "], {"I": "#c:ingots/iron", "Q": "#c:gems/diamond"}, 1),
+    "mould_die": (512, ["III", "IBI", "III"], {"I": "#c:ingots/iron", "B": "#c:storage_blocks/iron"}, 1),
+})
+PARTS += ["metal_powder", "argon_canister", "precision_housing", "enclosure_shell", "copper_wire"]
+MACHINING.update({
+    "precision_housing": ("sls", "precision", [(M + ":metal_powder", 4), (M + ":argon_canister", 1)], "precision_housing", 1, 600, 220, "", 0, 400),
+    "enclosure_shell": ("brake", "enclosure", [(M + ":steel_sheet", 1)], "enclosure_shell", 1, 80, 60, "bending_die", 1, 40),
+    "copper_wire": ("wire", "copper_wire", [(COPPER_, 1)], "copper_wire", 6, 40, 35, "drawing_die", 1, 120),
+    "plastic_casing_mould": ("inject", "casing_mould", [(FEED, 2)], "plastic_casing", 4, 100, 80, "mould_die", 1, 230),
+})
+CRAFT.update({
+    "metal_powder": (None, ["#c:ingots/iron", "minecraft:flint"], 2),
+    "argon_canister": (["I", "B", "I"], {"I": "#c:ingots/iron", "B": "minecraft:glass_bottle"}, 1),
+})
+
 LANG = {}
 
 
@@ -149,11 +190,11 @@ def L(key, en, fr):
     LANG[key] = (en, fr)
 
 
-L("block.mcautomation.cnc_lathe", "CNC Lathe", "Tour à commande numérique")
-L("block.mcautomation.cnc_mill", "CNC Milling Machine", "Fraiseuse à commande numérique")
-L("block.mcautomation.laser_cutter", "Laser Cutter", "Découpeuse laser")
-L("block.mcautomation.fdm_printer", "Filament 3D Printer", "Imprimante 3D à filament")
-L("item.mcautomation.key_blank", "Blank USB Key", "Clé USB vierge")
+L("block.mcautomation.cnc_lathe", "CNC Lathe", "Tour \u00e0 commande num\u00e9rique")
+L("block.mcautomation.cnc_mill", "CNC Milling Machine", "Fraiseuse \u00e0 commande num\u00e9rique")
+L("block.mcautomation.laser_cutter", "Laser Cutter", "D\u00e9coupeuse laser")
+L("block.mcautomation.fdm_printer", "Filament 3D Printer", "Imprimante 3D \u00e0 filament")
+L("item.mcautomation.key_blank", "Blank USB Key", "Cl\u00e9 USB vierge")
 L("item.mcautomation.turning_insert", "Turning Insert", "Plaquette de tournage")
 L("item.mcautomation.end_mill", "End Mill", "Fraise 2 tailles")
 L("item.mcautomation.laser_lens", "Laser Focus Lens", "Lentille de focalisation laser")
@@ -163,46 +204,79 @@ L("item.mcautomation.rotor", "Motor Rotor", "Rotor de moteur")
 L("item.mcautomation.gear_set", "Gear Set", "Jeu d'engrenages")
 L("item.mcautomation.motor_housing", "Motor Housing", "Carter de moteur")
 L("item.mcautomation.heat_sink", "Heat Sink", "Dissipateur thermique")
-L("item.mcautomation.lamination_stack", "Lamination Stack", "Paquet de tôles magnétiques")
+L("item.mcautomation.lamination_stack", "Lamination Stack", "Paquet de t\u00f4les magn\u00e9tiques")
 L("item.mcautomation.steel_blank", "Steel Blank", "Flan d'acier")
-L("item.mcautomation.steel_sheet", "Steel Sheet", "Tôle d'acier")
+L("item.mcautomation.steel_sheet", "Steel Sheet", "T\u00f4le d'acier")
 L("item.mcautomation.filament", "Plastic Filament", "Filament plastique")
-L("item.mcautomation.plastic_casing", "Plastic Casing", "Boîtier plastique")
-L("item.mcautomation.printed_gear", "Printed Gear", "Engrenage imprimé")
-L("item.mcautomation.key_lathe_shaft", "USB Key: Turning Shafts", "Clé USB : tournage d'arbres")
-L("item.mcautomation.key_lathe_gear", "USB Key: Gear Hobbing", "Clé USB : taillage d'engrenages")
-L("item.mcautomation.key_mill_housing", "USB Key: Milling Housings", "Clé USB : fraisage de carters")
-L("item.mcautomation.key_laser_sheet", "USB Key: Sheet Cutting", "Clé USB : découpe de tôle")
-L("item.mcautomation.key_fdm_print", "USB Key: FDM Printing", "Clé USB : impression FDM")
+L("item.mcautomation.plastic_casing", "Plastic Casing", "Bo\u00eetier plastique")
+L("item.mcautomation.printed_gear", "Printed Gear", "Engrenage imprim\u00e9")
+L("item.mcautomation.key_lathe_shaft", "USB Key: Turning Shafts", "Cl\u00e9 USB : tournage d'arbres")
+L("item.mcautomation.key_lathe_gear", "USB Key: Gear Hobbing", "Cl\u00e9 USB : taillage d'engrenages")
+L("item.mcautomation.key_mill_housing", "USB Key: Milling Housings", "Cl\u00e9 USB : fraisage de carters")
+L("item.mcautomation.key_laser_sheet", "USB Key: Sheet Cutting", "Cl\u00e9 USB : d\u00e9coupe de t\u00f4le")
+L("item.mcautomation.key_fdm_print", "USB Key: FDM Printing", "Cl\u00e9 USB : impression FDM")
 L("tooltip.mcautomation.key.machine", "Program for: %s", "Programme pour : %s")
 L("program.mcautomation.shaft", "Turn a shaft", "Tourner un arbre")
 L("program.mcautomation.shaft.params", "Vc 180 m/min, 2400 rpm, feed 0.20 mm/rev, ap 1.5 mm, T01 roughing insert",
-  "Vc 180 m/min, 2400 tr/min, avance 0,20 mm/tr, ap 1,5 mm, T01 plaquette d'ébauche".replace("é", "é"))
+  "Vc 180 m/min, 2400 tr/min, avance 0,20 mm/tr, ap 1,5 mm, T01 plaquette d'\u00e9bauche".replace("\u00e9", "\u00e9"))
 L("program.mcautomation.rotor", "Turn a rotor", "Tourner un rotor")
 L("program.mcautomation.rotor.params", "Vc 120 m/min, 1800 rpm, feed 0.10 mm/rev, ap 0.5 mm, T02 finishing pass", "Vc 120 m/min, 1800 tr/min, avance 0,10 mm/tr, ap 0,5 mm, T02 finition")
 L("program.mcautomation.gear", "Hob a gear set", "Tailler des engrenages")
-L("program.mcautomation.gear.params", "Hobbing, 600 rpm, module 1.5, 20 degree pressure angle", "Taillage par fraise-mère, 600 tr/min, module 1,5, angle de pression 20 degrés")
+L("program.mcautomation.gear.params", "Hobbing, 600 rpm, module 1.5, 20 degree pressure angle", "Taillage par fraise-m\u00e8re, 600 tr/min, module 1,5, angle de pression 20 degr\u00e9s")
 L("program.mcautomation.housing", "Mill a housing", "Fraiser un carter")
 L("program.mcautomation.housing.params", "Vc 160 m/min, 8000 rpm, fz 0.08 mm/tooth, 4 flutes, climb milling", "Vc 160 m/min, 8000 tr/min, fz 0,08 mm/dent, 4 dents, fraisage en avalant")
 L("program.mcautomation.heatsink", "Mill a heat sink", "Fraiser un dissipateur")
 L("program.mcautomation.heatsink.params", "10000 rpm, fz 0.05 mm/tooth, slotting 1 mm fins", "10000 tr/min, fz 0,05 mm/dent, rainurage d'ailettes de 1 mm")
-L("program.mcautomation.lamination", "Cut laminations", "Découper des tôles magnétiques")
-L("program.mcautomation.lamination.params", "3 kW fibre laser, 0.5 mm sheet, nitrogen assist, 12 m/min", "Laser fibre 3 kW, tôle 0,5 mm, assistance azote, 12 m/min")
-L("program.mcautomation.blank", "Cut blanks", "Découper des flans")
-L("program.mcautomation.blank.params", "3 kW, 2 mm sheet, oxygen assist, 2.5 m/min", "3 kW, tôle 2 mm, assistance oxygène, 2,5 m/min")
-L("program.mcautomation.casing", "Print a casing", "Imprimer un boîtier")
+L("program.mcautomation.lamination", "Cut laminations", "D\u00e9couper des t\u00f4les magn\u00e9tiques")
+L("program.mcautomation.lamination.params", "3 kW fibre laser, 0.5 mm sheet, nitrogen assist, 12 m/min", "Laser fibre 3 kW, t\u00f4le 0,5 mm, assistance azote, 12 m/min")
+L("program.mcautomation.blank", "Cut blanks", "D\u00e9couper des flans")
+L("program.mcautomation.blank.params", "3 kW, 2 mm sheet, oxygen assist, 2.5 m/min", "3 kW, t\u00f4le 2 mm, assistance oxyg\u00e8ne, 2,5 m/min")
+L("program.mcautomation.casing", "Print a casing", "Imprimer un bo\u00eetier")
 L("program.mcautomation.casing.params", "PLA, nozzle 215 C, bed 60 C, layer 0.2 mm, infill 20 %", "PLA, buse 215 C, plateau 60 C, couche 0,2 mm, remplissage 20 %")
 L("program.mcautomation.printed_gear", "Print a gear", "Imprimer un engrenage")
 L("program.mcautomation.printed_gear.params", "PLA, nozzle 215 C, layer 0.1 mm, infill 100 %", "PLA, buse 215 C, couche 0,1 mm, remplissage 100 %")
 L("gui.mcautomation.fab.key", "USB", "USB")
-L("gui.mcautomation.fab.plc", "PLC controlled", "Commandé par automate")
-for i, (en, fr) in enumerate([("Idle", "Au repos"), ("Running", "En cycle"), ("No program key", "Pas de clé de programme"), ("No tool / worn", "Pas d'outil"),
-                              ("Output full", "Sortie pleine"), ("No power", "Pas d'énergie"), ("Hold", "En pause"), ("No program for this job", "Pas de recette")]):
+L("gui.mcautomation.fab.plc", "PLC controlled", "Command\u00e9 par automate")
+for i, (en, fr) in enumerate([("Idle", "Au repos"), ("Running", "En cycle"), ("No program key", "Pas de cl\u00e9 de programme"), ("No tool / worn", "Pas d'outil"),
+                              ("Output full", "Sortie pleine"), ("No power", "Pas d'\u00e9nergie"), ("Hold", "En pause"), ("No program for this job", "Pas de recette")]):
     L("gui.mcautomation.fab.status.%d" % i, en, fr)
-L("message.mcautomation.fab.address", "NET device number: %s (0 = auto)", "Numéro d'appareil NET : %s (0 = auto)")
+L("message.mcautomation.fab.address", "NET device number: %s (0 = auto)", "Num\u00e9ro d'appareil NET : %s (0 = auto)")
 
+
+L("block.mcautomation.sls_printer", "Metal SLS Printer", "Imprimante 3D m\u00e9tal (SLS)")
+L("block.mcautomation.press_brake", "Press Brake", "Plieuse")
+L("block.mcautomation.wire_drawer", "Wire Drawing Machine", "Tr\u00e9fileuse")
+L("block.mcautomation.injection_press", "Injection Moulding Press", "Presse \u00e0 injecter")
+L("item.mcautomation.bending_die", "Bending Die", "Matrice de pliage")
+L("item.mcautomation.drawing_die", "Drawing Die", "Fili\u00e8re de tr\u00e9filage")
+L("item.mcautomation.mould_die", "Injection Mould", "Moule d'injection")
+L("item.mcautomation.metal_powder", "Metal Powder", "Poudre m\u00e9tallique")
+L("item.mcautomation.argon_canister", "Argon Canister", "Bouteille d'argon")
+L("item.mcautomation.precision_housing", "Precision Housing", "Carter de pr\u00e9cision")
+L("item.mcautomation.enclosure_shell", "Enclosure Shell", "Coque de bo\u00eetier t\u00f4l\u00e9")
+L("item.mcautomation.copper_wire", "Copper Winding Wire", "Fil de bobinage en cuivre")
+L("item.mcautomation.key_sls_metal", "USB Key: Metal Sintering", "Cl\u00e9 USB : frittage m\u00e9tal")
+L("item.mcautomation.key_brake_bend", "USB Key: Sheet Bending", "Cl\u00e9 USB : pliage de t\u00f4le")
+L("item.mcautomation.key_wire_draw", "USB Key: Wire Drawing", "Cl\u00e9 USB : tr\u00e9filage")
+L("item.mcautomation.key_inject_mould", "USB Key: Injection Moulding", "Cl\u00e9 USB : injection plastique")
+L("program.mcautomation.precision", "Sinter a precision housing", "Fritter un carter de pr\u00e9cision")
+L("program.mcautomation.precision.params", "Laser 400 W, layer 30 um, argon < 100 ppm O2, bed 180 C, 10 min", "Laser 400 W, couche 30 um, argon < 100 ppm O2, plateau 180 C, 10 min")
+L("program.mcautomation.enclosure", "Bend an enclosure", "Plier un bo\u00eetier")
+L("program.mcautomation.enclosure.params", "40 t, V-die 12 mm, 1.5 mm sheet, bend radius 1.5 mm, backgauge 80 mm", "40 t, matrice en V 12 mm, t\u00f4le 1,5 mm, rayon de pliage 1,5 mm, but\u00e9e 80 mm")
+L("program.mcautomation.copper_wire", "Draw winding wire", "Tr\u00e9filer du fil de bobinage")
+L("program.mcautomation.copper_wire.params", "120 m/min, 8 passes, area reduction 20 % per die, anneal at 400 C", "120 m/min, 8 passes, r\u00e9duction de section 20 % par fili\u00e8re, recuit 400 C")
+L("program.mcautomation.casing_mould", "Injection mould a casing", "Mouler un bo\u00eetier")
+L("program.mcautomation.casing_mould.params", "Barrel 230 C, mould 40 C, injection 800 bar, cooling 20 s, clamp 50 t", "Fourreau 230 C, moule 40 C, injection 800 bar, refroidissement 20 s, fermeture 50 t")
 
 WHAT = {
+    "bending_die": ("Wearing die of the press brake (lasts 200 bends)", "Matrice d'usure de la plieuse (200 pliages)"),
+    "drawing_die": ("Wearing die of the wire drawing machine (lasts 256 draws)", "Fili\u00e8re d'usure de la tr\u00e9fileuse (256 passes)"),
+    "mould_die": ("Wearing mould of the injection press (lasts 512 shots)", "Moule d'usure de la presse \u00e0 injecter (512 coups)"),
+    "metal_powder": ("Fine iron powder: feedstock of the SLS printer (with an argon canister)", "Poudre de fer fine : mati\u00e8re de l'imprimante SLS (avec une bouteille d'argon)"),
+    "argon_canister": ("Inert gas for one SLS print: keeps oxygen out of the powder bed", "Gaz inerte pour une impression SLS : prot\u00e8ge le lit de poudre de l'oxyg\u00e8ne"),
+    "precision_housing": ("Sintered precision housing for servos and medium motors", "Carter de pr\u00e9cision fritt\u00e9 pour servos et moteurs moyens"),
+    "enclosure_shell": ("Bent sheet metal enclosure for drivers and machines", "Bo\u00eetier en t\u00f4le pli\u00e9e pour variateurs et machines"),
+    "copper_wire": ("Winding wire for motors and coils (drawn by hand: 2 per ingot, by machine: 6)", "Fil de bobinage pour moteurs et bobines (\u00e0 la main : 2 par lingot, \u00e0 la machine : 6)"),
     "turning_insert": ("Wearing tool of the CNC lathe: put it in the tool slot (lasts 128 parts)", "Outil d'usure du tour : \u00e0 mettre dans l'emplacement d'outil (128 pi\u00e8ces)"),
     "end_mill": ("Wearing tool of the CNC mill (lasts 96 parts)", "Outil d'usure de la fraiseuse (96 pi\u00e8ces)"),
     "laser_lens": ("Wearing focus lens of the laser cutter (lasts 160 cuts)", "Lentille d'usure de la d\u00e9coupeuse laser (160 d\u00e9coupes)"),

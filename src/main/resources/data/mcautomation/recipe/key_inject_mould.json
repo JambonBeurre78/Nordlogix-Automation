@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_blank"
+  },
+  {
+   "item": "minecraft:book"
+  },
+  {
+   "item": "minecraft:hopper"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_inject_mould",
+  "count": 1
+ }
+}

@@ -289,4 +289,41 @@ public final class MfgTests {
         }
         h.succeed();
     }
+
+    /** Every machining recipe really runs: its machine, its key, its tool and its inputs make the result. */
+    @GameTest(template = "empty", timeoutTicks = 760)
+    public static void everyMachiningRecipeRuns(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var all = level.getRecipeManager().getAllRecipesFor(Mfg.RECIPE_TYPE.get());
+        java.util.List<FabBlockEntity> machines = new java.util.ArrayList<>();
+        int maxTicks = 0;
+        for (int i = 0; i < all.size(); i++) {
+            MachiningRecipe r = all.get(i).value();
+            BlockPos p = origin(h).offset(-4 + (i % 12), 0, 3 + (i / 12) * 2);
+            var be = machine(level, p, r.kind());
+            machines.add(be);
+            Item key = null;
+            for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) key = k;
+            ItemStack a = r.inputs().get(0).getItems()[0].copyWithCount(r.inputs().get(0).count());
+            ItemStack b = r.inputs().size() > 1 ? r.inputs().get(1).getItems()[0].copyWithCount(r.inputs().get(1).count()) : null;
+            String tool = r.tool().isEmpty() ? null : r.tool().substring(r.tool().indexOf(':') + 1);
+            h.runAtTickTime(2, () -> load(be, BuiltInRegistries.ITEM.getKey(key2(be, r)).getPath(), tool, a, b));
+            maxTicks = Math.max(maxTicks, r.ticks());
+        }
+        for (var be : machines) power(h, be, maxTicks + 40);
+        h.runAtTickTime(maxTicks + 40, () -> {
+            for (int i = 0; i < all.size(); i++) {
+                MachiningRecipe r = all.get(i).value();
+                ItemStack out = machines.get(i).inv.getStackInSlot(FabInv.OUT);
+                h.assertTrue(ItemStack.isSameItemSameComponents(out, r.result()) && out.getCount() == r.result().getCount(),
+                        all.get(i).id() + ": made " + out + " status " + machines.get(i).status);
+            }
+            h.succeed();
+        });
+    }
+
+    private static Item key2(FabBlockEntity be, MachiningRecipe r) {
+        for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) return k;
+        throw new IllegalStateException("no key for " + r.program());
+    }
 }

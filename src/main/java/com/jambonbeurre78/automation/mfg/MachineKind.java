@@ -7,7 +7,11 @@ public enum MachineKind {
     LATHE("cnc_lathe", "rpm"),
     MILL("cnc_mill", "rpm"),
     LASER("laser_cutter", "W"),
-    FDM("fdm_printer", "C");
+    FDM("fdm_printer", "C"),
+    SLS("sls_printer", "W"),
+    BRAKE("press_brake", "t"),
+    WIRE("wire_drawer", "m/min"),
+    INJECT("injection_press", "C");
 
     public final String blockId;
     /** What the process value of the machine means (shown in the GUI and sent to the PLC). */

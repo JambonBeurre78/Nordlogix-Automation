@@ -165,6 +165,9 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     private List<RecipeHolder<MachiningRecipe>> candidates(FabInput in) {
         List<RecipeHolder<MachiningRecipe>> out = new ArrayList<>();
         for (var h : level.getRecipeManager().getAllRecipesFor(Mfg.RECIPE_TYPE.get())) if (h.value().kind() == kind && h.value().assign(in) != null) out.add(h);
+        // the most demanding recipe first (the key may hold casing and gear programs: two filaments make a casing, not two gears)
+        out.sort(java.util.Comparator.comparingInt((RecipeHolder<MachiningRecipe> h) -> -h.value().inputs().stream().mapToInt(i -> i.count()).sum())
+                .thenComparing(h -> h.id().toString()));
         return out;
     }
 

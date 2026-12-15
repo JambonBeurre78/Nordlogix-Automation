@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IPI",
+  "BDC",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "B": {
+   "item": "mcautomation:steel_blank"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "result": {
+  "id": "mcautomation:press_brake",
+  "count": 1
+ }
+}

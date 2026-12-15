@@ -1,0 +1,28 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "sls",
+ "program": "precision",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:metal_powder"
+   },
+   "count": 4
+  },
+  {
+   "ingredient": {
+    "item": "mcautomation:argon_canister"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:precision_housing",
+  "count": 1
+ },
+ "ticks": 600,
+ "fe": 220,
+ "tool": "",
+ "wear": 0,
+ "value": 400
+}

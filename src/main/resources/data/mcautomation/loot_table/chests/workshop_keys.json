@@ -28,6 +28,26 @@
      "type": "minecraft:item",
      "name": "mcautomation:key_fdm_print",
      "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_sls_metal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_brake_bend",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_wire_draw",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_inject_mould",
+     "weight": 1
     }
    ],
    "conditions": [

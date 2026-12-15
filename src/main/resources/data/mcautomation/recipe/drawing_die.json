@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " I ",
+  "IQI",
+  " I "
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "Q": {
+   "tag": "c:gems/diamond"
+  }
+ },
+ "result": {
+  "id": "mcautomation:drawing_die",
+  "count": 1
+ }
+}

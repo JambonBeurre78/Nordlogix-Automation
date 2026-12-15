@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "III",
+  "IBI",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "B": {
+   "tag": "c:storage_blocks/iron"
+  }
+ },
+ "result": {
+  "id": "mcautomation:mould_die",
+  "count": 1
+ }
+}

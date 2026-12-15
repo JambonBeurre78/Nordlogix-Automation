@@ -25,6 +25,10 @@
   "mcautomation:cnc_lathe",
   "mcautomation:cnc_mill",
   "mcautomation:laser_cutter",
-  "mcautomation:fdm_printer"
+  "mcautomation:fdm_printer",
+  "mcautomation:sls_printer",
+  "mcautomation:press_brake",
+  "mcautomation:wire_drawer",
+  "mcautomation:injection_press"
  ]
 }

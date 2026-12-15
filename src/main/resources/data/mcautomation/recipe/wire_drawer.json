@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IGI",
+  "KDK",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "G": {
+   "item": "mcautomation:gear_set"
+  },
+  "K": {
+   "tag": "c:ingots/copper"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  }
+ },
+ "result": {
+  "id": "mcautomation:wire_drawer",
+  "count": 1
+ }
+}
