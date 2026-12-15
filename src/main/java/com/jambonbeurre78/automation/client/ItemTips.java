@@ -28,7 +28,7 @@ public final class ItemTips {
         String id = key.getPath();
         var tip = e.getToolTip();
         if (e.getItemStack().getItem() instanceof RackModuleItem m) {
-            tip.add(Component.translatable("item.mcautomation.module_" + m.kind.id + ".desc").withStyle(ChatFormatting.GRAY));
+            tip.add(Component.translatable("item.mcautomation." + id + ".desc").withStyle(ChatFormatting.GRAY));
             if (!Screen.hasShiftDown()) {
                 tip.add(Component.translatable("tooltip.mcautomation.shift").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
                 return;

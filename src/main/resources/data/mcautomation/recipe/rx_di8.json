@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "R": {
+   "tag": "c:dusts/redstone"
+  },
+  "C": {
+   "tag": "c:ingots/copper"
+  },
+  "D": {
+   "tag": "c:dyes/red"
+  },
+  "L": {
+   "item": "minecraft:lever"
+  }
+ },
+ "pattern": [
+  "ILI",
+  "RCD"
+ ],
+ "result": {
+  "id": "mcautomation:rx_di8",
+  "count": 1
+ }
+}

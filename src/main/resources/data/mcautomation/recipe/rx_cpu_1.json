@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  },
+  "D": {
+   "tag": "c:dyes/red"
+  },
+  "R": {
+   "item": "minecraft:repeater"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "pattern": [
+  "IQI",
+  "RCD"
+ ],
+ "result": {
+  "id": "mcautomation:rx_cpu_1",
+  "count": 1
+ }
+}

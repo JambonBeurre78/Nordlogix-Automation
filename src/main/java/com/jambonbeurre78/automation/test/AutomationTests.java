@@ -1256,6 +1256,8 @@ public final class AutomationTests {
                 String path = id.getPath();
                 if (path.startsWith("module_")) {
                     h.assertTrue(j.has("tip.mcautomation." + path + ".channels") && j.has("item.mcautomation." + path + ".desc"), lang + ": module tooltip " + path);
+                } else if (path.startsWith("rx_")) {
+                    h.assertTrue(j.has("item.mcautomation." + path + ".desc"), lang + ": Redwell card tooltip " + path);
                 } else {
                     for (String part : new String[]{"what", "power", "channels"})
                         h.assertTrue(j.has("tip.mcautomation." + path + "." + part), lang + ": tooltip " + path + "." + part);

@@ -21,6 +21,8 @@
   "mcautomation:temperature_sensor",
   "mcautomation:angle_sensor",
   "mcautomation:rotary_encoder",
-  "mcautomation:linear_encoder"
+  "mcautomation:linear_encoder",
+  "mcautomation:redwell_cabinet",
+  "mcautomation:redwell_chassis"
  ]
 }

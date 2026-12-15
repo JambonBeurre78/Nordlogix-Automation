@@ -23,7 +23,10 @@ public class SectionRenderer implements BlockEntityRenderer<SectionBlockEntity> 
     @Override
     public void render(SectionBlockEntity be, float pt, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
         BlockState s = be.getBlockState();
-        if (!(s.getBlock() instanceof CabinetSectionBlock) || !s.getValue(CabinetSectionBlock.OPEN)) return;
+        if (!(s.getBlock() instanceof CabinetSectionBlock cb)) return;
+        boolean rx = cb.family() == com.jambonbeurre78.automation.cabinet.Family.REDWELL;
+        // Redwell: the cards stand behind the window of the door, so they are drawn closed or open
+        if (!rx && !s.getValue(CabinetSectionBlock.OPEN)) return;
         Direction f = s.getValue(CabinetSectionBlock.FACING);
         var ir = Minecraft.getInstance().getItemRenderer();
         pose.pushPose();
@@ -33,6 +36,17 @@ public class SectionRenderer implements BlockEntityRenderer<SectionBlockEntity> 
         for (int j = 0; j < SectionBlockEntity.SLOTS; j++) {
             ItemStack st = be.slots.getStackInSlot(j);
             if (st.isEmpty()) continue;
+            if (rx) {
+                // one row of 8 cards at 2 px; card model x 7..9 (centre 8), y 4..13; the chassis of a cabinet is in its upper half (y 18)
+                float cx = 15f - 2f * j;
+                float bottom = s.getBlock() instanceof com.jambonbeurre78.automation.cabinet.RedwellChassisBlock ? 2f : 18f;
+                pose.pushPose();
+                pose.translate((cx - 8f) / 16f, (bottom - 4f) / 16f, 0);
+                pose.translate(0.5, 0.5, 0.5);
+                ir.renderStatic(st, ItemDisplayContext.NONE, light, overlay, pose, buf, be.getLevel(), 0);
+                pose.popPose();
+                continue;
+            }
             int col = j % 4, rail = j / 4;
             // model module: x 7..10 (centre 8.5), y 4..12, front at z 5; seen from the front, slot 0 is on the left (+x)
             float cx = 15f - 14f * (col + 0.5f) / 4f;
