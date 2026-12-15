@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "DM",
+  "GL"
+ ],
+ "key": {
+  "D": {
+   "item": "mcautomation:stepper_driver"
+  },
+  "M": {
+   "item": "mcautomation:motor_micro"
+  },
+  "G": {
+   "item": "mcautomation:gear_set"
+  },
+  "L": {
+   "item": "mcautomation:lamination_stack"
+  }
+ },
+ "result": {
+  "id": "mcautomation:stepper_motor",
+  "count": 1
+ }
+}

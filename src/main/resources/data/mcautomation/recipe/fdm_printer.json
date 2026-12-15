@@ -3,8 +3,8 @@
  "category": "misc",
  "pattern": [
   "ISI",
-  "NDC",
-  "III"
+  "NMC",
+  "IDI"
  ],
  "key": {
   "I": {
@@ -16,11 +16,14 @@
   "N": {
    "item": "mcautomation:print_nozzle"
   },
-  "D": {
-   "item": "mcautomation:drive"
+  "M": {
+   "item": "mcautomation:motor_small"
   },
   "C": {
    "item": "minecraft:comparator"
+  },
+  "D": {
+   "item": "mcautomation:drive"
   }
  },
  "result": {

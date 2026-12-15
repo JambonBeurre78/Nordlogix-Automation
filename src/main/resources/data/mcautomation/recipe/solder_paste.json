@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "tag": "c:nuggets/iron"
+  },
+  {
+   "tag": "c:nuggets/iron"
+  },
+  {
+   "item": "minecraft:slime_ball"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:solder_paste",
+  "count": 2
+ }
+}

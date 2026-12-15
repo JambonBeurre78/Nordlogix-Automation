@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_reflow"
+  },
+  {
+   "item": "mcautomation:key_blank"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_reflow",
+  "count": 2
+ }
+}

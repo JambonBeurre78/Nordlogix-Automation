@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_pcb_press"
+  },
+  {
+   "item": "mcautomation:key_blank"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_pcb_press",
+  "count": 2
+ }
+}

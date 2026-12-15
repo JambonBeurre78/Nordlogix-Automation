@@ -3,8 +3,8 @@
  "category": "misc",
  "pattern": [
   "IPI",
-  "BDC",
-  "III"
+  "BMB",
+  "IDI"
  ],
  "key": {
   "I": {
@@ -16,11 +16,11 @@
   "B": {
    "item": "mcautomation:steel_blank"
   },
+  "M": {
+   "item": "mcautomation:motor_medium"
+  },
   "D": {
    "item": "mcautomation:drive"
-  },
-  "C": {
-   "item": "minecraft:comparator"
   }
  },
  "result": {

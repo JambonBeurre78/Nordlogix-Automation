@@ -29,6 +29,8 @@
   "mcautomation:sls_printer",
   "mcautomation:press_brake",
   "mcautomation:wire_drawer",
-  "mcautomation:injection_press"
+  "mcautomation:injection_press",
+  "mcautomation:pcb_press",
+  "mcautomation:reflow_oven"
  ]
 }

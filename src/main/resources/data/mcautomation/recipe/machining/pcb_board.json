@@ -1,0 +1,28 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "reflow",
+ "program": "reflow",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:etched_board"
+   },
+   "count": 1
+  },
+  {
+   "ingredient": {
+    "item": "mcautomation:smd_kit"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:pcb_board",
+  "count": 1
+ },
+ "ticks": 200,
+ "fe": 90,
+ "tool": "",
+ "wear": 0,
+ "value": 245
+}

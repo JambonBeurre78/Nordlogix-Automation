@@ -11,7 +11,9 @@ public enum MachineKind {
     SLS("sls_printer", "W"),
     BRAKE("press_brake", "t"),
     WIRE("wire_drawer", "m/min"),
-    INJECT("injection_press", "C");
+    INJECT("injection_press", "C"),
+    PRESS("pcb_press", "C"),
+    REFLOW("reflow_oven", "C");
 
     public final String blockId;
     /** What the process value of the machine means (shown in the GUI and sent to the PLC). */

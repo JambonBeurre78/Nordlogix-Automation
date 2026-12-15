@@ -1,0 +1,74 @@
+# Manufacturing (1.1): part-making machines, USB program keys, motors and PCBs
+
+Ten machines make the parts of motors, drivers and circuit boards from ingots, plastic and metal powder. They are **data driven** (one block
+entity, one GUI, one recipe type `mcautomation:machining`), take **FE**, need a **USB key** with the part program and a **wearing tool**, can be
+**tended by a robot arm**, **commanded by a PLC** (NET card) and are **AE2 pattern provider targets** (processing patterns), so they replace the
+molecular assembler for these parts. Nothing existing was changed: the lathe, mill and laser cutter are crafted from vanilla items, the others ask
+for the parts the first ones make (bootstrap chain below).
+
+## Machines
+
+| Block | Makes | Tool | Process value |
+|---|---|---|---|
+| CNC Lathe (`cnc_lathe`) | steel shaft, rotor, gear set | turning insert (128) | spindle rpm |
+| CNC Milling Machine (`cnc_mill`) | motor housing, heat sink, routed PCB | end mill (96) | spindle rpm |
+| Laser Cutter (`laser_cutter`) | lamination stack, steel blank (from steel sheet) | laser lens (160) | laser W |
+| Filament 3D Printer (`fdm_printer`) | plastic casing, printed gear (from filament) | print nozzle (256) | nozzle C |
+| Metal SLS Printer (`sls_printer`) | precision housing (4 metal powder + **argon canister**, 600 ticks, 220 FE/t) | none | laser W |
+| Press Brake (`press_brake`) | enclosure shell (from steel sheet) | bending die (200) | t |
+| Wire Drawing Machine (`wire_drawer`) | 6 copper winding wire per ingot (2 by hand) | drawing die (256) | m/min |
+| Injection Moulding Press (`injection_press`) | 4 plastic casings from 2 feed | mould (512) | C |
+| PCB Lamination Press (`pcb_press`) | copper clad board (substrate + copper) | none | C |
+| Reflow Oven (`reflow_oven`) | populated PCB (routed board + SMD kit), real lead-free profile | none | C |
+
+Plastic feed is the tag `mcautomation:plastic_feed`: our **filament** and, when Mekanism is there, its HDPE pellets and sheets (MDG plastics can be added
+to the tag by a pack). One casing from the FDM printer (slow, flexible), four from the injection press (fast, needs a mould).
+
+## Using a machine
+Right click: GUI (2 input slots, tool, USB key, output; FE, progress, status, process value). The machine starts by itself when the inputs, tool and key
+match a recipe and the output has room. Inputs are consumed at the end of the cycle (nothing is lost if it is stopped). A redstone signal **holds** it.
+A tool loses durability per part and **breaks**; a faster feed wears it faster (wear = base x (feed %)^2 / 10 000). The most demanding recipe wins when the
+key holds several programs that fit (two filaments make a casing, not two gears). Sneak + right click: device number of the NET card (0 = auto).
+
+- **Robot arms / hoppers / pipes** see an item handler of three slots: input A, input B (accept only ingredients that fit with each other, so they cannot jam)
+  and the output (extract only). The comparator reads the output (1-15). Lesson: robot points on a chest, the machine and a second chest.
+- **PLC** (NET card, shared slots with drives and robots): `%QW(8+2n)` control, bit 0 **enable** (a networked machine needs it), bit 1 reset; `%QW(9+2n)` feed
+  override in % (10-150, 0 = 100); `%IW(8+3n)` status: bit 0 ready, 1 running, 2 part waiting, 3 fault, 4 no key, 5 no tool, 6 no power, 7 output full, bits 8-15 tool
+  life in %; `%IW(9+3n)` process value (rpm, W, C...); `%IW(10+3n)` progress %. A stopped PLC holds the machine.
+- **AE2**: put a pattern provider next to the machine and encode a **processing** pattern of one of its recipes (inputs as in the recipe). The machine accepts the
+  job only when it is idle with the key, tool and room for the part; the part goes back into the ME network (a cable on the machine makes it a node, no channel).
+
+## USB keys (program prefabs)
+A key holds the **part programs** of one machine kind; the machine only runs recipes whose program is on its key. The tooltip and `program.mcautomation.*` strings give
+the real process data (Vc 180 m/min, feed 0.2 mm/rev, 215 C nozzle, 245 C reflow peak, 40 t bending...). Keys stack to 16.
+Get them from: **village chests** (toolsmith, weaponsmith, armorer, mason: 35 % chance of one key, global loot modifier `workshop_keys_*`), **blank key + book + a
+reference item** (e.g. iron ingot for the shaft program), and **copy** (a key + a blank key give two keys, recipes in `recipe/key_copy/`). The blank key is
+crafted from iron, quartz, copper and redstone (two per craft).
+
+| Key | Programs |
+|---|---|
+| key_lathe_shaft / key_lathe_gear | shaft, rotor / gear |
+| key_mill_housing / key_mill_pcb | housing, heatsink / route |
+| key_laser_sheet | lamination, blank |
+| key_fdm_print | casing, printed_gear |
+| key_sls_metal / key_brake_bend / key_wire_draw / key_inject_mould | precision / enclosure / copper_wire / casing_mould |
+| key_pcb_press / key_reflow | clad / reflow |
+
+## Progression (bootstrap)
+Lathe, mill and laser cutter need only vanilla items and a Nordlogix drive. Lathe -> steel shafts, rotors, gears. Mill -> housings, heat sinks. Laser cutter (needs a
+laser lens) -> laminations, blanks. Then: filament printer (nozzle, small motor), wire drawer, SLS (small motor, blanks), press brake and injection press (medium motor),
+PCB press and reflow oven (enclosure shells, small motor / heat sink). Motors are **components** crafted from parts: `motor_micro`, `motor_small`, `motor_medium`
+(rotor + housing + laminations + winding wire + gears), `servo_motor` (small motor + rotary encoder + servo driver + precision housing), `stepper_motor`
+(micro motor + stepper driver), drivers from a populated PCB. They are ingredients of the machines and for packs (KubeJS) to use; they are not blocks.
+
+## Data and packs
+Recipes: `data/mcautomation/recipe/machining/*.json`, e.g.
+`{"type":"mcautomation:machining","machine":"lathe","program":"shaft","inputs":[{"ingredient":{"tag":"c:ingots/iron"},"count":1}],"result":{"id":"mcautomation:steel_shaft","count":1},"ticks":80,"fe":40,"tool":"mcautomation:turning_insert","wear":1,"value":2400}`.
+Machining recipes live in a sub folder and ingredients are `c:` tags, so Almost Unified sees one recipe per result and unifies the materials. A pack can add or replace
+machining recipes (machine ids: lathe, mill, laser, fdm, sls, brake, wire, inject, press, reflow). Assets are generated by `tools/gen_manufacturing.py`.
+Not done (ideas): EMI / Jade views of the machining recipes, a Ponder scene, hard recipes for the PLC modules from populated PCBs (needs a recipe condition on a config
+value), MDG plastic products as filament.
+
+## Tests
+`MfgTests` (game tests): the lathe makes a shaft, wrong / missing key, missing tool or power, tool breaks, output full, item handler and anti-jam, PLC enable and feed
+override, redstone hold, comparator, AE2 pattern push, a robot tending a lathe, **every machining recipe runs on its machine**, data consistency, every item has a recipe.

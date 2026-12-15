@@ -3,8 +3,8 @@
  "category": "misc",
  "pattern": [
   "IPI",
-  "HDC",
-  "III"
+  "HMH",
+  "IDI"
  ],
  "key": {
   "I": {
@@ -16,11 +16,11 @@
   "H": {
    "item": "minecraft:hopper"
   },
+  "M": {
+   "item": "mcautomation:motor_medium"
+  },
   "D": {
    "item": "mcautomation:drive"
-  },
-  "C": {
-   "item": "minecraft:comparator"
   }
  },
  "result": {

@@ -326,4 +326,59 @@ public final class MfgTests {
         for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) return k;
         throw new IllegalStateException("no key for " + r.program());
     }
+
+    /** A robot arm loads a lathe from a chest and takes the part out into another chest (machine tending, the robot assist hook). */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void robotTendsAMachine(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        level.setBlock(o, Automation.ROBOT_ARM.get().defaultBlockState(), Block.UPDATE_ALL);
+        var r = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(o);
+        var in = chest(level, o.offset(-2, 0, 2));
+        var out = chest(level, o.offset(2, 0, 2));
+        var m = machine(level, o.offset(0, 0, 2), MachineKind.LATHE);
+        in.setItem(0, new ItemStack(Items.IRON_INGOT, 1));
+        load(m, "key_lathe_shaft", "turning_insert", ItemStack.EMPTY, null);
+        power(h, m, 450);
+        for (int t = 1; t < 450; t += 40) h.runAtTickTime(t, () -> r.energyIn.receiveEnergy(com.jambonbeurre78.automation.robot.RobotBlockEntity.CAPACITY, false));
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            int up = Direction.UP.get3DDataValue();
+            c.points[0] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(in.getBlockPos(), up);
+            c.points[1] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(m.getBlockPos(), up);
+            c.points[2] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(out.getBlockPos(), up);
+            c.moveTicks = 8;
+            c.program.steps[0][0] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK, 1, "", 0);
+            c.program.steps[0][1] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PLACE, 2, "", 0);
+            c.program.steps[0][2] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK, 2, "", 0);
+            c.program.steps[0][3] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PLACE, 3, "", 0);
+            c.program.steps[0][4] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.END, 0, "", 0);
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(430, () -> {
+            int n = 0;
+            for (int i = 0; i < out.getContainerSize(); i++) if (out.getItem(i).is(item("steel_shaft"))) n += out.getItem(i).getCount();
+            h.assertTrue(n == 1, "the robot carried the shaft to the output chest: " + n + " (machine " + m.status + ", fault " + r.logic.faultCode() + ")");
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.world.level.block.entity.ChestBlockEntity chest(ServerLevel level, BlockPos p) {
+        level.setBlock(p, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        return (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(p);
+    }
+
+    /** Every machine, key, tool and part can be obtained: some recipe (crafting or machining) makes it (catches recipes that fail to load). */
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void everyManufacturingItemHasARecipe(GameTestHelper h) {
+        java.util.Set<net.minecraft.world.item.Item> made = new java.util.HashSet<>();
+        for (var holder : h.getLevel().getRecipeManager().getRecipes()) {
+            ItemStack r = holder.value().getResultItem(h.getLevel().registryAccess());
+            if (!r.isEmpty() && BuiltInRegistries.ITEM.getKey(r.getItem()).getNamespace().equals(Automation.MODID)) made.add(r.getItem());
+        }
+        for (var m : Mfg.MACHINE_ITEMS.values()) h.assertTrue(made.contains(m.get()), "no recipe for " + m.getId());
+        for (var e : Mfg.ITEMS.values()) h.assertTrue(made.contains(e.get()), "no recipe for " + e.getId());
+        h.succeed();
+    }
 }

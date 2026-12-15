@@ -3,8 +3,8 @@
  "category": "misc",
  "pattern": [
   "ILI",
-  "BDB",
-  "III"
+  "BMB",
+  "IDI"
  ],
  "key": {
   "I": {
@@ -15,6 +15,9 @@
   },
   "B": {
    "item": "mcautomation:steel_blank"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
   },
   "D": {
    "item": "mcautomation:drive"

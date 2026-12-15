@@ -3,8 +3,8 @@
  "category": "misc",
  "pattern": [
   "IGI",
-  "KDK",
-  "III"
+  "KMK",
+  "IDI"
  ],
  "key": {
   "I": {
@@ -15,6 +15,9 @@
   },
   "K": {
    "tag": "c:ingots/copper"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
   },
   "D": {
    "item": "mcautomation:drive"

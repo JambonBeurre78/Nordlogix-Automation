@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IHI",
+  "ECE",
+  "IDI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "H": {
+   "item": "mcautomation:heat_sink"
+  },
+  "E": {
+   "item": "mcautomation:enclosure_shell"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  }
+ },
+ "result": {
+  "id": "mcautomation:reflow_oven",
+  "count": 1
+ }
+}

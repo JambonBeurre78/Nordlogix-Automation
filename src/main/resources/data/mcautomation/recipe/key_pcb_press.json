@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_blank"
+  },
+  {
+   "item": "minecraft:book"
+  },
+  {
+   "item": "minecraft:piston"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_pcb_press",
+  "count": 1
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:filament"
+  },
+  {
+   "item": "mcautomation:filament"
+  },
+  {
+   "item": "minecraft:paper"
+  },
+  {
+   "item": "minecraft:paper"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:pcb_substrate",
+  "count": 2
+ }
+}

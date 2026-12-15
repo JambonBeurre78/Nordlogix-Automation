@@ -116,7 +116,7 @@ KEYS = {
 }
 # tool id -> (durability, shaped pattern, key, count)
 TOOLS = {
-    "turning_insert": (128, ["II", "Q "], {"I": "#c:ingots/iron", "Q": "#c:gems/quartz"}, 2),
+    "turning_insert": (128, ["II", "Q "], {"I": "#c:ingots/iron", "Q": "#c:gems/quartz"}, 1),
     "end_mill": (96, [" D ", " I ", " I "], {"D": "#c:gems/diamond", "I": "#c:ingots/iron"}, 1),
     "laser_lens": (160, ["GQG"], {"G": "#c:glass_panes", "Q": "#c:gems/quartz"}, 1),
     "print_nozzle": (256, ["C", "I"], {"C": "#c:ingots/copper", "I": "#c:ingots/iron"}, 1),
@@ -181,6 +181,48 @@ MACHINING.update({
 CRAFT.update({
     "metal_powder": (None, ["#c:ingots/iron", "minecraft:flint"], 2),
     "argon_canister": (["I", "B", "I"], {"I": "#c:ingots/iron", "B": "minecraft:glass_bottle"}, 1),
+})
+
+# ---- stage C and D: motor family (components), PCB chain (press, reflow oven, board routing on the mill)
+SHAPES.update({
+    "press": [([0, 0, 0], [16, 4, 16], DARK), ([0, 4, 3], [2, 16, 13], BLUE), ([14, 4, 3], [16, 16, 13], BLUE), ([2, 4, 4], [14, 6, 12], STEEL),
+              ([1, 12, 3], [15, 16, 13], WHITE), ([3, 7, 5], [13, 11, 11], YEL), ([4, 6, 5], [12, 6.5, 11], PCB)],
+    "reflow": [([0, 0, 0], [16, 4, 16], DARK), ([0, 4, 2], [16, 12, 14], WHITE), ([0, 6, 1], [16, 10, 2], GLASS), ([1, 12, 3], [5, 14, 11], RED),
+               ([6, 12, 3], [10, 14, 11], YEL), ([11, 12, 3], [15, 14, 11], GREEN), ([0, 5, 14], [16, 9, 16], STEEL)],
+})
+MACHINES.update({
+    "press": ("pcb_press", ["IPI", "EME", "ICI"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "E": M + ":enclosure_shell", "M": M + ":motor_small", "C": "minecraft:comparator"}),
+    "reflow": ("reflow_oven", ["IHI", "ECE", "IDI"], {"I": "#c:ingots/iron", "H": M + ":heat_sink", "E": M + ":enclosure_shell", "C": "minecraft:comparator", "D": M + ":drive"}),
+})
+# machines of the earlier stages now ask for the motors (the lathe, mill and laser cutter stay the bootstrap)
+MACHINES["fdm"] = ("fdm_printer", ["ISI", "NMC", "IDI"], {"I": "#c:ingots/iron", "S": M + ":steel_shaft", "N": M + ":print_nozzle", "M": M + ":motor_small", "C": "minecraft:comparator", "D": M + ":drive"})
+MACHINES["sls"] = ("sls_printer", ["ILI", "BMB", "IDI"], {"I": "#c:ingots/iron", "L": M + ":laser_lens", "B": M + ":steel_blank", "M": M + ":motor_small", "D": M + ":drive"})
+MACHINES["brake"] = ("press_brake", ["IPI", "BMB", "IDI"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "B": M + ":steel_blank", "M": M + ":motor_medium", "D": M + ":drive"})
+MACHINES["wire"] = ("wire_drawer", ["IGI", "KMK", "IDI"], {"I": "#c:ingots/iron", "G": M + ":gear_set", "K": "#c:ingots/copper", "M": M + ":motor_small", "D": M + ":drive"})
+MACHINES["inject"] = ("injection_press", ["IPI", "HMH", "IDI"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "H": "minecraft:hopper", "M": M + ":motor_medium", "D": M + ":drive"})
+KEYS.update({
+    "key_pcb_press": ("press", ["clad"], "minecraft:piston", (30, 120, 70)),
+    "key_mill_pcb": ("mill", ["route"], "minecraft:comparator", (244, 196, 36)),
+    "key_reflow": ("reflow", ["reflow"], "minecraft:blaze_powder", (210, 60, 50)),
+})
+PARTS += ["pcb_substrate", "copper_clad_board", "etched_board", "solder_paste", "smd_kit", "pcb_board",
+          "motor_micro", "motor_small", "motor_medium", "servo_motor", "stepper_motor", "servo_driver", "stepper_driver"]
+MACHINING.update({
+    "copper_clad_board": ("press", "clad", [(M + ":pcb_substrate", 1), (COPPER_, 1)], "copper_clad_board", 1, 120, 60, "", 0, 180),
+    "etched_board": ("mill", "route", [(M + ":copper_clad_board", 1)], "etched_board", 1, 120, 70, "end_mill", 1, 12000),
+    "pcb_board": ("reflow", "reflow", [(M + ":etched_board", 1), (M + ":smd_kit", 1)], "pcb_board", 1, 200, 90, "", 0, 245),
+})
+CRAFT.update({
+    "pcb_substrate": (None, [M + ":filament", M + ":filament", "minecraft:paper", "minecraft:paper"], 2),
+    "solder_paste": (None, ["#c:nuggets/iron", "#c:nuggets/iron", "minecraft:slime_ball"], 2),
+    "smd_kit": (None, [M + ":solder_paste", "#c:dusts/redstone", "#c:dusts/redstone", "#c:gems/quartz"], 1),
+    "motor_micro": (["WLW", " R ", " H "], {"W": M + ":copper_wire", "L": M + ":lamination_stack", "R": M + ":rotor", "H": M + ":motor_housing"}, 1),
+    "motor_small": (["WLW", "GRG", "IHI"], {"W": M + ":copper_wire", "L": M + ":lamination_stack", "G": M + ":gear_set", "R": M + ":rotor", "I": "#c:ingots/iron", "H": M + ":motor_housing"}, 1),
+    "motor_medium": (["WLW", "HRH", "IGI"], {"W": M + ":copper_wire", "L": M + ":lamination_stack", "H": M + ":motor_housing", "R": M + ":rotor", "I": "#c:storage_blocks/iron", "G": M + ":gear_set"}, 1),
+    "servo_motor": (["ED", "MP"], {"E": M + ":rotary_encoder", "D": M + ":servo_driver", "M": M + ":motor_small", "P": M + ":precision_housing"}, 1),
+    "stepper_motor": (["DM", "GL"], {"D": M + ":stepper_driver", "M": M + ":motor_micro", "G": M + ":gear_set", "L": M + ":lamination_stack"}, 1),
+    "servo_driver": (["EBE", "WHW"], {"E": M + ":enclosure_shell", "B": M + ":pcb_board", "W": M + ":copper_wire", "H": M + ":heat_sink"}, 1),
+    "stepper_driver": (["PBP", "WRW"], {"P": M + ":plastic_casing", "B": M + ":pcb_board", "W": M + ":copper_wire", "R": "#c:dusts/redstone"}, 1),
 })
 
 LANG = {}
@@ -268,7 +310,45 @@ L("program.mcautomation.copper_wire.params", "120 m/min, 8 passes, area reductio
 L("program.mcautomation.casing_mould", "Injection mould a casing", "Mouler un bo\u00eetier")
 L("program.mcautomation.casing_mould.params", "Barrel 230 C, mould 40 C, injection 800 bar, cooling 20 s, clamp 50 t", "Fourreau 230 C, moule 40 C, injection 800 bar, refroidissement 20 s, fermeture 50 t")
 
+L("block.mcautomation.pcb_press", "PCB Lamination Press", "Presse de stratification de circuits imprim\u00e9s")
+L("block.mcautomation.reflow_oven", "Reflow Oven", "Four de refusion")
+L("item.mcautomation.pcb_substrate", "PCB Substrate", "Substrat de circuit imprim\u00e9")
+L("item.mcautomation.copper_clad_board", "Copper Clad Board", "Plaque cuivr\u00e9e")
+L("item.mcautomation.etched_board", "Routed PCB", "Circuit imprim\u00e9 grav\u00e9")
+L("item.mcautomation.solder_paste", "Solder Paste", "P\u00e2te \u00e0 braser")
+L("item.mcautomation.smd_kit", "SMD Component Kit", "Kit de composants CMS")
+L("item.mcautomation.pcb_board", "Populated PCB", "Carte \u00e9lectronique assembl\u00e9e")
+L("item.mcautomation.motor_micro", "Micro Motor", "Micro-moteur")
+L("item.mcautomation.motor_small", "Small Motor", "Petit moteur")
+L("item.mcautomation.motor_medium", "Medium Motor", "Moteur moyen")
+L("item.mcautomation.servo_motor", "Servo Motor", "Servomoteur")
+L("item.mcautomation.stepper_motor", "Stepper Motor", "Moteur pas \u00e0 pas")
+L("item.mcautomation.servo_driver", "Servo Driver", "Variateur de servomoteur")
+L("item.mcautomation.stepper_driver", "Stepper Driver", "Pilote de moteur pas \u00e0 pas")
+L("item.mcautomation.key_pcb_press", "USB Key: PCB Lamination", "Cl\u00e9 USB : stratification de circuits")
+L("item.mcautomation.key_mill_pcb", "USB Key: PCB Routing", "Cl\u00e9 USB : gravure de circuits")
+L("item.mcautomation.key_reflow", "USB Key: Reflow Profile", "Cl\u00e9 USB : profil de refusion")
+L("program.mcautomation.clad", "Laminate a copper clad board", "Stratifier une plaque cuivr\u00e9e")
+L("program.mcautomation.clad.params", "Substrate + 35 um copper foil, 180 C, 25 bar, 90 min cycle", "Substrat + feuille de cuivre 35 um, 180 C, 25 bar, cycle de 90 min")
+L("program.mcautomation.route", "Route a PCB", "Graver un circuit")
+L("program.mcautomation.route.params", "Isolation routing, 12000 rpm, V-bit 30 degrees, 0.2 mm depth, 0.3 mm tracks", "Gravure par isolation, 12000 tr/min, fraise en V 30 degr\u00e9s, profondeur 0,2 mm, pistes 0,3 mm")
+L("program.mcautomation.reflow", "Reflow solder", "Refusion de la brasure")
+L("program.mcautomation.reflow.params", "Lead-free: ramp 2 C/s, soak 150-180 C for 90 s, peak 245 C for 30 s, cool < 4 C/s", "Sans plomb : mont\u00e9e 2 C/s, palier 150-180 C 90 s, pic 245 C 30 s, descente < 4 C/s")
+
 WHAT = {
+    "pcb_substrate": ("Glass-fibre epoxy substrate (made from filament and paper)", "Substrat verre-\u00e9poxy (filament et papier)"),
+    "copper_clad_board": ("Substrate laminated with copper foil", "Substrat stratifi\u00e9 avec une feuille de cuivre"),
+    "etched_board": ("Board with the copper tracks routed on the mill", "Carte dont les pistes sont grav\u00e9es \u00e0 la fraiseuse"),
+    "solder_paste": ("Tin-flux paste for the reflow oven", "P\u00e2te \u00e9tain-flux pour le four de refusion"),
+    "smd_kit": ("Components and paste for one board", "Composants et p\u00e2te pour une carte"),
+    "pcb_board": ("Populated and reflowed board: the heart of drivers", "Carte assembl\u00e9e et refondue : le coeur des variateurs"),
+    "motor_micro": ("0.1 kW class motor, 3000 rpm (component)", "Moteur de classe 0,1 kW, 3000 tr/min (composant)"),
+    "motor_small": ("1.5 kW class motor, 1450 rpm (component)", "Moteur de classe 1,5 kW, 1450 tr/min (composant)"),
+    "motor_medium": ("7.5 kW class motor, 1450 rpm (component)", "Moteur de classe 7,5 kW, 1450 tr/min (composant)"),
+    "servo_motor": ("Servo motor with an encoder (131072 counts per turn), 3000 rpm: axes of machines and robots", "Servomoteur avec codeur (131072 points par tour), 3000 tr/min : axes de machines et de robots"),
+    "stepper_motor": ("Stepper motor, 200 steps per turn (1.8 degrees), microstep 1/16: STEP / DIR", "Moteur pas \u00e0 pas, 200 pas par tour (1,8 degr\u00e9), micropas 1/16 : STEP / DIR"),
+    "servo_driver": ("Servo driver board: closes the position loop (pairs with the drive and servo of Nordlogix)", "Carte variateur de servo : boucle de position (va avec le variateur et le servo Nordlogix)"),
+    "stepper_driver": ("Stepper driver board: STEP / DIR input, microstepping", "Carte pilote pas \u00e0 pas : entr\u00e9e STEP / DIR, micropas"),
     "bending_die": ("Wearing die of the press brake (lasts 200 bends)", "Matrice d'usure de la plieuse (200 pliages)"),
     "drawing_die": ("Wearing die of the wire drawing machine (lasts 256 draws)", "Fili\u00e8re d'usure de la tr\u00e9fileuse (256 passes)"),
     "mould_die": ("Wearing mould of the injection press (lasts 512 shots)", "Moule d'usure de la presse \u00e0 injecter (512 coups)"),
@@ -344,6 +424,12 @@ def tool_icon(kind):
             d.line([(6, 10), (10, 12)], fill=k); d.line([(6, 12), (10, 14)], fill=k)
         elif kind == "laser_lens":
             d.ellipse([3, 3, 12, 12], fill=(150, 190, 220, 255), outline=k); d.ellipse([6, 6, 8, 8], fill=(230, 240, 250, 255))
+        elif kind == "bending_die":
+            d.rectangle([2, 8, 13, 13], fill=s, outline=k); d.polygon([(4, 8), (8, 4), (11, 8)], fill=(120, 126, 136, 255), outline=k)
+        elif kind == "drawing_die":
+            d.rectangle([3, 3, 12, 12], fill=(122, 128, 136, 255), outline=k); d.ellipse([6, 6, 9, 9], fill=(20, 20, 24, 255))
+        elif kind == "mould_die":
+            d.rectangle([2, 3, 13, 12], fill=(84, 104, 130, 255), outline=k); d.rectangle([5, 6, 10, 9], fill=(20, 20, 24, 255))
         else:
             d.polygon([(5, 2), (10, 2), (10, 8), (8, 14), (7, 14), (5, 8)], fill=(196, 120, 70, 255), outline=k)
     return f
@@ -378,6 +464,38 @@ def part_icon(name):
             d.rectangle([2, 4, 13, 12], fill=o, outline=k); d.rectangle([4, 6, 11, 10], fill=(60, 60, 66, 255))
         elif name == "printed_gear":
             d.ellipse([2, 2, 13, 13], fill=o, outline=k); d.ellipse([6, 6, 9, 9], fill=(0, 0, 0, 0), outline=k)
+        elif name == "metal_powder":
+            d.polygon([(2, 12), (8, 4), (14, 12)], fill=(120, 126, 136, 255), outline=k)
+        elif name == "argon_canister":
+            d.rectangle([5, 4, 10, 14], fill=(30, 120, 70, 255), outline=k); d.rectangle([6, 2, 9, 4], fill=s, outline=k)
+        elif name == "precision_housing":
+            d.rectangle([2, 3, 13, 12], fill=(190, 196, 204, 255), outline=k); d.ellipse([5, 5, 10, 10], fill=(30, 36, 44, 255)); d.point([(3, 4), (12, 4), (3, 11), (12, 11)], fill=k)
+        elif name == "enclosure_shell":
+            d.polygon([(2, 6), (8, 2), (14, 6), (14, 12), (8, 14), (2, 12)], fill=(150, 160, 172, 255), outline=k)
+        elif name == "copper_wire":
+            d.ellipse([3, 3, 12, 12], fill=(196, 120, 70, 255), outline=k); d.ellipse([6, 6, 9, 9], fill=(0, 0, 0, 0), outline=k)
+        elif name == "pcb_substrate":
+            d.rectangle([2, 3, 13, 12], fill=(176, 170, 110, 255), outline=k)
+        elif name == "copper_clad_board":
+            d.rectangle([2, 3, 13, 12], fill=(196, 120, 70, 255), outline=k)
+        elif name == "etched_board":
+            d.rectangle([2, 3, 13, 12], fill=(30, 120, 70, 255), outline=k)
+            for y in (5, 8, 10): d.line([(3, y), (12, y)], fill=(196, 120, 70, 255))
+        elif name == "solder_paste":
+            d.rectangle([4, 4, 10, 13], fill=(170, 176, 186, 255), outline=k); d.rectangle([5, 1, 9, 4], fill=y)
+        elif name == "smd_kit":
+            d.rectangle([2, 5, 13, 12], fill=(60, 66, 76, 255), outline=k)
+            for x in (3, 6, 9, 11): d.rectangle([x, 7, x + 1, 9], fill=(220, 220, 224, 255))
+        elif name == "pcb_board":
+            d.rectangle([2, 3, 13, 12], fill=(30, 120, 70, 255), outline=k); d.rectangle([5, 5, 9, 9], fill=(40, 40, 46, 255)); d.rectangle([10, 5, 12, 6], fill=(220, 200, 90, 255))
+        elif name in ("motor_micro", "motor_small", "motor_medium", "servo_motor", "stepper_motor"):
+            w = {"motor_micro": 4, "motor_small": 6, "motor_medium": 8, "servo_motor": 6, "stepper_motor": 7}[name]
+            col = {"servo_motor": y, "stepper_motor": (60, 66, 76, 255)}.get(name, (84, 104, 130, 255))
+            d.rectangle([3, 8 - w // 2, 11, 8 + w // 2], fill=col, outline=k); d.rectangle([11, 7, 14, 8], fill=s)
+            if name == "servo_motor": d.rectangle([1, 7, 3, 9], fill=(60, 66, 76, 255))
+        elif name in ("servo_driver", "stepper_driver"):
+            d.rectangle([3, 2, 12, 13], fill=(232, 236, 240, 255) if name == "servo_driver" else (84, 104, 130, 255), outline=k)
+            d.rectangle([5, 4, 10, 7], fill=(24, 44, 34, 255)); d.point([(5, 10), (8, 10)], fill=(84, 220, 110, 255))
     return f
 
 

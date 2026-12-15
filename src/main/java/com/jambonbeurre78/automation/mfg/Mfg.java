@@ -64,6 +64,9 @@ public final class Mfg {
         key("key_brake_bend", MachineKind.BRAKE, "enclosure");
         key("key_wire_draw", MachineKind.WIRE, "copper_wire");
         key("key_inject_mould", MachineKind.INJECT, "casing_mould");
+        key("key_pcb_press", MachineKind.PRESS, "clad");
+        key("key_mill_pcb", MachineKind.MILL, "route");
+        key("key_reflow", MachineKind.REFLOW, "reflow");
         // wearing tools
         tool("turning_insert", 128);
         tool("end_mill", 96);
@@ -73,7 +76,8 @@ public final class Mfg {
         tool("drawing_die", 256);
         tool("mould_die", 512);
         // parts
-        for (String p : List.of("steel_shaft", "rotor", "gear_set", "motor_housing", "heat_sink", "lamination_stack", "steel_blank", "steel_sheet", "filament", "plastic_casing", "printed_gear", "metal_powder", "argon_canister", "precision_housing", "enclosure_shell", "copper_wire")) item(p, () -> new Item(new Item.Properties()));
+        for (String p : List.of("steel_shaft", "rotor", "gear_set", "motor_housing", "heat_sink", "lamination_stack", "steel_blank", "steel_sheet", "filament", "plastic_casing", "printed_gear", "metal_powder", "argon_canister", "precision_housing", "enclosure_shell", "copper_wire", "pcb_substrate", "copper_clad_board", "etched_board", "solder_paste", "smd_kit", "pcb_board",
+                "motor_micro", "motor_small", "motor_medium", "servo_motor", "stepper_motor", "servo_driver", "stepper_driver")) item(p, () -> new Item(new Item.Properties()));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FabBlockEntity>> BE = Automation.BLOCK_ENTITIES.register("fab_machine",

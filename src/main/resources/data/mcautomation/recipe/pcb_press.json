@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IPI",
+  "EME",
+  "ICI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "E": {
+   "item": "mcautomation:enclosure_shell"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "result": {
+  "id": "mcautomation:pcb_press",
+  "count": 1
+ }
+}
