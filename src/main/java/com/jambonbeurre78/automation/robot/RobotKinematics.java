@@ -33,10 +33,11 @@ public final class RobotKinematics {
         }
     }
 
-    /** The folded rest pose of the arm: upright, tool prolonging it. */
+    /** The rest pose of the arm: upright, the tool pitched to point forward (it used to point straight up with the jaws open to the sky). */
     public static void folded(float[] q) {
         java.util.Arrays.fill(q, 0f);
         q[SHOULDER] = (float) (Math.PI / 2);
+        q[WRIST_PITCH] = (float) (-Math.PI / 2);
     }
 
     /**

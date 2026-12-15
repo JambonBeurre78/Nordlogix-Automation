@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "C": {
+   "tag": "c:ingots/copper"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  },
+  "R": {
+   "item": "minecraft:comparator"
+  }
+ },
+ "pattern": [
+  "QPQ",
+  "CDC",
+  "IRI"
+ ],
+ "result": {
+  "id": "mcautomation:cobot_arm_small",
+  "count": 1
+ }
+}

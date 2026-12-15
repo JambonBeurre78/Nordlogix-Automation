@@ -135,9 +135,10 @@ class RobotKinematicsTest {
         RobotKinematics.folded(q);
         double[] out = new double[9];
         RobotKinematics.forward(q, 1f, out);
-        assertEquals(0, out[0], EPS);
+        assertEquals(RobotKinematics.GRIP / 16.0, out[0], EPS);   // the tool points forward, not up
         assertEquals(0, out[2], EPS);
-        assertEquals((RobotKinematics.SH + RobotKinematics.L1 + RobotKinematics.L2 + RobotKinematics.GRIP) / 16.0, out[1], EPS);
+        assertEquals((RobotKinematics.SH + RobotKinematics.L1 + RobotKinematics.L2) / 16.0, out[1], EPS);
+        assertEquals(1, out[3], EPS);
     }
 
     @Test

@@ -21,6 +21,11 @@
   "mcautomation:temperature_sensor",
   "mcautomation:angle_sensor",
   "mcautomation:rotary_encoder",
-  "mcautomation:linear_encoder"
+  "mcautomation:linear_encoder",
+  "mcautomation:robot_arm_large",
+  "mcautomation:robot_arm_mini",
+  "mcautomation:cobot_arm_small",
+  "mcautomation:cobot_arm",
+  "mcautomation:robot_arm_general"
  ]
 }

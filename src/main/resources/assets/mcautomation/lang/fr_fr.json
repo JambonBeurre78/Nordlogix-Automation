@@ -1496,5 +1496,21 @@
   "demo.mcautomation.servo.sign6.l2": "EXECUTE montant",
   "demo.mcautomation.servo.sign6.l3": "lance un mvt",
   "demo.mcautomation.servo.try": "Essayez : passez la fenêtre à 10 degrés ou la vitesse limite à 40 tr/min sur la page Servos, ajoutez un bouton qui déplace de +45 avec MC_MOVERELATIVE, ou allez à 50 %% avec OVERRIDE := 50 sur MC_MOVEABSOLUTE.",
-  "nx.mcautomation.sensor.none": "aucune"
+  "nx.mcautomation.sensor.none": "aucune",
+  "block.mcautomation.robot_arm_mini": "Bras robot compact Nordlogix RA-3",
+  "tip.mcautomation.robot_arm_mini.what": "Petit bras industriel, blanc à repères jaunes : rapide et économique. Portée de 2 blocs (1 en dessous, 2 au-dessus) autour du socle, mêmes points P1-P8, mêmes programmes, même HOME et même commande par automate que les autres robots Nordlogix. Clic droit : marche / arrêt, accroupi : programme suivant. Config : NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_mini.power": "Tampon de 20 000 FE (n'importe quel câble d'énergie) ; 40 FE par mouvement à 100 % de vitesse (config serveur robotMoveFe). Sans énergie, pas de mouvement.",
+  "tip.mcautomation.robot_arm_mini.channels": "Appareil de bus 1-8 sur une carte réseau NET (partagée avec les variateurs et les autres robots) : mots de commande et de vitesse en sortie, état, pas et objets tenus en entrée.",
+  "block.mcautomation.cobot_arm_small": "Bras collaboratif Nordlogix CX-3",
+  "tip.mcautomation.cobot_arm_small.what": "Petit bras collaboratif, blanc à anneaux bleus : plus fin et 1,3 fois plus lent qu'un bras industriel. Portée de 2 blocs (1 en dessous, 2 au-dessus) autour du socle, mêmes points P1-P8, mêmes programmes, même HOME et même commande par automate que les autres robots Nordlogix. Clic droit : marche / arrêt, accroupi : programme suivant. Config : NX Studio, Robots.",
+  "tip.mcautomation.cobot_arm_small.power": "Tampon de 20 000 FE (n'importe quel câble d'énergie) ; 40 FE par mouvement à 100 % de vitesse (config serveur robotMoveFe). Sans énergie, pas de mouvement.",
+  "tip.mcautomation.cobot_arm_small.channels": "Appareil de bus 1-8 sur une carte réseau NET (partagée avec les variateurs et les autres robots) : mots de commande et de vitesse en sortie, état, pas et objets tenus en entrée.",
+  "block.mcautomation.cobot_arm": "Bras collaboratif Nordlogix CX-6",
+  "tip.mcautomation.cobot_arm.what": "Bras collaboratif, blanc à anneaux bleus : plus fin et 1,3 fois plus lent qu'un bras industriel. Portée de 3 blocs (1 en dessous, 3 au-dessus) autour du socle, mêmes points P1-P8, mêmes programmes, même HOME et même commande par automate que les autres robots Nordlogix. Clic droit : marche / arrêt, accroupi : programme suivant. Config : NX Studio, Robots.",
+  "tip.mcautomation.cobot_arm.power": "Tampon de 20 000 FE (n'importe quel câble d'énergie) ; 40 FE par mouvement à 100 % de vitesse (config serveur robotMoveFe). Sans énergie, pas de mouvement.",
+  "tip.mcautomation.cobot_arm.channels": "Appareil de bus 1-8 sur une carte réseau NET (partagée avec les variateurs et les autres robots) : mots de commande et de vitesse en sortie, état, pas et objets tenus en entrée.",
+  "block.mcautomation.robot_arm_general": "Bras robot polyvalent Nordlogix GA-8",
+  "tip.mcautomation.robot_arm_general.what": "Bras polyvalent, gris-bleu à articulations blanches : entre le RA-6 et le RA-12. Portée de 4 blocs (1 en dessous, 4 au-dessus) autour du socle, mêmes points P1-P8, mêmes programmes, même HOME et même commande par automate que les autres robots Nordlogix. Clic droit : marche / arrêt, accroupi : programme suivant. Config : NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_general.power": "Tampon de 20 000 FE (n'importe quel câble d'énergie) ; 2 x 40 FE par mouvement à 100 % de vitesse (config serveur robotMoveFe). Sans énergie, pas de mouvement.",
+  "tip.mcautomation.robot_arm_general.channels": "Appareil de bus 1-8 sur une carte réseau NET (partagée avec les variateurs et les autres robots) : mots de commande et de vitesse en sortie, état, pas et objets tenus en entrée."
 }
