@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {"item": "minecraft:paper"},
+  {"item": "minecraft:paper"},
+  {"item": "mcautomation:pcb_board"},
+  {"tag": "c:dyes/blue"}
+ ],
+ "result": {
+  "id": "mcautomation:mfg_plan",
+  "count": 1
+ }
+}

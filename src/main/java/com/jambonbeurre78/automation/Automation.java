@@ -267,6 +267,8 @@ public final class Automation {
                 com.jambonbeurre78.automation.station.LaptopProjectPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.station.LaptopPayload.TYPE, com.jambonbeurre78.automation.station.LaptopPayload.CODEC,
                 com.jambonbeurre78.automation.station.LaptopPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload.TYPE, com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload.CODEC,
+                com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload::handle);
     }
 
     private static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {

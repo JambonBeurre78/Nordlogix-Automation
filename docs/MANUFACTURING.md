@@ -61,6 +61,14 @@ PCB press and reflow oven (enclosure shells, small motor / heat sink). Motors ar
 (rotor + housing + laminations + winding wire + gears), `servo_motor` (small motor + rotary encoder + servo driver + precision housing), `stepper_motor`
 (micro motor + stepper driver), drivers from a populated PCB. They are ingredients of the machines and for packs (KubeJS) to use; they are not blocks.
 
+## Machine plans (multiblock blueprint)
+`mcautomation:mfg_plan` (recipe: 2 paper + PCB board + blue dye) is one item for the 8 machining multiblocks; the machine is chosen in its screen and kept in the stack.
+- **Right click in the air**: the plan screen. Machine list, **layer slider** (click / drag the track, or the mouse wheel over the view), **Rotate view** (button or R; the front of the machine is the blue edge), required blocks with counts (casing, controller, the four port kinds) and the port list (in / out / both, face). Port cells keep their colours: FE yellow, item blue, fluid cyan, network white; hover a cell for its role and coordinates.
+- **Right click a controller**: the screen opens on that machine and compares the world with the plan: each cell is placed (green), missing (red) or wrong (orange), and the list shows placed / needed per block kind. While the plan is held and a controller is looked at, the missing cells are outlined in the world in their port colour (wrong blocks in red). Boxes only, no ghost models.
+- Everything is read from `MfgPlan`, which derives from `layouts.json` (written by `tools/gen_manufacturing.py` from `tools/mb_machines.py`): a new or changed machine shows up in the plan without touching it (add its `gui.mcautomation.plan.machine.<id>` name). The plan does not place blocks.
+- Item texture: `python3 tools/gen_mfg_plan.py`. Flat mock-up of the screen from the layout data: `python3 tools/mock_mfg_plan_gui.py [machine] [layer] [rot]` (`dist/previews/nlx_mfg_multiblock/blueprint_gui.png`).
+- Tests: `MfgPlanTest` (JUnit: every layout gives a plan whose block counts match the cells, names in en and fr) and `MfgPlanTests` (game tests: a structure built as the plan lists it scans complete and forms in the 4 directions, a gap reads missing and a wrong block reads wrong).
+
 ## Data and packs
 Recipes: `data/mcautomation/recipe/machining/*.json`, e.g.
 `{"type":"mcautomation:machining","machine":"lathe","program":"shaft","inputs":[{"ingredient":{"tag":"c:ingots/iron"},"count":1}],"result":{"id":"mcautomation:steel_shaft","count":1},"ticks":80,"fe":40,"tool":"mcautomation:turning_insert","wear":1,"value":2400}`.
