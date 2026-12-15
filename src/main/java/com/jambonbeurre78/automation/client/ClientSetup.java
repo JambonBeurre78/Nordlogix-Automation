@@ -18,6 +18,7 @@ public final class ClientSetup {
         event.register(Automation.LAPTOP_MENU.get(), LaptopScreen::new);
         event.register(Automation.PATCH_MENU.get(), PatchScreen::new);
         event.register(Automation.HMI_MENU.get(), HmiScreen::new);
+        event.register(com.jambonbeurre78.automation.mfg.Mfg.MENU.get(), FabScreen::new);
     }
 
     @SubscribeEvent

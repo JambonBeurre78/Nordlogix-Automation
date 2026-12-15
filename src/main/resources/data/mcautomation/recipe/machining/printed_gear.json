@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "fdm",
+ "program": "printed_gear",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "mcautomation:plastic_feed"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:printed_gear",
+  "count": 1
+ },
+ "ticks": 200,
+ "fe": 25,
+ "tool": "mcautomation:print_nozzle",
+ "wear": 1,
+ "value": 215
+}

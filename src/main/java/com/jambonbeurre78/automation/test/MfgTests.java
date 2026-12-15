@@ -1,0 +1,384 @@
+package com.jambonbeurre78.automation.test;
+
+import appeng.api.crafting.IPatternDetails;
+import appeng.api.implementations.blockentities.ICraftingMachine;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
+import appeng.api.stacks.KeyCounter;
+import com.jambonbeurre78.automation.Automation;
+import com.jambonbeurre78.automation.mfg.FabBlock;
+import com.jambonbeurre78.automation.mfg.FabBlockEntity;
+import com.jambonbeurre78.automation.mfg.FabInv;
+import com.jambonbeurre78.automation.mfg.MachineKind;
+import com.jambonbeurre78.automation.mfg.MachineToolItem;
+import com.jambonbeurre78.automation.mfg.MachiningRecipe;
+import com.jambonbeurre78.automation.mfg.Mfg;
+import com.jambonbeurre78.automation.mfg.ProgramKeyItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+/** Part-making machines: recipes with key, tool and power, tool wear, automation, the NET card words, the AE2 pattern provider, data consistency. */
+@GameTestHolder(Automation.MODID)
+@PrefixGameTestTemplate(false)
+public final class MfgTests {
+    private MfgTests() {}
+
+    private static BlockPos origin(GameTestHelper h) { return h.absolutePos(new BlockPos(5, 2, 2)); }
+
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(Automation.id(id)); }
+
+    private static FabBlockEntity machine(ServerLevel level, BlockPos p, MachineKind kind) {
+        level.setBlock(p, Mfg.MACHINES.get(kind).get().defaultBlockState(), Block.UPDATE_ALL);
+        return (FabBlockEntity) level.getBlockEntity(p);
+    }
+
+    private static void power(GameTestHelper h, FabBlockEntity be, int until) {
+        for (int t = 1; t < until; t += 5) h.runAtTickTime(t, () -> be.energyIn.receiveEnergy(FabBlockEntity.MAX_RECEIVE, false));
+    }
+
+    private static void load(FabBlockEntity be, String key, String tool, ItemStack a, ItemStack b) {
+        if (key != null) be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item(key)));
+        if (tool != null) be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item(tool)));
+        be.inv.setStackInSlot(FabInv.IN_A, a);
+        if (b != null) be.inv.setStackInSlot(FabInv.IN_B, b);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void latheTurnsAShaft(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.LATHE);
+        power(h, be, 200);
+        h.runAtTickTime(2, () -> load(be, "key_lathe_shaft", "turning_insert", new ItemStack(Items.IRON_INGOT, 2), null));
+        h.runAtTickTime(40, () -> h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).isEmpty() && be.status == FabBlockEntity.ST_RUN, "still turning, status " + be.status));
+        h.runAtTickTime(130, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).is(item("steel_shaft")), "shaft out: " + be.inv.getStackInSlot(FabInv.OUT));
+            h.assertTrue(be.inv.getStackInSlot(FabInv.IN_A).getCount() == 1, "one ingot used: " + be.inv.getStackInSlot(FabInv.IN_A));
+            h.assertTrue(be.inv.getStackInSlot(FabInv.TOOL).getDamageValue() == 1, "insert worn by one");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void machineNeedsTheRightKey(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.LATHE);
+        power(h, be, 150);
+        h.runAtTickTime(2, () -> load(be, null, "turning_insert", new ItemStack(Items.IRON_INGOT, 1), null));
+        h.runAtTickTime(20, () -> h.assertTrue(be.status == FabBlockEntity.ST_NO_KEY, "no key: status " + be.status));
+        h.runAtTickTime(21, () -> be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_gear"))));
+        h.runAtTickTime(40, () -> h.assertTrue(be.status == FabBlockEntity.ST_NO_KEY && be.inv.getStackInSlot(FabInv.OUT).isEmpty(), "gear key does not turn shafts: " + be.status));
+        h.runAtTickTime(41, () -> be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_shaft"))));
+        h.runAtTickTime(160, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).is(item("steel_shaft")), "runs with the right key");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void machineNeedsToolAndPower(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.MILL);
+        h.runAtTickTime(2, () -> load(be, "key_mill_housing", null, new ItemStack(Items.IRON_INGOT, 2), null));
+        h.runAtTickTime(15, () -> h.assertTrue(be.status == FabBlockEntity.ST_NO_TOOL, "no tool: " + be.status));
+        h.runAtTickTime(16, () -> be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("turning_insert"))));
+        h.runAtTickTime(30, () -> h.assertTrue(be.status == FabBlockEntity.ST_NO_TOOL, "a turning insert is no end mill: " + be.status));
+        h.runAtTickTime(31, () -> be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("end_mill"))));
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(be.status == FabBlockEntity.ST_NO_POWER, "no FE: " + be.status);
+            h.assertTrue(be.data.get(0) == 0, "no progress without power");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void toolBreaksWhenWorn(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.MILL);
+        power(h, be, 300);
+        h.runAtTickTime(2, () -> {
+            load(be, "key_mill_housing", "end_mill", new ItemStack(Items.IRON_INGOT, 4), null);
+            ItemStack t = be.inv.getStackInSlot(FabInv.TOOL);
+            t.setDamageValue(t.getMaxDamage() - 1);
+        });
+        h.runAtTickTime(250, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).is(item("motor_housing")) && be.inv.getStackInSlot(FabInv.OUT).getCount() == 1, "one housing made");
+            h.assertTrue(be.inv.getStackInSlot(FabInv.TOOL).isEmpty(), "the end mill broke");
+            h.assertTrue(be.status == FabBlockEntity.ST_NO_TOOL, "stops: " + be.status);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void outputFullStops(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.LATHE);
+        power(h, be, 100);
+        h.runAtTickTime(2, () -> {
+            load(be, "key_lathe_shaft", "turning_insert", new ItemStack(Items.IRON_INGOT, 2), null);
+            be.inv.setStackInSlot(FabInv.OUT, new ItemStack(item("steel_shaft"), 64));
+        });
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(be.status == FabBlockEntity.ST_FULL, "full: " + be.status);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void robotsAndHoppersUseTheItemHandler(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos p = origin(h);
+        var be = machine(level, p, MachineKind.LATHE);
+        power(h, be, 200);
+        h.runAtTickTime(2, () -> {
+            var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.UP);
+            h.assertTrue(cap != null && cap.getSlots() == 3, "item handler on the machine");
+            h.assertTrue(cap.insertItem(0, new ItemStack(Items.COBBLESTONE, 4), false).getCount() == 4, "cobblestone refused");
+            h.assertTrue(cap.insertItem(0, new ItemStack(Items.IRON_INGOT, 4), false).isEmpty(), "iron accepted");
+            h.assertTrue(cap.insertItem(2, new ItemStack(Items.IRON_INGOT, 4), true).getCount() == 4, "the output takes nothing");
+            h.assertTrue(cap.extractItem(0, 4, false).isEmpty(), "inputs cannot be pulled out");
+            be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_shaft")));
+            be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("turning_insert")));
+        });
+        h.runAtTickTime(150, () -> {
+            var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.DOWN);
+            ItemStack got = cap.extractItem(2, 64, false);
+            h.assertTrue(got.is(item("steel_shaft")) && got.getCount() >= 1, "shaft pulled from the output: " + got);
+            h.assertTrue(level.getBlockState(p).getBlock() instanceof FabBlock, "block still there");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void twoInputsDoNotJamTheSlots(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos p = origin(h);
+        var be = machine(level, p, MachineKind.LATHE);
+        h.runAtTickTime(2, () -> {
+            var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, p, Direction.NORTH);
+            // the rotor needs a shaft and a copper ingot; a second shaft must not take the other slot
+            cap.insertItem(0, new ItemStack(item("steel_shaft"), 1), false);
+            h.assertTrue(!cap.insertItem(1, new ItemStack(item("steel_shaft"), 1), true).isEmpty(), "a second shaft cannot fill the second slot");
+            h.assertTrue(cap.insertItem(1, new ItemStack(Items.COPPER_INGOT, 1), false).isEmpty(), "copper goes in the second slot");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void plcEnablesAndScalesTheFeed(GameTestHelper h) {
+        var be = machine(h.getLevel(), origin(h), MachineKind.LATHE);
+        power(h, be, 280);
+        h.runAtTickTime(2, () -> load(be, "key_lathe_shaft", "turning_insert", new ItemStack(Items.IRON_INGOT, 4), null));
+        for (int t = 1; t < 120; t++) {
+            int tt = t;
+            h.runAtTickTime(tt, () -> be.busWrite(tt < 60 ? 0 : 1, tt < 60 ? 0 : 150));
+        }
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(be.status == FabBlockEntity.ST_HOLD && be.data.get(0) <= 1, "no enable bit: held, progress " + be.data.get(0));
+            h.assertTrue((be.busWord(0) & FabBlockEntity.B_READY) == 0, "status word while held");
+        });
+        h.runAtTickTime(100, () -> {
+            // 40 ticks at 150 % = 60 ticks of progress
+            int p = be.data.get(0);
+            h.assertTrue(p >= 50 && p <= 70, "progress at 150 %: " + p);
+            h.assertTrue((be.busWord(0) & FabBlockEntity.B_RUNNING) != 0 && be.busWord(1) == 2400, "running word and process value " + be.busWord(1));
+        });
+        h.runAtTickTime(125, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).getCount() == 1, "part done at 150 % before 80 ticks of running");
+            h.assertTrue(be.inv.getStackInSlot(FabInv.TOOL).getDamageValue() == 2, "a faster feed wears the tool: " + be.inv.getStackInSlot(FabInv.TOOL).getDamageValue());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void redstoneHoldsTheMachine(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos p = origin(h);
+        var be = machine(level, p, MachineKind.LATHE);
+        power(h, be, 100);
+        level.setBlock(p.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        h.runAtTickTime(2, () -> load(be, "key_lathe_shaft", "turning_insert", new ItemStack(Items.IRON_INGOT, 1), null));
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(be.status == FabBlockEntity.ST_HOLD && be.data.get(0) == 0, "held by redstone: " + be.status);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void comparatorSeesThePart(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos p = origin(h);
+        var be = machine(level, p, MachineKind.LATHE);
+        h.runAtTickTime(2, () -> {
+            var st = level.getBlockState(p);
+            h.assertTrue(st.getAnalogOutputSignal(level, p) == 0, "empty output: 0");
+            be.inv.setStackInSlot(FabInv.OUT, new ItemStack(item("steel_shaft"), 64));
+            h.assertTrue(st.getAnalogOutputSignal(level, p) == 15, "full output: 15");
+            h.succeed();
+        });
+    }
+
+    private static IPatternDetails pattern(Item in, int n) {
+        return new IPatternDetails() {
+            @Override public AEItemKey getDefinition() { return AEItemKey.of(Items.PAPER); }
+            @Override public IInput[] getInputs() {
+                return new IInput[]{new IInput() {
+                    @Override public GenericStack[] getPossibleInputs() { return new GenericStack[]{new GenericStack(AEItemKey.of(in), n)}; }
+                    @Override public long getMultiplier() { return 1; }
+                    @Override public boolean isValid(appeng.api.stacks.AEKey input, net.minecraft.world.level.Level level) { return input.equals(AEItemKey.of(in)); }
+                    @Override public appeng.api.stacks.AEKey getRemainingKey(appeng.api.stacks.AEKey template) { return null; }
+                }};
+            }
+            @Override public List<GenericStack> getOutputs() { return List.of(new GenericStack(AEItemKey.of(Items.PAPER), 1)); }
+        };
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aePatternProviderPushesIntoTheMachine(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos p = origin(h);
+        var be = machine(level, p, MachineKind.LATHE);
+        power(h, be, 250);
+        h.runAtTickTime(2, () -> {
+            var m = ICraftingMachine.of(level, p, Direction.NORTH);
+            h.assertTrue(m != null && m.acceptsPlans(), "crafting machine capability");
+            KeyCounter kc = new KeyCounter();
+            kc.add(AEItemKey.of(Items.IRON_INGOT), 2);
+            h.assertTrue(!m.pushPattern(pattern(Items.IRON_INGOT, 2), new KeyCounter[]{kc}, Direction.NORTH), "no key / tool: the machine says no");
+            load(be, "key_lathe_shaft", "turning_insert", ItemStack.EMPTY, null);
+            KeyCounter bad = new KeyCounter();
+            bad.add(AEItemKey.of(Items.COBBLESTONE), 2);
+            h.assertTrue(!m.pushPattern(pattern(Items.COBBLESTONE, 2), new KeyCounter[]{bad}, Direction.NORTH), "an input no recipe uses is refused");
+            h.assertTrue(m.pushPattern(pattern(Items.IRON_INGOT, 2), new KeyCounter[]{kc}, Direction.NORTH), "a pattern of the machine's recipe is accepted");
+            h.assertTrue(!m.pushPattern(pattern(Items.IRON_INGOT, 2), new KeyCounter[]{kc}, Direction.NORTH), "busy: refuses a second job");
+        });
+        h.runAtTickTime(200, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).is(item("steel_shaft")) || be.inv.getStackInSlot(FabInv.OUT).isEmpty() && be.grid() != null, "the pattern job is done");
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).getCount() == 2, "two shafts from two ingots: " + be.inv.getStackInSlot(FabInv.OUT));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void machiningRecipesAreConsistent(GameTestHelper h) {
+        var all = h.getLevel().getRecipeManager().getAllRecipesFor(Mfg.RECIPE_TYPE.get());
+        h.assertTrue(all.size() >= 9, "machining recipes loaded: " + all.size());
+        for (var holder : all) {
+            MachiningRecipe r = holder.value();
+            String id = holder.id().toString();
+            h.assertTrue(r.kind() != null, id + ": unknown machine " + r.machine());
+            h.assertTrue(!r.result().isEmpty(), id + ": empty result");
+            h.assertTrue(r.ticks() > 0 && r.fe() >= 0 && r.inputs().size() >= 1, id + ": numbers");
+            if (!r.tool().isEmpty()) {
+                Item tool = BuiltInRegistries.ITEM.get(ResourceLocation.parse(r.tool()));
+                h.assertTrue(tool instanceof MachineToolItem, id + ": tool " + r.tool() + " is not a machine tool");
+            }
+            boolean onAKey = false;
+            for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) onAKey = true;
+            h.assertTrue(onAKey, id + ": no USB key carries program " + r.program() + " of " + r.machine());
+            if (r.inputs().size() == 2) h.assertTrue(!r.inputs().get(0).ingredient().test(new ItemStack(Items.DIRT)), id + ": ingredient");
+        }
+        h.succeed();
+    }
+
+    /** Every machining recipe really runs: its machine, its key, its tool and its inputs make the result. */
+    @GameTest(template = "empty", timeoutTicks = 760)
+    public static void everyMachiningRecipeRuns(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var all = level.getRecipeManager().getAllRecipesFor(Mfg.RECIPE_TYPE.get());
+        java.util.List<FabBlockEntity> machines = new java.util.ArrayList<>();
+        int maxTicks = 0;
+        for (int i = 0; i < all.size(); i++) {
+            MachiningRecipe r = all.get(i).value();
+            BlockPos p = origin(h).offset(-4 + (i % 12), 0, 3 + (i / 12) * 2);
+            var be = machine(level, p, r.kind());
+            machines.add(be);
+            Item key = null;
+            for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) key = k;
+            ItemStack a = r.inputs().get(0).getItems()[0].copyWithCount(r.inputs().get(0).count());
+            ItemStack b = r.inputs().size() > 1 ? r.inputs().get(1).getItems()[0].copyWithCount(r.inputs().get(1).count()) : null;
+            String tool = r.tool().isEmpty() ? null : r.tool().substring(r.tool().indexOf(':') + 1);
+            h.runAtTickTime(2, () -> load(be, BuiltInRegistries.ITEM.getKey(key2(be, r)).getPath(), tool, a, b));
+            maxTicks = Math.max(maxTicks, r.ticks());
+        }
+        for (var be : machines) power(h, be, maxTicks + 40);
+        h.runAtTickTime(maxTicks + 40, () -> {
+            for (int i = 0; i < all.size(); i++) {
+                MachiningRecipe r = all.get(i).value();
+                ItemStack out = machines.get(i).inv.getStackInSlot(FabInv.OUT);
+                h.assertTrue(ItemStack.isSameItemSameComponents(out, r.result()) && out.getCount() == r.result().getCount(),
+                        all.get(i).id() + ": made " + out + " status " + machines.get(i).status);
+            }
+            h.succeed();
+        });
+    }
+
+    private static Item key2(FabBlockEntity be, MachiningRecipe r) {
+        for (var e : Mfg.ITEMS.values()) if (e.get() instanceof ProgramKeyItem k && k.kind == r.kind() && k.has(r.program())) return k;
+        throw new IllegalStateException("no key for " + r.program());
+    }
+
+    /** A robot arm loads a lathe from a chest and takes the part out into another chest (machine tending, the robot assist hook). */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void robotTendsAMachine(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = origin(h);
+        level.setBlock(o, Automation.ROBOT_ARM.get().defaultBlockState(), Block.UPDATE_ALL);
+        var r = (com.jambonbeurre78.automation.robot.RobotBlockEntity) level.getBlockEntity(o);
+        var in = chest(level, o.offset(-2, 0, 2));
+        var out = chest(level, o.offset(2, 0, 2));
+        var m = machine(level, o.offset(0, 0, 2), MachineKind.LATHE);
+        in.setItem(0, new ItemStack(Items.IRON_INGOT, 1));
+        load(m, "key_lathe_shaft", "turning_insert", ItemStack.EMPTY, null);
+        power(h, m, 450);
+        for (int t = 1; t < 450; t += 40) h.runAtTickTime(t, () -> r.energyIn.receiveEnergy(com.jambonbeurre78.automation.robot.RobotBlockEntity.CAPACITY, false));
+        h.runAtTickTime(2, () -> {
+            var c = r.cfg.copy();
+            int up = Direction.UP.get3DDataValue();
+            c.points[0] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(in.getBlockPos(), up);
+            c.points[1] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(m.getBlockPos(), up);
+            c.points[2] = new com.jambonbeurre78.automation.robot.RobotConfig.Point(out.getBlockPos(), up);
+            c.moveTicks = 8;
+            c.program.steps[0][0] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK, 1, "", 0);
+            c.program.steps[0][1] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PLACE, 2, "", 0);
+            c.program.steps[0][2] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PICK, 2, "", 0);
+            c.program.steps[0][3] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.PLACE, 3, "", 0);
+            c.program.steps[0][4] = new com.jambonbeurre78.automation.robot.RobotProgram.Step(com.jambonbeurre78.automation.robot.RobotProgram.Op.END, 0, "", 0);
+            r.setConfig(c.save());
+            r.keyRun = true;
+        });
+        h.runAtTickTime(430, () -> {
+            int n = 0;
+            for (int i = 0; i < out.getContainerSize(); i++) if (out.getItem(i).is(item("steel_shaft"))) n += out.getItem(i).getCount();
+            h.assertTrue(n == 1, "the robot carried the shaft to the output chest: " + n + " (machine " + m.status + ", fault " + r.logic.faultCode() + ")");
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.world.level.block.entity.ChestBlockEntity chest(ServerLevel level, BlockPos p) {
+        level.setBlock(p, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        return (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(p);
+    }
+
+    /** Every machine, key, tool and part can be obtained: some recipe (crafting or machining) makes it (catches recipes that fail to load). */
+    @GameTest(template = "empty", timeoutTicks = 50)
+    public static void everyManufacturingItemHasARecipe(GameTestHelper h) {
+        java.util.Set<net.minecraft.world.item.Item> made = new java.util.HashSet<>();
+        for (var holder : h.getLevel().getRecipeManager().getRecipes()) {
+            ItemStack r = holder.value().getResultItem(h.getLevel().registryAccess());
+            if (!r.isEmpty() && BuiltInRegistries.ITEM.getKey(r.getItem()).getNamespace().equals(Automation.MODID)) made.add(r.getItem());
+        }
+        for (var m : Mfg.MACHINE_ITEMS.values()) h.assertTrue(made.contains(m.get()), "no recipe for " + m.getId());
+        for (var e : Mfg.ITEMS.values()) h.assertTrue(made.contains(e.get()), "no recipe for " + e.getId());
+        h.succeed();
+    }
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_blank"
+  },
+  {
+   "item": "minecraft:book"
+  },
+  {
+   "item": "minecraft:comparator"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_mill_pcb",
+  "count": 1
+ }
+}

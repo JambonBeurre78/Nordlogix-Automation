@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_inject_mould"
+  },
+  {
+   "item": "mcautomation:key_blank"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_inject_mould",
+  "count": 2
+ }
+}

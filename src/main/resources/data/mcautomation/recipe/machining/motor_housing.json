@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "mill",
+ "program": "housing",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "c:ingots/iron"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "mcautomation:motor_housing",
+  "count": 1
+ },
+ "ticks": 160,
+ "fe": 70,
+ "tool": "mcautomation:end_mill",
+ "wear": 2,
+ "value": 8000
+}

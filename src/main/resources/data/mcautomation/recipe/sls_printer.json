@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "ILI",
+  "BMB",
+  "IDI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "L": {
+   "item": "mcautomation:laser_lens"
+  },
+  "B": {
+   "item": "mcautomation:steel_blank"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  }
+ },
+ "result": {
+  "id": "mcautomation:sls_printer",
+  "count": 1
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "ISI",
+  "NMC",
+  "IDI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "S": {
+   "item": "mcautomation:steel_shaft"
+  },
+  "N": {
+   "item": "mcautomation:print_nozzle"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  }
+ },
+ "result": {
+  "id": "mcautomation:fdm_printer",
+  "count": 1
+ }
+}

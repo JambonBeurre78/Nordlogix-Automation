@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "wire",
+ "program": "copper_wire",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "c:ingots/copper"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:copper_wire",
+  "count": 6
+ },
+ "ticks": 40,
+ "fe": 35,
+ "tool": "mcautomation:drawing_die",
+ "wear": 1,
+ "value": 120
+}

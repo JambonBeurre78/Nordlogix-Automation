@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "ED",
+  "MP"
+ ],
+ "key": {
+  "E": {
+   "item": "mcautomation:rotary_encoder"
+  },
+  "D": {
+   "item": "mcautomation:servo_driver"
+  },
+  "M": {
+   "item": "mcautomation:motor_small"
+  },
+  "P": {
+   "item": "mcautomation:precision_housing"
+  }
+ },
+ "result": {
+  "id": "mcautomation:servo_motor",
+  "count": 1
+ }
+}

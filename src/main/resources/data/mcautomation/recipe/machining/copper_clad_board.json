@@ -1,0 +1,28 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "press",
+ "program": "clad",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:pcb_substrate"
+   },
+   "count": 1
+  },
+  {
+   "ingredient": {
+    "tag": "c:ingots/copper"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:copper_clad_board",
+  "count": 1
+ },
+ "ticks": 120,
+ "fe": 60,
+ "tool": "",
+ "wear": 0,
+ "value": 180
+}

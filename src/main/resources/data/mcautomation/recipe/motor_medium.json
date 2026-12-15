@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WLW",
+  "HRH",
+  "IGI"
+ ],
+ "key": {
+  "W": {
+   "item": "mcautomation:copper_wire"
+  },
+  "L": {
+   "item": "mcautomation:lamination_stack"
+  },
+  "H": {
+   "item": "mcautomation:motor_housing"
+  },
+  "R": {
+   "item": "mcautomation:rotor"
+  },
+  "I": {
+   "tag": "c:storage_blocks/iron"
+  },
+  "G": {
+   "item": "mcautomation:gear_set"
+  }
+ },
+ "result": {
+  "id": "mcautomation:motor_medium",
+  "count": 1
+ }
+}

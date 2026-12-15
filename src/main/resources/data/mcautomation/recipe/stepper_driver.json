@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PBP",
+  "WRW"
+ ],
+ "key": {
+  "P": {
+   "item": "mcautomation:plastic_casing"
+  },
+  "B": {
+   "item": "mcautomation:pcb_board"
+  },
+  "W": {
+   "item": "mcautomation:copper_wire"
+  },
+  "R": {
+   "tag": "c:dusts/redstone"
+  }
+ },
+ "result": {
+  "id": "mcautomation:stepper_driver",
+  "count": 1
+ }
+}

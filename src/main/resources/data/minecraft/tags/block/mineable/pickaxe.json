@@ -28,6 +28,16 @@
   "mcautomation:cobot_arm",
   "mcautomation:robot_arm_general",
   "mcautomation:redwell_cabinet",
-  "mcautomation:redwell_chassis"
+  "mcautomation:redwell_chassis",
+  "mcautomation:cnc_lathe",
+  "mcautomation:cnc_mill",
+  "mcautomation:laser_cutter",
+  "mcautomation:fdm_printer",
+  "mcautomation:sls_printer",
+  "mcautomation:press_brake",
+  "mcautomation:wire_drawer",
+  "mcautomation:injection_press",
+  "mcautomation:pcb_press",
+  "mcautomation:reflow_oven"
  ]
 }

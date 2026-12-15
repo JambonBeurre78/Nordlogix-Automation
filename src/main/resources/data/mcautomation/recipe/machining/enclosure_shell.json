@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "brake",
+ "program": "enclosure",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:steel_sheet"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:enclosure_shell",
+  "count": 1
+ },
+ "ticks": 80,
+ "fe": 60,
+ "tool": "mcautomation:bending_die",
+ "wear": 1,
+ "value": 40
+}

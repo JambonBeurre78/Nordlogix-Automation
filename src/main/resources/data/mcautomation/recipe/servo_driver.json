@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "EBE",
+  "WHW"
+ ],
+ "key": {
+  "E": {
+   "item": "mcautomation:enclosure_shell"
+  },
+  "B": {
+   "item": "mcautomation:pcb_board"
+  },
+  "W": {
+   "item": "mcautomation:copper_wire"
+  },
+  "H": {
+   "item": "mcautomation:heat_sink"
+  }
+ },
+ "result": {
+  "id": "mcautomation:servo_driver",
+  "count": 1
+ }
+}

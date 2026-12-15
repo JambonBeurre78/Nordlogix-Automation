@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:solder_paste"
+  },
+  {
+   "tag": "c:dusts/redstone"
+  },
+  {
+   "tag": "c:dusts/redstone"
+  },
+  {
+   "tag": "c:gems/quartz"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:smd_kit",
+  "count": 1
+ }
+}

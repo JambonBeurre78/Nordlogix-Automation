@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_blank"
+  },
+  {
+   "item": "minecraft:book"
+  },
+  {
+   "tag": "c:ingots/iron"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_lathe_shaft",
+  "count": 1
+ }
+}

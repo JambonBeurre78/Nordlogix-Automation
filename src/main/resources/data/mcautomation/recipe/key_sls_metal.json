@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_blank"
+  },
+  {
+   "item": "minecraft:book"
+  },
+  {
+   "tag": "c:ingots/gold"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_sls_metal",
+  "count": 1
+ }
+}

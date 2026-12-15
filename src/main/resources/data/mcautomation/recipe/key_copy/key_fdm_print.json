@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:key_fdm_print"
+  },
+  {
+   "item": "mcautomation:key_blank"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:key_fdm_print",
+  "count": 2
+ }
+}

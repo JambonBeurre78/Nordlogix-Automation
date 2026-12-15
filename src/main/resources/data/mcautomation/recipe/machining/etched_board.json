@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "mill",
+ "program": "route",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:copper_clad_board"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:etched_board",
+  "count": 1
+ },
+ "ticks": 120,
+ "fe": 70,
+ "tool": "mcautomation:end_mill",
+ "wear": 1,
+ "value": 12000
+}

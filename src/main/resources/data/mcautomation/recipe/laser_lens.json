@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GQG"
+ ],
+ "key": {
+  "G": {
+   "tag": "c:glass_panes"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  }
+ },
+ "result": {
+  "id": "mcautomation:laser_lens",
+  "count": 1
+ }
+}

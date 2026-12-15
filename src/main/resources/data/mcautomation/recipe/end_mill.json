@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " D ",
+  " I ",
+  " I "
+ ],
+ "key": {
+  "D": {
+   "tag": "c:gems/diamond"
+  },
+  "I": {
+   "tag": "c:ingots/iron"
+  }
+ },
+ "result": {
+  "id": "mcautomation:end_mill",
+  "count": 1
+ }
+}

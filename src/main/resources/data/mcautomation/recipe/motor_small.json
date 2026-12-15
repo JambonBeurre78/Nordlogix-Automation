@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WLW",
+  "GRG",
+  "IHI"
+ ],
+ "key": {
+  "W": {
+   "item": "mcautomation:copper_wire"
+  },
+  "L": {
+   "item": "mcautomation:lamination_stack"
+  },
+  "G": {
+   "item": "mcautomation:gear_set"
+  },
+  "R": {
+   "item": "mcautomation:rotor"
+  },
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "H": {
+   "item": "mcautomation:motor_housing"
+  }
+ },
+ "result": {
+  "id": "mcautomation:motor_small",
+  "count": 1
+ }
+}

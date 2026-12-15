@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "II",
+  "Q "
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  }
+ },
+ "result": {
+  "id": "mcautomation:turning_insert",
+  "count": 1
+ }
+}

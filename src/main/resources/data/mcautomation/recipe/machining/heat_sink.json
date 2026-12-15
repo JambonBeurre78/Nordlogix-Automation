@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "mill",
+ "program": "heatsink",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "c:ingots/copper"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:heat_sink",
+  "count": 1
+ },
+ "ticks": 100,
+ "fe": 60,
+ "tool": "mcautomation:end_mill",
+ "wear": 1,
+ "value": 10000
+}

@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "lathe",
+ "program": "shaft",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "c:ingots/iron"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:steel_shaft",
+  "count": 1
+ },
+ "ticks": 80,
+ "fe": 40,
+ "tool": "mcautomation:turning_insert",
+ "wear": 1,
+ "value": 2400
+}

@@ -1,0 +1,13 @@
+{
+ "values": [
+  "mcautomation:filament",
+  {
+   "id": "mekanism:hdpe_pellet",
+   "required": false
+  },
+  {
+   "id": "mekanism:hdpe_sheet",
+   "required": false
+  }
+ ]
+}

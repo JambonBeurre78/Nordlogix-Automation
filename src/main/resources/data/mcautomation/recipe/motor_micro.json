@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WLW",
+  " R ",
+  " H "
+ ],
+ "key": {
+  "W": {
+   "item": "mcautomation:copper_wire"
+  },
+  "L": {
+   "item": "mcautomation:lamination_stack"
+  },
+  "R": {
+   "item": "mcautomation:rotor"
+  },
+  "H": {
+   "item": "mcautomation:motor_housing"
+  }
+ },
+ "result": {
+  "id": "mcautomation:motor_micro",
+  "count": 1
+ }
+}
