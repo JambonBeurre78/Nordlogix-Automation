@@ -6,6 +6,7 @@ import com.jambonbeurre78.automation.mfg.FabBlockEntity;
 import com.jambonbeurre78.automation.mfg.MbLayout;
 import com.jambonbeurre78.automation.mfg.MfgPlan;
 import com.jambonbeurre78.automation.mfg.MfgPlan.Status;
+import com.jambonbeurre78.automation.mfg.MfgPlanBuilder;
 import com.jambonbeurre78.automation.mfg.MfgPlanItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -89,6 +90,144 @@ public final class MfgPlanTests {
         }
         MfgPlanItem.setMachine(s, "nope");
         h.assertTrue(MbLayout.BY_ID.containsKey(MfgPlanItem.machine(s)), "an unknown id falls back to a machine");
+        h.succeed();
+    }
+
+    // ---- printing (the item builds the missing blocks of its projection)
+
+    private static net.minecraft.world.entity.player.Player player(GameTestHelper h, boolean creative, MfgPlanItem.Anchor a) {
+        var p = h.makeMockPlayer(creative ? net.minecraft.world.level.GameType.CREATIVE : net.minecraft.world.level.GameType.SURVIVAL);
+        p.getAbilities().instabuild = creative;
+        p.moveTo(a.ctrl().getX() + 0.5, a.ctrl().getY(), a.ctrl().getZ() + 3.5);
+        return p;
+    }
+
+    private static MfgPlanItem.Anchor anchorFor(GameTestHelper h, MbLayout l, int n) {
+        var a = MfgPlanItem.place(l, origin(h).offset(-2, 0, 6 + 9 * n), Direction.SOUTH);
+        // neighbouring tests leave blocks around: start from clean air
+        for (int z = 0; z < l.h; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++)
+            h.getLevel().setBlock(l.pos(a.ctrl(), a.facing(), x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        return a;
+    }
+
+    private static void give(net.minecraft.world.entity.player.Player p, MfgPlan plan, int missingOfEach) {
+        for (MfgPlan.Kind k : MfgPlan.Kind.values()) {
+            int n = plan.count(k) - missingOfEach;
+            if (n > 0) p.getInventory().add(new ItemStack(MfgPlan.block(plan.layout, k), n));
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void planPrintsEveryMachineInCreative(GameTestHelper h) {
+        int n = 0;
+        for (MfgPlan plan : MfgPlan.all()) {
+            var a = anchorFor(h, plan.layout, n++);
+            var p = player(h, true, a);
+            var r = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+            h.assertTrue(r.formed() && r.placed() == plan.total() && r.missing() == 0 && r.blocked() == 0, plan.layout.id + ": creative print " + r);
+            h.assertTrue(h.getLevel().getBlockEntity(a.ctrl()) instanceof FabBlockEntity be && be.isFormed(), plan.layout.id + ": formed");
+            for (Status s : plan.scan(h.getLevel(), a.ctrl(), a.facing())) h.assertTrue(s == Status.OK, plan.layout.id + ": all in place");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void planPrintsEveryMachineFromInventory(GameTestHelper h) {
+        int n = 0;
+        for (MfgPlan plan : MfgPlan.all()) {
+            var a = anchorFor(h, plan.layout, n++);
+            var p = player(h, false, a);
+            // one block of each kind short: nothing forms, the rest is placed and taken
+            give(p, plan, 1);
+            var r1 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+            h.assertTrue(!r1.formed() && r1.blocked() == 0 && r1.missing() > 0 && r1.placed() + r1.missing() == plan.total(), plan.layout.id + ": short print " + r1);
+            // the missing blocks arrive: only those are taken, the machine forms
+            for (MfgPlan.Kind k : MfgPlan.Kind.values()) if (plan.count(k) > 0) p.getInventory().add(new ItemStack(MfgPlan.block(plan.layout, k), 2));
+            var r2 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+            h.assertTrue(r2.formed() && r2.placed() == r1.missing(), plan.layout.id + ": second print " + r2);
+            int left = 0;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) left += p.getInventory().getItem(i).getCount();
+            h.assertTrue(left == r1.missing(), plan.layout.id + ": only the missing blocks were taken, left " + left);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void planPrintBlockedAndWrongBlock(GameTestHelper h) {
+        MfgPlan plan = MfgPlan.of("vmc");
+        MbLayout l = plan.layout;
+        var a = anchorFor(h, l, 0);
+        var p = player(h, true, a);
+        BlockPos cell = l.pos(a.ctrl(), a.facing(), l.w - 1, l.d - 1, l.h - 1);
+        h.getLevel().setBlock(cell, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        h.assertTrue(plan.scan(h.getLevel(), a.ctrl(), a.facing())[l.cellIndex(l.w - 1, l.d - 1, l.h - 1)] == Status.WRONG, "stone reads wrong");
+        var r1 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+        h.assertTrue(!r1.formed() && r1.blocked() == 1 && r1.placed() == plan.total() - 1, "wrong block blocks the print, the rest is placed: " + r1);
+        h.assertTrue(h.getLevel().getBlockState(cell).is(Blocks.STONE), "the wrong block is left alone");
+        h.getLevel().setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        var r2 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+        h.assertTrue(r2.formed() && r2.placed() == 1, "cleared: the last block goes in and the machine forms " + r2);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void planPrintRefusedByProtection(GameTestHelper h) {
+        MfgPlan plan = MfgPlan.of("laser");
+        var a = anchorFor(h, plan.layout, 1);
+        var p = player(h, false, a);
+        give(p, plan, 0);
+        Object guard = new Object() {
+            @net.neoforged.bus.api.SubscribeEvent
+            public void deny(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) { e.setCanceled(true); }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(guard);
+        try {
+            var r = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
+            h.assertTrue(!r.formed() && r.placed() == 0 && r.blocked() == plan.total(), "every placement refused: " + r);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(guard);
+        }
+        int left = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) left += p.getInventory().getItem(i).getCount();
+        h.assertTrue(left == plan.total(), "the blocks were given back: " + left);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void planPrintsBlockByBlockFromTheItem(GameTestHelper h) {
+        MfgPlan plan = MfgPlan.of("brake");
+        var a = anchorFor(h, plan.layout, 2);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(a.ctrl().getX() + 0.5, a.ctrl().getY(), a.ctrl().getZ() + 3.5);
+        give(p, plan, 0);
+        ItemStack stack = new ItemStack(MfgPlanItem.PLAN.get());
+        MfgPlanItem.setMachine(stack, "brake");
+        MfgPlanItem.setAnchor(stack, a);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, stack);
+        MfgPlanBuilder.startBuild(p, net.minecraft.world.InteractionHand.OFF_HAND);
+        h.assertTrue(MfgPlanBuilder.busy(p), "the job is running");
+        h.succeedWhen(() -> {
+            h.assertTrue(!MfgPlanBuilder.busy(p), "job done");
+            int ok = 0;
+            for (Status st : plan.scan(h.getLevel(), a.ctrl(), a.facing())) if (st == Status.OK) ok++;
+            h.assertTrue(h.getLevel().getBlockEntity(a.ctrl()) instanceof FabBlockEntity be && be.isFormed(), "formed (" + MfgPlanBuilder.LAST.get(p.getUUID()) + " cells ok " + ok + "/" + plan.total() + ", alive " + p.isAlive() + ", removed " + p.isRemoved() + ", dist " + p.distanceToSqr(a.ctrl().getCenter()) + ")");
+            h.assertTrue(MfgPlanItem.anchor(stack) == null, "the projection is cleared once formed");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void planItemKeepsItsProjection(GameTestHelper h) {
+        ItemStack s = new ItemStack(MfgPlanItem.PLAN.get());
+        MfgPlanItem.setMachine(s, "vmc");
+        var a = new MfgPlanItem.Anchor(origin(h), Direction.EAST);
+        MfgPlanItem.setAnchor(s, a);
+        h.assertTrue(a.equals(MfgPlanItem.anchor(s)), "anchor round trip");
+        MfgPlanItem.setMachine(s, "laser");
+        h.assertTrue(MfgPlanItem.anchor(s) == null, "another machine drops the projection");
+        var l = MbLayout.BY_ID.get("vmc");
+        var pl = MfgPlanItem.place(l, origin(h), Direction.NORTH);
+        h.assertTrue(pl.facing() == Direction.SOUTH && l.pos(pl.ctrl(), pl.facing(), l.w / 2, 0, 0).equals(origin(h)), "front-bottom-centre cell on the clicked base");
         h.succeed();
     }
 }

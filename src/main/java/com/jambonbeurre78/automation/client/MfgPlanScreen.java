@@ -4,6 +4,8 @@ import com.jambonbeurre78.automation.mfg.MbLayout;
 import com.jambonbeurre78.automation.mfg.MfgPlan;
 import com.jambonbeurre78.automation.mfg.MfgPlan.Kind;
 import com.jambonbeurre78.automation.mfg.MfgPlan.Status;
+import com.jambonbeurre78.automation.mfg.MfgPlanBuildPayload;
+import com.jambonbeurre78.automation.mfg.MfgPlanBuilder;
 import com.jambonbeurre78.automation.mfg.MfgPlanItem;
 import com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload;
 import net.minecraft.client.Minecraft;
@@ -40,6 +42,7 @@ public class MfgPlanScreen extends Screen {
     private boolean dragging;
     private int left, top;
     private Status[] status;
+    private Button print;
 
     private MfgPlanScreen(String machine, @Nullable BlockPos anchor, @Nullable Direction facing) {
         super(Component.translatable(K + "title"));
@@ -61,6 +64,24 @@ public class MfgPlanScreen extends Screen {
         top = (height - H) / 2;
         addRenderableWidget(Button.builder(Component.translatable(K + "rotate"), b -> rot = (rot + 1) & 3)
                 .bounds(left + 8, top + 176, LIST_W, 20).build());
+        print = addRenderableWidget(Button.builder(Component.translatable(K + "print"), b -> {
+            PacketDistributor.sendToServer(MfgPlanBuildPayload.INSTANCE);
+            onClose();
+        }).bounds(left + 262, top + H - 26, W - 262 - 8, 18).build());
+    }
+
+    /** The projection of the plan in hand, when it is of the machine shown. */
+    @Nullable
+    private MfgPlanItem.Anchor projection() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return null;
+        var held = p.getMainHandItem().getItem() instanceof MfgPlanItem ? p.getMainHandItem() : p.getOffhandItem();
+        return held.getItem() instanceof MfgPlanItem && MfgPlanItem.machine(held).equals(machine) ? MfgPlanItem.anchor(held) : null;
+    }
+
+    private static boolean creative() {
+        var p = Minecraft.getInstance().player;
+        return p != null && p.getAbilities().instabuild;
     }
 
     // ---- geometry of the layer view
@@ -134,8 +155,12 @@ public class MfgPlanScreen extends Screen {
         MfgPlan plan = plan();
         MbLayout l = plan.layout;
         layer = Math.max(0, Math.min(l.h - 1, layer));
-        status = anchor != null && machine.equals(anchorMachine) && minecraft != null && minecraft.level != null
-                ? plan.scan(minecraft.level, anchor, facing) : null;
+        MfgPlanItem.Anchor proj = projection();
+        status = minecraft == null || minecraft.level == null ? null
+                : proj != null ? plan.scan(minecraft.level, proj.ctrl(), proj.facing())
+                : anchor != null && machine.equals(anchorMachine) ? plan.scan(minecraft.level, anchor, facing) : null;
+        print.active = proj != null;
+        print.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(K + (proj != null ? "print.tip" : "print.none"))));
         g.drawString(font, title, left + 8, top + 7, TEXT, false);
 
         // machine list
@@ -204,11 +229,11 @@ public class MfgPlanScreen extends Screen {
 
         // right column: orientation, required blocks, ports
         int rx = left + 262, ry = top + 20, rw = W - 262 - 8;
-        inset(g, rx, ry, rw, H - 20 - 8 - 18, INSET);
+        inset(g, rx, ry, rw, H - 20 - 8 - 26, INSET);
         int y = ry + 5;
         g.drawString(font, Component.translatable(K + "size", l.w, l.d, l.h, plan.total()), rx + 5, y, 0xFFE6EAF0, false);
         y += 11;
-        g.drawString(font, Component.translatable(K + "required"), rx + 5, y, 0xFF8FA3BF, false);
+        g.drawString(font, Component.translatable(K + (proj != null ? "cost" : "required")), rx + 5, y, 0xFF8FA3BF, false);
         y += 10;
         for (Kind k : Kind.values()) {
             int need = plan.count(k);
@@ -216,7 +241,13 @@ public class MfgPlanScreen extends Screen {
             g.fill(rx + 5, y + 1, rx + 11, y + 7, k.colour);
             int have = status == null ? -1 : have(plan, k);
             String num = have < 0 ? need + "x" : have + "/" + need;
-            g.drawString(font, num, rx + 15, y, have >= 0 && have < need ? 0xFFFF8A80 : 0xFFE6EAF0, false);
+            int col = have >= 0 && have < need ? 0xFFFF8A80 : 0xFFE6EAF0;
+            if (proj != null) { // cost of printing: items in the inventory / blocks still to place
+                int todo = need - Math.max(have, 0), inv = creative() ? Integer.MAX_VALUE : MfgPlanBuilder.count(minecraft.player, MfgPlan.block(l, k));
+                num = (inv == Integer.MAX_VALUE ? "inf" : String.valueOf(inv)) + "/" + todo;
+                col = inv < todo ? 0xFFFF8A80 : 0xFFE6EAF0;
+            }
+            g.drawString(font, num, rx + 15, y, col, false);
             g.drawString(font, clip(font, Component.translatable(K + "kind." + k.id), rw - 46), rx + 15 + 30, y, 0xFFB8C0CC, false);
             y += 10;
         }
@@ -230,7 +261,7 @@ public class MfgPlanScreen extends Screen {
             y += 10;
         }
         // orientation hint under the right column
-        g.drawString(font, clip(font, Component.translatable(K + "front", rot * 90), rw), rx, top + H - 22, TEXT, false);
+        g.drawString(font, clip(font, Component.translatable(K + "front", rot * 90), 140), gx(), top + 182, TEXT, false);
 
         // tooltip of the hovered cell
         int[] c = cellAt(mx, my);

@@ -52,6 +52,10 @@ public final class Config {
             .defineInRange("maxProgramBlocks", DEF_BLOCKS, 11, 64);
     private static final ModConfigSpec.BooleanValue LOCK_NEW = B.comment("New PLCs start locked (only their owner, owner's team and operators can run / stop / edit them)")
             .define("lockNewPlcs", false);
+    private static final ModConfigSpec.BooleanValue PLAN_INV = B.comment("Machine plan: printing takes the blocks from the player's inventory (false = free, like creative)")
+            .define("plan.buildsFromInventory", true);
+    private static final ModConfigSpec.BooleanValue PLAN_SLOW = B.comment("Machine plan: print block by block, 4 cells a tick, with sound and sparks (false = everything at once)")
+            .define("plan.buildsBlockByBlock", true);
     public static final ModConfigSpec SPEC = B.build();
 
     private static int get(ModConfigSpec.IntValue v, int def) {
@@ -76,6 +80,8 @@ public final class Config {
     public static int ladderNetworks() { return get(RUNGS, DEF_RUNGS); }
     public static int ladderColumns() { return get(COLS, DEF_COLS); }
     public static int maxProgramBlocks() { return get(BLOCKS, DEF_BLOCKS); }
+    public static boolean planFromInventory() { return !SPEC.isLoaded() || PLAN_INV.get(); }
+    public static boolean planBlockByBlock() { return !SPEC.isLoaded() || PLAN_SLOW.get(); }
     public static boolean lockNew() { return SPEC.isLoaded() && LOCK_NEW.get(); }
 
     /** Pushes the values that live in engine classes (no Minecraft there) into them. */
