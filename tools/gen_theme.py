@@ -77,19 +77,9 @@ def arrow(d, up):
 
 
 def parts():
-    # input: green plate, white arrow into the unit, output: orange plate, arrow out, stock: red plate, rising bars
-    img, d = plate((48, 158, 82), (0, 108, 32), (96, 200, 128))
-    arrow(d, False)
-    d.line([(4, 3), (11, 3)], fill=WHITE)
-    save(img, "part", "input.png")
-    img, d = plate((232, 130, 28), (150, 70, 10), (255, 170, 80))
-    arrow(d, True)
-    d.line([(4, 12), (11, 12)], fill=WHITE)
-    save(img, "part", "output.png")
-    img, d = plate((208, 56, 48), (130, 20, 20), (240, 110, 96))
-    for i, x in enumerate((3, 6, 9, 12)):
-        d.rectangle([x - 1, 11 - 2 * i, x, 12], fill=WHITE)
-    save(img, "part", "stock.png")
+    # the plain faces of the cable parts (input, output, stock reader) come from the sensor family generator
+    import gen_sensor_family
+    gen_sensor_family.parts()
 
 
 def lamps():

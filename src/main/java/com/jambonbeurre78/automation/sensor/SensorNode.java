@@ -166,7 +166,9 @@ public class SensorNode extends GridBlockEntity implements BusDevice {
                 value = (float) ((tracker.degrees(Math.max(1, cfg.ppr)) + cfg.zero) % 360.0);
             }
             case ROTARY -> {
+                // a through-shaft block: the shaft runs along the facing axis, the encoder reads the machine on either end
                 double r = ShaftSource.rpm(l, front);
+                if (Double.isNaN(r)) r = ShaftSource.rpm(l, worldPosition.relative(f.getOpposite()));
                 hasSource = !Double.isNaN(r);
                 rpm = hasSource ? (cfg.reverse ? -r : r) : 0;
                 delta = tracker.advance(rpm, cfg.ppr);
