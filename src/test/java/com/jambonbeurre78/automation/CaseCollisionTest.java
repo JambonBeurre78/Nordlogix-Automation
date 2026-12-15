@@ -21,6 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CaseCollisionTest {
     private static final Pattern TYPE = Pattern.compile("\\b(?:class|interface|enum|record)\\s+([A-Za-z_][A-Za-z0-9_]*)");
 
+    private static Path root() {
+        Path p = Paths.get("").toAbsolutePath();
+        while (p != null && !Files.isDirectory(p.resolve("src/main/java"))) p = p.getParent();
+        return p == null ? Paths.get("").toAbsolutePath() : p;
+    }
+
     private static void collide(Path root, Map<String, String> seen, java.util.List<String> bad, boolean dirsToo) throws IOException {
         if (!Files.isDirectory(root)) return;
         try (Stream<Path> s = Files.walk(root)) {
@@ -36,14 +42,14 @@ class CaseCollisionTest {
     void noFileNamesDifferOnlyByCase() throws IOException {
         java.util.List<String> bad = new java.util.ArrayList<>();
         for (String r : new String[]{"src/main/java", "src/main/resources", "build/classes/java/main"})
-            collide(Paths.get(r), new HashMap<>(), bad, true);
+            collide(root().resolve(r), new HashMap<>(), bad, true);
         assertTrue(bad.isEmpty(), "case-only file collisions: " + bad);
     }
 
     @Test
     void noTypesInOneSourceFileDifferOnlyByCase() throws IOException {
         java.util.List<String> bad = new java.util.ArrayList<>();
-        Path root = Paths.get("src/main/java");
+        Path root = root().resolve("src/main/java");
         try (Stream<Path> s = Files.walk(root)) {
             for (Path p : (Iterable<Path>) s.filter(f -> f.toString().endsWith(".java"))::iterator) {
                 Map<String, String> seen = new HashMap<>();
