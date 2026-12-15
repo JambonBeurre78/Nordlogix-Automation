@@ -465,14 +465,14 @@ final class Code {
     }
 
     /** An argument of a call. kind: L, D, S (a scalar), A (an aggregate copied in), P (a VAR_IN_OUT: the address). */
-    static final class Bind {
+    static final class PortBind {
         final int off;
         final char kind;
         final Ex src;
         final int size;
         final int strLen;
 
-        Bind(int off, char kind, Ex src, int size, int strLen) {
+        PortBind(int off, char kind, Ex src, int size, int strLen) {
             this.off = off;
             this.kind = kind;
             this.src = src;
@@ -485,7 +485,7 @@ final class Code {
     static final class CallPou extends Ex {
         final Compiler.Pou pou;
         final Ex inst;
-        Bind[] ins = new Bind[0];
+        PortBind[] ins = new PortBind[0];
         St[] outs = new St[0];
         /** Frame of the last run: the outputs are read from it. */
         int cur;
@@ -507,7 +507,7 @@ final class Code {
         int run(Rt r) {
             int fb = inst != null ? inst.addr(r) : pou.base;
             for (int i = 0; i < ins.length; i++) {
-                Bind b = ins[i];
+                PortBind b = ins[i];
                 switch (b.kind) {
                     case 'L' -> tl[i] = b.src.l(r);
                     case 'D' -> tl[i] = Double.doubleToRawLongBits(b.src.d(r));
@@ -517,7 +517,7 @@ final class Code {
             }
             if (inst == null) pou.reinit(r);
             for (int i = 0; i < ins.length; i++) {
-                Bind b = ins[i];
+                PortBind b = ins[i];
                 int a = fb + b.off;
                 switch (b.kind) {
                     case 'L', 'D', 'P' -> r.w[a] = tl[i];
