@@ -43,13 +43,23 @@ import java.util.Set;
  */
 public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActionHost, MenuProvider, ICraftingMachine {
     public static final int CAPACITY = 32_000, MAX_RECEIVE = 4_000;
-    public static final int ST_IDLE = 0, ST_RUN = 1, ST_NO_KEY = 2, ST_NO_TOOL = 3, ST_FULL = 4, ST_NO_POWER = 5, ST_HOLD = 6, ST_NO_JOB = 7;
+    public static final int ST_IDLE = 0, ST_RUN = 1, ST_NO_KEY = 2, ST_NO_TOOL = 3, ST_FULL = 4, ST_NO_POWER = 5, ST_HOLD = 6, ST_NO_JOB = 7, ST_NOT_FORMED = 8;
     /** Status word bits for the PLC. */
     public static final int B_READY = 1, B_RUNNING = 2, B_DONE = 4, B_FAULT = 8, B_NOKEY = 16, B_NOTOOL = 32, B_NOPOWER = 64, B_FULL = 128;
 
     public final MachineKind kind;
     public final FabInv inv;
-    public final IItemHandler handler = new Handler();
+    public final IItemHandler handler = new Handler(true, true);
+    /** Handlers of the item ports of a multiblock: input only, output only. */
+    public final IItemHandler inputHandler = new Handler(true, false), outputHandler = new Handler(false, true);
+    /** Multiblock layout (null for the single block machines, which are always formed). */
+    @Nullable
+    public final MbLayout layout;
+    private final List<BlockPos> parts = new ArrayList<>();
+    /** Coolant / lubricant tank filled through the fluid ports: a cooled cut wears the tool half as much (1 mB per tick of work). */
+    public final net.neoforged.neoforge.fluids.capability.templates.FluidTank coolant = new net.neoforged.neoforge.fluids.capability.templates.FluidTank(4000);
+    private int coolantTicks;
+    private double wearAcc;
     int energy;
     double progress;
     @Nullable
@@ -97,6 +107,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     public FabBlockEntity(BlockPos pos, BlockState state) {
         super(Mfg.BE.get(), pos, state, "fab");
         this.kind = ((FabBlock) state.getBlock()).kind;
+        this.layout = state.getBlock() instanceof ControllerBlock c ? c.layout : null;
         this.inv = new FabInv(kind, () -> level, () -> {
             rescan = true;
             setChanged();
@@ -105,7 +116,70 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     }
 
     @Override
-    protected Set<Direction> exposedSides() { return EnumSet.allOf(Direction.class); }
+    protected Set<Direction> exposedSides() { return layout == null ? EnumSet.allOf(Direction.class) : EnumSet.noneOf(Direction.class); }
+
+    // ---- multiblock
+    public boolean isFormed() {
+        return layout == null || getBlockState().hasProperty(ControllerBlock.FORMED) && getBlockState().getValue(ControllerBlock.FORMED);
+    }
+
+    /** Checks the structure and forms it. Returns null on success, else the message about the first missing / wrong cell. */
+    @Nullable
+    public Component tryForm() {
+        if (layout == null || level == null || level.isClientSide) return null;
+        if (isFormed()) return null;
+        Direction f = getBlockState().getValue(FabBlock.FACING);
+        List<BlockPos> found = new ArrayList<>();
+        Component err = layout.check(level, worldPosition, f, found);
+        if (err != null) return err;
+        int machine = layout.machineIndex();
+        for (int z = 0; z < layout.h; z++) for (int y = 0; y < layout.d; y++) for (int x = 0; x < layout.w; x++) {
+            if (x == layout.cx && y == layout.cy && z == layout.cz) continue;
+            BlockPos p = layout.pos(worldPosition, f, x, y, z);
+            BlockState st = level.getBlockState(p).setValue(MbPartBlock.MACHINE, machine).setValue(MbPartBlock.CELL, layout.cellIndex(x, y, z)).setValue(MbPartBlock.FACING, f);
+            level.setBlock(p, st, 3);
+            if (level.getBlockEntity(p) instanceof MbPart part) part.setController(worldPosition);
+        }
+        parts.clear();
+        parts.addAll(found);
+        level.setBlock(worldPosition, getBlockState().setValue(ControllerBlock.FORMED, true), 3);
+        rescan = true;
+        setChanged();
+        return null;
+    }
+
+    /** The machine is broken (a part was removed, or the controller): every part goes back to a plain casing. */
+    public void unform() {
+        if (layout == null || level == null || level.isClientSide) return;
+        for (BlockPos p : parts) {
+            if (!level.isLoaded(p)) continue;
+            BlockState st = level.getBlockState(p);
+            if (st.getBlock() instanceof MbPartBlock) {
+                level.setBlock(p, st.setValue(MbPartBlock.MACHINE, 0).setValue(MbPartBlock.CELL, 0), 3);
+                if (level.getBlockEntity(p) instanceof MbPart part) part.setController(null);
+            }
+        }
+        parts.clear();
+        job = null;
+        progress = 0;
+        BlockState me = getBlockState();
+        if (me.getBlock() instanceof ControllerBlock && me.getValue(ControllerBlock.FORMED)) level.setBlock(worldPosition, me.setValue(ControllerBlock.FORMED, false), 3);
+        status = ST_NOT_FORMED;
+        setChanged();
+    }
+
+    public List<BlockPos> parts() { return parts; }
+
+    /** Formed machines are re-checked now and then (an explosion or a piston can remove a part without the block telling us) and their network ports linked. */
+    private void multiblockTick(long t) {
+        if (t % 40 != 7) return;
+        Direction f = getBlockState().getValue(FabBlock.FACING);
+        if (t % 200 == 7) {
+            var again = layout.check(level, worldPosition, f, new ArrayList<>());
+            if (again != null) { unform(); return; }
+        }
+        for (BlockPos p : parts) if (level.isLoaded(p) && level.getBlockEntity(p) instanceof NetPortBlockEntity np) np.ensureLink(node.getNode());
+    }
 
     @Override
     public Component getDisplayName() { return Component.translatable("block.mcautomation." + kind.blockId); }
@@ -140,6 +214,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
             if (status == ST_IDLE || status == ST_NO_JOB) w |= B_READY;
             if (status == ST_RUN) w |= B_RUNNING;
             if (!out.isEmpty()) w |= B_DONE;
+            if (status == ST_NOT_FORMED) w |= B_FAULT;
             if (status == ST_NO_KEY) w |= B_FAULT | B_NOKEY;
             if (status == ST_NO_TOOL) w |= B_FAULT | B_NOTOOL;
             if (status == ST_NO_POWER) w |= B_NOPOWER;
@@ -214,6 +289,10 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     public void serverTick() {
         if (level == null) return;
         long t = level.getGameTime();
+        if (layout != null) {
+            if (!isFormed()) { status = ST_NOT_FORMED; job = null; return; }
+            multiblockTick(t);
+        }
         if (job != null && (rescan || t % 20 == 0)) {
             // the job still stands only while its inputs, tool, key and room are there
             var again = pick(input(), false);
@@ -244,6 +323,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         lastFe = fe;
         if (energy < fe) { status = ST_NO_POWER; return; }
         energy -= fe;
+        if (layout != null && !coolant.isEmpty() && coolant.drain(1, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).getAmount() > 0) coolantTicks++;
         status = ST_RUN;
         progress += ov / 100.0;
         if (progress >= r.ticks()) finish(ov);
@@ -262,7 +342,10 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         if (!r.tool().isEmpty() && r.wear() > 0) {
             ItemStack tool = inv.getStackInSlot(FabInv.TOOL).copy();
             // a faster feed wears the tool faster (Taylor: life falls with the square of the speed)
-            int dmg = Math.max(1, (int) Math.round(r.wear() * ov * (double) ov / 10_000.0));
+            boolean cooled = coolantTicks * 2 >= r.ticks();
+            wearAcc += r.wear() * ov * (double) ov / 10_000.0 * (cooled ? 0.5 : 1.0);
+            int dmg = (int) wearAcc;
+            wearAcc -= dmg;
             tool.setDamageValue(tool.getDamageValue() + dmg);
             if (tool.getDamageValue() >= tool.getMaxDamage()) {
                 tool = ItemStack.EMPTY;
@@ -272,6 +355,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         }
         job = null;
         progress = 0;
+        coolantTicks = 0;
         rescan = true;
     }
 
@@ -320,13 +404,25 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
 
     // ---- automation view: input A, input B, output (tool and key are for the player)
     private final class Handler implements IItemHandler {
-        @Override public int getSlots() { return 3; }
-        private int map(int s) { return s == 2 ? FabInv.OUT : s; }
+        private final boolean in, out;
+
+        Handler(boolean in, boolean out) { this.in = in; this.out = out; }
+
+        // views: both = input A, input B, output; input only = A, B; output only = the output
+        @Override public int getSlots() { return in && out ? 3 : in ? 2 : 1; }
+        private int map(int s) { return out && (!in || s == 2) ? FabInv.OUT : s; }
+        private boolean isOut(int s) { return map(s) == FabInv.OUT; }
         @Override public ItemStack getStackInSlot(int s) { return inv.getStackInSlot(map(s)); }
-        @Override public ItemStack insertItem(int s, ItemStack st, boolean sim) { return s == 2 ? st : inv.insertItem(s, st, sim); }
-        @Override public ItemStack extractItem(int s, int n, boolean sim) { return s == 2 ? inv.extractItem(FabInv.OUT, n, sim) : ItemStack.EMPTY; }
+        @Override public ItemStack insertItem(int s, ItemStack st, boolean sim) { return isOut(s) ? st : inv.insertItem(s, st, sim); }
+        @Override public ItemStack extractItem(int s, int n, boolean sim) { return isOut(s) ? inv.extractItem(FabInv.OUT, n, sim) : ItemStack.EMPTY; }
         @Override public int getSlotLimit(int s) { return 64; }
-        @Override public boolean isItemValid(int s, ItemStack st) { return s != 2 && inv.isItemValid(s, st); }
+        @Override public boolean isItemValid(int s, ItemStack st) { return !isOut(s) && inv.isItemValid(s, st); }
+    }
+
+    /** The item view of the item port of this layout entry. */
+    public IItemHandler handlerFor(@Nullable MbLayout.Port port) {
+        if (port == null || port.io().equals("both")) return handler;
+        return port.io().equals("in") ? inputHandler : outputHandler;
     }
 
     @Override
@@ -337,6 +433,11 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         tag.putDouble("Progress", progress);
         tag.putInt("Address", address);
         tag.putBoolean("Grid", fromGrid);
+        tag.putDouble("WearAcc", wearAcc);
+        tag.put("Coolant", coolant.writeToNBT(reg, new CompoundTag()));
+        long[] ps = new long[parts.size()];
+        for (int i = 0; i < ps.length; i++) ps[i] = parts.get(i).asLong();
+        tag.putLongArray("Parts", ps);
     }
 
     @Override
@@ -347,6 +448,10 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         progress = tag.getDouble("Progress");
         address = tag.getInt("Address");
         fromGrid = tag.getBoolean("Grid");
+        wearAcc = tag.getDouble("WearAcc");
+        if (tag.contains("Coolant")) coolant.readFromNBT(reg, tag.getCompound("Coolant"));
+        parts.clear();
+        for (long l : tag.getLongArray("Parts")) parts.add(BlockPos.of(l));
         rescan = true;
     }
 }

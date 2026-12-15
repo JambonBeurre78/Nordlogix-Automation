@@ -500,7 +500,254 @@ def part_icon(name):
 
 
 # ------------------------------------------------------------------ emit
+# ------------------------------------------------------------------ multiblocks (layouts and cell models from tools/mb_machines.py)
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mb_machines as MB
+
+MB_KIND = {"vmc": "MILL", "turning": "LATHE", "laser": "LASER", "fdm": "FDM", "sls": "SLS", "brake": "BRAKE", "wire": "WIRE", "inject": "INJECT"}
+MB_LEGACY = {"vmc": "cnc_mill", "turning": "cnc_lathe", "laser": "laser_cutter", "fdm": "fdm_printer", "sls": "sls_printer", "brake": "press_brake",
+             "wire": "wire_drawer", "inject": "injection_press"}
+MB_NAME = {"vmc": ("Vertical Machining Centre", "Centre d'usinage vertical"), "turning": ("CNC Turning Centre", "Centre de tournage CN"),
+           "laser": ("Fibre Laser Cutter", "D\u00e9coupeuse laser \u00e0 fibre"), "fdm": ("Enclosed FDM Printer", "Imprimante FDM ferm\u00e9e"),
+           "sls": ("Metal SLS Printer", "Imprimante SLS m\u00e9tal"), "brake": ("CNC Press Brake", "Plieuse CN"),
+           "wire": ("Wire Drawing Line", "Ligne de tr\u00e9filage"), "inject": ("Injection Moulding Press", "Presse \u00e0 injecter")}
+PORT_TYPE = {"FE": "fe", "ITEM": "item", "FLUID": "fluid", "NET": "net"}
+PORT_RGB = {"fe": (244, 196, 36), "item": (60, 120, 220), "fluid": (50, 190, 200), "net": (236, 236, 236)}
+FACES = ("north", "south", "east", "west", "up", "down")
+INF = 10 ** 6
+
+
+def port_io(kind, role):
+    if kind != "ITEM":
+        return "both"
+    r = role.lower()
+    return "both" if r.startswith("item in /") else "in" if r.startswith("item in") else "out"
+
+
+def mb_palette():
+    cols = []
+    for m in MB.MACH:
+        for b in m.bx:
+            if not b[7] and b[6] not in cols: cols.append(b[6])
+    for c in PORT_RGB.values():
+        if c not in cols: cols.append(c)
+    assert len(cols) <= 64, len(cols)
+    im = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(im)
+    uv = {}
+    for i, c in enumerate(cols):
+        x, y = (i % 8) * 2, (i // 8) * 2
+        d.rectangle([x, y, x + 1, y + 1], fill=c + (255,))
+        uv[c] = [x, y, x + 2, y + 2]
+    os.makedirs(os.path.join(A, "textures", "block", "mfg"), exist_ok=True)
+    im.save(os.path.join(A, "textures", "block", "mfg", "mb_palette.png"))
+    Image.new("RGBA", (16, 16), (150, 190, 220, 96)).save(os.path.join(A, "textures", "block", "mfg", "mb_glass.png"))
+    return uv
+
+
+def clip_axis(lo, hi, c, n):
+    cl = -INF if c == 0 else 16 * c
+    ch = INF if c == n - 1 else 16 * c + 16
+    a, b = max(lo, cl), min(hi, ch)
+    if b <= a:
+        return None
+    return a, b, (c > 0 and lo < cl), (c < n - 1 and hi > ch)
+
+
+def cell_box(box, cu, cd, ch, W, D, H):
+    """A box (u0, d0, h0, u1, d1, h1 in px of the machine) clipped to the cell, as (from, to, omitted faces) in block-local pixels."""
+    u0, d0, h0, u1, d1, h1 = box
+    cu_ = clip_axis(u0, u1, cu, W)
+    cd_ = clip_axis(d0, d1, cd, D)
+    chh = clip_axis(h0, h1, ch, H)
+    if not (cu_ and cd_ and chh):
+        return None
+    omit = set()
+    xa, xb = 16 * (cu + 1) - cu_[1], 16 * (cu + 1) - cu_[0]
+    if cu_[2]: omit.add("east")       # continues towards smaller u = larger x
+    if cu_[3]: omit.add("west")
+    za, zb = cd_[0] - 16 * cd, cd_[1] - 16 * cd
+    if cd_[2]: omit.add("north")
+    if cd_[3]: omit.add("south")
+    ya, yb = chh[0] - 16 * ch, chh[1] - 16 * ch
+    if chh[2]: omit.add("down")
+    if chh[3]: omit.add("up")
+    for v in (xa, xb, ya, yb, za, zb):
+        assert -16 <= v <= 32, ("model coordinate out of range", box, cu, cd, ch, v)
+    return [xa, ya, za], [xb, yb, zb], omit
+
+
+def pad_box(m, face, cx, cd, ch):
+    uc, dc, hc = cx * 16 + 8, cd * 16 + 8, ch * 16 + 8
+    W, D = m.W, m.D
+    return {"front": (uc - 3, -1, hc - 3, uc + 3, 0, hc + 3), "back": (uc - 3, D, hc - 3, uc + 3, D + 1, hc + 3),
+            "left": (-1, dc - 3, hc - 3, 0, dc + 3, hc + 3), "right": (W, dc - 3, hc - 3, W + 1, dc + 3, hc + 3),
+            "top": (uc - 3, dc - 3, m.H * 16, uc + 3, dc + 3, m.H * 16 + 1)}[face]
+
+
+def mb_cell_model(m, uvs, cx, cy, cz, port=None):
+    W, D, H = m.W // 16, m.D // 16, m.H
+    els, glass = [], False
+    for (u0, d0, h0, u1, d1, h1, col, gl) in m.bx:
+        r = cell_box((u0, d0, h0, u1, d1, h1), cx, cy, cz, W, D, H)
+        if not r: continue
+        f, t, omit = r
+        if gl:
+            glass = True
+            faces = {k: {"texture": "#glass", "uv": [0, 0, 16, 16]} for k in FACES if k not in omit}
+        else:
+            faces = {k: {"texture": "#pal", "uv": uvs[col]} for k in FACES if k not in omit}
+        if faces: els.append({"from": f, "to": t, "faces": faces})
+    if port:
+        r = cell_box(pad_box(m, port[1], cx, cy, cz), cx, cy, cz, W, D, H)
+        f, t, omit = r
+        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": uvs[PORT_RGB[port[0]]]} for k in FACES}})
+    if not els:
+        # an empty cell of the box: four dark corner posts so that the block is seen
+        dk = uvs[MB.DARK]
+        for (x, z) in ((0, 0), (14, 0), (0, 14), (14, 14)):
+            els.append({"from": [x, 0, z], "to": [x + 2, 16, z + 2], "faces": {k: {"texture": "#pal", "uv": dk} for k in FACES}})
+    model = {"parent": "minecraft:block/block", "textures": {"pal": M + ":block/mfg/mb_palette", "glass": M + ":block/mfg/mb_glass", "particle": M + ":block/mfg/mb_palette"},
+             "elements": els}
+    if glass: model["render_type"] = "minecraft:translucent"
+    return model
+
+
+def casing_model(uvs, plates=()):
+    body, dark, white = uvs[MB.BLUE], uvs[MB.DARK], uvs[MB.WHITE]
+    els = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {k: {"texture": "#pal", "uv": body} for k in FACES}}]
+    for (x, z) in ((0, 0), (14, 0), (0, 14), (14, 14)):
+        els.append({"from": [x - 0.02, -0.02, z - 0.02], "to": [x + 2.02, 16.02, z + 2.02], "faces": {k: {"texture": "#pal", "uv": dark} for k in FACES}})
+    els.append({"from": [-0.02, 14, -0.02], "to": [16.02, 16.02, 16.02], "faces": {k: {"texture": "#pal", "uv": white} for k in FACES}})
+    for typ in plates:
+        u = uvs[PORT_RGB[typ]]
+        for f, t in (([5, 5, 16], [11, 11, 17]), ([5, 5, -1], [11, 11, 0]), ([16, 5, 5], [17, 11, 11]), ([-1, 5, 5], [0, 11, 11]), ([5, 16, 5], [11, 17, 11])):
+            els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": u} for k in FACES}})
+    return {"parent": "minecraft:block/block", "textures": {"pal": M + ":block/mfg/mb_palette", "particle": M + ":block/mfg/mb_palette"}, "elements": els}
+
+
+def rot_variant(model, facing):
+    v = {"model": model}
+    if ROT[facing]: v["y"] = ROT[facing]
+    return v
+
+
+D0 = D
+
+
+def gen_mb():
+    DATA = D0
+    uvs = mb_palette()
+    mdir = os.path.join(A, "models", "block", "mb")
+    layouts, cellmodels, portmodels = [], {}, {}
+    for m in MB.MACH:
+        W, DEP, H = m.W // 16, m.D // 16, m.H
+        ports = []
+        pcell = {}
+        for (kind, role, face, cx, cd, ch) in m.ports:
+            t = PORT_TYPE[kind]
+            assert (cx, cd, ch) not in pcell and (cx, cd, ch) != tuple(m.ctrl), (m.key, cx, cd, ch)
+            pcell[(cx, cd, ch)] = (t, face)
+            ports.append({"type": t, "io": port_io(kind, role), "cell": [cx, cd, ch], "face": face})
+        layouts.append({"id": m.key, "kind": MB_KIND[m.key], "size": [W, DEP, H], "controller": list(m.ctrl), "ports": ports})
+        for ch in range(H):
+            for cd in range(DEP):
+                for cx in range(W):
+                    ci = cx + W * (cd + DEP * ch)
+                    write(os.path.join(mdir, "%s_%d.json" % (m.key, ci)), mb_cell_model(m, uvs, cx, cd, ch))
+                    cellmodels[(m.key, ci)] = True
+                    if (cx, cd, ch) in pcell:
+                        t, face = pcell[(cx, cd, ch)]
+                        write(os.path.join(mdir, "%s_%d_%s.json" % (m.key, ci, t)), mb_cell_model(m, uvs, cx, cd, ch, (t, face)))
+                        portmodels[(m.key, ci, t)] = True
+    write(os.path.join(DATA, "mfg", "layouts.json"), {"machines": layouts})
+    write(os.path.join(mdir, "casing.json"), casing_model(uvs))
+    for t in PORT_TYPE.values():
+        write(os.path.join(mdir, "port_" + t + ".json"), casing_model(uvs, (t,)))
+    order = [m.key for m in MB.MACH]
+    cells = {m.key: (m.W // 16) * (m.D // 16) * m.H for m in MB.MACH}
+
+    def part_state(kind_t):
+        v = {}
+        for mi in range(0, 9):
+            for ci in range(18):
+                for f in ROT:
+                    if mi == 0 or ci >= cells[order[mi - 1]]:
+                        mdl = M + ":block/mb/" + ("casing" if kind_t == "casing" else "port_" + kind_t)
+                        if mi != 0: mdl = M + ":block/mb/casing"
+                    else:
+                        key = order[mi - 1]
+                        mdl = M + ":block/mb/%s_%d" % (key, ci)
+                        if kind_t != "casing" and (key, ci, kind_t) in portmodels: mdl = M + ":block/mb/%s_%d_%s" % (key, ci, kind_t)
+                    v["machine=%d,cell=%d,facing=%s" % (mi, ci, f)] = rot_variant(mdl, f if mi else "north")
+        return v
+
+    blocks = [("machine_casing", "casing")] + [("machine_port_" + t, t) for t in PORT_TYPE.values()]
+    for bid, t in blocks:
+        write(os.path.join(A, "blockstates", bid + ".json"), {"variants": part_state(t)})
+        write(os.path.join(A, "models", "item", bid + ".json"), {"parent": M + ":block/mb/" + ("casing" if t == "casing" else "port_" + t)})
+    ids = [b for b, _ in blocks]
+    for m in MB.MACH:
+        cid = m.key + "_controller"
+        ci = m.ctrl[0] + (m.W // 16) * (m.ctrl[1] + (m.D // 16) * m.ctrl[2])
+        v = {}
+        for f in ROT:
+            for run in ("false", "true"):
+                for formed in ("false", "true"):
+                    v["facing=%s,formed=%s,running=%s" % (f, formed, run)] = rot_variant(M + ":block/mb/%s_%d" % (m.key, ci), f)
+        write(os.path.join(A, "blockstates", cid + ".json"), {"variants": v})
+        write(os.path.join(A, "models", "item", cid + ".json"), {"parent": M + ":block/mb/%s_%d" % (m.key, ci)})
+        ids.append(cid)
+    for bid in ids:
+        write(os.path.join(DATA, "loot_table", "blocks", bid + ".json"), {
+            "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + bid}],
+                                                 "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    p = os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json")
+    t = json.load(open(p))
+    for b in ids:
+        if M + ":" + b not in t["values"]: t["values"].append(M + ":" + b)
+    write(p, t)
+
+    def shaped_r(name, pat, key, n=1):
+        write(os.path.join(DATA, "recipe", name + ".json"), {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pat,
+                                                          "key": {k: ing(v) for k, v in key.items()}, "result": {"id": M + ":" + name, "count": n}})
+    shaped_r("machine_casing", ["ISI", "SGS", "ISI"], {"I": IRON, "S": M + ":steel_sheet", "G": "#c:glass_panes"}, 4)
+    for t_, extra in (("fe", "#c:ingots/copper"), ("item", "minecraft:hopper"), ("fluid", "#c:buckets/empty"), ("net", M + ":network_adapter")):
+        write(os.path.join(DATA, "recipe", "machine_port_" + t_ + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                                         "ingredients": [{"item": M + ":machine_casing"}, ing(extra)],
+                                                                         "result": {"id": M + ":machine_port_" + t_, "count": 1}})
+    for m in MB.MACH:
+        shaped_r(m.key + "_controller", ["IHI", "IMI", "IBI"], {"I": IRON, "H": M + ":hmi_panel", "M": M + ":" + MB_LEGACY[m.key], "B": M + ":pcb_board"})
+    # lang
+    L("block.mcautomation.machine_casing", "Machine Casing", "Carcasse de machine")
+    L("block.mcautomation.machine_port_fe", "Machine Power Port (FE)", "Port d'alimentation de machine (FE)")
+    L("block.mcautomation.machine_port_item", "Machine Item Port", "Port d'objets de machine")
+    L("block.mcautomation.machine_port_fluid", "Machine Fluid Port", "Port de fluide de machine")
+    L("block.mcautomation.machine_port_net", "Machine Network Port", "Port r\u00e9seau de machine")
+    for k, (en, fr) in MB_NAME.items():
+        L("block.mcautomation.%s_controller" % k, en + " (controller)", fr + " (contr\u00f4leur)")
+        L("tip.mcautomation.%s_controller.what" % k, "Control cabinet of a %s multiblock: build the casing around it (see the layout in docs/MANUFACTURING.md), then right click" % en.lower(),
+          "Armoire de commande d'un multibloc %s : construire la carcasse autour, puis clic droit" % fr.lower())
+        L("tip.mcautomation.%s_controller.power" % k, "FE through the power port only", "FE par le port d'alimentation seulement")
+        L("tip.mcautomation.%s_controller.channels" % k, "Ports: items, coolant, network (ME, NET card words), comparator on any part", "Ports : objets, liquide de refroidissement, r\u00e9seau (ME, mots de la carte NET), comparateur sur n'importe quelle pi\u00e8ce")
+    for bid, en, fr in (("machine_casing", "Structural casing of the machining multiblocks; glass, frames and panels appear once the machine is formed", "Carcasse des multiblocs d'usinage ; vitres, ch\u00e2ssis et panneaux apparaissent une fois la machine form\u00e9e"),
+                        ("machine_port_fe", "Power port: FE goes to the controller", "Port d'alimentation : les FE vont au contr\u00f4leur"),
+                        ("machine_port_item", "Item port: input, output or both, for pipes, hoppers, robot arms and AE2 pattern providers", "Port d'objets : entr\u00e9e, sortie ou les deux, pour tuyaux, entonnoirs, bras robotis\u00e9s et fournisseurs de patrons AE2"),
+                        ("machine_port_fluid", "Fluid port: coolant or lubricant, a cooled cut wears the tool half as much (1 mB per tick)", "Port de fluide : liquide de refroidissement ou lubrifiant, une coupe refroidie use l'outil deux fois moins (1 mB par tick)"),
+                        ("machine_port_net", "Network port: an ME node linked to the controller (NET card words, AE2)", "Port r\u00e9seau : n\u0153ud ME reli\u00e9 au contr\u00f4leur (mots de la carte NET, AE2)")):
+        L("tip.mcautomation.%s.what" % bid, en, fr)
+        L("tip.mcautomation.%s.power" % bid, "Needs no power", "Aucune alimentation")
+        L("tip.mcautomation.%s.channels" % bid, "Casing block: place it where the layout says", "Bloc de carcasse : \u00e0 poser l\u00e0 o\u00f9 le plan l'indique")
+    L("message.mcautomation.mb.expected", "Machine incomplete: expected %s at %s %s %s, found %s", "Machine incompl\u00e8te : %s attendu en %s %s %s, trouv\u00e9 : %s")
+    L("message.mcautomation.mb.busy", "The block at %s %s %s already belongs to another machine", "Le bloc en %s %s %s appartient d\u00e9j\u00e0 \u00e0 une autre machine")
+    L("message.mcautomation.mb.formed", "Machine assembled", "Machine assembl\u00e9e")
+    L("message.mcautomation.mb.unloaded", "Part of the structure is in an unloaded chunk", "Une partie de la structure est dans un chunk non charg\u00e9")
+    L("gui.mcautomation.fab.status.8", "Structure incomplete", "Structure incompl\u00e8te")
+
+
 def gen():
+    gen_mb()
     tips()
     palette_png()
     machine_blocks = []

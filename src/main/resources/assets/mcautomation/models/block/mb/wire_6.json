@@ -1,0 +1,228 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "pal": "mcautomation:block/mfg/mb_palette",
+  "glass": "mcautomation:block/mfg/mb_glass",
+  "particle": "mcautomation:block/mfg/mb_palette"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    6
+   ],
+   "to": [
+    14,
+    6,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "south": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "east": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "west": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "up": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    0,
+    6
+   ],
+   "to": [
+    15,
+    5,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "south": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "east": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "west": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    },
+    "up": {
+     "texture": "#pal",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    0,
+    8
+   ],
+   "to": [
+    12,
+    4,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    8
+   ],
+   "to": [
+    13,
+    3,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#pal",
+     "uv": [
+      6,
+      2,
+      8,
+      4
+     ]
+    }
+   }
+  }
+ ]
+}

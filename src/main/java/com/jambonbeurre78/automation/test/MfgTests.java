@@ -10,6 +10,9 @@ import com.jambonbeurre78.automation.mfg.FabBlock;
 import com.jambonbeurre78.automation.mfg.FabBlockEntity;
 import com.jambonbeurre78.automation.mfg.FabInv;
 import com.jambonbeurre78.automation.mfg.MachineKind;
+import com.jambonbeurre78.automation.mfg.MbLayout;
+import com.jambonbeurre78.automation.mfg.MbPartBlock;
+import com.jambonbeurre78.automation.mfg.ControllerBlock;
 import com.jambonbeurre78.automation.mfg.MachineToolItem;
 import com.jambonbeurre78.automation.mfg.MachiningRecipe;
 import com.jambonbeurre78.automation.mfg.Mfg;
@@ -378,7 +381,194 @@ public final class MfgTests {
             if (!r.isEmpty() && BuiltInRegistries.ITEM.getKey(r.getItem()).getNamespace().equals(Automation.MODID)) made.add(r.getItem());
         }
         for (var m : Mfg.MACHINE_ITEMS.values()) h.assertTrue(made.contains(m.get()), "no recipe for " + m.getId());
+        for (var m : Mfg.CONTROLLER_ITEMS.values()) h.assertTrue(made.contains(m.get()), "no recipe for " + m.getId());
+        h.assertTrue(made.contains(Mfg.CASING_ITEM.get()), "no recipe for the casing");
+        for (var m : Mfg.PORT_ITEMS.values()) h.assertTrue(made.contains(m.get()), "no recipe for " + m.getId());
         for (var e : Mfg.ITEMS.values()) h.assertTrue(made.contains(e.get()), "no recipe for " + e.getId());
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ multiblocks
+    /** Places every part of a layout (not the controller's own cell) and the controller; nothing is formed yet. */
+    private static FabBlockEntity buildMb(ServerLevel level, String id, BlockPos ctrl, Direction f, int skipCell) {
+        MbLayout l = MbLayout.BY_ID.get(id);
+        for (int z = 0; z < l.h; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
+            if (x == l.cx && y == l.cy && z == l.cz) continue;
+            if (l.cellIndex(x, y, z) == skipCell) continue;
+            level.setBlock(l.pos(ctrl, f, x, y, z), l.expected(x, y, z).defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.setBlock(ctrl, Mfg.CONTROLLERS.get(id).get().defaultBlockState().setValue(com.jambonbeurre78.automation.mfg.FabBlock.FACING, f), Block.UPDATE_ALL);
+        return (FabBlockEntity) level.getBlockEntity(ctrl);
+    }
+
+    private static BlockPos portPos(MbLayout l, BlockPos ctrl, Direction f, String type, String io) {
+        for (var p : l.ports) if (p.type().equals(type) && (io == null || p.io().equals(io) || p.io().equals("both"))) return l.pos(ctrl, f, p.x(), p.y(), p.z());
+        throw new IllegalStateException("no port " + type + " " + io);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void multiblockTurningCentreWorksThroughItsPorts(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        Direction f = Direction.EAST;
+        MbLayout l = MbLayout.BY_ID.get("turning");
+        var be = buildMb(level, "turning", c, f, -1);
+        h.assertTrue(be.tryForm() == null && be.isFormed(), "the complete machine forms");
+        h.assertTrue(level.getCapability(Capabilities.EnergyStorage.BLOCK, c, null) == null && level.getCapability(Capabilities.ItemHandler.BLOCK, c, null) == null,
+                "a controller takes FE and items only through its ports");
+        BlockPos fe = portPos(l, c, f, "fe", null), in = portPos(l, c, f, "item", "in"), out = portPos(l, c, f, "item", "out");
+        be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_shaft")));
+        be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("turning_insert")));
+        h.runAtTickTime(2, () -> {
+            var inCap = level.getCapability(Capabilities.ItemHandler.BLOCK, in, null);
+            h.assertTrue(inCap != null && inCap.insertItem(0, new ItemStack(Items.IRON_INGOT, 1), false).isEmpty(), "iron goes in through the item in port");
+            h.assertTrue(level.getCapability(Capabilities.ItemHandler.BLOCK, out, null).insertItem(0, new ItemStack(Items.IRON_INGOT, 1), true).getCount() == 1, "the out port takes nothing");
+        });
+        for (int t = 1; t < 150; t += 5) h.runAtTickTime(t, () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, fe, null).receiveEnergy(4000, false));
+        h.runAtTickTime(40, () -> h.assertTrue(be.status == FabBlockEntity.ST_RUN, "running through the ports: " + be.status));
+        h.runAtTickTime(140, () -> {
+            var outCap = level.getCapability(Capabilities.ItemHandler.BLOCK, out, null);
+            ItemStack got = outCap.extractItem(0, 64, false);
+            h.assertTrue(got.is(item("steel_shaft")), "the shaft comes out of the out port: " + got);
+            h.assertTrue(level.getBlockState(out).getAnalogOutputSignal(level, out) == 0, "comparator on a part reads the empty output");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void multiblockOutputSeenByComparatorOnAnyPart(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        var be = buildMb(level, "turning", c, Direction.NORTH, -1);
+        h.assertTrue(be.tryForm() == null, "forms");
+        be.inv.setStackInSlot(FabInv.OUT, new ItemStack(item("steel_shaft"), 64));
+        BlockPos p = portPos(MbLayout.BY_ID.get("turning"), c, Direction.NORTH, "fe", null);
+        h.assertTrue(level.getBlockState(p).getAnalogOutputSignal(level, p) == 15, "comparator reads the output through the FE port");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void multiblockIncompleteSaysWhatIsMissing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        MbLayout l = MbLayout.BY_ID.get("laser");
+        int skip = l.cellIndex(0, 2, 1);
+        var be = buildMb(level, "laser", c, Direction.SOUTH, skip);
+        var err = be.tryForm();
+        h.assertTrue(err != null && err.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("message.mcautomation.mb.expected"), "an error names the missing part: " + err);
+        BlockPos missing = l.pos(c, Direction.SOUTH, 0, 2, 1);
+        var args = ((net.minecraft.network.chat.contents.TranslatableContents) err.getContents()).getArgs();
+        h.assertTrue(args[1].equals(missing.getX()) && args[2].equals(missing.getY()) && args[3].equals(missing.getZ()), "it says where: " + java.util.Arrays.toString(args));
+        h.assertTrue(!be.isFormed() && level.getBlockState(l.pos(c, Direction.SOUTH, 0, 0, 0)).getValue(MbPartBlock.MACHINE) == 0, "nothing was formed");
+        // wrong block in a port cell
+        level.setBlock(missing, l.expected(0, 2, 1).defaultBlockState(), Block.UPDATE_ALL);
+        BlockPos fe = portPos(l, c, Direction.SOUTH, "fe", null);
+        level.setBlock(fe, Mfg.CASING.get().defaultBlockState(), Block.UPDATE_ALL);
+        h.assertTrue(be.tryForm() != null, "a casing where the FE port belongs is refused");
+        level.setBlock(fe, Mfg.PORTS.get("fe").get().defaultBlockState(), Block.UPDATE_ALL);
+        h.assertTrue(be.tryForm() == null && be.isFormed(), "fixed: it forms");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void multiblockBreaksBackToCasings(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        MbLayout l = MbLayout.BY_ID.get("wire");
+        var be = buildMb(level, "wire", c, Direction.WEST, -1);
+        h.assertTrue(be.tryForm() == null, "forms");
+        BlockPos casing = null;
+        for (int z = 0; z < l.h && casing == null; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
+            BlockPos p = l.pos(c, Direction.WEST, x, y, z);
+            if (!(x == l.cx && y == l.cy && z == l.cz) && level.getBlockState(p).getBlock() == Mfg.CASING.get()) { casing = p; break; }
+        }
+        h.assertTrue(casing != null && level.getBlockState(casing).getValue(MbPartBlock.MACHINE) == l.machineIndex(), "parts carry the machine index");
+        level.destroyBlock(casing, false);
+        h.assertTrue(!be.isFormed(), "removing a part breaks the machine");
+        for (BlockPos p : new BlockPos[]{l.pos(c, Direction.WEST, 0, 0, 0), l.pos(c, Direction.WEST, 2, 1, 1)})
+            if (!level.getBlockState(p).isAir()) h.assertTrue(level.getBlockState(p).getValue(MbPartBlock.MACHINE) == 0, "every part is a plain casing again");
+        level.setBlock(casing, Mfg.CASING.get().defaultBlockState(), Block.UPDATE_ALL);
+        h.assertTrue(be.tryForm() == null && be.isFormed(), "rebuilt: forms again");
+        level.destroyBlock(c, false);
+        h.assertTrue(level.getBlockState(l.pos(c, Direction.WEST, 0, 0, 0)).getValue(MbPartBlock.MACHINE) == 0, "breaking the controller releases the parts");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void everyLayoutFormsInEveryDirection(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int n = 0;
+        for (String id : MbLayout.ORDER) {
+            MbLayout l = MbLayout.BY_ID.get(id);
+            h.assertTrue(l.cells() <= 18, id + ": at most 18 cells");
+            int k = 0;
+            for (Direction f : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+                BlockPos c = origin(h).offset(-5 + 6 * k++, 0, 8 + 6 * n);
+                var be = buildMb(level, id, c, f, -1);
+                h.assertTrue(be.tryForm() == null && be.parts().size() == l.cells() - 1, id + " " + f + ": forms with " + be.parts().size() + " parts");
+                java.util.Set<BlockPos> distinct = new java.util.HashSet<>(be.parts());
+                h.assertTrue(distinct.size() == be.parts().size() && !distinct.contains(c), id + " " + f + ": cells map to distinct blocks");
+                for (BlockPos p : be.parts()) {
+                    var st = level.getBlockState(p);
+                    h.assertTrue(st.getValue(MbPartBlock.MACHINE) == l.machineIndex() && st.getValue(MbPartBlock.FACING) == f, id + ": part state at " + p);
+                }
+            }
+            n++;
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void multiblockPatternProviderAndNetworkPort(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        Direction f = Direction.NORTH;
+        MbLayout l = MbLayout.BY_ID.get("turning");
+        var be = buildMb(level, "turning", c, f, -1);
+        h.assertTrue(be.tryForm() == null, "forms");
+        BlockPos in = portPos(l, c, f, "item", "in"), fe = portPos(l, c, f, "fe", null), net = portPos(l, c, f, "net", null);
+        be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_shaft")));
+        be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("turning_insert")));
+        for (int t = 1; t < 250; t += 5) h.runAtTickTime(t, () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, fe, null).receiveEnergy(4000, false));
+        h.runAtTickTime(2, () -> {
+            var m = ICraftingMachine.of(level, in, Direction.NORTH);
+            h.assertTrue(m != null, "the item port is a crafting machine for pattern providers");
+            KeyCounter kc = new KeyCounter();
+            kc.add(AEItemKey.of(Items.IRON_INGOT), 2);
+            h.assertTrue(m.pushPattern(pattern(Items.IRON_INGOT, 2), new KeyCounter[]{kc}, Direction.NORTH), "a pattern is accepted through the port");
+            h.assertTrue(ICraftingMachine.of(level, c, Direction.NORTH) == null, "not by the controller itself");
+        });
+        h.runAtTickTime(220, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).getCount() == 2, "two shafts from the pattern job: " + be.inv.getStackInSlot(FabInv.OUT));
+            var np = (com.jambonbeurre78.automation.mfg.NetPortBlockEntity) level.getBlockEntity(net);
+            h.assertTrue(np.linked() && be.grid() != null && be.grid() == np.grid(), "the network port links the controller to its grid");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void coolantHalvesToolWear(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos c = origin(h).offset(0, 0, 3);
+        Direction f = Direction.NORTH;
+        MbLayout l = MbLayout.BY_ID.get("turning");
+        var be = buildMb(level, "turning", c, f, -1);
+        h.assertTrue(be.tryForm() == null, "forms");
+        BlockPos fe = portPos(l, c, f, "fe", null), fluid = portPos(l, c, f, "fluid", null);
+        be.inv.setStackInSlot(FabInv.KEY, new ItemStack(item("key_lathe_shaft")));
+        be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(item("turning_insert")));
+        be.inv.setStackInSlot(FabInv.IN_A, new ItemStack(Items.IRON_INGOT, 2));
+        for (int t = 1; t < 200; t += 5) h.runAtTickTime(t, () -> level.getCapability(Capabilities.EnergyStorage.BLOCK, fe, null).receiveEnergy(4000, false));
+        h.runAtTickTime(2, () -> {
+            var tank = level.getCapability(Capabilities.FluidHandler.BLOCK, fluid, null);
+            h.assertTrue(tank != null && tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 1000, "coolant goes in through the fluid port");
+        });
+        h.runAtTickTime(110, () -> {
+            h.assertTrue(be.inv.getStackInSlot(FabInv.OUT).getCount() == 1, "one part done");
+            h.assertTrue(be.inv.getStackInSlot(FabInv.TOOL).getDamageValue() == 0, "a cooled cut wore half a point: " + be.inv.getStackInSlot(FabInv.TOOL).getDamageValue());
+            h.assertTrue(be.coolant.getFluidAmount() < 1000 && be.coolant.getFluidAmount() > 800, "coolant used: " + be.coolant.getFluidAmount());
+            h.succeed();
+        });
     }
 }

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IHI",
+  "IMI",
+  "IBI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "H": {
+   "item": "mcautomation:hmi_panel"
+  },
+  "M": {
+   "item": "mcautomation:wire_drawer"
+  },
+  "B": {
+   "item": "mcautomation:pcb_board"
+  }
+ },
+ "result": {
+  "id": "mcautomation:wire_controller",
+  "count": 1
+ }
+}

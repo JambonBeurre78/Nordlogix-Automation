@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:machine_casing"
+  },
+  {
+   "item": "minecraft:hopper"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:machine_port_item",
+  "count": 1
+ }
+}
