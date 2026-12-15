@@ -685,6 +685,24 @@ def port_tile(acc):
     return im
 
 
+def controller_front():
+    """Control cabinet front: steel frame, dark screen with a green status line and amber keys."""
+    base = (84, 96, 116)
+    im = _panel(base, 7)
+    px = im.load()
+    _inset(px, base, 2, 2, 13, 13)
+    for y in range(3, 10):
+        for x in range(3, 13):
+            px[x, y] = (22, 38, 30, 255)
+    for x in range(4, 12):
+        px[x, 5] = (84, 220, 110, 255)
+    for x in range(4, 9):
+        px[x, 7] = (60, 150, 80, 255)
+    for x in (4, 6, 8, 10):
+        px[x, 11] = (244, 196, 36, 255)
+    return im
+
+
 def mb_textures():
     d = os.path.join(A, "textures", "block", "mfg", "mb")
     os.makedirs(d, exist_ok=True)
@@ -693,8 +711,7 @@ def mb_textures():
         casing_top(base).save(os.path.join(d, "casing_%s_top.png" % tone))
         casing_bottom(base).save(os.path.join(d, "casing_%s_bottom.png" % tone))
     casing_corner().save(os.path.join(d, "casing_corner.png"))
-    casing_edge().save(os.path.join(d, "casing_edge.png"))
-    casing_glass().save(os.path.join(d, "casing_glass.png"))
+    controller_front().save(os.path.join(d, "controller_front.png"))
     for t, c in PORT_RGB.items():
         port_tile(c).save(os.path.join(d, "port_%s.png" % t))
 
@@ -754,6 +771,7 @@ def mb_palette():
         uv[c] = [x, y, x + 2, y + 2]
     os.makedirs(os.path.join(A, "textures", "block", "mfg"), exist_ok=True)
     im.save(os.path.join(A, "textures", "block", "mfg", "mb_palette.png"))
+    Image.new("RGBA", (16, 16), (150, 190, 220, 96)).save(os.path.join(A, "textures", "block", "mfg", "mb_glass.png"))
     return uv
 
 
@@ -792,48 +810,35 @@ def cell_box(box, cu, cd, ch, W, D, H):
 def pad_box(m, face, cx, cd, ch):
     uc, dc, hc = cx * 16 + 8, cd * 16 + 8, ch * 16 + 8
     W, D = m.W, m.D
-    return {"front": (uc - 6, -1, hc - 6, uc + 6, 0, hc + 6), "back": (uc - 6, D, hc - 6, uc + 6, D + 1, hc + 6),
-            "left": (-1, dc - 6, hc - 6, 0, dc + 6, hc + 6), "right": (W, dc - 6, hc - 6, W + 1, dc + 6, hc + 6),
-            "top": (uc - 6, dc - 6, m.H * 16, uc + 6, dc + 6, m.H * 16 + 1)}[face]
-
-
-def box_tone(box, col, gl):
-    """Shared casing texture of a machine box, or None to keep the flat palette colour (machine specific parts, HMI, trims)."""
-    if gl: return "glass"
-    if col == MB.WHITE: return "light"
-    if col == MB.BLUE: return "blue"
-    if col == MB.DARK and min(box[3] - box[0], box[4] - box[1], box[5] - box[2]) >= 3: return "edge"
-    return None
+    return {"front": (uc - 3, -1, hc - 3, uc + 3, 0, hc + 3), "back": (uc - 3, D, hc - 3, uc + 3, D + 1, hc + 3),
+            "left": (-1, dc - 3, hc - 3, 0, dc + 3, hc + 3), "right": (W, dc - 3, hc - 3, W + 1, dc + 3, hc + 3),
+            "top": (uc - 3, dc - 3, m.H * 16, uc + 3, dc + 3, m.H * 16 + 1)}[face]
 
 
 def mb_cell_model(m, uvs, cx, cy, cz, port=None):
     W, D, H = m.W // 16, m.D // 16, m.H
-    els, glass, tex = [], False, {}
+    els, glass = [], False
     for (u0, d0, h0, u1, d1, h1, col, gl) in m.bx:
         r = cell_box((u0, d0, h0, u1, d1, h1), cx, cy, cz, W, D, H)
         if not r: continue
         f, t, omit = r
-        tone = box_tone((u0, d0, h0, u1, d1, h1), col, gl)
-        if gl: glass = True
-        if tone:
-            faces = tone_faces(tone, f, t, omit, tex)
+        if gl:
+            glass = True
+            faces = {k: {"texture": "#glass", "uv": [0, 0, 16, 16]} for k in FACES if k not in omit}
         else:
             faces = {k: {"texture": "#pal", "uv": uvs[col]} for k in FACES if k not in omit}
-            if faces: tex["pal"] = M + ":block/mfg/mb_palette"
         if faces: els.append({"from": f, "to": t, "faces": faces})
     if port:
         r = cell_box(pad_box(m, port[1], cx, cy, cz), cx, cy, cz, W, D, H)
         f, t, omit = r
-        tex["pp"] = tex_ref("port_" + port[0])
-        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pp", "uv": [2, 2, 14, 14]} for k in FACES}})
+        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": uvs[PORT_RGB[port[0]]]} for k in FACES}})
     if not els:
         # an empty cell of the box: four dark corner posts so that the block is seen
-        tex["cn"] = tex_ref("casing_corner")
+        dk = uvs[MB.DARK]
         for (x, z) in ((0, 0), (14, 0), (0, 14), (14, 14)):
-            f, t = [x, 0, z], [x + 2, 16, z + 2]
-            els.append({"from": f, "to": t, "faces": tone_faces("corner", f, t, set(), tex)})
-    tex["particle"] = tex_ref("casing_light_side")
-    model = {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+            els.append({"from": [x, 0, z], "to": [x + 2, 16, z + 2], "faces": {k: {"texture": "#pal", "uv": dk} for k in FACES}})
+    model = {"parent": "minecraft:block/block", "textures": {"pal": M + ":block/mfg/mb_palette", "glass": M + ":block/mfg/mb_glass", "particle": M + ":block/mfg/mb_palette"},
+             "elements": els}
     if glass: model["render_type"] = "minecraft:translucent"
     return model
 
@@ -858,6 +863,14 @@ def casing_model(uvs, plate=None):
     els.append({"from": f, "to": t, "faces": tone_faces("light", f, t, set(), tex)})
     tex["particle"] = tex_ref("casing_blue_side")
     return {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+
+
+def controller_model():
+    """Unformed controller block: the casing with a dark HMI window on its north (front) face."""
+    m = casing_model(None)
+    m["textures"]["hm"] = M + ":block/mfg/mb/controller_front"
+    m["elements"].append({"from": [2, 2, -0.05], "to": [14, 14, 0], "faces": {"north": {"texture": "#hm", "uv": [2, 2, 14, 14]}}})
+    return m
 
 
 def rot_variant(model, facing):
@@ -897,6 +910,7 @@ def gen_mb():
                         portmodels[(m.key, ci, t)] = True
     write(os.path.join(DATA, "mfg", "layouts.json"), {"machines": layouts})
     write(os.path.join(mdir, "casing.json"), casing_model(uvs))
+    write(os.path.join(mdir, "controller_unformed.json"), controller_model())
     for t in PORT_TYPE.values():
         write(os.path.join(mdir, "port_" + t + ".json"), casing_model(uvs, t))
     order = [m.key for m in MB.MACH]
@@ -929,9 +943,10 @@ def gen_mb():
         for f in ROT:
             for run in ("false", "true"):
                 for formed in ("false", "true"):
-                    v["facing=%s,formed=%s,running=%s" % (f, formed, run)] = rot_variant(M + ":block/mb/%s_%d" % (m.key, ci), f)
+                    mdl = M + ":block/mb/%s_%d" % (m.key, ci) if formed == "true" else M + ":block/mb/controller_unformed"
+                    v["facing=%s,formed=%s,running=%s" % (f, formed, run)] = rot_variant(mdl, f)
         write(os.path.join(A, "blockstates", cid + ".json"), {"variants": v})
-        write(os.path.join(A, "models", "item", cid + ".json"), {"parent": M + ":block/mb/%s_%d" % (m.key, ci)})
+        write(os.path.join(A, "models", "item", cid + ".json"), {"parent": M + ":block/mb/controller_unformed"})
         ids.append(cid)
     for bid in ids:
         write(os.path.join(DATA, "loot_table", "blocks", bid + ".json"), {

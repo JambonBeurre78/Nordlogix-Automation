@@ -2,8 +2,8 @@
  "parent": "minecraft:block/block",
  "textures": {
   "pal": "mcautomation:block/mfg/mb_palette",
-  "pp": "mcautomation:block/mfg/mb/port_fe",
-  "particle": "mcautomation:block/mfg/mb/casing_light_side"
+  "glass": "mcautomation:block/mfg/mb_glass",
+  "particle": "mcautomation:block/mfg/mb_palette"
  },
  "elements": [
   {
@@ -634,68 +634,68 @@
   },
   {
    "from": [
-    2,
-    2,
+    5,
+    5,
     16
    ],
    "to": [
-    14,
-    14,
+    11,
+    11,
     17
    ],
    "faces": {
     "north": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     },
     "south": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     },
     "east": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     },
     "west": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     },
     "up": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     },
     "down": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
+      12,
+      0,
       14,
-      14
+      2
      ]
     }
    }

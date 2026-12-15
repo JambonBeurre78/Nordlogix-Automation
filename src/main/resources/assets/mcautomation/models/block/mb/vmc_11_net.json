@@ -1,9 +1,9 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "bs": "mcautomation:block/mfg/mb/casing_blue_side",
-  "pp": "mcautomation:block/mfg/mb/port_net",
-  "particle": "mcautomation:block/mfg/mb/casing_light_side"
+  "pal": "mcautomation:block/mfg/mb_palette",
+  "glass": "mcautomation:block/mfg/mb_glass",
+  "particle": "mcautomation:block/mfg/mb_palette"
  },
  "elements": [
   {
@@ -19,98 +19,98 @@
    ],
    "faces": {
     "south": {
-     "texture": "#bs",
+     "texture": "#pal",
      "uv": [
-      0.0,
-      0.0,
-      16.0,
-      16.0
+      4,
+      0,
+      6,
+      2
      ]
     },
     "east": {
-     "texture": "#bs",
+     "texture": "#pal",
      "uv": [
-      2.0,
-      0.0,
-      16.0,
-      16.0
+      4,
+      0,
+      6,
+      2
      ]
     },
     "west": {
-     "texture": "#bs",
+     "texture": "#pal",
      "uv": [
-      0.0,
-      0.0,
-      14.0,
-      16.0
+      4,
+      0,
+      6,
+      2
      ]
     }
    }
   },
   {
    "from": [
-    2,
-    2,
+    5,
+    5,
     16
    ],
    "to": [
-    14,
-    14,
+    11,
+    11,
     17
    ],
    "faces": {
     "north": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     },
     "south": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     },
     "east": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     },
     "west": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     },
     "up": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     },
     "down": {
-     "texture": "#pp",
+     "texture": "#pal",
      "uv": [
-      2,
-      2,
       14,
-      14
+      2,
+      16,
+      4
      ]
     }
    }

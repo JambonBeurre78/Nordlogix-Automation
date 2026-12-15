@@ -1,19 +1,19 @@
 {
  "variants": {
   "facing=north,formed=false,running=false": {
-   "model": "mcautomation:block/mb/laser_2"
+   "model": "mcautomation:block/mb/controller_unformed"
   },
   "facing=north,formed=true,running=false": {
    "model": "mcautomation:block/mb/laser_2"
   },
   "facing=north,formed=false,running=true": {
-   "model": "mcautomation:block/mb/laser_2"
+   "model": "mcautomation:block/mb/controller_unformed"
   },
   "facing=north,formed=true,running=true": {
    "model": "mcautomation:block/mb/laser_2"
   },
   "facing=east,formed=false,running=false": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 90
   },
   "facing=east,formed=true,running=false": {
@@ -21,7 +21,7 @@
    "y": 90
   },
   "facing=east,formed=false,running=true": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 90
   },
   "facing=east,formed=true,running=true": {
@@ -29,7 +29,7 @@
    "y": 90
   },
   "facing=south,formed=false,running=false": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 180
   },
   "facing=south,formed=true,running=false": {
@@ -37,7 +37,7 @@
    "y": 180
   },
   "facing=south,formed=false,running=true": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 180
   },
   "facing=south,formed=true,running=true": {
@@ -45,7 +45,7 @@
    "y": 180
   },
   "facing=west,formed=false,running=false": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 270
   },
   "facing=west,formed=true,running=false": {
@@ -53,7 +53,7 @@
    "y": 270
   },
   "facing=west,formed=false,running=true": {
-   "model": "mcautomation:block/mb/laser_2",
+   "model": "mcautomation:block/mb/controller_unformed",
    "y": 270
   },
   "facing=west,formed=true,running=true": {
