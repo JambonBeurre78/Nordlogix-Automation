@@ -171,6 +171,22 @@ class RobotPartsTest {
     }
 
     @Test
+    void pushAndPopAreBalancedInEveryPoseOfEveryModel() {
+        for (RobotModel m : RobotModel.values()) {
+            int k = 0;
+            List<float[]> ps = new ArrayList<>(poses(m));
+            ps.add(RobotParts.itemPose());
+            for (float[] q : ps) {
+                MatSink s = new MatSink();
+                RobotParts.build(s, m, q, RobotParts.JAW_OPEN);
+                assertEquals(1, s.st.size(), m.label + " pose " + k + ": pose stack not empty after build");
+                k++;
+            }
+            assertEquals(5, k, m.label + " poses");
+        }
+    }
+
+    @Test
     void noBoxFloatsInAnyPoseOfAnyModel() {
         for (RobotModel m : RobotModel.values()) {
             int k = 0;
