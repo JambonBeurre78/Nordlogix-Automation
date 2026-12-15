@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "C",
+  "I"
+ ],
+ "key": {
+  "C": {
+   "tag": "c:ingots/copper"
+  },
+  "I": {
+   "tag": "c:ingots/iron"
+  }
+ },
+ "result": {
+  "id": "mcautomation:print_nozzle",
+  "count": 1
+ }
+}

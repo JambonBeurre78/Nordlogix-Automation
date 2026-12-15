@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "lathe",
+ "program": "gear",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "c:ingots/iron"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "mcautomation:gear_set",
+  "count": 1
+ },
+ "ticks": 100,
+ "fe": 45,
+ "tool": "mcautomation:turning_insert",
+ "wear": 2,
+ "value": 600
+}

@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "III",
+  "SDC",
+  "IPI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "S": {
+   "item": "mcautomation:steel_shaft"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  }
+ },
+ "result": {
+  "id": "mcautomation:cnc_mill",
+  "count": 1
+ }
+}

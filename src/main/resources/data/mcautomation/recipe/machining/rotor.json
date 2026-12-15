@@ -1,0 +1,28 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "lathe",
+ "program": "rotor",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:steel_shaft"
+   },
+   "count": 1
+  },
+  {
+   "ingredient": {
+    "tag": "c:ingots/copper"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:rotor",
+  "count": 1
+ },
+ "ticks": 120,
+ "fe": 50,
+ "tool": "mcautomation:turning_insert",
+ "wear": 2,
+ "value": 1800
+}

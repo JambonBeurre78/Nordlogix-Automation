@@ -1,0 +1,41 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_lathe_shaft",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_lathe_gear",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_mill_housing",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_laser_sheet",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "mcautomation:key_fdm_print",
+     "weight": 1
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.35
+    }
+   ]
+  }
+ ]
+}

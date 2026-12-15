@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "laser",
+ "program": "lamination",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:steel_sheet"
+   },
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "mcautomation:lamination_stack",
+  "count": 1
+ },
+ "ticks": 60,
+ "fe": 90,
+ "tool": "mcautomation:laser_lens",
+ "wear": 1,
+ "value": 3000
+}

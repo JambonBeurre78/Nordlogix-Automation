@@ -1,0 +1,9 @@
+{
+ "replace": false,
+ "entries": [
+  "mcautomation:workshop_keys_toolsmith",
+  "mcautomation:workshop_keys_weaponsmith",
+  "mcautomation:workshop_keys_armorer",
+  "mcautomation:workshop_keys_mason"
+ ]
+}

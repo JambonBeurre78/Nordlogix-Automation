@@ -467,6 +467,7 @@ public class SectionBlockEntity extends GridBlockEntity {
                 memDrives.clear();
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.drive.DriveBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.robot.RobotBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
+                for (var d : grid.getMachines(com.jambonbeurre78.automation.mfg.FabBlockEntity.class)) if (!d.isRemoved()) memDrives.add(d);
                 memSensors.clear();
                 for (var d : grid.getMachines(com.jambonbeurre78.automation.sensor.SensorNode.class)) if (!d.isRemoved()) memSensors.add(d);
                 for (SectionBlockEntity h : grid.getMachines(SectionBlockEntity.class)) if (h.isHead() && !h.isRemoved()) memHeads.add(h);

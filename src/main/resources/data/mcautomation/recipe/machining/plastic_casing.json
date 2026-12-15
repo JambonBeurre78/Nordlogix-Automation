@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "fdm",
+ "program": "casing",
+ "inputs": [
+  {
+   "ingredient": {
+    "tag": "mcautomation:plastic_feed"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "mcautomation:plastic_casing",
+  "count": 1
+ },
+ "ticks": 300,
+ "fe": 25,
+ "tool": "mcautomation:print_nozzle",
+ "wear": 1,
+ "value": 215
+}

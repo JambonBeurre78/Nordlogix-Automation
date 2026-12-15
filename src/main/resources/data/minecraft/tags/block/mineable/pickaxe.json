@@ -21,6 +21,10 @@
   "mcautomation:temperature_sensor",
   "mcautomation:angle_sensor",
   "mcautomation:rotary_encoder",
-  "mcautomation:linear_encoder"
+  "mcautomation:linear_encoder",
+  "mcautomation:cnc_lathe",
+  "mcautomation:cnc_mill",
+  "mcautomation:laser_cutter",
+  "mcautomation:fdm_printer"
  ]
 }

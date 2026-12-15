@@ -1,0 +1,22 @@
+{
+ "type": "mcautomation:machining",
+ "machine": "laser",
+ "program": "blank",
+ "inputs": [
+  {
+   "ingredient": {
+    "item": "mcautomation:steel_sheet"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "mcautomation:steel_blank",
+  "count": 3
+ },
+ "ticks": 90,
+ "fe": 90,
+ "tool": "mcautomation:laser_lens",
+ "wear": 1,
+ "value": 3000
+}

@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "III",
+  "LRC",
+  "IQI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "L": {
+   "item": "mcautomation:laser_lens"
+  },
+  "R": {
+   "tag": "c:storage_blocks/redstone"
+  },
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  }
+ },
+ "result": {
+  "id": "mcautomation:laser_cutter",
+  "count": 1
+ }
+}

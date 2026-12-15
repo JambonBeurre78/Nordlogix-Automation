@@ -1,0 +1,404 @@
+# Manufacturing: part-making machines, USB program keys, tools and parts (models, textures, blockstates, loot, tags, recipes, machining
+# recipes, village loot, lang en + fr). Idempotent; run from anywhere with /usr/bin/python3. ASCII only (accents as \u escapes).
+import os, json
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RES = os.path.join(ROOT, "src", "main", "resources")
+A = os.path.join(RES, "assets", "mcautomation")
+D = os.path.join(RES, "data", "mcautomation")
+M = "mcautomation"
+ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(obj, f, indent=1)
+
+
+def ing(s):
+    """'#tag' -> tag ingredient, else item."""
+    return {"tag": s[1:]} if s.startswith("#") else {"item": s}
+
+
+# ------------------------------------------------------------------ palette (4 x 4 swatches of 4 px, flat colours, sober white / blue-grey / yellow)
+PAL = [(232, 236, 240), (84, 104, 130), (48, 54, 62), (122, 128, 136), (244, 196, 36), (84, 220, 110), (210, 60, 50), (240, 130, 40),
+       (196, 120, 70), (150, 190, 220), (190, 196, 204), (24, 24, 28), (30, 120, 70), (186, 190, 195), (40, 70, 50), (84, 232, 110)]
+WHITE, BLUE, DARK, STEEL, YEL, GREEN, RED, ORANGE, COPPER, GLASS, LSTEEL, BLACK, PCB, LGREY, LEDOFF, LEDON = range(16)
+
+
+def palette_png():
+    im = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(im)
+    for i, c in enumerate(PAL):
+        x, y = (i % 4) * 4, (i // 4) * 4
+        d.rectangle([x, y, x + 3, y + 3], fill=c + (255,))
+    os.makedirs(os.path.join(A, "textures", "block", "mfg"), exist_ok=True)
+    im.save(os.path.join(A, "textures", "block", "mfg", "palette.png"))
+
+
+def front_png(kind, on):
+    """Front panel 16x16: display on top, keypad, a status LED (green when running); a glyph of the process in the display."""
+    im = Image.new("RGBA", (16, 16), PAL[LGREY] + (255,))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 15], outline=PAL[STEEL] + (255,))
+    d.rectangle([2, 2, 13, 7], fill=(24, 44, 34, 255), outline=PAL[DARK] + (255,))
+    g = (110, 240, 150, 255)
+    GL = {"lathe": [(3, 5, 12, 5), (3, 3, 3, 7)], "mill": [(4, 3, 4, 6), (8, 3, 8, 6), (4, 6, 8, 6)], "laser": [(3, 3, 12, 3), (7, 3, 7, 6)],
+          "fdm": [(3, 6, 12, 6), (4, 3, 11, 3), (4, 3, 4, 6)], "sls": [(3, 6, 12, 6), (5, 4, 10, 4), (7, 3, 8, 3)],
+          "brake": [(3, 3, 8, 3), (8, 3, 11, 6)], "wire": [(3, 4, 12, 4), (3, 6, 12, 6)], "inject": [(3, 5, 9, 5), (9, 3, 9, 7), (10, 5, 12, 5)],
+          "press": [(3, 3, 12, 3), (3, 6, 12, 6), (7, 3, 7, 6)], "reflow": [(3, 6, 5, 6), (5, 4, 7, 4), (7, 3, 9, 3), (9, 4, 12, 6)]}
+    for x0, y0, x1, y1 in GL.get(kind, []):
+        d.rectangle([x0, y0, x1, y1], fill=g)
+    for kx in (3, 7, 11):
+        d.rectangle([kx, 10, kx + 2, 11], fill=PAL[DARK] + (255,))
+    d.rectangle([12, 13, 13, 14], fill=(PAL[LEDON] if on else PAL[LEDOFF]) + (255,))
+    os.makedirs(os.path.join(A, "textures", "block", "mfg"), exist_ok=True)
+    im.save(os.path.join(A, "textures", "block", "mfg", "front_%s%s.png" % (kind, "_on" if on else "")))
+
+
+# ------------------------------------------------------------------ machine shapes: boxes (from, to, colour) in 16 units, model faces north (front = -z)
+def sw(i):
+    x, y = (i % 4) * 4, (i // 4) * 4
+    return [x + 1, y + 1, x + 3, y + 3]
+
+
+SHAPES = {
+    "lathe": [([0, 0, 0], [16, 4, 16], DARK), ([1, 4, 2], [15, 6, 14], STEEL), ([0, 4, 2], [5, 14, 14], BLUE), ([5, 6, 6], [7, 12, 10], BLACK),
+              ([7, 8, 7], [13, 10, 9], LSTEEL), ([12, 4, 5], [16, 12, 11], STEEL), ([8, 6, 10], [11, 9, 14], YEL), ([0, 14, 2], [5, 16, 14], WHITE),
+              ([6, 10, 1], [15, 14, 2], GLASS)],
+    "mill": [([0, 0, 0], [16, 4, 16], DARK), ([3, 4, 10], [13, 16, 16], BLUE), ([3, 10, 3], [13, 16, 10], WHITE), ([2, 4, 2], [14, 6, 10], STEEL),
+             ([5, 6, 4], [11, 9, 8], DARK), ([6, 9, 5], [10, 10, 7], LSTEEL), ([7, 6, 5.5], [9, 10, 6.5], YEL), ([7.5, 10, 5.5], [8.5, 14, 6.5], STEEL),
+             ([13, 6, 6], [16, 12, 12], YEL), ([0, 6, 6], [3, 12, 12], STEEL)],
+    "laser": [([0, 0, 0], [16, 3, 16], DARK), ([1, 3, 1], [15, 5, 15], STEEL), ([3, 5, 3], [13, 5.5, 13], LSTEEL), ([0, 5, 1], [2, 10, 15], BLUE),
+              ([14, 5, 1], [16, 10, 15], BLUE), ([0, 10, 6], [16, 14, 10], WHITE), ([6, 7, 7], [10, 10, 9], DARK), ([7.5, 5.5, 7.5], [8.5, 7, 8.5], RED),
+              ([4, 14, 4], [12, 16, 12], YEL)],
+    "fdm": [([0, 0, 0], [16, 3, 16], DARK), ([0, 3, 0], [2, 16, 2], DARK), ([14, 3, 0], [16, 16, 2], DARK), ([0, 3, 14], [2, 16, 16], DARK),
+            ([14, 3, 14], [16, 16, 16], DARK), ([0, 14, 0], [16, 16, 16], DARK), ([3, 3, 3], [13, 5, 13], STEEL), ([3, 5, 3], [13, 5.5, 13], BLACK),
+            ([5, 5.5, 5], [11, 9, 11], ORANGE), ([1, 9, 7], [15, 10, 9], STEEL), ([6, 8, 6], [10, 11, 10], YEL), ([2, 3, 0.5], [14, 14, 1], GLASS)],
+}
+
+
+def faces(f, t, col, front):
+    uv = sw(col)
+    fc = {k: {"texture": "#pal", "uv": uv} for k in ("north", "south", "east", "west", "up", "down")}
+    if front:
+        fc["north"] = {"texture": "#front", "uv": [0, 0, 16, 4]}
+    return fc
+
+
+def machine_model(kind, on):
+    els = []
+    for i, (f, t, col) in enumerate(SHAPES[kind]):
+        c = col
+        els.append({"from": f, "to": t, "faces": faces(f, t, c, i == 0)})
+    return {"parent": "minecraft:block/block",
+            "textures": {"pal": M + ":block/mfg/palette", "front": M + ":block/mfg/front_%s%s" % (kind, "_on" if on else ""), "particle": M + ":block/mfg/palette"},
+            "elements": els}
+
+
+# ------------------------------------------------------------------ the catalogue
+# machine: block id, recipe kind, shaped recipe
+MACHINES = {
+    "lathe": ("cnc_lathe", ["III", "PDC", "III"], {"I": "#c:ingots/iron", "P": "minecraft:piston", "D": M + ":drive", "C": "minecraft:comparator"}),
+    "mill": ("cnc_mill", ["III", "SDC", "IPI"], {"I": "#c:ingots/iron", "S": M + ":steel_shaft", "D": M + ":drive", "C": "minecraft:comparator", "P": "minecraft:piston"}),
+    "laser": ("laser_cutter", ["III", "LRC", "IQI"], {"I": "#c:ingots/iron", "L": M + ":laser_lens", "R": "#c:storage_blocks/redstone", "C": "minecraft:comparator", "Q": "#c:gems/quartz"}),
+    "fdm": ("fdm_printer", ["ISI", "NDC", "III"], {"I": "#c:ingots/iron", "S": M + ":steel_shaft", "N": M + ":print_nozzle", "D": M + ":drive", "C": "minecraft:comparator"}),
+}
+# key: id -> (machine, [programs], reference item for the transcription recipe, colour)
+KEYS = {
+    "key_lathe_shaft": ("lathe", ["shaft", "rotor"], "#c:ingots/iron", (84, 140, 230)),
+    "key_lathe_gear": ("lathe", ["gear"], "#c:ingots/copper", (84, 140, 230)),
+    "key_mill_housing": ("mill", ["housing", "heatsink"], "minecraft:iron_pickaxe", (244, 196, 36)),
+    "key_laser_sheet": ("laser", ["lamination", "blank"], "#c:dusts/glowstone", (210, 60, 50)),
+    "key_fdm_print": ("fdm", ["casing", "printed_gear"], "minecraft:slime_ball", (240, 130, 40)),
+}
+# tool id -> (durability, shaped pattern, key, count)
+TOOLS = {
+    "turning_insert": (128, ["II", "Q "], {"I": "#c:ingots/iron", "Q": "#c:gems/quartz"}, 2),
+    "end_mill": (96, [" D ", " I ", " I "], {"D": "#c:gems/diamond", "I": "#c:ingots/iron"}, 1),
+    "laser_lens": (160, ["GQG"], {"G": "#c:glass_panes", "Q": "#c:gems/quartz"}, 1),
+    "print_nozzle": (256, ["C", "I"], {"C": "#c:ingots/copper", "I": "#c:ingots/iron"}, 1),
+}
+PARTS = ["steel_shaft", "rotor", "gear_set", "motor_housing", "heat_sink", "lamination_stack", "steel_blank", "steel_sheet", "filament", "plastic_casing", "printed_gear"]
+# machining recipes: name -> (machine, program, [(ingredient, count)], result, count, ticks, fe, tool, wear, value)
+IRON, COPPER_, FEED = "#c:ingots/iron", "#c:ingots/copper", "#mcautomation:plastic_feed"
+MACHINING = {
+    "steel_shaft": ("lathe", "shaft", [(IRON, 1)], "steel_shaft", 1, 80, 40, "turning_insert", 1, 2400),
+    "rotor": ("lathe", "rotor", [(M + ":steel_shaft", 1), (COPPER_, 1)], "rotor", 1, 120, 50, "turning_insert", 2, 1800),
+    "gear_set": ("lathe", "gear", [(IRON, 2)], "gear_set", 1, 100, 45, "turning_insert", 2, 600),
+    "motor_housing": ("mill", "housing", [(IRON, 2)], "motor_housing", 1, 160, 70, "end_mill", 2, 8000),
+    "heat_sink": ("mill", "heatsink", [(COPPER_, 1)], "heat_sink", 1, 100, 60, "end_mill", 1, 10000),
+    "lamination_stack": ("laser", "lamination", [(M + ":steel_sheet", 1)], "lamination_stack", 1, 60, 90, "laser_lens", 1, 3000),
+    "steel_blank": ("laser", "blank", [(M + ":steel_sheet", 2)], "steel_blank", 3, 90, 90, "laser_lens", 1, 3000),
+    "plastic_casing": ("fdm", "casing", [(FEED, 2)], "plastic_casing", 1, 300, 25, "print_nozzle", 1, 215),
+    "printed_gear": ("fdm", "printed_gear", [(FEED, 1)], "printed_gear", 1, 200, 25, "print_nozzle", 1, 215),
+}
+# plain crafting recipes: name -> (pattern or None for shapeless, key/ingredients, count)
+CRAFT = {
+    "steel_sheet": (["II"], {"I": IRON}, 1),
+    "filament": (None, ["minecraft:slime_ball", "minecraft:charcoal"], 2),
+    "key_blank": (["IQI", "CRC"], {"I": IRON, "Q": "#c:gems/quartz", "C": COPPER_, "R": "#c:dusts/redstone"}, 2),
+}
+
+LANG = {}
+
+
+def L(key, en, fr):
+    LANG[key] = (en, fr)
+
+
+L("block.mcautomation.cnc_lathe", "CNC Lathe", "Tour à commande numérique")
+L("block.mcautomation.cnc_mill", "CNC Milling Machine", "Fraiseuse à commande numérique")
+L("block.mcautomation.laser_cutter", "Laser Cutter", "Découpeuse laser")
+L("block.mcautomation.fdm_printer", "Filament 3D Printer", "Imprimante 3D à filament")
+L("item.mcautomation.key_blank", "Blank USB Key", "Clé USB vierge")
+L("item.mcautomation.turning_insert", "Turning Insert", "Plaquette de tournage")
+L("item.mcautomation.end_mill", "End Mill", "Fraise 2 tailles")
+L("item.mcautomation.laser_lens", "Laser Focus Lens", "Lentille de focalisation laser")
+L("item.mcautomation.print_nozzle", "Print Nozzle", "Buse d'impression")
+L("item.mcautomation.steel_shaft", "Steel Shaft", "Arbre en acier")
+L("item.mcautomation.rotor", "Motor Rotor", "Rotor de moteur")
+L("item.mcautomation.gear_set", "Gear Set", "Jeu d'engrenages")
+L("item.mcautomation.motor_housing", "Motor Housing", "Carter de moteur")
+L("item.mcautomation.heat_sink", "Heat Sink", "Dissipateur thermique")
+L("item.mcautomation.lamination_stack", "Lamination Stack", "Paquet de tôles magnétiques")
+L("item.mcautomation.steel_blank", "Steel Blank", "Flan d'acier")
+L("item.mcautomation.steel_sheet", "Steel Sheet", "Tôle d'acier")
+L("item.mcautomation.filament", "Plastic Filament", "Filament plastique")
+L("item.mcautomation.plastic_casing", "Plastic Casing", "Boîtier plastique")
+L("item.mcautomation.printed_gear", "Printed Gear", "Engrenage imprimé")
+L("item.mcautomation.key_lathe_shaft", "USB Key: Turning Shafts", "Clé USB : tournage d'arbres")
+L("item.mcautomation.key_lathe_gear", "USB Key: Gear Hobbing", "Clé USB : taillage d'engrenages")
+L("item.mcautomation.key_mill_housing", "USB Key: Milling Housings", "Clé USB : fraisage de carters")
+L("item.mcautomation.key_laser_sheet", "USB Key: Sheet Cutting", "Clé USB : découpe de tôle")
+L("item.mcautomation.key_fdm_print", "USB Key: FDM Printing", "Clé USB : impression FDM")
+L("tooltip.mcautomation.key.machine", "Program for: %s", "Programme pour : %s")
+L("program.mcautomation.shaft", "Turn a shaft", "Tourner un arbre")
+L("program.mcautomation.shaft.params", "Vc 180 m/min, 2400 rpm, feed 0.20 mm/rev, ap 1.5 mm, T01 roughing insert",
+  "Vc 180 m/min, 2400 tr/min, avance 0,20 mm/tr, ap 1,5 mm, T01 plaquette d'ébauche".replace("é", "é"))
+L("program.mcautomation.rotor", "Turn a rotor", "Tourner un rotor")
+L("program.mcautomation.rotor.params", "Vc 120 m/min, 1800 rpm, feed 0.10 mm/rev, ap 0.5 mm, T02 finishing pass", "Vc 120 m/min, 1800 tr/min, avance 0,10 mm/tr, ap 0,5 mm, T02 finition")
+L("program.mcautomation.gear", "Hob a gear set", "Tailler des engrenages")
+L("program.mcautomation.gear.params", "Hobbing, 600 rpm, module 1.5, 20 degree pressure angle", "Taillage par fraise-mère, 600 tr/min, module 1,5, angle de pression 20 degrés")
+L("program.mcautomation.housing", "Mill a housing", "Fraiser un carter")
+L("program.mcautomation.housing.params", "Vc 160 m/min, 8000 rpm, fz 0.08 mm/tooth, 4 flutes, climb milling", "Vc 160 m/min, 8000 tr/min, fz 0,08 mm/dent, 4 dents, fraisage en avalant")
+L("program.mcautomation.heatsink", "Mill a heat sink", "Fraiser un dissipateur")
+L("program.mcautomation.heatsink.params", "10000 rpm, fz 0.05 mm/tooth, slotting 1 mm fins", "10000 tr/min, fz 0,05 mm/dent, rainurage d'ailettes de 1 mm")
+L("program.mcautomation.lamination", "Cut laminations", "Découper des tôles magnétiques")
+L("program.mcautomation.lamination.params", "3 kW fibre laser, 0.5 mm sheet, nitrogen assist, 12 m/min", "Laser fibre 3 kW, tôle 0,5 mm, assistance azote, 12 m/min")
+L("program.mcautomation.blank", "Cut blanks", "Découper des flans")
+L("program.mcautomation.blank.params", "3 kW, 2 mm sheet, oxygen assist, 2.5 m/min", "3 kW, tôle 2 mm, assistance oxygène, 2,5 m/min")
+L("program.mcautomation.casing", "Print a casing", "Imprimer un boîtier")
+L("program.mcautomation.casing.params", "PLA, nozzle 215 C, bed 60 C, layer 0.2 mm, infill 20 %", "PLA, buse 215 C, plateau 60 C, couche 0,2 mm, remplissage 20 %")
+L("program.mcautomation.printed_gear", "Print a gear", "Imprimer un engrenage")
+L("program.mcautomation.printed_gear.params", "PLA, nozzle 215 C, layer 0.1 mm, infill 100 %", "PLA, buse 215 C, couche 0,1 mm, remplissage 100 %")
+L("gui.mcautomation.fab.key", "USB", "USB")
+L("gui.mcautomation.fab.plc", "PLC controlled", "Commandé par automate")
+for i, (en, fr) in enumerate([("Idle", "Au repos"), ("Running", "En cycle"), ("No program key", "Pas de clé de programme"), ("No tool / worn", "Pas d'outil"),
+                              ("Output full", "Sortie pleine"), ("No power", "Pas d'énergie"), ("Hold", "En pause"), ("No program for this job", "Pas de recette")]):
+    L("gui.mcautomation.fab.status.%d" % i, en, fr)
+L("message.mcautomation.fab.address", "NET device number: %s (0 = auto)", "Numéro d'appareil NET : %s (0 = auto)")
+
+
+WHAT = {
+    "turning_insert": ("Wearing tool of the CNC lathe: put it in the tool slot (lasts 128 parts)", "Outil d'usure du tour : \u00e0 mettre dans l'emplacement d'outil (128 pi\u00e8ces)"),
+    "end_mill": ("Wearing tool of the CNC mill (lasts 96 parts)", "Outil d'usure de la fraiseuse (96 pi\u00e8ces)"),
+    "laser_lens": ("Wearing focus lens of the laser cutter (lasts 160 cuts)", "Lentille d'usure de la d\u00e9coupeuse laser (160 d\u00e9coupes)"),
+    "print_nozzle": ("Wearing nozzle of the filament 3D printer (lasts 256 prints)", "Buse d'usure de l'imprimante 3D (256 impressions)"),
+    "key_blank": ("Blank USB key: craft it with a book and a reference item to record a program, or with a recorded key to copy it", "Cl\u00e9 USB vierge : avec un livre et un objet de r\u00e9f\u00e9rence pour enregistrer un programme, ou avec une cl\u00e9 pour la copier"),
+    "steel_shaft": ("Turned shaft: motors, rails and the mill", "Arbre tourn\u00e9 : moteurs, rails, fraiseuse"),
+    "rotor": ("Turned rotor for motors", "Rotor tourn\u00e9 pour moteurs"),
+    "gear_set": ("Hobbed gear set for gearboxes and servos", "Jeu d'engrenages taill\u00e9s pour r\u00e9ducteurs et servos"),
+    "motor_housing": ("Milled motor housing", "Carter de moteur fraise"),
+    "heat_sink": ("Milled copper heat sink for drivers", "Dissipateur en cuivre fraise pour variateurs"),
+    "lamination_stack": ("Laser cut electrical steel laminations for stators", "T\u00f4les magn\u00e9tiques d\u00e9coup\u00e9es au laser pour stators"),
+    "steel_blank": ("Laser cut blank, the base of machine frames", "Flan d\u00e9coup\u00e9 au laser, base des ch\u00e2ssis de machines"),
+    "steel_sheet": ("Rolled steel sheet: laser cutter and press brake feed", "T\u00f4le d'acier laminee : mati\u00e8re de la d\u00e9coupeuse et de la plieuse"),
+    "filament": ("Plastic feedstock of the 3D printer (Mekanism HDPE works too)", "Mati\u00e8re plastique de l'imprimante 3D (le HDPE de Mekanism convient aussi)"),
+    "plastic_casing": ("Printed plastic casing for drivers and keys", "Bo\u00eetier plastique imprim\u00e9 pour variateurs et cl\u00e9s"),
+    "printed_gear": ("Printed plastic gear for light gearboxes", "Engrenage plastique imprim\u00e9 pour petits r\u00e9ducteurs"),
+}
+
+
+def tips():
+    for i, (en, fr) in WHAT.items():
+        L("tip.mcautomation.%s.what" % i, en, fr)
+        L("tip.mcautomation.%s.power" % i, "Needs no power", "Aucune alimentation")
+        L("tip.mcautomation.%s.channels" % i, "Used in machines and recipes", "Sert dans les machines et les recettes")
+    for k in KEYS:
+        L("tip.mcautomation.%s.what" % k, "USB key with part programs: put it in the key slot of its machine. Copy it with a blank key", "Cl\u00e9 USB de programmes de pi\u00e8ces : dans l'emplacement cl\u00e9 de la machine. Copiable avec une cl\u00e9 vierge")
+        L("tip.mcautomation.%s.power" % k, "Needs no power", "Aucune alimentation")
+        L("tip.mcautomation.%s.channels" % k, "Programs are listed below", "Programmes list\u00e9s ci-dessous")
+    for kind, v in MACHINES.items():
+        bid = v[0]
+        L("tip.mcautomation.%s.what" % bid, "Part-making machine: input item(s) + tool + USB key + FE make a part. Right click opens it", "Machine de fabrication de pi\u00e8ces : mati\u00e8res + outil + cl\u00e9 USB + FE donnent une pi\u00e8ce. Clic droit pour l'ouvrir")
+        L("tip.mcautomation.%s.power" % bid, "Draws FE while working (buffer 32 000 FE, any side)", "Consomme des FE en cycle (tampon 32 000 FE, toutes faces)")
+        L("tip.mcautomation.%s.channels" % bid, "NET card device (control, feed %, status, value, progress); AE2 pattern provider target; item handler; comparator = output", "Appareil de carte NET (commande, avance %, \u00e9tat, valeur, progr\u00e8s) ; cible de fournisseur de patrons AE2 ; inventaire ; comparateur = sortie")
+
+
+# ------------------------------------------------------------------ item icons (16x16 pixel art)
+def icon(path, fn):
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    fn(ImageDraw.Draw(im))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path)
+
+
+def key_icon(c):
+    def f(d):
+        d.rectangle([1, 5, 4, 10], fill=(190, 196, 204, 255), outline=(100, 106, 116, 255))
+        d.point([(2, 7), (2, 8)], fill=(60, 60, 60, 255))
+        d.rectangle([5, 4, 14, 11], fill=c + (255,), outline=tuple(int(v * .55) for v in c) + (255,))
+        d.rectangle([7, 6, 12, 9], fill=(235, 238, 242, 255))
+    return f
+
+
+def blank_key(d):
+    key_icon((90, 96, 106))(d)
+
+
+def tool_icon(kind):
+    def f(d):
+        s, k = (190, 196, 204, 255), (70, 76, 86, 255)
+        if kind == "turning_insert":
+            d.polygon([(3, 8), (8, 3), (13, 8), (8, 13)], fill=s, outline=k); d.rectangle([7, 7, 8, 8], fill=k)
+        elif kind == "end_mill":
+            d.rectangle([7, 1, 9, 8], fill=(244, 196, 36, 255), outline=k)
+            d.rectangle([6, 8, 10, 15], fill=s, outline=k)
+            d.line([(6, 10), (10, 12)], fill=k); d.line([(6, 12), (10, 14)], fill=k)
+        elif kind == "laser_lens":
+            d.ellipse([3, 3, 12, 12], fill=(150, 190, 220, 255), outline=k); d.ellipse([6, 6, 8, 8], fill=(230, 240, 250, 255))
+        else:
+            d.polygon([(5, 2), (10, 2), (10, 8), (8, 14), (7, 14), (5, 8)], fill=(196, 120, 70, 255), outline=k)
+    return f
+
+
+def part_icon(name):
+    def f(d):
+        s, k, y = (190, 196, 204, 255), (70, 76, 86, 255), (244, 196, 36, 255)
+        o = (240, 130, 40, 255)
+        if name == "steel_shaft":
+            d.rectangle([1, 7, 14, 8], fill=s, outline=k); d.rectangle([4, 6, 6, 9], fill=s, outline=k); d.rectangle([10, 6, 12, 9], fill=s, outline=k)
+        elif name == "rotor":
+            d.rectangle([2, 7, 13, 8], fill=k); d.rectangle([4, 3, 11, 12], fill=(196, 120, 70, 255), outline=k)
+            for x in (5, 7, 9): d.line([(x, 4), (x, 11)], fill=(150, 90, 50, 255))
+        elif name == "gear_set":
+            d.ellipse([1, 4, 9, 12], fill=s, outline=k); d.ellipse([8, 2, 14, 8], fill=s, outline=k); d.point([(5, 8), (11, 5)], fill=k)
+        elif name == "motor_housing":
+            d.rectangle([2, 3, 13, 12], fill=(84, 104, 130, 255), outline=k); d.ellipse([5, 5, 10, 10], fill=(30, 36, 44, 255))
+            d.line([(3, 4), (3, 11)], fill=(120, 140, 170, 255)); d.line([(12, 4), (12, 11)], fill=(60, 76, 100, 255))
+        elif name == "heat_sink":
+            d.rectangle([2, 11, 13, 13], fill=(196, 120, 70, 255), outline=k)
+            for x in range(3, 13, 2): d.rectangle([x, 3, x, 11], fill=(196, 120, 70, 255))
+        elif name == "lamination_stack":
+            for i in range(4): d.rectangle([3, 3 + i * 2, 12, 4 + i * 2], fill=s if i % 2 else (160, 166, 176, 255), outline=k)
+        elif name == "steel_blank":
+            d.ellipse([2, 2, 13, 13], fill=s, outline=k); d.ellipse([6, 6, 9, 9], fill=(0, 0, 0, 0), outline=k)
+        elif name == "steel_sheet":
+            d.polygon([(2, 5), (13, 3), (14, 11), (3, 13)], fill=s, outline=k)
+        elif name == "filament":
+            d.ellipse([2, 2, 13, 13], fill=o, outline=k); d.ellipse([6, 6, 9, 9], fill=(60, 60, 66, 255))
+        elif name == "plastic_casing":
+            d.rectangle([2, 4, 13, 12], fill=o, outline=k); d.rectangle([4, 6, 11, 10], fill=(60, 60, 66, 255))
+        elif name == "printed_gear":
+            d.ellipse([2, 2, 13, 13], fill=o, outline=k); d.ellipse([6, 6, 9, 9], fill=(0, 0, 0, 0), outline=k)
+    return f
+
+
+# ------------------------------------------------------------------ emit
+def gen():
+    tips()
+    palette_png()
+    machine_blocks = []
+    for kind, (bid, pat, key) in MACHINES.items():
+        front_png(kind, False)
+        front_png(kind, True)
+        write(os.path.join(A, "models", "block", "mfg", kind + ".json"), machine_model(kind, False))
+        write(os.path.join(A, "models", "block", "mfg", kind + "_on.json"), machine_model(kind, True))
+        v = {}
+        for f, r in ROT.items():
+            for on in ("false", "true"):
+                m = {"model": "%s:block/mfg/%s%s" % (M, kind, "_on" if on == "true" else "")}
+                if r: m["y"] = r
+                v["facing=%s,running=%s" % (f, on)] = m
+        write(os.path.join(A, "blockstates", bid + ".json"), {"variants": v})
+        write(os.path.join(A, "models", "item", bid + ".json"), {"parent": "%s:block/mfg/%s" % (M, kind)})
+        write(os.path.join(D, "loot_table", "blocks", bid + ".json"), {
+            "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": M + ":" + bid}],
+                                                 "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        machine_blocks.append(M + ":" + bid)
+        write(os.path.join(D, "recipe", bid + ".json"), {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pat,
+                                                         "key": {k: ing(i) for k, i in key.items()}, "result": {"id": M + ":" + bid, "count": 1}})
+    # pickaxe tag: add to the existing list
+    p = os.path.join(RES, "data", "minecraft", "tags", "block", "mineable", "pickaxe.json")
+    t = json.load(open(p))
+    for b in machine_blocks:
+        if b not in t["values"]: t["values"].append(b)
+    write(p, t)
+
+    def item_model(i, tex):
+        write(os.path.join(A, "models", "item", i + ".json"), {"parent": "minecraft:item/generated", "textures": {"layer0": M + ":item/" + tex}})
+
+    for i, (mk, progs, ref, col) in KEYS.items():
+        icon(os.path.join(A, "textures", "item", i + ".png"), key_icon(col))
+        item_model(i, i)
+        write(os.path.join(D, "recipe", i + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                       "ingredients": [{"item": M + ":key_blank"}, {"item": "minecraft:book"}, ing(ref)], "result": {"id": M + ":" + i, "count": 1}})
+        write(os.path.join(D, "recipe", "key_copy", i + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                            "ingredients": [{"item": M + ":" + i}, {"item": M + ":key_blank"}], "result": {"id": M + ":" + i, "count": 2}})
+    icon(os.path.join(A, "textures", "item", "key_blank.png"), blank_key)
+    item_model("key_blank", "key_blank")
+    for i, (dur, pat, key, n) in TOOLS.items():
+        icon(os.path.join(A, "textures", "item", i + ".png"), tool_icon(i))
+        item_model(i, i)
+        write(os.path.join(D, "recipe", i + ".json"), {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pat,
+                                                       "key": {k: ing(v) for k, v in key.items()}, "result": {"id": M + ":" + i, "count": n}})
+    for i in PARTS:
+        icon(os.path.join(A, "textures", "item", i + ".png"), part_icon(i))
+        item_model(i, i)
+    for i, (pat, key, n) in CRAFT.items():
+        if pat is None:
+            r = {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [ing(x) for x in key], "result": {"id": M + ":" + i, "count": n}}
+        else:
+            r = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pat, "key": {k: ing(v) for k, v in key.items()}, "result": {"id": M + ":" + i, "count": n}}
+        write(os.path.join(D, "recipe", i + ".json"), r)
+    for n, (mk, prog, ins, res, cnt, ticks, fe, tool, wear, val) in MACHINING.items():
+        inputs = []
+        for i, c in ins:
+            e = ing(i)
+            e = {"ingredient": e, "count": c}
+            inputs.append(e)
+        write(os.path.join(D, "recipe", "machining", n + ".json"), {
+            "type": M + ":machining", "machine": mk, "program": prog, "inputs": inputs, "result": {"id": M + ":" + res, "count": cnt},
+            "ticks": ticks, "fe": fe, "tool": (M + ":" + tool) if tool else "", "wear": wear, "value": val})
+    # plastic feed tag: our filament, and Mekanism's HDPE when it is there (optional entries)
+    write(os.path.join(D, "tags", "item", "plastic_feed.json"), {"values": [M + ":filament", {"id": "mekanism:hdpe_pellet", "required": False},
+                                                                            {"id": "mekanism:hdpe_sheet", "required": False}]})
+    # village loot: one key or two found in the workshops
+    entries = [{"type": "minecraft:item", "name": M + ":" + k, "weight": 1} for k in KEYS]
+    write(os.path.join(D, "loot_table", "chests", "workshop_keys.json"), {
+        "type": "minecraft:chest", "pools": [{"rolls": 1, "entries": entries, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.35}]}]})
+    mods = []
+    for chest in ("toolsmith", "weaponsmith", "armorer", "mason"):
+        name = "workshop_keys_" + chest
+        write(os.path.join(D, "loot_modifiers", name + ".json"), {
+            "type": "neoforge:add_table",
+            "conditions": [{"condition": "neoforge:loot_table_id", "loot_table_id": "minecraft:chests/village/village_" + chest}],
+            "table": M + ":chests/workshop_keys"})
+        mods.append(M + ":" + name)
+    write(os.path.join(RES, "data", "neoforge", "loot_modifiers", "global_loot_modifiers.json"), {"replace": False, "entries": mods})
+    # lang
+    for fn, idx in (("en_us.json", 0), ("fr_fr.json", 1)):
+        p = os.path.join(A, "lang", fn)
+        d = json.load(open(p))
+        for k, v in LANG.items(): d[k] = v[idx]
+        with open(p, "w") as f:
+            json.dump(d, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+    print("manufacturing assets ok")
+
+
+if __name__ == "__main__":
+    gen()

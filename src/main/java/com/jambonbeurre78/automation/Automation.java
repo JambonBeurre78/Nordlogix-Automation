@@ -179,9 +179,11 @@ public final class Automation {
                 for (var sensor : SENSOR_ITEMS.values()) out.accept(sensor.get());
                 out.accept(MAGNET.get());
                 out.accept(DEMO_POWER_ITEM.get());
+                com.jambonbeurre78.automation.mfg.Mfg.addToTab(out);
             }).build());
 
     public Automation(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        com.jambonbeurre78.automation.mfg.Mfg.init(modBus);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, Config.SPEC);
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent e) -> {
             if (e.getConfig().getSpec() == Config.SPEC) Config.apply();
@@ -228,6 +230,7 @@ public final class Automation {
         }, SECTION.get());
         event.registerBlockEntity(energy, DRIVE_BE.get(), (be, side) -> be.energyIn);
         event.registerBlockEntity(energy, ROBOT_BE.get(), (be, side) -> be.energyIn);
+        com.jambonbeurre78.automation.mfg.Mfg.registerCapabilities(event);
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) com.jambonbeurre78.automation.compat.cc.PlcCompat.register(event);
     }
 
