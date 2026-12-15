@@ -1,9 +1,13 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
+  "bs": "mcautomation:block/mfg/mb/casing_blue_side",
+  "bt": "mcautomation:block/mfg/mb/casing_blue_top",
+  "ls": "mcautomation:block/mfg/mb/casing_light_side",
+  "lt": "mcautomation:block/mfg/mb/casing_light_top",
+  "lb": "mcautomation:block/mfg/mb/casing_light_bottom",
   "pal": "mcautomation:block/mfg/mb_palette",
-  "glass": "mcautomation:block/mfg/mb_glass",
-  "particle": "mcautomation:block/mfg/mb_palette"
+  "particle": "mcautomation:block/mfg/mb/casing_light_side"
  },
  "elements": [
   {
@@ -19,39 +23,39 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#bs",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      0.0,
+      12.0,
+      16.0,
+      16.0
      ]
     },
     "east": {
-     "texture": "#pal",
+     "texture": "#bs",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      0.0,
+      12.0,
+      14.0,
+      16.0
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#bs",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      2.0,
+      12.0,
+      16.0,
+      16.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#bt",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      0.0,
+      2.0,
+      16.0,
+      16.0
      ]
     }
    }
@@ -69,48 +73,48 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#ls",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      12.0,
+      16.0,
+      13.0
      ]
     },
     "east": {
-     "texture": "#pal",
+     "texture": "#ls",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      12.0,
+      14.0,
+      13.0
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#ls",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      2.0,
+      12.0,
+      16.0,
+      13.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#lt",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      2.0,
+      16.0,
+      16.0
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#lb",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      2.0,
+      16.0,
+      16.0
      ]
     }
    }

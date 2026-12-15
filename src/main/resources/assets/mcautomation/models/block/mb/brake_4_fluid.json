@@ -1,9 +1,13 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
+  "ed": "mcautomation:block/mfg/mb/casing_edge",
   "pal": "mcautomation:block/mfg/mb_palette",
-  "glass": "mcautomation:block/mfg/mb_glass",
-  "particle": "mcautomation:block/mfg/mb_palette"
+  "ls": "mcautomation:block/mfg/mb/casing_light_side",
+  "lt": "mcautomation:block/mfg/mb/casing_light_top",
+  "lb": "mcautomation:block/mfg/mb/casing_light_bottom",
+  "pp": "mcautomation:block/mfg/mb/port_fluid",
+  "particle": "mcautomation:block/mfg/mb/casing_light_side"
  },
  "elements": [
   {
@@ -19,30 +23,30 @@
    ],
    "faces": {
     "south": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      0.0,
+      13.0,
+      16.0,
+      16.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      0.0,
+      0.0,
+      16.0,
+      16.0
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      0.0,
+      0.0,
+      16.0,
+      16.0
      ]
     }
    }
@@ -151,39 +155,39 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#ls",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      2.0,
+      16.0,
+      13.0
      ]
     },
     "south": {
-     "texture": "#pal",
+     "texture": "#ls",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      2.0,
+      16.0,
+      13.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#lt",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      8.0,
+      16.0,
+      16.0
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#lb",
      "uv": [
-      2,
-      0,
-      4,
-      2
+      0.0,
+      8.0,
+      16.0,
+      16.0
      ]
     }
    }
@@ -201,48 +205,48 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      2.0,
+      0.0,
+      8.0,
+      2.0
      ]
     },
     "south": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      8.0,
+      0.0,
+      14.0,
+      2.0
      ]
     },
     "east": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      2.0,
+      0.0,
+      6.0,
+      2.0
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      10.0,
+      0.0,
+      14.0,
+      2.0
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      8.0,
+      10.0,
+      14.0,
+      14.0
      ]
     }
    }
@@ -299,68 +303,68 @@
   },
   {
    "from": [
-    5,
-    5,
+    2,
+    2,
     16
    ],
    "to": [
-    11,
-    11,
+    14,
+    14,
     17
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     },
     "south": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     },
     "east": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#pp",
      "uv": [
-      12,
+      2,
       2,
       14,
-      4
+      14
      ]
     }
    }
