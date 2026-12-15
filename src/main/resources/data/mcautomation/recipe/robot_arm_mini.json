@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "C": {
+   "tag": "c:ingots/copper"
+  },
+  "D": {
+   "item": "mcautomation:drive"
+  }
+ },
+ "pattern": [
+  "IPI",
+  "CDC",
+  "I I"
+ ],
+ "result": {
+  "id": "mcautomation:robot_arm_mini",
+  "count": 1
+ }
+}

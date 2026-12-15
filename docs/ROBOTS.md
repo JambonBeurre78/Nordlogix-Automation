@@ -174,3 +174,20 @@ and Jade.
 | Move time | the configured ticks | 1.5 x the configured ticks (slower) |
 
 Same points P1-P8, programs, HOME, NET card slot and control words. Recipe RA-12: 4 iron blocks, 2 copper blocks, a piston, a drive and an RA-6 (`IPI / CRC / IDI`).
+
+## The range (0.34): looks and models
+Six models in three families, all with the same taught points P1-P8, programs, HOME, NET card slots and control words (the id of the RA-6 and RA-12 blocks is unchanged, saves keep working):
+
+| Model | Block | Family | Reach (around / down / up) | FE per move | Speed |
+|---|---|---|---|---|---|
+| RA-3 | `robot_arm_mini` | industrial: white, blue-grey joints, yellow marks | 2 / 1 / 2 | x1 | quick (0.8 x ticks) |
+| RA-6 | `robot_arm` | industrial | 3 / 1 / 3 | x1 | configured |
+| RA-12 | `robot_arm_large` | industrial | 6 / 2 / 5 | x3 | 1.5 x ticks |
+| CX-3 | `cobot_arm_small` | cobot: white, round blue rings, no rear motor | 2 / 1 / 2 | x1 | 1.3 x ticks |
+| CX-6 | `cobot_arm` | cobot | 3 / 1 / 3 | x1 | 1.3 x ticks |
+| GA-8 | `robot_arm_general` | generic: blue-grey body, white joints, yellow marks | 4 / 1 / 4 | x2 | 1.2 x ticks |
+
+The look comes from one geometry table (`RobotParts`: boxes per joint frame, colours from a 16 x 16 swatch texture per family) shared by the renderer,
+the unit tests (`RobotPartsTest`: in every pose of every model, no box floats, every motor / gland / clamp sinks into its support, no cable hangs)
+and the asset generator (`tools/gen_robots.py`, previews: `tools/preview/robot_range.py`). The RA-12 is no longer a plain x2: its arm is slimmer
+(0.7 x the width) and it stands on a full block plinth. The rest pose is the arm upright with the tool pointing forward.

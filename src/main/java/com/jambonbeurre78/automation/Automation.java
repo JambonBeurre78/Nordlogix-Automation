@@ -86,10 +86,26 @@ public final class Automation {
             () -> new com.jambonbeurre78.automation.robot.RobotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(4f, 7f)
                     .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), com.jambonbeurre78.automation.robot.RobotModel.RA_12));
     public static final DeferredItem<BlockItem> ROBOT_ARM_LARGE_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM_LARGE);
+    // the rest of the range (0.34): compact RA-3, collaborative CX-3 / CX-6, general purpose GA-8 (see RobotModel); ids of the first two sizes are unchanged
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> ROBOT_ARM_MINI = robot("robot_arm_mini", com.jambonbeurre78.automation.robot.RobotModel.RA_3, 3f);
+    public static final DeferredItem<BlockItem> ROBOT_ARM_MINI_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM_MINI);
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> COBOT_ARM_SMALL = robot("cobot_arm_small", com.jambonbeurre78.automation.robot.RobotModel.CX_3, 3f);
+    public static final DeferredItem<BlockItem> COBOT_ARM_SMALL_ITEM = ITEMS.registerSimpleBlockItem(COBOT_ARM_SMALL);
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> COBOT_ARM = robot("cobot_arm", com.jambonbeurre78.automation.robot.RobotModel.CX_6, 3.5f);
+    public static final DeferredItem<BlockItem> COBOT_ARM_ITEM = ITEMS.registerSimpleBlockItem(COBOT_ARM);
+    public static final DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> ROBOT_ARM_GENERAL = robot("robot_arm_general", com.jambonbeurre78.automation.robot.RobotModel.GA_8, 4f);
+    public static final DeferredItem<BlockItem> ROBOT_ARM_GENERAL_ITEM = ITEMS.registerSimpleBlockItem(ROBOT_ARM_GENERAL);
+
+    private static DeferredBlock<com.jambonbeurre78.automation.robot.RobotBlock> robot(String id, com.jambonbeurre78.automation.robot.RobotModel model, float strength) {
+        return BLOCKS.register(id, () -> new com.jambonbeurre78.automation.robot.RobotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(strength, 6f)
+                .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion(), model));
+    }
+
     public static final DeferredItem<com.jambonbeurre78.automation.robot.TeachPendantItem> TEACH_PENDANT = ITEMS.register("teach_pendant",
             () -> new com.jambonbeurre78.automation.robot.TeachPendantItem(new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.jambonbeurre78.automation.robot.RobotBlockEntity>> ROBOT_BE =
-            BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get(), ROBOT_ARM_LARGE.get()).build(null));
+            BLOCK_ENTITIES.register("robot_arm", () -> BlockEntityType.Builder.of(com.jambonbeurre78.automation.robot.RobotBlockEntity::new, ROBOT_ARM.get(), ROBOT_ARM_LARGE.get(),
+                    ROBOT_ARM_MINI.get(), COBOT_ARM_SMALL.get(), COBOT_ARM.get(), ROBOT_ARM_GENERAL.get()).build(null));
 
     // sensors and encoders (0.32), ideas by Ratrix1234: one block per kind, one block entity type
     public static final java.util.Map<com.jambonbeurre78.automation.sensor.SensorKind, DeferredBlock<com.jambonbeurre78.automation.sensor.SensorBlock>> SENSORS =
@@ -175,6 +191,10 @@ public final class Automation {
                 out.accept(BRAKE_RESISTOR_ITEM.get());
                 out.accept(ROBOT_ARM_ITEM.get());
                 out.accept(ROBOT_ARM_LARGE_ITEM.get());
+                out.accept(ROBOT_ARM_MINI_ITEM.get());
+                out.accept(COBOT_ARM_SMALL_ITEM.get());
+                out.accept(COBOT_ARM_ITEM.get());
+                out.accept(ROBOT_ARM_GENERAL_ITEM.get());
                 out.accept(TEACH_PENDANT.get());
                 for (var sensor : SENSOR_ITEMS.values()) out.accept(sensor.get());
                 out.accept(MAGNET.get());

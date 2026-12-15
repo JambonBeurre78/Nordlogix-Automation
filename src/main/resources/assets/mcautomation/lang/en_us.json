@@ -1496,5 +1496,21 @@
   "demo.mcautomation.servo.sign6.l2": "rising EXECUTE",
   "demo.mcautomation.servo.sign6.l3": "starts a move",
   "demo.mcautomation.servo.try": "Try: change the window to 10 degrees or the speed limit to 40 rpm on the Servos page, add a button that moves by +45 with MC_MOVERELATIVE, or run it at 50 %% with OVERRIDE := 50 on MC_MOVEABSOLUTE.",
-  "nx.mcautomation.sensor.none": "none"
+  "nx.mcautomation.sensor.none": "none",
+  "block.mcautomation.robot_arm_mini": "Nordlogix RA-3 Compact Robot Arm",
+  "tip.mcautomation.robot_arm_mini.what": "Compact industrial arm, white with yellow marks: quick and cheap. Reaches 2 (1 down to 2 up) around the base, with the same taught points P1-P8, programs, HOME and PLC control as the other Nordlogix robots. Right click: run / stop, sneak: next program. Config: NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_mini.power": "Buffer of 20 000 FE (any energy cable); 40 FE per move at 100 % speed (server config robotMoveFe). No energy, no move.",
+  "tip.mcautomation.robot_arm_mini.channels": "Bus device 1-8 on a NET network card (shared with the drives and the other robots): control and override words out, status, step and items held in.",
+  "block.mcautomation.cobot_arm_small": "Nordlogix CX-3 Collaborative Arm",
+  "tip.mcautomation.cobot_arm_small.what": "Small collaborative arm, white with blue rings: slimmer and 1.3 times slower than an industrial one. Reaches 2 (1 down to 2 up) around the base, with the same taught points P1-P8, programs, HOME and PLC control as the other Nordlogix robots. Right click: run / stop, sneak: next program. Config: NX Studio, Robots.",
+  "tip.mcautomation.cobot_arm_small.power": "Buffer of 20 000 FE (any energy cable); 40 FE per move at 100 % speed (server config robotMoveFe). No energy, no move.",
+  "tip.mcautomation.cobot_arm_small.channels": "Bus device 1-8 on a NET network card (shared with the drives and the other robots): control and override words out, status, step and items held in.",
+  "block.mcautomation.cobot_arm": "Nordlogix CX-6 Collaborative Arm",
+  "tip.mcautomation.cobot_arm.what": "Collaborative arm, white with blue rings: slimmer and 1.3 times slower than an industrial one. Reaches 3 (1 down to 3 up) around the base, with the same taught points P1-P8, programs, HOME and PLC control as the other Nordlogix robots. Right click: run / stop, sneak: next program. Config: NX Studio, Robots.",
+  "tip.mcautomation.cobot_arm.power": "Buffer of 20 000 FE (any energy cable); 40 FE per move at 100 % speed (server config robotMoveFe). No energy, no move.",
+  "tip.mcautomation.cobot_arm.channels": "Bus device 1-8 on a NET network card (shared with the drives and the other robots): control and override words out, status, step and items held in.",
+  "block.mcautomation.robot_arm_general": "Nordlogix GA-8 General-Purpose Robot Arm",
+  "tip.mcautomation.robot_arm_general.what": "General purpose arm, blue-grey with white joints: between the RA-6 and the RA-12. Reaches 4 (1 down to 4 up) around the base, with the same taught points P1-P8, programs, HOME and PLC control as the other Nordlogix robots. Right click: run / stop, sneak: next program. Config: NX Studio, Robots.",
+  "tip.mcautomation.robot_arm_general.power": "Buffer of 20 000 FE (any energy cable); 2 x 40 FE per move at 100 % speed (server config robotMoveFe). No energy, no move.",
+  "tip.mcautomation.robot_arm_general.channels": "Bus device 1-8 on a NET network card (shared with the drives and the other robots): control and override words out, status, step and items held in."
 }
