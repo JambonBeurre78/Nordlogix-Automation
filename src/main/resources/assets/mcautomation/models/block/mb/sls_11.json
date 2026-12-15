@@ -2,8 +2,7 @@
  "parent": "minecraft:block/block",
  "textures": {
   "pal": "mcautomation:block/mfg/mb_palette",
-  "glass": "mcautomation:block/mfg/mb_glass",
-  "particle": "mcautomation:block/mfg/mb_palette"
+  "particle": "mcautomation:block/mfg/mb/casing_light_side"
  },
  "elements": [
   {

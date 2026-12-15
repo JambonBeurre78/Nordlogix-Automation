@@ -525,6 +525,218 @@ def port_io(kind, role):
     return "both" if r.startswith("item in /") else "in" if r.startswith("item in") else "out"
 
 
+# ------------------------------------------------------------------ shared casing / port textures (AE2-like layered metal panels, 16x16)
+# One set for the 8 machining multiblocks: casing side / top / bottom in two tones (light, blue-grey), corner post, edge trim, glass frame, and the
+# port family (same frame for all four, only the accent colour differs; no glyphs).
+TONES = {"light": (206, 212, 220), "blue": (96, 116, 144)}
+ACCENT = (132, 206, 236)
+STEEL_D = (58, 64, 74)
+
+
+def _sh(c, f):
+    return tuple(max(0, min(255, int(round(v * f)))) for v in c)
+
+
+def _noise(x, y, s):
+    return (((x * 73856093) ^ (y * 19349663) ^ (s * 83492791)) >> 3) % 5 - 2
+
+
+def _panel(base, seed=0, grain=1.0):
+    """16x16 metal panel: dark outline, 1 px bevel (light top / left, shade bottom / right), fine grain."""
+    im = Image.new("RGBA", (16, 16))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = _sh(base, 1 + _noise(x, y, seed) * 0.012 * grain) + (255,)
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)):
+            px[x, y] = _sh(base, 0.58) + (255,)
+    for i in range(1, 15):
+        px[i, 1] = _sh(base, 1.16) + (255,)
+        px[1, i] = _sh(base, 1.12) + (255,)
+        px[i, 14] = _sh(base, 0.84) + (255,)
+        px[14, i] = _sh(base, 0.88) + (255,)
+    px[1, 1] = _sh(base, 1.22) + (255,)
+    return im
+
+
+def _rivet(px, x, y, base):
+    px[x, y] = _sh(base, 0.62) + (255,)
+    px[x + 1, y] = _sh(base, 1.2) + (255,) if x + 1 < 15 else px[x + 1, y]
+    px[x, y + 1] = _sh(base, 0.8) + (255,) if y + 1 < 15 else px[x, y + 1]
+
+
+def _inset(px, base, x0, y0, x1, y1):
+    """Recessed rectangle: dark top / left lip, light bottom / right lip."""
+    for x in range(x0, x1 + 1):
+        px[x, y0] = _sh(base, 0.66) + (255,)
+        px[x, y1] = _sh(base, 1.1) + (255,)
+    for y in range(y0, y1 + 1):
+        px[x0, y] = _sh(base, 0.66) + (255,)
+        px[x1, y] = _sh(base, 1.1) + (255,)
+    px[x1, y0] = _sh(base, 0.9) + (255,)
+    px[x0, y1] = _sh(base, 0.9) + (255,)
+    for y in range(y0 + 1, y1):
+        for x in range(x0 + 1, x1):
+            px[x, y] = _sh(px[x, y][:3], 0.94) + (255,)
+
+
+def casing_side(base):
+    im = _panel(base, 1)
+    px = im.load()
+    _inset(px, base, 3, 3, 12, 12)
+    for x in range(1, 15):                      # horizontal panel seam across the whole tile
+        if x < 3 or x > 12:
+            px[x, 8] = _sh(base, 0.72) + (255,)
+            px[x, 9] = _sh(base, 1.1) + (255,)
+    for x in range(4, 12):
+        px[x, 8] = _sh(base, 0.8) + (255,)
+        px[x, 9] = _sh(base, 1.04) + (255,)
+    for (x, y) in ((2, 2), (13, 2), (2, 12), (13, 12)):
+        px[x, y] = _sh(base, 0.64) + (255,)
+    for x in (6, 7, 8):                         # small light accent
+        px[x, 11] = ACCENT + (255,)
+    return im
+
+
+def casing_top(base):
+    im = _panel(base, 2)
+    px = im.load()
+    for i in range(2, 14):                      # cross seams: four plates
+        px[i, 7] = _sh(base, 0.72) + (255,)
+        px[i, 8] = _sh(base, 1.1) + (255,)
+        px[7, i] = _sh(base, 0.72) + (255,)
+        px[8, i] = _sh(base, 1.1) + (255,)
+    for (x, y) in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        _rivet(px, x, y, base)
+    return im
+
+
+def casing_bottom(base):
+    im = _panel(_sh(base, 0.72), 3, 1.6)
+    px = im.load()
+    for i in range(2, 14):
+        px[i, 7] = _sh(base, 0.5) + (255,)
+        px[i, 8] = _sh(base, 0.78) + (255,)
+    return im
+
+
+def casing_corner():
+    base = STEEL_D
+    im = _panel(base, 4)
+    px = im.load()
+    for y in range(2, 14):                      # vertical groove, rivets
+        px[7, y] = _sh(base, 0.55) + (255,)
+        px[8, y] = _sh(base, 1.3) + (255,)
+    for (x, y) in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        _rivet(px, x, y, base)
+    return im
+
+
+def casing_edge():
+    base = (70, 78, 90)
+    im = _panel(base, 5)
+    px = im.load()
+    for y in (4, 8, 12):                        # horizontal ribs
+        for x in range(2, 14):
+            px[x, y] = _sh(base, 0.6) + (255,)
+            px[x, y + 1] = _sh(base, 1.18) + (255,)
+    for x in (13,):
+        px[x, 2] = ACCENT + (255,)
+    return im
+
+
+def casing_glass():
+    im = Image.new("RGBA", (16, 16), (150, 190, 220, 88))
+    px = im.load()
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)):
+            px[x, y] = (46, 54, 66, 238)
+    for i in range(1, 15):
+        px[i, 1] = (214, 232, 242, 150)
+        px[1, i] = (214, 232, 242, 150)
+        px[i, 14] = (70, 84, 100, 150)
+        px[14, i] = (70, 84, 100, 150)
+    for k in range(4, 9):                       # diagonal glint
+        px[k, 12 - k + 3] = (240, 248, 255, 150)
+    return im
+
+
+def port_tile(acc):
+    """Same frame for every port, only the accent differs: steel frame, recessed dark panel, accent ring around a dark opening."""
+    base = (84, 96, 116)
+    im = _panel(base, 6)
+    px = im.load()
+    _inset(px, base, 2, 2, 13, 13)
+    for y in range(3, 13):
+        for x in range(3, 13):
+            px[x, y] = (26, 30, 36, 255)
+    for i in range(5, 11):
+        for (x, y) in ((i, 5), (i, 10), (5, i), (10, i)):
+            px[x, y] = acc + (255,)
+    px[5, 5] = _sh(acc, 1.25 if max(acc) < 205 else 1.0) + (255,)
+    for y in (6, 7, 8, 9):
+        for x in (6, 7, 8, 9):
+            px[x, y] = _sh(acc, 0.22) + (255,)
+    for (x, y) in ((7, 7), (8, 7), (7, 8), (8, 8)):
+        px[x, y] = _sh(acc, 0.5) + (255,)
+    for x in (6, 7, 8, 9):
+        px[x, 12] = _sh(acc, 0.8) + (255,)
+    return im
+
+
+def mb_textures():
+    d = os.path.join(A, "textures", "block", "mfg", "mb")
+    os.makedirs(d, exist_ok=True)
+    for tone, base in TONES.items():
+        casing_side(base).save(os.path.join(d, "casing_%s_side.png" % tone))
+        casing_top(base).save(os.path.join(d, "casing_%s_top.png" % tone))
+        casing_bottom(base).save(os.path.join(d, "casing_%s_bottom.png" % tone))
+    casing_corner().save(os.path.join(d, "casing_corner.png"))
+    casing_edge().save(os.path.join(d, "casing_edge.png"))
+    casing_glass().save(os.path.join(d, "casing_glass.png"))
+    for t, c in PORT_RGB.items():
+        port_tile(c).save(os.path.join(d, "port_%s.png" % t))
+
+
+def tex_ref(name):
+    return M + ":block/mfg/mb/" + name
+
+
+def face_uv(face, f, t):
+    """UV (px of a 16x16 tile) of a face of an element from f to t (block-local px): the tile follows the world, so it continues across blocks."""
+    if face in ("north", "south"): a0, a1, b0, b1 = f[0], t[0], f[1], t[1]
+    elif face in ("east", "west"): a0, a1, b0, b1 = f[2], t[2], f[1], t[1]
+    else: a0, a1, b0, b1 = f[0], t[0], f[2], t[2]
+    def span(lo, hi):
+        k = ((lo + 0.1) // 16) * 16
+        return max(0.0, lo - k), min(16.0, hi - k)
+    ua, ub = span(a0, a1)
+    vb, vt = span(b0, b1)
+    if face == "north": return [16 - ub, 16 - vt, 16 - ua, 16 - vb]
+    if face == "south": return [ua, 16 - vt, ub, 16 - vb]
+    if face == "east": return [16 - ub, 16 - vt, 16 - ua, 16 - vb]
+    if face == "west": return [ua, 16 - vt, ub, 16 - vb]
+    return [ua, vb, ub, vt]
+
+
+def tone_faces(tone, f, t, omit, tex, guv=None):
+    """Faces of a textured element; tone = light / blue / edge / corner / glass; tex = dict collecting the used texture keys."""
+    out = {}
+    for k in FACES:
+        if k in omit: continue
+        if tone in ("light", "blue"):
+            part = "top" if k == "up" else "bottom" if k == "down" else "side"
+            key = tone[0] + part[0]
+            tex[key] = tex_ref("casing_%s_%s" % (tone, part))
+        else:
+            key = tone[:2]
+            tex[key] = tex_ref("casing_" + tone)
+        out[k] = {"texture": "#" + key, "uv": face_uv(k, f, t)}
+    return out
+
+
+
 def mb_palette():
     cols = []
     for m in MB.MACH:
@@ -542,7 +754,6 @@ def mb_palette():
         uv[c] = [x, y, x + 2, y + 2]
     os.makedirs(os.path.join(A, "textures", "block", "mfg"), exist_ok=True)
     im.save(os.path.join(A, "textures", "block", "mfg", "mb_palette.png"))
-    Image.new("RGBA", (16, 16), (150, 190, 220, 96)).save(os.path.join(A, "textures", "block", "mfg", "mb_glass.png"))
     return uv
 
 
@@ -581,50 +792,72 @@ def cell_box(box, cu, cd, ch, W, D, H):
 def pad_box(m, face, cx, cd, ch):
     uc, dc, hc = cx * 16 + 8, cd * 16 + 8, ch * 16 + 8
     W, D = m.W, m.D
-    return {"front": (uc - 3, -1, hc - 3, uc + 3, 0, hc + 3), "back": (uc - 3, D, hc - 3, uc + 3, D + 1, hc + 3),
-            "left": (-1, dc - 3, hc - 3, 0, dc + 3, hc + 3), "right": (W, dc - 3, hc - 3, W + 1, dc + 3, hc + 3),
-            "top": (uc - 3, dc - 3, m.H * 16, uc + 3, dc + 3, m.H * 16 + 1)}[face]
+    return {"front": (uc - 6, -1, hc - 6, uc + 6, 0, hc + 6), "back": (uc - 6, D, hc - 6, uc + 6, D + 1, hc + 6),
+            "left": (-1, dc - 6, hc - 6, 0, dc + 6, hc + 6), "right": (W, dc - 6, hc - 6, W + 1, dc + 6, hc + 6),
+            "top": (uc - 6, dc - 6, m.H * 16, uc + 6, dc + 6, m.H * 16 + 1)}[face]
+
+
+def box_tone(box, col, gl):
+    """Shared casing texture of a machine box, or None to keep the flat palette colour (machine specific parts, HMI, trims)."""
+    if gl: return "glass"
+    if col == MB.WHITE: return "light"
+    if col == MB.BLUE: return "blue"
+    if col == MB.DARK and min(box[3] - box[0], box[4] - box[1], box[5] - box[2]) >= 3: return "edge"
+    return None
 
 
 def mb_cell_model(m, uvs, cx, cy, cz, port=None):
     W, D, H = m.W // 16, m.D // 16, m.H
-    els, glass = [], False
+    els, glass, tex = [], False, {}
     for (u0, d0, h0, u1, d1, h1, col, gl) in m.bx:
         r = cell_box((u0, d0, h0, u1, d1, h1), cx, cy, cz, W, D, H)
         if not r: continue
         f, t, omit = r
-        if gl:
-            glass = True
-            faces = {k: {"texture": "#glass", "uv": [0, 0, 16, 16]} for k in FACES if k not in omit}
+        tone = box_tone((u0, d0, h0, u1, d1, h1), col, gl)
+        if gl: glass = True
+        if tone:
+            faces = tone_faces(tone, f, t, omit, tex)
         else:
             faces = {k: {"texture": "#pal", "uv": uvs[col]} for k in FACES if k not in omit}
+            if faces: tex["pal"] = M + ":block/mfg/mb_palette"
         if faces: els.append({"from": f, "to": t, "faces": faces})
     if port:
         r = cell_box(pad_box(m, port[1], cx, cy, cz), cx, cy, cz, W, D, H)
         f, t, omit = r
-        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": uvs[PORT_RGB[port[0]]]} for k in FACES}})
+        tex["pp"] = tex_ref("port_" + port[0])
+        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pp", "uv": [2, 2, 14, 14]} for k in FACES}})
     if not els:
         # an empty cell of the box: four dark corner posts so that the block is seen
-        dk = uvs[MB.DARK]
+        tex["cn"] = tex_ref("casing_corner")
         for (x, z) in ((0, 0), (14, 0), (0, 14), (14, 14)):
-            els.append({"from": [x, 0, z], "to": [x + 2, 16, z + 2], "faces": {k: {"texture": "#pal", "uv": dk} for k in FACES}})
-    model = {"parent": "minecraft:block/block", "textures": {"pal": M + ":block/mfg/mb_palette", "glass": M + ":block/mfg/mb_glass", "particle": M + ":block/mfg/mb_palette"},
-             "elements": els}
+            f, t = [x, 0, z], [x + 2, 16, z + 2]
+            els.append({"from": f, "to": t, "faces": tone_faces("corner", f, t, set(), tex)})
+    tex["particle"] = tex_ref("casing_light_side")
+    model = {"parent": "minecraft:block/block", "textures": tex, "elements": els}
     if glass: model["render_type"] = "minecraft:translucent"
     return model
 
 
-def casing_model(uvs, plates=()):
-    body, dark, white = uvs[MB.BLUE], uvs[MB.DARK], uvs[MB.WHITE]
-    els = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {k: {"texture": "#pal", "uv": body} for k in FACES}}]
+def casing_model(uvs, plate=None):
+    """The standalone casing block (blue-grey body, corner posts, light top band) or a port block (port tile on 5 faces, casing bottom)."""
+    tex = {}
+    if plate:
+        tex["pp"] = tex_ref("port_" + plate)
+        tex["bt"] = tex_ref("casing_blue_bottom")
+        faces = {k: {"texture": "#pp", "uv": [0, 0, 16, 16]} for k in FACES if k != "down"}
+        faces["down"] = {"texture": "#bt", "uv": [0, 0, 16, 16]}
+        els = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]
+        tex["particle"] = tex_ref("port_" + plate)
+        return {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+    f, t = [0, 0, 0], [16, 16, 16]
+    els = [{"from": f, "to": t, "faces": tone_faces("blue", f, t, set(), tex)}]
     for (x, z) in ((0, 0), (14, 0), (0, 14), (14, 14)):
-        els.append({"from": [x - 0.02, -0.02, z - 0.02], "to": [x + 2.02, 16.02, z + 2.02], "faces": {k: {"texture": "#pal", "uv": dark} for k in FACES}})
-    els.append({"from": [-0.02, 14, -0.02], "to": [16.02, 16.02, 16.02], "faces": {k: {"texture": "#pal", "uv": white} for k in FACES}})
-    for typ in plates:
-        u = uvs[PORT_RGB[typ]]
-        for f, t in (([5, 5, 16], [11, 11, 17]), ([5, 5, -1], [11, 11, 0]), ([16, 5, 5], [17, 11, 11]), ([-1, 5, 5], [0, 11, 11]), ([5, 16, 5], [11, 17, 11])):
-            els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": u} for k in FACES}})
-    return {"parent": "minecraft:block/block", "textures": {"pal": M + ":block/mfg/mb_palette", "particle": M + ":block/mfg/mb_palette"}, "elements": els}
+        f, t = [x - 0.02, -0.02, z - 0.02], [x + 2.02, 16.02, z + 2.02]
+        els.append({"from": f, "to": t, "faces": tone_faces("corner", f, t, set(), tex)})
+    f, t = [-0.02, 14, -0.02], [16.02, 16.02, 16.02]
+    els.append({"from": f, "to": t, "faces": tone_faces("light", f, t, set(), tex)})
+    tex["particle"] = tex_ref("casing_blue_side")
+    return {"parent": "minecraft:block/block", "textures": tex, "elements": els}
 
 
 def rot_variant(model, facing):
@@ -639,6 +872,7 @@ D0 = D
 def gen_mb():
     DATA = D0
     uvs = mb_palette()
+    mb_textures()
     mdir = os.path.join(A, "models", "block", "mb")
     layouts, cellmodels, portmodels = [], {}, {}
     for m in MB.MACH:
@@ -664,7 +898,7 @@ def gen_mb():
     write(os.path.join(DATA, "mfg", "layouts.json"), {"machines": layouts})
     write(os.path.join(mdir, "casing.json"), casing_model(uvs))
     for t in PORT_TYPE.values():
-        write(os.path.join(mdir, "port_" + t + ".json"), casing_model(uvs, (t,)))
+        write(os.path.join(mdir, "port_" + t + ".json"), casing_model(uvs, t))
     order = [m.key for m in MB.MACH]
     cells = {m.key: (m.W // 16) * (m.D // 16) * m.H for m in MB.MACH}
 

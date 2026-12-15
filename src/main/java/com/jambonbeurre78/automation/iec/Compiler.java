@@ -1646,7 +1646,7 @@ final class Compiler {
     private void bind(Code.CallPou cp, Ast.Call c, Pou p, Scope sc) {
         List<Param> positional = new ArrayList<>();
         for (Param q : p.params) if (q.dir != 'O') positional.add(q);
-        List<Code.Bind> ins = new ArrayList<>();
+        List<Code.PortBind> ins = new ArrayList<>();
         List<Code.St> outs = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         boolean formal = false;
@@ -1713,7 +1713,7 @@ final class Compiler {
                     err(a.e(), "inout_type", prm.name, prm.type, v.type);
                     continue;
                 }
-                ins.add(new Code.Bind(prm.off, 'P', v, 1, 0));
+                ins.add(new Code.PortBind(prm.off, 'P', v, 1, 0));
             } else {
                 Code.Ex v = ex(a.e(), sc);
                 if (v == null) continue;
@@ -1722,7 +1722,7 @@ final class Compiler {
                         err(a.e(), "prefixed", p.name + "." + prm.name, mismatch(prm.type, v.type));
                         continue;
                     }
-                    ins.add(new Code.Bind(prm.off, 'A', v, prm.type.size(), 0));
+                    ins.add(new Code.PortBind(prm.off, 'A', v, prm.type.size(), 0));
                     continue;
                 }
                 Type before = v.type;
@@ -1733,10 +1733,10 @@ final class Compiler {
                     err(a.e(), "prefixed", p.name + "." + prm.name, mismatch(prm.type, before));
                     continue;
                 }
-                ins.add(new Code.Bind(prm.off, prm.type.kind(), x, 1, prm.type.len));
+                ins.add(new Code.PortBind(prm.off, prm.type.kind(), x, 1, prm.type.len));
             }
         }
-        cp.ins = ins.toArray(new Code.Bind[0]);
+        cp.ins = ins.toArray(new Code.PortBind[0]);
         cp.outs = outs.toArray(new Code.St[0]);
         cp.ready();
     }

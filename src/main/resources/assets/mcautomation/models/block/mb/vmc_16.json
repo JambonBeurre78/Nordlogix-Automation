@@ -1,9 +1,10 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "pal": "mcautomation:block/mfg/mb_palette",
-  "glass": "mcautomation:block/mfg/mb_glass",
-  "particle": "mcautomation:block/mfg/mb_palette"
+  "bs": "mcautomation:block/mfg/mb/casing_blue_side",
+  "bt": "mcautomation:block/mfg/mb/casing_blue_top",
+  "ed": "mcautomation:block/mfg/mb/casing_edge",
+  "particle": "mcautomation:block/mfg/mb/casing_light_side"
  },
  "elements": [
   {
@@ -19,30 +20,30 @@
    ],
    "faces": {
     "south": {
-     "texture": "#pal",
+     "texture": "#bs",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      4.0,
+      4.0,
+      16.0,
+      16.0
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#bs",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      0.0,
+      4.0,
+      16.0,
+      16.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#bt",
      "uv": [
-      4,
-      0,
-      6,
-      2
+      4.0,
+      0.0,
+      16.0,
+      16.0
      ]
     }
    }
@@ -60,48 +61,48 @@
    ],
    "faces": {
     "north": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      0.0,
+      0.0,
+      4.0,
+      4.0
      ]
     },
     "south": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      12.0,
+      0.0,
+      16.0,
+      4.0
      ]
     },
     "west": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      2.0,
+      0.0,
+      10.0,
+      4.0
      ]
     },
     "up": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      12.0,
+      2.0,
+      16.0,
+      10.0
      ]
     },
     "down": {
-     "texture": "#pal",
+     "texture": "#ed",
      "uv": [
-      0,
-      0,
-      2,
-      2
+      12.0,
+      2.0,
+      16.0,
+      10.0
      ]
     }
    }
