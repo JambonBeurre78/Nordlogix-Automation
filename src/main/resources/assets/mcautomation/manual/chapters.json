@@ -1,0 +1,82 @@
+[
+ {
+  "id": "intro",
+  "example": false
+ },
+ {
+  "id": "plan",
+  "example": false
+ },
+ {
+  "id": "keys",
+  "example": false
+ },
+ {
+  "id": "use",
+  "example": false
+ },
+ {
+  "id": "net",
+  "example": true
+ },
+ {
+  "id": "ae2",
+  "example": false
+ },
+ {
+  "id": "tending",
+  "example": true
+ },
+ {
+  "id": "vmc",
+  "example": true
+ },
+ {
+  "id": "turning",
+  "example": true
+ },
+ {
+  "id": "laser",
+  "example": true
+ },
+ {
+  "id": "fdm",
+  "example": true
+ },
+ {
+  "id": "sls",
+  "example": true
+ },
+ {
+  "id": "brake",
+  "example": true
+ },
+ {
+  "id": "wire",
+  "example": true
+ },
+ {
+  "id": "inject",
+  "example": true
+ },
+ {
+  "id": "motors",
+  "example": false
+ },
+ {
+  "id": "robots",
+  "example": true
+ },
+ {
+  "id": "sensors",
+  "example": true
+ },
+ {
+  "id": "redwell",
+  "example": false
+ },
+ {
+  "id": "plc",
+  "example": false
+ }
+]
