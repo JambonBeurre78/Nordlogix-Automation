@@ -1,12 +1,9 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "ls": "mcautomation:block/mfg/mb/casing_light_side",
-  "lt": "mcautomation:block/mfg/mb/casing_light_top",
-  "lb": "mcautomation:block/mfg/mb/casing_light_bottom",
   "pal": "mcautomation:block/mfg/mb_palette",
-  "gl": "mcautomation:block/mfg/mb/casing_glass",
-  "particle": "mcautomation:block/mfg/mb/casing_light_side"
+  "glass": "mcautomation:block/mfg/mb_glass",
+  "particle": "mcautomation:block/mfg/mb_palette"
  },
  "elements": [
   {
@@ -22,39 +19,39 @@
    ],
    "faces": {
     "north": {
-     "texture": "#ls",
+     "texture": "#pal",
      "uv": [
-      0.0,
-      8.0,
-      7.0,
-      16.0
+      2,
+      0,
+      4,
+      2
      ]
     },
     "west": {
-     "texture": "#ls",
+     "texture": "#pal",
      "uv": [
-      15.0,
-      8.0,
-      16.0,
-      16.0
+      2,
+      0,
+      4,
+      2
      ]
     },
     "up": {
-     "texture": "#lt",
+     "texture": "#pal",
      "uv": [
-      9.0,
-      15.0,
-      16.0,
-      16.0
+      2,
+      0,
+      4,
+      2
      ]
     },
     "down": {
-     "texture": "#lb",
+     "texture": "#pal",
      "uv": [
-      9.0,
-      15.0,
-      16.0,
-      16.0
+      2,
+      0,
+      4,
+      2
      ]
     }
    }
@@ -181,30 +178,30 @@
    ],
    "faces": {
     "north": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      4.0,
-      16.0,
-      16.0
+      0,
+      0,
+      16,
+      16
      ]
     },
     "south": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      4.0,
-      16.0,
-      16.0
+      0,
+      0,
+      16,
+      16
      ]
     },
     "up": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      0.0,
-      16.0,
-      1.0
+      0,
+      0,
+      16,
+      16
      ]
     }
    }
@@ -222,30 +219,30 @@
    ],
    "faces": {
     "north": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      2.0,
-      16.0,
-      3.0
+      0,
+      0,
+      16,
+      16
      ]
     },
     "up": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      2.0,
-      16.0,
-      16.0
+      0,
+      0,
+      16,
+      16
      ]
     },
     "down": {
-     "texture": "#gl",
+     "texture": "#glass",
      "uv": [
-      0.0,
-      2.0,
-      16.0,
-      16.0
+      0,
+      0,
+      16,
+      16
      ]
     }
    }
