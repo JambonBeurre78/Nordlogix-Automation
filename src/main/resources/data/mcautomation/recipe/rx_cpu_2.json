@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "P": {
+   "item": "mcautomation:rx_cpu_1"
+  },
+  "Q": {
+   "tag": "c:gems/quartz"
+  },
+  "G": {
+   "tag": "c:ingots/gold"
+  }
+ },
+ "pattern": [
+  "QGQ",
+  "GPG",
+  "QGQ"
+ ],
+ "result": {
+  "id": "mcautomation:rx_cpu_2",
+  "count": 1
+ }
+}

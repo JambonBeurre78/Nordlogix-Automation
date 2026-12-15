@@ -44,6 +44,11 @@ public final class Automation {
     }
 
     public static final DeferredBlock<CabinetSectionBlock> SECTION = BLOCKS.register("cabinet_section", () -> new CabinetSectionBlock(steel()));
+    /** Redwell RX: the second PLC family (cards of the two families do not mix, the tags are shared like between Nordlogix PLCs). */
+    public static final DeferredBlock<com.jambonbeurre78.automation.cabinet.RedwellCabinetBlock> RX_CABINET = BLOCKS.register("redwell_cabinet",
+            () -> new com.jambonbeurre78.automation.cabinet.RedwellCabinetBlock(steel()));
+    public static final DeferredBlock<com.jambonbeurre78.automation.cabinet.RedwellChassisBlock> RX_CHASSIS = BLOCKS.register("redwell_chassis",
+            () -> new com.jambonbeurre78.automation.cabinet.RedwellChassisBlock(steel()));
     public static final DeferredBlock<com.jambonbeurre78.automation.io.IoBlock> INPUT = BLOCKS.register("input_module", () -> new com.jambonbeurre78.automation.io.IoBlock(steel(), false));
     public static final DeferredBlock<com.jambonbeurre78.automation.io.IoBlock> OUTPUT = BLOCKS.register("output_module", () -> new com.jambonbeurre78.automation.io.IoBlock(steel(), true));
     public static final DeferredBlock<com.jambonbeurre78.automation.io.AnalogBlock> ANALOG_IN = BLOCKS.register("analog_input_module", () -> new com.jambonbeurre78.automation.io.AnalogBlock(steel(), false));
@@ -140,6 +145,10 @@ public final class Automation {
 
     public static final DeferredItem<BlockItem> LAPTOP_ITEM = ITEMS.registerSimpleBlockItem(LAPTOP);
     public static final DeferredItem<BlockItem> SECTION_ITEM = ITEMS.registerSimpleBlockItem(SECTION);
+    public static final DeferredItem<BlockItem> RX_CABINET_ITEM = ITEMS.registerSimpleBlockItem(RX_CABINET);
+    public static final DeferredItem<BlockItem> RX_CHASSIS_ITEM = ITEMS.registerSimpleBlockItem(RX_CHASSIS);
+    /** Redwell RX cards by item id: rx_psu, rx_cpu_1..3, rx_di8, rx_do8, rx_ai4, rx_aq4. */
+    public static final java.util.Map<String, DeferredItem<RackModuleItem>> RX_CARDS = new java.util.LinkedHashMap<>();
     public static final java.util.Map<ModuleKind, DeferredItem<RackModuleItem>> MODULES = new java.util.EnumMap<>(ModuleKind.class);
 
     static {
@@ -147,12 +156,26 @@ public final class Automation {
             MODULES.put(k, ITEMS.register("module_" + k.id, () -> new RackModuleItem(new net.minecraft.world.item.Item.Properties(), k)));
     }
 
+    static {
+        rx("rx_psu", ModuleKind.PSU, 0);
+        for (int t = 1; t <= 3; t++) rx("rx_cpu_" + t, ModuleKind.CPU, t);
+        rx("rx_di8", ModuleKind.DI8, 0);
+        rx("rx_do8", ModuleKind.DO8, 0);
+        rx("rx_ai4", ModuleKind.AI4, 0);
+        rx("rx_aq4", ModuleKind.AQ4, 0);
+    }
+
+    private static void rx(String id, ModuleKind k, int tier) {
+        RX_CARDS.put(id, ITEMS.register(id, () -> new RackModuleItem(new net.minecraft.world.item.Item.Properties(), k,
+                com.jambonbeurre78.automation.cabinet.Family.REDWELL, tier)));
+    }
+
     public static RackModuleItem module(ModuleKind k) {
         return MODULES.get(k).get();
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SectionBlockEntity>> SECTION_BE =
-            BLOCK_ENTITIES.register("cabinet_section", () -> BlockEntityType.Builder.of(SectionBlockEntity::new, SECTION.get()).build(null));
+            BLOCK_ENTITIES.register("cabinet_section", () -> BlockEntityType.Builder.of(SectionBlockEntity::new, SECTION.get(), RX_CABINET.get(), RX_CHASSIS.get()).build(null));
 
     public static final DeferredBlock<com.jambonbeurre78.automation.net.bus.PatchCabinetBlock> PATCH_CABINET = BLOCKS.register("patch_cabinet",
             () -> new com.jambonbeurre78.automation.net.bus.PatchCabinetBlock(steel().noOcclusion()));
@@ -177,6 +200,9 @@ public final class Automation {
             .displayItems((p, out) -> {
                 out.accept(SECTION_ITEM.get());
                 for (var m : MODULES.values()) out.accept(m.get());
+                out.accept(RX_CABINET_ITEM.get());
+                out.accept(RX_CHASSIS_ITEM.get());
+                for (var m : RX_CARDS.values()) out.accept(m.get());
                 out.accept(INPUT_ITEM.get());
                 out.accept(OUTPUT_ITEM.get());
                 out.accept(ANALOG_IN_ITEM.get());

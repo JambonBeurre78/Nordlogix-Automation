@@ -26,6 +26,8 @@
   "mcautomation:robot_arm_mini",
   "mcautomation:cobot_arm_small",
   "mcautomation:cobot_arm",
-  "mcautomation:robot_arm_general"
+  "mcautomation:robot_arm_general",
+  "mcautomation:redwell_cabinet",
+  "mcautomation:redwell_chassis"
  ]
 }

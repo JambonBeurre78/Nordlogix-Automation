@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "D": {
+   "tag": "c:dyes/red"
+  },
+  "R": {
+   "tag": "c:dusts/redstone"
+  },
+  "C": {
+   "tag": "c:ingots/copper"
+  }
+ },
+ "pattern": [
+  "III",
+  "RDR",
+  "ICI"
+ ],
+ "result": {
+  "id": "mcautomation:redwell_chassis",
+  "count": 1
+ }
+}

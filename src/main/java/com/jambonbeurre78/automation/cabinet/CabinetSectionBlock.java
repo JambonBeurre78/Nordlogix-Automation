@@ -71,11 +71,14 @@ public class CabinetSectionBlock extends HorizontalDirectionalBlock implements E
         return s.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
     }
 
-    private boolean joins(BlockState self, BlockState other) {
+    protected boolean joins(BlockState self, BlockState other) {
         return other.is(this) && other.getValue(FACING) == self.getValue(FACING) && other.getValue(HALF) == self.getValue(HALF);
     }
 
-    private BlockState connect(BlockState s, LevelReader level, BlockPos pos) {
+    /** The family of the PLCs this block builds: cards of another family are refused by its racks. */
+    public Family family() { return Family.NORDLOGIX; }
+
+    protected BlockState connect(BlockState s, LevelReader level, BlockPos pos) {
         Direction f = s.getValue(FACING);
         return s.setValue(LEFT, joins(s, level.getBlockState(pos.relative(left(f)))))
                 .setValue(RIGHT, joins(s, level.getBlockState(pos.relative(right(f)))));
@@ -171,9 +174,10 @@ public class CabinetSectionBlock extends HorizontalDirectionalBlock implements E
     public static void setOpen(Level level, java.util.List<BlockPos> sections, boolean open) {
         boolean changed = false;
         for (BlockPos p : sections) {
+            Block own = level.getBlockState(p).getBlock();
             for (BlockPos q : new BlockPos[]{p, p.above()}) {
                 BlockState s = level.getBlockState(q);
-                if (s.getBlock() instanceof CabinetSectionBlock && s.getValue(OPEN) != open) {
+                if (s.getBlock() == own && own instanceof CabinetSectionBlock && s.getValue(OPEN) != open) {
                     level.setBlock(q, s.setValue(OPEN, open), Block.UPDATE_CLIENTS);
                     changed = true;
                 }

@@ -78,7 +78,7 @@ public class SectionBlockEntity extends GridBlockEntity {
     public final ItemStackHandler slots = new ItemStackHandler(SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.getItem() instanceof RackModuleItem;
+            return stack.getItem() instanceof RackModuleItem m && m.family == family();
         }
 
         @Override
@@ -341,10 +341,16 @@ public class SectionBlockEntity extends GridBlockEntity {
         return getBlockState().getValue(CabinetSectionBlock.FACING);
     }
 
-    private static boolean sectionAt(Level level, BlockPos p, Direction f) {
+    /** The family of this cabinet (set by its block). */
+    public Family family() {
+        return getBlockState().getBlock() instanceof CabinetSectionBlock b ? b.family() : Family.NORDLOGIX;
+    }
+
+    /** A lower section of the same block (a Redwell chassis never joins a Nordlogix cabinet) facing `f`. */
+    private static boolean sectionAt(Level level, BlockPos p, Direction f, Block block) {
         if (!level.hasChunkAt(p)) return false;
         BlockState s = level.getBlockState(p);
-        return s.getBlock() instanceof CabinetSectionBlock && s.getValue(CabinetSectionBlock.FACING) == f
+        return s.getBlock() == block && s.getValue(CabinetSectionBlock.FACING) == f
                 && s.getValue(CabinetSectionBlock.HALF) == DoubleBlockHalf.LOWER;
     }
 
@@ -357,7 +363,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         Direction left = CabinetSectionBlock.left(f);
         int n = 0;
         BlockPos p = lower;
-        while (n < 64 && sectionAt(level, p.relative(left), f)) {
+        while (n < 64 && sectionAt(level, p.relative(left), f, s.getBlock())) {
             p = p.relative(left);
             n++;
         }
@@ -375,7 +381,8 @@ public class SectionBlockEntity extends GridBlockEntity {
         if (level == null) return out;
         Direction f = facing(), right = CabinetSectionBlock.right(f);
         BlockPos p = worldPosition;
-        while (out.size() < CabinetSectionBlock.MAX_SECTIONS && sectionAt(level, p, f)) {
+        Block own = getBlockState().getBlock();
+        while (out.size() < CabinetSectionBlock.MAX_SECTIONS && sectionAt(level, p, f, own)) {
             out.add(p);
             p = p.relative(right);
         }
@@ -497,6 +504,7 @@ public class SectionBlockEntity extends GridBlockEntity {
         if (powered) energy -= need;
         usage = powered ? need : 0;
         fault = hw.fault != Hardware.Fault.NONE ? hw.fault : controlled ? Hardware.Fault.ON_CONTROLLER : rank >= Config.maxPlc() ? Hardware.Fault.TOO_MANY
+                : hw.cpuTier > 0 && plc.tags.size() > Hardware.tagCap(hw.cpuTier) ? Hardware.Fault.OVERSIZE
                 : powered ? Hardware.Fault.NONE : Hardware.Fault.NO_POWER;
         // the program lives on the CPU: load it when the CPU changes
         ItemStack cpu = hw.cpuSlot >= 0 ? rack.get(hw.cpuSlot) : ItemStack.EMPTY;
