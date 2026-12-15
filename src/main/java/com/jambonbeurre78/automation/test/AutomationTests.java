@@ -1073,6 +1073,7 @@ public final class AutomationTests {
         mount(level, o.east(), ModuleKind.AQ4);
         cable(level, o, 0, 8, true);
         BlockPos out = o.offset(4, 0, 2), cmp = out.east();
+        level.removeBlockEntity(out); // a stale entity from a neighbouring test would otherwise survive the setBlock
         level.setBlock(out, Automation.ANALOG_OUT.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(cmp.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(cmp, Blocks.COMPARATOR.defaultBlockState().setValue(net.minecraft.world.level.block.ComparatorBlock.FACING, Direction.WEST), Block.UPDATE_ALL);

@@ -373,7 +373,7 @@ public final class MfgTests {
     }
 
     /** Every machine, key, tool and part can be obtained: some recipe (crafting or machining) makes it (catches recipes that fail to load). */
-    @GameTest(template = "empty", timeoutTicks = 50)
+    @GameTest(batch = "mfg_mb11", template = "empty", timeoutTicks = 50)
     public static void everyManufacturingItemHasARecipe(GameTestHelper h) {
         java.util.Set<net.minecraft.world.item.Item> made = new java.util.HashSet<>();
         for (var holder : h.getLevel().getRecipeManager().getRecipes()) {
@@ -406,7 +406,7 @@ public final class MfgTests {
         throw new IllegalStateException("no port " + type + " " + io);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(batch = "mfg_mb1", template = "empty", timeoutTicks = 400)
     public static void multiblockTurningCentreWorksThroughItsPorts(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
@@ -435,7 +435,7 @@ public final class MfgTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(batch = "mfg_mb2", template = "empty", timeoutTicks = 100)
     public static void multiblockOutputSeenByComparatorOnAnyPart(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
@@ -447,7 +447,7 @@ public final class MfgTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(batch = "mfg_mb3", template = "empty", timeoutTicks = 100)
     public static void multiblockIncompleteSaysWhatIsMissing(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
@@ -470,7 +470,7 @@ public final class MfgTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(batch = "mfg_mb4", template = "empty", timeoutTicks = 100)
     public static void multiblockBreaksBackToCasings(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
@@ -494,7 +494,7 @@ public final class MfgTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(batch = "mfg_mb12", template = "empty", timeoutTicks = 100)
     public static void everyLayoutFormsInEveryDirection(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         int n = 0;
@@ -518,7 +518,7 @@ public final class MfgTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(batch = "mfg_mb5", template = "empty", timeoutTicks = 300)
     public static void multiblockPatternProviderAndNetworkPort(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
@@ -546,7 +546,7 @@ public final class MfgTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(batch = "mfg_mb13", template = "empty", timeoutTicks = 200)
     public static void coolantHalvesToolWear(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos c = origin(h).offset(0, 0, 3);
