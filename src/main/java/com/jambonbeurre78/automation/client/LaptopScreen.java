@@ -309,7 +309,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         boolean on = online && live != null;
         fill(g, 0, 0, W, 11, on ? TITLE_ON : TITLE);
         text(g, Component.translatable("nx.mcautomation.title"), 4, 2, WHITE);
-        String pg = "Field PG #" + b.online.getInt("Id");
+        String pg = "Laptop #" + b.online.getInt("Id");
         text(g, pg, 4 + font.width(Component.translatable("nx.mcautomation.title")) + 10, 2, 0xFFB8C8D4);
         String right = on ? Component.translatable("nx.mcautomation.online_mode").getString() : "Nordlogix";
         text(g, right, W - 4 - font.width(right), 2, on ? WHITE : 0xFFB8C8D4);
@@ -3277,7 +3277,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     }
 
     // ---- device configuration
-    private static final String[] ARTICLE = {"6NX7 507-0RA00", "6NX7 214-1AG40", "6NX7 221-1BF32", "6NX7 222-1BF32", "6NX5 210-1VF00", "6NX7 231-0HF22", "6NX7 232-0HD30", "6NX7 545-5DA00", "6NX7 538-2HC00"};
+    private static final String[] ARTICLE = {"NX-PS10", "NX-1200", "NX-DI8", "NX-DQ8", "NX-VF1", "NX-AI4", "NX-AQ4", "NX-NET4", "NX-HSC"};
     private static final int[] MOD_COL = {0xFF6B7782, 0xFF2E8B9A, 0xFF2FA052, 0xFFE07B00, 0xFF5B6A9A, 0xFFB0A02A, 0xFF8A5BC0, 0xFF3A8FD0, 0xFFC0407A};
 
     /** Colour / article of a module kind (index = ordinal), safe if a kind is added without its entry. */

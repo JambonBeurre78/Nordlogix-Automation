@@ -1,8 +1,8 @@
 # NX Studio project files (Nordlogix Automation)
 
-This folder belongs to one engineering laptop (Nordlogix Field PG) placed in a Minecraft world.
+This folder belongs to one engineering laptop (Nordlogix) placed in a Minecraft world.
 The laptop programs PLC cabinets. Everything here is plain text, so you (or an AI coding assistant
-such as Claude Code) can write the program in `project.json`.
+such as a coding assistant) can write the program in `project.json`.
 
 | File | Who writes it | What it is |
 |---|---|---|

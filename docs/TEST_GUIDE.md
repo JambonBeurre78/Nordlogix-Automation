@@ -1,4 +1,4 @@
-# Nordlogix Automation 1.0.1 : guide de test / test guide
+# Nordlogix Automation 1.0.2 : guide de test / test guide
 
 NeoForge 1.21.1 (21.1.194+). Create 6 est optionnel / Create 6 is optional.
 Les mondes de test peuvent casser d une version à l autre / test worlds may break between versions.

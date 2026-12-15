@@ -1,7 +1,7 @@
 # Nordlogix Automation
 
-Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and Rockwell ControlLogix. Current version:
-**1.0.1** (changelogs: `docs/changelog-1.0.0.md`, `docs/changelog-1.0.1.md`).
+Industrial PLC mod for Minecraft (NeoForge 1.21.1), IEC 61131-3 programmable controllers (ladder, FBD, Structured Text) with an in-game engineering laptop. Requires Applied Energistics 2 (the ME network is the bus). Current version:
+**1.0.2** (changelogs: `docs/changelog-1.0.0.md`, `docs/changelog-1.0.1.md`, `docs/changelog-1.0.2.md`; getting started: `docs/QUICKSTART.md`).
 
 ## Features
 
@@ -12,8 +12,8 @@ Industrial PLC mod for Minecraft (NeoForge 1.21.1), inspired by Siemens S7 and R
 - **Field modules**: digital input / output (`%I` / `%Q`), analog input / output (`%IW` / `%QW`, redstone 0-15 read raw,
   as percent 0-100 or in an engineering range; redstone dust on the module cycles the scale, `/plc analog range <lo> <hi>`),
   motor terminals (Create speed or analog redstone), a wireless light controller (Mekanism Diesel Generators lights).
-- **NX Studio** on the engineering laptop (TIA-like): project tree, LAD / FBD / Structured Text editors, tag table, device view,
-  compile / download / upload, online monitoring, TIA-style addressing, project files an AI assistant can write
+- **NX Studio** on the engineering laptop (a project tree, editors and tag table): project tree, LAD / FBD / Structured Text editors, tag table, device view,
+  compile / download / upload, online monitoring, IEC-style addressing, project files an AI assistant can write
   (`docs/AI_PROGRAMMING.md`). Numeric words, comparisons, calculations, timers, counters, edge contacts.
 - **Network couplers** read and command machines of other mods by name (`UNIT.KEY`), with PoE; a **ComputerCraft** bridge to
   any peripheral (`docs/COMPUTERCRAFT.md`); **ME stock reader**.
@@ -95,13 +95,13 @@ Optional mods: Create, ComputerCraft: Tweaked, Mekanism Diesel Generators, Mekan
 
 ## Credits
 
-Ideas from the Discord community: Ratrix1234 (TIA-style tag addressing, hand-wired control panels, handheld HMI).
+Ideas from the Discord community: Ratrix1234 (tag addressing, hand-wired control panels, handheld HMI). The network coupler is inspired by Sea_Kerman's network adapter (model and textures by Sea_Kerman).
 Hand-wired control panels idea: Ratrix1234 (Discord).
 Third-party notices (Mekanism, MIT): `THIRD_PARTY_NOTICES.md` (also inside the jar).
 
 ## Changelog
 
-- **0.31.0-proto**: **data types in the tag table** (TIA-style: Bool, Byte, Word, DWord, Int, DInt, UInt, UDInt, Real, Time, Char; address checked against the type,
+- **0.31.0-proto**: **data types in the tag table** (Bool, Byte, Word, DWord, Int, DInt, UInt, UDInt, Real, Time, Char; address checked against the type,
   next free address of the size, overlap warning, Retain, sort / filter, keyboard entry, no wheel editing; analog IW / QW tags can be created by hand). The type is used by
   Structured Text, LAD / FBD pickers (clear error), online monitoring, HMI and SCADA values and project files; old projects infer the type from the address. A REAL output pin
   (PID `OUT`) can be bound to `%QW`/`%MW` addresses. See `docs/TAG_TABLE.md`. Tests: `TagTypesTest`, game test `laptopTagTypes`. Tag table idea: Ratrix1234.
