@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:machine_casing"
+  },
+  {
+   "tag": "c:ingots/copper"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:machine_port_fe",
+  "count": 1
+ }
+}

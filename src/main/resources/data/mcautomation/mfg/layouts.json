@@ -1,0 +1,522 @@
+{
+ "machines": [
+  {
+   "id": "vmc",
+   "kind": "MILL",
+   "size": [
+    3,
+    2,
+    3
+   ],
+   "controller": [
+    2,
+    0,
+    1
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "both",
+     "cell": [
+      0,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      0,
+      1,
+      0
+     ],
+     "face": "left"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    }
+   ]
+  },
+  {
+   "id": "turning",
+   "kind": "LATHE",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      0,
+      0,
+      1
+     ],
+     "face": "left"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      1,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      0,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    }
+   ]
+  },
+  {
+   "id": "laser",
+   "kind": "LASER",
+   "size": [
+    3,
+    3,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      1,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      0,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      1,
+      2,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      2,
+      2,
+      0
+     ],
+     "face": "right"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      2,
+      1
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      0,
+      1
+     ],
+     "face": "right"
+    }
+   ]
+  },
+  {
+   "id": "fdm",
+   "kind": "FDM",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      0,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      1,
+      1,
+      0
+     ],
+     "face": "back"
+    }
+   ]
+  },
+  {
+   "id": "sls",
+   "kind": "SLS",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      0,
+      0,
+      1
+     ],
+     "face": "top"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      1,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      0,
+      1
+     ],
+     "face": "right"
+    }
+   ]
+  },
+  {
+   "id": "brake",
+   "kind": "BRAKE",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      0,
+      1,
+      0
+     ],
+     "face": "left"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      1,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      1,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      0,
+      1
+     ],
+     "face": "right"
+    }
+   ]
+  },
+  {
+   "id": "wire",
+   "kind": "WIRE",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      0,
+      0,
+      0
+     ],
+     "face": "left"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      1,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      1,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    }
+   ]
+  },
+  {
+   "id": "inject",
+   "kind": "INJECT",
+   "size": [
+    3,
+    2,
+    2
+   ],
+   "controller": [
+    2,
+    0,
+    0
+   ],
+   "ports": [
+    {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      1,
+      1,
+      1
+     ],
+     "face": "top"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      0,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "fluid",
+     "io": "both",
+     "cell": [
+      0,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "fe",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      0
+     ],
+     "face": "back"
+    },
+    {
+     "type": "net",
+     "io": "both",
+     "cell": [
+      2,
+      1,
+      1
+     ],
+     "face": "back"
+    }
+   ]
+  }
+ ]
+}

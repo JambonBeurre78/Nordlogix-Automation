@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:machine_casing"
+  },
+  {
+   "tag": "c:buckets/empty"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:machine_port_fluid",
+  "count": 1
+ }
+}

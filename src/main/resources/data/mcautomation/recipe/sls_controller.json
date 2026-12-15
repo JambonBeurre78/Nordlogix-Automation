@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IHI",
+  "IMI",
+  "IBI"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "H": {
+   "item": "mcautomation:hmi_panel"
+  },
+  "M": {
+   "item": "mcautomation:sls_printer"
+  },
+  "B": {
+   "item": "mcautomation:pcb_board"
+  }
+ },
+ "result": {
+  "id": "mcautomation:sls_controller",
+  "count": 1
+ }
+}

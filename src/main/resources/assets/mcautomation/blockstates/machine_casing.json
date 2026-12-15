@@ -1,0 +1,2380 @@
+{
+ "variants": {
+  "machine=0,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=0,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=1,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/vmc_0"
+  },
+  "machine=1,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/vmc_0",
+   "y": 90
+  },
+  "machine=1,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/vmc_0",
+   "y": 180
+  },
+  "machine=1,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/vmc_0",
+   "y": 270
+  },
+  "machine=1,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/vmc_1"
+  },
+  "machine=1,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/vmc_1",
+   "y": 90
+  },
+  "machine=1,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/vmc_1",
+   "y": 180
+  },
+  "machine=1,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/vmc_1",
+   "y": 270
+  },
+  "machine=1,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/vmc_2"
+  },
+  "machine=1,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/vmc_2",
+   "y": 90
+  },
+  "machine=1,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/vmc_2",
+   "y": 180
+  },
+  "machine=1,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/vmc_2",
+   "y": 270
+  },
+  "machine=1,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/vmc_3"
+  },
+  "machine=1,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/vmc_3",
+   "y": 90
+  },
+  "machine=1,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/vmc_3",
+   "y": 180
+  },
+  "machine=1,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/vmc_3",
+   "y": 270
+  },
+  "machine=1,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/vmc_4"
+  },
+  "machine=1,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/vmc_4",
+   "y": 90
+  },
+  "machine=1,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/vmc_4",
+   "y": 180
+  },
+  "machine=1,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/vmc_4",
+   "y": 270
+  },
+  "machine=1,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/vmc_5"
+  },
+  "machine=1,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/vmc_5",
+   "y": 90
+  },
+  "machine=1,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/vmc_5",
+   "y": 180
+  },
+  "machine=1,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/vmc_5",
+   "y": 270
+  },
+  "machine=1,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/vmc_6"
+  },
+  "machine=1,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/vmc_6",
+   "y": 90
+  },
+  "machine=1,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/vmc_6",
+   "y": 180
+  },
+  "machine=1,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/vmc_6",
+   "y": 270
+  },
+  "machine=1,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/vmc_7"
+  },
+  "machine=1,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/vmc_7",
+   "y": 90
+  },
+  "machine=1,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/vmc_7",
+   "y": 180
+  },
+  "machine=1,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/vmc_7",
+   "y": 270
+  },
+  "machine=1,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/vmc_8"
+  },
+  "machine=1,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/vmc_8",
+   "y": 90
+  },
+  "machine=1,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/vmc_8",
+   "y": 180
+  },
+  "machine=1,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/vmc_8",
+   "y": 270
+  },
+  "machine=1,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/vmc_9"
+  },
+  "machine=1,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/vmc_9",
+   "y": 90
+  },
+  "machine=1,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/vmc_9",
+   "y": 180
+  },
+  "machine=1,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/vmc_9",
+   "y": 270
+  },
+  "machine=1,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/vmc_10"
+  },
+  "machine=1,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/vmc_10",
+   "y": 90
+  },
+  "machine=1,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/vmc_10",
+   "y": 180
+  },
+  "machine=1,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/vmc_10",
+   "y": 270
+  },
+  "machine=1,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/vmc_11"
+  },
+  "machine=1,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/vmc_11",
+   "y": 90
+  },
+  "machine=1,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/vmc_11",
+   "y": 180
+  },
+  "machine=1,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/vmc_11",
+   "y": 270
+  },
+  "machine=1,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/vmc_12"
+  },
+  "machine=1,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/vmc_12",
+   "y": 90
+  },
+  "machine=1,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/vmc_12",
+   "y": 180
+  },
+  "machine=1,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/vmc_12",
+   "y": 270
+  },
+  "machine=1,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/vmc_13"
+  },
+  "machine=1,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/vmc_13",
+   "y": 90
+  },
+  "machine=1,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/vmc_13",
+   "y": 180
+  },
+  "machine=1,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/vmc_13",
+   "y": 270
+  },
+  "machine=1,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/vmc_14"
+  },
+  "machine=1,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/vmc_14",
+   "y": 90
+  },
+  "machine=1,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/vmc_14",
+   "y": 180
+  },
+  "machine=1,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/vmc_14",
+   "y": 270
+  },
+  "machine=1,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/vmc_15"
+  },
+  "machine=1,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/vmc_15",
+   "y": 90
+  },
+  "machine=1,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/vmc_15",
+   "y": 180
+  },
+  "machine=1,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/vmc_15",
+   "y": 270
+  },
+  "machine=1,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/vmc_16"
+  },
+  "machine=1,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/vmc_16",
+   "y": 90
+  },
+  "machine=1,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/vmc_16",
+   "y": 180
+  },
+  "machine=1,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/vmc_16",
+   "y": 270
+  },
+  "machine=1,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/vmc_17"
+  },
+  "machine=1,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/vmc_17",
+   "y": 90
+  },
+  "machine=1,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/vmc_17",
+   "y": 180
+  },
+  "machine=1,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/vmc_17",
+   "y": 270
+  },
+  "machine=2,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/turning_0"
+  },
+  "machine=2,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/turning_0",
+   "y": 90
+  },
+  "machine=2,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/turning_0",
+   "y": 180
+  },
+  "machine=2,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/turning_0",
+   "y": 270
+  },
+  "machine=2,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/turning_1"
+  },
+  "machine=2,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/turning_1",
+   "y": 90
+  },
+  "machine=2,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/turning_1",
+   "y": 180
+  },
+  "machine=2,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/turning_1",
+   "y": 270
+  },
+  "machine=2,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/turning_2"
+  },
+  "machine=2,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/turning_2",
+   "y": 90
+  },
+  "machine=2,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/turning_2",
+   "y": 180
+  },
+  "machine=2,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/turning_2",
+   "y": 270
+  },
+  "machine=2,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/turning_3"
+  },
+  "machine=2,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/turning_3",
+   "y": 90
+  },
+  "machine=2,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/turning_3",
+   "y": 180
+  },
+  "machine=2,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/turning_3",
+   "y": 270
+  },
+  "machine=2,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/turning_4"
+  },
+  "machine=2,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/turning_4",
+   "y": 90
+  },
+  "machine=2,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/turning_4",
+   "y": 180
+  },
+  "machine=2,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/turning_4",
+   "y": 270
+  },
+  "machine=2,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/turning_5"
+  },
+  "machine=2,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/turning_5",
+   "y": 90
+  },
+  "machine=2,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/turning_5",
+   "y": 180
+  },
+  "machine=2,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/turning_5",
+   "y": 270
+  },
+  "machine=2,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/turning_6"
+  },
+  "machine=2,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/turning_6",
+   "y": 90
+  },
+  "machine=2,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/turning_6",
+   "y": 180
+  },
+  "machine=2,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/turning_6",
+   "y": 270
+  },
+  "machine=2,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/turning_7"
+  },
+  "machine=2,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/turning_7",
+   "y": 90
+  },
+  "machine=2,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/turning_7",
+   "y": 180
+  },
+  "machine=2,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/turning_7",
+   "y": 270
+  },
+  "machine=2,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/turning_8"
+  },
+  "machine=2,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/turning_8",
+   "y": 90
+  },
+  "machine=2,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/turning_8",
+   "y": 180
+  },
+  "machine=2,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/turning_8",
+   "y": 270
+  },
+  "machine=2,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/turning_9"
+  },
+  "machine=2,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/turning_9",
+   "y": 90
+  },
+  "machine=2,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/turning_9",
+   "y": 180
+  },
+  "machine=2,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/turning_9",
+   "y": 270
+  },
+  "machine=2,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/turning_10"
+  },
+  "machine=2,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/turning_10",
+   "y": 90
+  },
+  "machine=2,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/turning_10",
+   "y": 180
+  },
+  "machine=2,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/turning_10",
+   "y": 270
+  },
+  "machine=2,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/turning_11"
+  },
+  "machine=2,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/turning_11",
+   "y": 90
+  },
+  "machine=2,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/turning_11",
+   "y": 180
+  },
+  "machine=2,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/turning_11",
+   "y": 270
+  },
+  "machine=2,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=2,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=2,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=2,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=2,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=2,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=2,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=2,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=2,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=3,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/laser_0"
+  },
+  "machine=3,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/laser_0",
+   "y": 90
+  },
+  "machine=3,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/laser_0",
+   "y": 180
+  },
+  "machine=3,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/laser_0",
+   "y": 270
+  },
+  "machine=3,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/laser_1"
+  },
+  "machine=3,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/laser_1",
+   "y": 90
+  },
+  "machine=3,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/laser_1",
+   "y": 180
+  },
+  "machine=3,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/laser_1",
+   "y": 270
+  },
+  "machine=3,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/laser_2"
+  },
+  "machine=3,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/laser_2",
+   "y": 90
+  },
+  "machine=3,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/laser_2",
+   "y": 180
+  },
+  "machine=3,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/laser_2",
+   "y": 270
+  },
+  "machine=3,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/laser_3"
+  },
+  "machine=3,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/laser_3",
+   "y": 90
+  },
+  "machine=3,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/laser_3",
+   "y": 180
+  },
+  "machine=3,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/laser_3",
+   "y": 270
+  },
+  "machine=3,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/laser_4"
+  },
+  "machine=3,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/laser_4",
+   "y": 90
+  },
+  "machine=3,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/laser_4",
+   "y": 180
+  },
+  "machine=3,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/laser_4",
+   "y": 270
+  },
+  "machine=3,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/laser_5"
+  },
+  "machine=3,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/laser_5",
+   "y": 90
+  },
+  "machine=3,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/laser_5",
+   "y": 180
+  },
+  "machine=3,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/laser_5",
+   "y": 270
+  },
+  "machine=3,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/laser_6"
+  },
+  "machine=3,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/laser_6",
+   "y": 90
+  },
+  "machine=3,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/laser_6",
+   "y": 180
+  },
+  "machine=3,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/laser_6",
+   "y": 270
+  },
+  "machine=3,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/laser_7"
+  },
+  "machine=3,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/laser_7",
+   "y": 90
+  },
+  "machine=3,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/laser_7",
+   "y": 180
+  },
+  "machine=3,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/laser_7",
+   "y": 270
+  },
+  "machine=3,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/laser_8"
+  },
+  "machine=3,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/laser_8",
+   "y": 90
+  },
+  "machine=3,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/laser_8",
+   "y": 180
+  },
+  "machine=3,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/laser_8",
+   "y": 270
+  },
+  "machine=3,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/laser_9"
+  },
+  "machine=3,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/laser_9",
+   "y": 90
+  },
+  "machine=3,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/laser_9",
+   "y": 180
+  },
+  "machine=3,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/laser_9",
+   "y": 270
+  },
+  "machine=3,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/laser_10"
+  },
+  "machine=3,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/laser_10",
+   "y": 90
+  },
+  "machine=3,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/laser_10",
+   "y": 180
+  },
+  "machine=3,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/laser_10",
+   "y": 270
+  },
+  "machine=3,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/laser_11"
+  },
+  "machine=3,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/laser_11",
+   "y": 90
+  },
+  "machine=3,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/laser_11",
+   "y": 180
+  },
+  "machine=3,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/laser_11",
+   "y": 270
+  },
+  "machine=3,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/laser_12"
+  },
+  "machine=3,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/laser_12",
+   "y": 90
+  },
+  "machine=3,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/laser_12",
+   "y": 180
+  },
+  "machine=3,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/laser_12",
+   "y": 270
+  },
+  "machine=3,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/laser_13"
+  },
+  "machine=3,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/laser_13",
+   "y": 90
+  },
+  "machine=3,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/laser_13",
+   "y": 180
+  },
+  "machine=3,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/laser_13",
+   "y": 270
+  },
+  "machine=3,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/laser_14"
+  },
+  "machine=3,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/laser_14",
+   "y": 90
+  },
+  "machine=3,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/laser_14",
+   "y": 180
+  },
+  "machine=3,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/laser_14",
+   "y": 270
+  },
+  "machine=3,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/laser_15"
+  },
+  "machine=3,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/laser_15",
+   "y": 90
+  },
+  "machine=3,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/laser_15",
+   "y": 180
+  },
+  "machine=3,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/laser_15",
+   "y": 270
+  },
+  "machine=3,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/laser_16"
+  },
+  "machine=3,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/laser_16",
+   "y": 90
+  },
+  "machine=3,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/laser_16",
+   "y": 180
+  },
+  "machine=3,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/laser_16",
+   "y": 270
+  },
+  "machine=3,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/laser_17"
+  },
+  "machine=3,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/laser_17",
+   "y": 90
+  },
+  "machine=3,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/laser_17",
+   "y": 180
+  },
+  "machine=3,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/laser_17",
+   "y": 270
+  },
+  "machine=4,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/fdm_0"
+  },
+  "machine=4,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/fdm_0",
+   "y": 90
+  },
+  "machine=4,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/fdm_0",
+   "y": 180
+  },
+  "machine=4,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/fdm_0",
+   "y": 270
+  },
+  "machine=4,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/fdm_1"
+  },
+  "machine=4,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/fdm_1",
+   "y": 90
+  },
+  "machine=4,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/fdm_1",
+   "y": 180
+  },
+  "machine=4,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/fdm_1",
+   "y": 270
+  },
+  "machine=4,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/fdm_2"
+  },
+  "machine=4,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/fdm_2",
+   "y": 90
+  },
+  "machine=4,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/fdm_2",
+   "y": 180
+  },
+  "machine=4,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/fdm_2",
+   "y": 270
+  },
+  "machine=4,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/fdm_3"
+  },
+  "machine=4,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/fdm_3",
+   "y": 90
+  },
+  "machine=4,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/fdm_3",
+   "y": 180
+  },
+  "machine=4,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/fdm_3",
+   "y": 270
+  },
+  "machine=4,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/fdm_4"
+  },
+  "machine=4,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/fdm_4",
+   "y": 90
+  },
+  "machine=4,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/fdm_4",
+   "y": 180
+  },
+  "machine=4,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/fdm_4",
+   "y": 270
+  },
+  "machine=4,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/fdm_5"
+  },
+  "machine=4,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/fdm_5",
+   "y": 90
+  },
+  "machine=4,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/fdm_5",
+   "y": 180
+  },
+  "machine=4,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/fdm_5",
+   "y": 270
+  },
+  "machine=4,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/fdm_6"
+  },
+  "machine=4,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/fdm_6",
+   "y": 90
+  },
+  "machine=4,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/fdm_6",
+   "y": 180
+  },
+  "machine=4,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/fdm_6",
+   "y": 270
+  },
+  "machine=4,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/fdm_7"
+  },
+  "machine=4,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/fdm_7",
+   "y": 90
+  },
+  "machine=4,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/fdm_7",
+   "y": 180
+  },
+  "machine=4,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/fdm_7",
+   "y": 270
+  },
+  "machine=4,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/fdm_8"
+  },
+  "machine=4,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/fdm_8",
+   "y": 90
+  },
+  "machine=4,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/fdm_8",
+   "y": 180
+  },
+  "machine=4,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/fdm_8",
+   "y": 270
+  },
+  "machine=4,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/fdm_9"
+  },
+  "machine=4,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/fdm_9",
+   "y": 90
+  },
+  "machine=4,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/fdm_9",
+   "y": 180
+  },
+  "machine=4,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/fdm_9",
+   "y": 270
+  },
+  "machine=4,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/fdm_10"
+  },
+  "machine=4,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/fdm_10",
+   "y": 90
+  },
+  "machine=4,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/fdm_10",
+   "y": 180
+  },
+  "machine=4,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/fdm_10",
+   "y": 270
+  },
+  "machine=4,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/fdm_11"
+  },
+  "machine=4,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/fdm_11",
+   "y": 90
+  },
+  "machine=4,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/fdm_11",
+   "y": 180
+  },
+  "machine=4,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/fdm_11",
+   "y": 270
+  },
+  "machine=4,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=4,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=4,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=4,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=4,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=4,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=4,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=4,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=4,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/sls_0"
+  },
+  "machine=5,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/sls_0",
+   "y": 90
+  },
+  "machine=5,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/sls_0",
+   "y": 180
+  },
+  "machine=5,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/sls_0",
+   "y": 270
+  },
+  "machine=5,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/sls_1"
+  },
+  "machine=5,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/sls_1",
+   "y": 90
+  },
+  "machine=5,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/sls_1",
+   "y": 180
+  },
+  "machine=5,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/sls_1",
+   "y": 270
+  },
+  "machine=5,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/sls_2"
+  },
+  "machine=5,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/sls_2",
+   "y": 90
+  },
+  "machine=5,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/sls_2",
+   "y": 180
+  },
+  "machine=5,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/sls_2",
+   "y": 270
+  },
+  "machine=5,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/sls_3"
+  },
+  "machine=5,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/sls_3",
+   "y": 90
+  },
+  "machine=5,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/sls_3",
+   "y": 180
+  },
+  "machine=5,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/sls_3",
+   "y": 270
+  },
+  "machine=5,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/sls_4"
+  },
+  "machine=5,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/sls_4",
+   "y": 90
+  },
+  "machine=5,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/sls_4",
+   "y": 180
+  },
+  "machine=5,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/sls_4",
+   "y": 270
+  },
+  "machine=5,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/sls_5"
+  },
+  "machine=5,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/sls_5",
+   "y": 90
+  },
+  "machine=5,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/sls_5",
+   "y": 180
+  },
+  "machine=5,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/sls_5",
+   "y": 270
+  },
+  "machine=5,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/sls_6"
+  },
+  "machine=5,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/sls_6",
+   "y": 90
+  },
+  "machine=5,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/sls_6",
+   "y": 180
+  },
+  "machine=5,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/sls_6",
+   "y": 270
+  },
+  "machine=5,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/sls_7"
+  },
+  "machine=5,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/sls_7",
+   "y": 90
+  },
+  "machine=5,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/sls_7",
+   "y": 180
+  },
+  "machine=5,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/sls_7",
+   "y": 270
+  },
+  "machine=5,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/sls_8"
+  },
+  "machine=5,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/sls_8",
+   "y": 90
+  },
+  "machine=5,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/sls_8",
+   "y": 180
+  },
+  "machine=5,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/sls_8",
+   "y": 270
+  },
+  "machine=5,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/sls_9"
+  },
+  "machine=5,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/sls_9",
+   "y": 90
+  },
+  "machine=5,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/sls_9",
+   "y": 180
+  },
+  "machine=5,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/sls_9",
+   "y": 270
+  },
+  "machine=5,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/sls_10"
+  },
+  "machine=5,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/sls_10",
+   "y": 90
+  },
+  "machine=5,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/sls_10",
+   "y": 180
+  },
+  "machine=5,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/sls_10",
+   "y": 270
+  },
+  "machine=5,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/sls_11"
+  },
+  "machine=5,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/sls_11",
+   "y": 90
+  },
+  "machine=5,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/sls_11",
+   "y": 180
+  },
+  "machine=5,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/sls_11",
+   "y": 270
+  },
+  "machine=5,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=5,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=5,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=5,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=5,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/brake_0"
+  },
+  "machine=6,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/brake_0",
+   "y": 90
+  },
+  "machine=6,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/brake_0",
+   "y": 180
+  },
+  "machine=6,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/brake_0",
+   "y": 270
+  },
+  "machine=6,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/brake_1"
+  },
+  "machine=6,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/brake_1",
+   "y": 90
+  },
+  "machine=6,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/brake_1",
+   "y": 180
+  },
+  "machine=6,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/brake_1",
+   "y": 270
+  },
+  "machine=6,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/brake_2"
+  },
+  "machine=6,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/brake_2",
+   "y": 90
+  },
+  "machine=6,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/brake_2",
+   "y": 180
+  },
+  "machine=6,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/brake_2",
+   "y": 270
+  },
+  "machine=6,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/brake_3"
+  },
+  "machine=6,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/brake_3",
+   "y": 90
+  },
+  "machine=6,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/brake_3",
+   "y": 180
+  },
+  "machine=6,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/brake_3",
+   "y": 270
+  },
+  "machine=6,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/brake_4"
+  },
+  "machine=6,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/brake_4",
+   "y": 90
+  },
+  "machine=6,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/brake_4",
+   "y": 180
+  },
+  "machine=6,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/brake_4",
+   "y": 270
+  },
+  "machine=6,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/brake_5"
+  },
+  "machine=6,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/brake_5",
+   "y": 90
+  },
+  "machine=6,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/brake_5",
+   "y": 180
+  },
+  "machine=6,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/brake_5",
+   "y": 270
+  },
+  "machine=6,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/brake_6"
+  },
+  "machine=6,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/brake_6",
+   "y": 90
+  },
+  "machine=6,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/brake_6",
+   "y": 180
+  },
+  "machine=6,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/brake_6",
+   "y": 270
+  },
+  "machine=6,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/brake_7"
+  },
+  "machine=6,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/brake_7",
+   "y": 90
+  },
+  "machine=6,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/brake_7",
+   "y": 180
+  },
+  "machine=6,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/brake_7",
+   "y": 270
+  },
+  "machine=6,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/brake_8"
+  },
+  "machine=6,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/brake_8",
+   "y": 90
+  },
+  "machine=6,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/brake_8",
+   "y": 180
+  },
+  "machine=6,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/brake_8",
+   "y": 270
+  },
+  "machine=6,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/brake_9"
+  },
+  "machine=6,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/brake_9",
+   "y": 90
+  },
+  "machine=6,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/brake_9",
+   "y": 180
+  },
+  "machine=6,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/brake_9",
+   "y": 270
+  },
+  "machine=6,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/brake_10"
+  },
+  "machine=6,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/brake_10",
+   "y": 90
+  },
+  "machine=6,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/brake_10",
+   "y": 180
+  },
+  "machine=6,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/brake_10",
+   "y": 270
+  },
+  "machine=6,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/brake_11"
+  },
+  "machine=6,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/brake_11",
+   "y": 90
+  },
+  "machine=6,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/brake_11",
+   "y": 180
+  },
+  "machine=6,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/brake_11",
+   "y": 270
+  },
+  "machine=6,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=6,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=6,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=6,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=6,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/wire_0"
+  },
+  "machine=7,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/wire_0",
+   "y": 90
+  },
+  "machine=7,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/wire_0",
+   "y": 180
+  },
+  "machine=7,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/wire_0",
+   "y": 270
+  },
+  "machine=7,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/wire_1"
+  },
+  "machine=7,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/wire_1",
+   "y": 90
+  },
+  "machine=7,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/wire_1",
+   "y": 180
+  },
+  "machine=7,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/wire_1",
+   "y": 270
+  },
+  "machine=7,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/wire_2"
+  },
+  "machine=7,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/wire_2",
+   "y": 90
+  },
+  "machine=7,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/wire_2",
+   "y": 180
+  },
+  "machine=7,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/wire_2",
+   "y": 270
+  },
+  "machine=7,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/wire_3"
+  },
+  "machine=7,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/wire_3",
+   "y": 90
+  },
+  "machine=7,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/wire_3",
+   "y": 180
+  },
+  "machine=7,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/wire_3",
+   "y": 270
+  },
+  "machine=7,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/wire_4"
+  },
+  "machine=7,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/wire_4",
+   "y": 90
+  },
+  "machine=7,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/wire_4",
+   "y": 180
+  },
+  "machine=7,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/wire_4",
+   "y": 270
+  },
+  "machine=7,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/wire_5"
+  },
+  "machine=7,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/wire_5",
+   "y": 90
+  },
+  "machine=7,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/wire_5",
+   "y": 180
+  },
+  "machine=7,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/wire_5",
+   "y": 270
+  },
+  "machine=7,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/wire_6"
+  },
+  "machine=7,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/wire_6",
+   "y": 90
+  },
+  "machine=7,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/wire_6",
+   "y": 180
+  },
+  "machine=7,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/wire_6",
+   "y": 270
+  },
+  "machine=7,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/wire_7"
+  },
+  "machine=7,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/wire_7",
+   "y": 90
+  },
+  "machine=7,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/wire_7",
+   "y": 180
+  },
+  "machine=7,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/wire_7",
+   "y": 270
+  },
+  "machine=7,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/wire_8"
+  },
+  "machine=7,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/wire_8",
+   "y": 90
+  },
+  "machine=7,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/wire_8",
+   "y": 180
+  },
+  "machine=7,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/wire_8",
+   "y": 270
+  },
+  "machine=7,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/wire_9"
+  },
+  "machine=7,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/wire_9",
+   "y": 90
+  },
+  "machine=7,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/wire_9",
+   "y": 180
+  },
+  "machine=7,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/wire_9",
+   "y": 270
+  },
+  "machine=7,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/wire_10"
+  },
+  "machine=7,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/wire_10",
+   "y": 90
+  },
+  "machine=7,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/wire_10",
+   "y": 180
+  },
+  "machine=7,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/wire_10",
+   "y": 270
+  },
+  "machine=7,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/wire_11"
+  },
+  "machine=7,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/wire_11",
+   "y": 90
+  },
+  "machine=7,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/wire_11",
+   "y": 180
+  },
+  "machine=7,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/wire_11",
+   "y": 270
+  },
+  "machine=7,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=7,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=7,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=7,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=7,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=0,facing=north": {
+   "model": "mcautomation:block/mb/inject_0"
+  },
+  "machine=8,cell=0,facing=east": {
+   "model": "mcautomation:block/mb/inject_0",
+   "y": 90
+  },
+  "machine=8,cell=0,facing=south": {
+   "model": "mcautomation:block/mb/inject_0",
+   "y": 180
+  },
+  "machine=8,cell=0,facing=west": {
+   "model": "mcautomation:block/mb/inject_0",
+   "y": 270
+  },
+  "machine=8,cell=1,facing=north": {
+   "model": "mcautomation:block/mb/inject_1"
+  },
+  "machine=8,cell=1,facing=east": {
+   "model": "mcautomation:block/mb/inject_1",
+   "y": 90
+  },
+  "machine=8,cell=1,facing=south": {
+   "model": "mcautomation:block/mb/inject_1",
+   "y": 180
+  },
+  "machine=8,cell=1,facing=west": {
+   "model": "mcautomation:block/mb/inject_1",
+   "y": 270
+  },
+  "machine=8,cell=2,facing=north": {
+   "model": "mcautomation:block/mb/inject_2"
+  },
+  "machine=8,cell=2,facing=east": {
+   "model": "mcautomation:block/mb/inject_2",
+   "y": 90
+  },
+  "machine=8,cell=2,facing=south": {
+   "model": "mcautomation:block/mb/inject_2",
+   "y": 180
+  },
+  "machine=8,cell=2,facing=west": {
+   "model": "mcautomation:block/mb/inject_2",
+   "y": 270
+  },
+  "machine=8,cell=3,facing=north": {
+   "model": "mcautomation:block/mb/inject_3"
+  },
+  "machine=8,cell=3,facing=east": {
+   "model": "mcautomation:block/mb/inject_3",
+   "y": 90
+  },
+  "machine=8,cell=3,facing=south": {
+   "model": "mcautomation:block/mb/inject_3",
+   "y": 180
+  },
+  "machine=8,cell=3,facing=west": {
+   "model": "mcautomation:block/mb/inject_3",
+   "y": 270
+  },
+  "machine=8,cell=4,facing=north": {
+   "model": "mcautomation:block/mb/inject_4"
+  },
+  "machine=8,cell=4,facing=east": {
+   "model": "mcautomation:block/mb/inject_4",
+   "y": 90
+  },
+  "machine=8,cell=4,facing=south": {
+   "model": "mcautomation:block/mb/inject_4",
+   "y": 180
+  },
+  "machine=8,cell=4,facing=west": {
+   "model": "mcautomation:block/mb/inject_4",
+   "y": 270
+  },
+  "machine=8,cell=5,facing=north": {
+   "model": "mcautomation:block/mb/inject_5"
+  },
+  "machine=8,cell=5,facing=east": {
+   "model": "mcautomation:block/mb/inject_5",
+   "y": 90
+  },
+  "machine=8,cell=5,facing=south": {
+   "model": "mcautomation:block/mb/inject_5",
+   "y": 180
+  },
+  "machine=8,cell=5,facing=west": {
+   "model": "mcautomation:block/mb/inject_5",
+   "y": 270
+  },
+  "machine=8,cell=6,facing=north": {
+   "model": "mcautomation:block/mb/inject_6"
+  },
+  "machine=8,cell=6,facing=east": {
+   "model": "mcautomation:block/mb/inject_6",
+   "y": 90
+  },
+  "machine=8,cell=6,facing=south": {
+   "model": "mcautomation:block/mb/inject_6",
+   "y": 180
+  },
+  "machine=8,cell=6,facing=west": {
+   "model": "mcautomation:block/mb/inject_6",
+   "y": 270
+  },
+  "machine=8,cell=7,facing=north": {
+   "model": "mcautomation:block/mb/inject_7"
+  },
+  "machine=8,cell=7,facing=east": {
+   "model": "mcautomation:block/mb/inject_7",
+   "y": 90
+  },
+  "machine=8,cell=7,facing=south": {
+   "model": "mcautomation:block/mb/inject_7",
+   "y": 180
+  },
+  "machine=8,cell=7,facing=west": {
+   "model": "mcautomation:block/mb/inject_7",
+   "y": 270
+  },
+  "machine=8,cell=8,facing=north": {
+   "model": "mcautomation:block/mb/inject_8"
+  },
+  "machine=8,cell=8,facing=east": {
+   "model": "mcautomation:block/mb/inject_8",
+   "y": 90
+  },
+  "machine=8,cell=8,facing=south": {
+   "model": "mcautomation:block/mb/inject_8",
+   "y": 180
+  },
+  "machine=8,cell=8,facing=west": {
+   "model": "mcautomation:block/mb/inject_8",
+   "y": 270
+  },
+  "machine=8,cell=9,facing=north": {
+   "model": "mcautomation:block/mb/inject_9"
+  },
+  "machine=8,cell=9,facing=east": {
+   "model": "mcautomation:block/mb/inject_9",
+   "y": 90
+  },
+  "machine=8,cell=9,facing=south": {
+   "model": "mcautomation:block/mb/inject_9",
+   "y": 180
+  },
+  "machine=8,cell=9,facing=west": {
+   "model": "mcautomation:block/mb/inject_9",
+   "y": 270
+  },
+  "machine=8,cell=10,facing=north": {
+   "model": "mcautomation:block/mb/inject_10"
+  },
+  "machine=8,cell=10,facing=east": {
+   "model": "mcautomation:block/mb/inject_10",
+   "y": 90
+  },
+  "machine=8,cell=10,facing=south": {
+   "model": "mcautomation:block/mb/inject_10",
+   "y": 180
+  },
+  "machine=8,cell=10,facing=west": {
+   "model": "mcautomation:block/mb/inject_10",
+   "y": 270
+  },
+  "machine=8,cell=11,facing=north": {
+   "model": "mcautomation:block/mb/inject_11"
+  },
+  "machine=8,cell=11,facing=east": {
+   "model": "mcautomation:block/mb/inject_11",
+   "y": 90
+  },
+  "machine=8,cell=11,facing=south": {
+   "model": "mcautomation:block/mb/inject_11",
+   "y": 180
+  },
+  "machine=8,cell=11,facing=west": {
+   "model": "mcautomation:block/mb/inject_11",
+   "y": 270
+  },
+  "machine=8,cell=12,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=12,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=12,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=12,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=13,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=13,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=13,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=13,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=14,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=14,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=14,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=14,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=15,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=15,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=15,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=15,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=16,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=16,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=16,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=16,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  },
+  "machine=8,cell=17,facing=north": {
+   "model": "mcautomation:block/mb/casing"
+  },
+  "machine=8,cell=17,facing=east": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 90
+  },
+  "machine=8,cell=17,facing=south": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 180
+  },
+  "machine=8,cell=17,facing=west": {
+   "model": "mcautomation:block/mb/casing",
+   "y": 270
+  }
+ }
+}

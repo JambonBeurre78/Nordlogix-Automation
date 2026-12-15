@@ -31,6 +31,19 @@
   "mcautomation:wire_drawer",
   "mcautomation:injection_press",
   "mcautomation:pcb_press",
-  "mcautomation:reflow_oven"
+  "mcautomation:reflow_oven",
+  "mcautomation:machine_casing",
+  "mcautomation:machine_port_fe",
+  "mcautomation:machine_port_item",
+  "mcautomation:machine_port_fluid",
+  "mcautomation:machine_port_net",
+  "mcautomation:vmc_controller",
+  "mcautomation:turning_controller",
+  "mcautomation:laser_controller",
+  "mcautomation:fdm_controller",
+  "mcautomation:sls_controller",
+  "mcautomation:brake_controller",
+  "mcautomation:wire_controller",
+  "mcautomation:inject_controller"
  ]
 }
