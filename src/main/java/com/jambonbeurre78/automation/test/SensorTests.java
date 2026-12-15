@@ -163,20 +163,23 @@ public final class SensorTests {
         });
     }
 
-    /** The rotary encoder is a through-shaft block: it reads the machine on the back end as well as on the front end, and nothing when neither end has one. */
+    /** The rotary encoder has one shaft stub, on its front face: it reads the machine there, and ignores one on the back face. */
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void rotaryEncoderReadsEitherEnd(GameTestHelper h) {
+    public static void rotaryEncoderReadsShaftSideOnly(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos o = origin(h).east(10);
-        BlockPos back = o.north();                       // the encoder faces south: its back end is the north neighbour
-        java.util.function.ToDoubleFunction<BlockPos> hook = p -> p.equals(back) ? 60 : Double.NaN;
+        BlockPos back = o.north();                       // the encoder faces south: its back is the north neighbour, its shaft face the south one
+        BlockPos front = o.east(4).south();
+        java.util.function.ToDoubleFunction<BlockPos> hook = p -> p.equals(front) ? 60 : p.equals(back) ? 90 : Double.NaN;
         ShaftSource.TEST_RPM.add(hook);
         var enc = sensor(level, o, SensorKind.ROTARY, Direction.SOUTH, c -> c.ppr = 100);
         var idle = sensor(level, o.east(2), SensorKind.ROTARY, Direction.SOUTH, c -> c.ppr = 100);
+        var shaft = sensor(level, o.east(4), SensorKind.ROTARY, Direction.SOUTH, c -> c.ppr = 100);
         h.runAtTickTime(40, () -> {
-            h.assertTrue(enc.hasSource() && Math.abs(enc.rpm() - 60) < 0.1, "reads the shaft on the back end: " + enc.rpm());
-            h.assertTrue(Math.abs(enc.hsc.count - 200) <= 8, "2 turns at 100 per turn: " + enc.hsc.count);
-            h.assertTrue(!idle.hasSource() && idle.rpm() == 0, "no machine on either end: nothing");
+            h.assertTrue(shaft.hasSource() && Math.abs(shaft.rpm() - 60) < 0.1, "reads the machine on the shaft face: " + shaft.rpm());
+            h.assertTrue(Math.abs(shaft.hsc.count - 200) <= 8, "2 turns at 100 per turn: " + shaft.hsc.count);
+            h.assertTrue(!enc.hasSource() && enc.rpm() == 0, "a machine on the back face is ignored");
+            h.assertTrue(!idle.hasSource() && idle.rpm() == 0, "no machine on the shaft face: nothing");
             ShaftSource.TEST_RPM.remove(hook);
             h.succeed();
         });

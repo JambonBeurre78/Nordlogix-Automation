@@ -44,7 +44,11 @@ public class SensorNode extends GridBlockEntity implements BusDevice {
 
     @Override
     protected Set<Direction> exposedSides() {
-        return EnumSet.allOf(Direction.class);
+        // the shaft face of an encoder carries the shaft, not the ME cable; every other face (and every face of the other sensors) connects
+        EnumSet<Direction> all = EnumSet.allOf(Direction.class);
+        BlockState bs = getBlockState();
+        if (kindOf(bs) == SensorKind.ROTARY && bs.hasProperty(SensorBlock.FACING)) all.remove(bs.getValue(SensorBlock.FACING));
+        return all;
     }
 
     public SensorKind kind() { return kindOf(getBlockState()); }
@@ -166,9 +170,8 @@ public class SensorNode extends GridBlockEntity implements BusDevice {
                 value = (float) ((tracker.degrees(Math.max(1, cfg.ppr)) + cfg.zero) % 360.0);
             }
             case ROTARY -> {
-                // a through-shaft block: the shaft runs along the facing axis, the encoder reads the machine on either end
+                // a real encoder has ONE shaft stub, on the front (facing) face: it reads the machine it is placed against there only
                 double r = ShaftSource.rpm(l, front);
-                if (Double.isNaN(r)) r = ShaftSource.rpm(l, worldPosition.relative(f.getOpposite()));
                 hasSource = !Double.isNaN(r);
                 rpm = hasSource ? (cfg.reverse ? -r : r) : 0;
                 delta = tracker.advance(rpm, cfg.ppr);
