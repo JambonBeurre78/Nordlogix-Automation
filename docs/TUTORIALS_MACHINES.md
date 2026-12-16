@@ -105,6 +105,18 @@ END_IF
 "B_Progress" := %IW13;
 ```
 
+## Network overview
+
+Laptop, tree: Network overview (next to Network). It lists every PLC, Redwell rack, patch cabinet, drive, robot and machining controller of the network, grouped by ME network and sub-network.
+
+Each line: name, address, CPU, state (RUN, STOP, FAULT), scan time and tags used / allowed. Click a line for its MAC, address (auto or fixed), sub-network, fault reason, position, distance, owner and lock.
+
+Filters: state buttons, ME and Sub buttons (click to cycle), a search box. Click a sub-network header to list only its PLCs.
+
+Actions: Open (its tag table, for PLCs of this laptop's sub-network), Locate (particle column and clickable coordinates in the chat), Run and Stop (only if you may command the PLC: owner, team, operator, or not locked). Devices the world remembers but cannot reach are listed as out of reach with the time since they were last seen.
+
+The page is built when opened and refreshed every few seconds (config network.pageRefreshTicks).
+
 ## Network demo: sub-networks and tunnels
 
 /mca demo net_demo builds a small plant: PLC cabinets on four sub-networks, each behind a patch cabinet (lower half = the sub-network, upper half = the ME uplink), two ME networks and two tunnels.

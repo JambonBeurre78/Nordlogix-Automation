@@ -343,6 +343,7 @@ public final class NetRoutingTests {
             var fab = (com.jambonbeurre78.automation.mfg.FabBlockEntity) level.getBlockEntity(com.jambonbeurre78.automation.demo.NetDemo.machine);
             h.assertTrue(fab.isFormed(), "the turning centre is formed");
             h.assertTrue(fab.status != com.jambonbeurre78.automation.mfg.FabBlockEntity.ST_RUN, "idle until the lever is thrown: " + fab.status);
+            checkOverview(h, level);
             lever(level, com.jambonbeurre78.automation.demo.NetDemo.leverMachine, true);
         });
         h.runAtTickTime(350, () -> {
@@ -366,5 +367,46 @@ public final class NetRoutingTests {
             for (var c : forced) level.setChunkForced(c.x, c.z, false);
             h.succeed();
         });
+    }
+
+
+    /**
+     * The network overview snapshot of the net_demo plant (called by {@link #netDemoWritesAcrossTheTunnels}, which owns the demo: two demos in
+     * one world would share the address book): every PLC in its own sub-network (four, one per patch cabinet), the five patch cabinets, the
+     * turning centre (sub-network of MACH) and the robot (sub-network of CELL), the static addresses, grouping, filter and encoding.
+     */
+    private static void checkOverview(GameTestHelper h, ServerLevel level) {
+        var cmd = (SectionBlockEntity) level.getBlockEntity(com.jambonbeurre78.automation.demo.NetDemo.cmd);
+        var rows = com.jambonbeurre78.automation.net.NetOverviewBuilder.build(cmd.grid(), level, null, cmd.getBlockPos(), 0);
+        java.util.Map<String, com.jambonbeurre78.automation.net.NetOverview.Row> plc = new java.util.HashMap<>();
+        int patches = 0;
+        for (var r : rows) {
+            if (r.isPlc()) plc.put(r.name(), r);
+            if (r.kind().equals("patch")) patches++;
+        }
+        for (String n : new String[]{"CMD", "TANK", "MACH", "CELL"}) h.assertTrue(plc.containsKey(n), "the snapshot lists " + n + ": " + plc.keySet());
+        h.assertTrue(patches == 5, "five patch cabinets: " + patches);
+        java.util.Set<Integer> subs = new java.util.HashSet<>();
+        for (var r : plc.values()) {
+            subs.add(r.sub());
+            h.assertTrue(r.state().equals("run") && r.inReach() && r.up(), r.name() + " runs and is reachable: " + r);
+            h.assertTrue(r.tagLimit() > 0 && !r.mac().isEmpty() && !r.ip().isEmpty(), r.name() + " has a tag limit, a MAC and an address");
+        }
+        h.assertTrue(subs.size() == 4, "four PLCs in four sub-networks: " + subs);
+        h.assertTrue(plc.get("CMD").sub() == 0 && plc.get("CMD").hops() == 0, "CMD is the sub-network of the laptop");
+        h.assertTrue(plc.get("CMD").ip().equals(com.jambonbeurre78.automation.demo.NetDemo.IP_CMD) && plc.get("CMD").fixed(), "CMD keeps its fixed address");
+        h.assertTrue(plc.get("MACH").ip().equals(com.jambonbeurre78.automation.demo.NetDemo.IP_MACH), "MACH address");
+        h.assertTrue(plc.get("CELL").hops() == 2, "CELL is two tunnels away: " + plc.get("CELL").hops());
+        h.assertTrue(plc.get("CMD").me() == plc.get("TANK").me() && plc.get("CMD").me() != plc.get("CELL").me(), "A and B share ME-1, D is on ME-2");
+        var mach = com.jambonbeurre78.automation.net.NetOverviewBuilder.find(rows, com.jambonbeurre78.automation.net.NetOverviewBuilder.posId(com.jambonbeurre78.automation.demo.NetDemo.machine));
+        var robot = com.jambonbeurre78.automation.net.NetOverviewBuilder.find(rows, com.jambonbeurre78.automation.net.NetOverviewBuilder.posId(com.jambonbeurre78.automation.demo.NetDemo.robot));
+        h.assertTrue(mach != null && mach.kind().equals("machine") && mach.sub() == plc.get("MACH").sub(), "the turning centre is listed in the sub-network of MACH: " + mach);
+        h.assertTrue(robot != null && robot.kind().equals("robot") && robot.sub() == plc.get("CELL").sub(), "the robot is listed in the sub-network of CELL: " + robot);
+        // the grouping and the filter work on the real snapshot, and the NBT round trip keeps it
+        var back = com.jambonbeurre78.automation.net.NetOverview.decode(com.jambonbeurre78.automation.net.NetOverview.encode(rows));
+        h.assertTrue(back.equals(rows), "the snapshot survives its encoding");
+        var onlyD = com.jambonbeurre78.automation.net.NetOverview.filter(rows, new com.jambonbeurre78.automation.net.NetOverview.Filter(-1, plc.get("CELL").sub(), "", ""));
+        h.assertTrue(onlyD.stream().allMatch(r -> r.sub() == plc.get("CELL").sub()) && onlyD.stream().anyMatch(r -> r.name().equals("CELL")) && onlyD.stream().noneMatch(r -> r.name().equals("CMD")),
+                "selecting a sub-network lists its devices only");
     }
 }

@@ -105,6 +105,18 @@ END_IF
 "B_Progress" := %IW13;
 ```
 
+## Vue d'ensemble du réseau
+
+Portable, arbre : Vue d'ensemble du réseau (sous Réseau). Elle liste tous les automates, châssis Redwell, armoires de brassage, variateurs, robots et contrôleurs d'usinage du réseau, groupés par réseau ME et par sous-réseau.
+
+Chaque ligne : nom, adresse, CPU, état (RUN, STOP, DÉFAUT), temps de cycle et tags utilisés / permis. Cliquez une ligne pour sa MAC, son adresse (auto ou fixe), son sous-réseau, la cause du défaut, sa position, sa distance, son propriétaire et son verrou.
+
+Filtres : boutons d'état, boutons ME et Sous (clic pour changer), zone de recherche. Cliquez l'en-tête d'un sous-réseau pour ne lister que ses automates.
+
+Actions : Ouvrir (sa table des tags, pour les automates du sous-réseau du portable), Localiser (colonne de particules et coordonnées cliquables dans le chat), Marche et Arrêt (seulement si vous pouvez commander l'automate : propriétaire, équipe, opérateur, ou non verrouillé). Les appareils que le monde connaît mais que le réseau n'atteint plus sont listés hors de portée avec le temps depuis leur dernière vue.
+
+La page se construit à l'ouverture et s'actualise toutes les quelques secondes (config network.pageRefreshTicks).
+
 ## Démo réseau : sous-réseaux et tunnels
 
 /mca demo net_demo construit une petite usine : des automates sur quatre sous-réseaux, chacun derrière une armoire de brassage (moitié basse = le sous-réseau, moitié haute = le lien ME), deux réseaux ME et deux tunnels.

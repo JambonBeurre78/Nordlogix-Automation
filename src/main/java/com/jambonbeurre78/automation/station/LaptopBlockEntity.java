@@ -135,13 +135,84 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
 
     public void viewerRemoved() {
         viewers = Math.max(0, viewers - 1);
-        if (viewers == 0) netView = false;
+        if (viewers == 0) {
+            netView = false;
+            netOvView = false;
+        }
     }
 
     // ---- network level 1: the address of the target PLC and the network page (only while the page is open)
     private boolean netView;
     private CompoundTag netPage = new CompoundTag();
     private long netPageAt = -100;
+    // the network overview page: rebuilt on open, then every network.pageRefreshTicks
+    private boolean netOvView;
+    private CompoundTag netOv = new CompoundTag();
+    private long netOvAt = Long.MIN_VALUE / 2;
+
+    /** A fresh snapshot of the overview rows (what every action of the page is resolved against). */
+    private java.util.List<com.jambonbeurre78.automation.net.NetOverview.Row> ovRows(@Nullable ServerPlayer viewer) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || grid() == null) return java.util.List.of();
+        return com.jambonbeurre78.automation.net.NetOverviewBuilder.build(grid(), sl, viewer, worldPosition, level.getGameTime());
+    }
+
+    /** Locate / stop / run on a row of the overview. The row is found again server side by its id; its coordinates are never taken from the client. */
+    private void netOvAct(ServerPlayer player, int action, String id) {
+        if (level == null || player == null || !com.jambonbeurre78.automation.Config.netEnabled()) return;
+        var rows = ovRows(player);
+        var row = com.jambonbeurre78.automation.net.NetOverviewBuilder.find(rows, id);
+        if (row == null) {
+            message(true, "info.mcautomation.net_gone");
+            return;
+        }
+        if (action == OV_LOCATE) {
+            locate(player, row);
+            return;
+        }
+        if (!row.isPlc() || !row.inReach()) {
+            message(true, "info.mcautomation.ov_no_ctl");
+            return;
+        }
+        var d = com.jambonbeurre78.automation.net.NetPage.find(com.jambonbeurre78.automation.net.NetPage.devices(grid(), level.getGameTime()), id);
+        if (!(d instanceof SectionBlockEntity h)) {
+            message(true, "info.mcautomation.net_gone");
+            return;
+        }
+        if (!com.jambonbeurre78.automation.security.PlcAccess.mayControl(h, player)) {
+            message(true, "info.mcautomation.locked", h.ownerName());
+            return;
+        }
+        String nm = row.name();
+        if (action == OV_RUN) {
+            if (!h.hardware().ok()) {
+                message(true, "info.mcautomation.cannot_run");
+                return;
+            }
+            h.plc.start(false);
+            message(false, "info.mcautomation.ov_run", nm);
+        } else {
+            h.plc.stop();
+            message(false, "info.mcautomation.ov_stop", nm);
+        }
+        h.sync();
+        netOvAt = Long.MIN_VALUE / 2;
+    }
+
+    /** A column of particles above the device (only for the player who asked) and a chat line with clickable coordinates. */
+    private void locate(ServerPlayer player, com.jambonbeurre78.automation.net.NetOverview.Row row) {
+        var pos = new BlockPos(row.x(), row.y(), row.z());
+        String xyz = row.x() + " " + row.y() + " " + row.z();
+        var dimKey = com.jambonbeurre78.automation.net.NetService.dimKey(row.dim());
+        var text = Component.translatable("info.mcautomation.ov_locate", row.name().isEmpty() ? Component.translatable("nx.mcautomation.nov_kind." + row.kind()) : Component.literal(row.name()),
+                Component.literal(xyz).withStyle(st -> st.withColor(0x3A7BC8).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD, xyz))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.translatable("info.mcautomation.ov_copy")))),
+                row.dim());
+        player.sendSystemMessage(text);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && sl.dimension().equals(dimKey) && row.inReach())
+            for (int i = 0; i < 40; i++)
+                sl.sendParticles(player, net.minecraft.core.particles.ParticleTypes.END_ROD, true, pos.getX() + 0.5, pos.getY() + 0.5 + i * 0.5, pos.getZ() + 0.5, 1, 0.05, 0.1, 0.05, 0.0);
+    }
 
     /** Sets the fixed address of a device (a = station index of a PLC, or -1 and "id address" in the text for any device of the page). */
     private void netAddr(ServerPlayer player, int a, String text) {
@@ -201,7 +272,9 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
             ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45, HSC_TAGS = 46, SERVO_TAGS = 47,
-            NET_ADDR = 48, NET_VIEW = 49;
+            NET_ADDR = 48, NET_VIEW = 49, NET_OV_VIEW = 50, NET_OV_ACT = 51;
+    /** Actions of the network overview (a of NET_OV_ACT). */
+    public static final int OV_LOCATE = 0, OV_STOP = 1, OV_RUN = 2;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -552,6 +625,11 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 }
             }
             case NET_ADDR -> netAddr(player, a, text);
+            case NET_OV_VIEW -> {
+                netOvView = a != 0 && com.jambonbeurre78.automation.Config.netEnabled();
+                netOvAt = Long.MIN_VALUE / 2;
+            }
+            case NET_OV_ACT -> netOvAct(player, a, text);
             case NET_VIEW -> {
                 netView = a != 0 && com.jambonbeurre78.automation.Config.netEnabled();
                 netPageAt = -100;
@@ -936,6 +1014,21 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 }
                 t.put("Net", netPage);
             }
+        }
+        if (netOvView && level != null && grid() != null && com.jambonbeurre78.automation.Config.netEnabled()) {
+            // built on open, then every pageRefreshTicks: bounded in rows (NetOverview.MAX_ROWS) and in rate
+            long gt = level.getGameTime();
+            if (gt - netOvAt >= com.jambonbeurre78.automation.Config.netPageRefresh() || gt < netOvAt) {
+                netOvAt = gt;
+                var rows = ovRows(null);
+                var ov = new CompoundTag();
+                ov.put("Rows", com.jambonbeurre78.automation.net.NetOverview.encode(rows));
+                ov.putLong("T", gt);
+                ov.putInt("Every", com.jambonbeurre78.automation.Config.netPageRefresh());
+                ov.putBoolean("Cut", rows.size() >= com.jambonbeurre78.automation.net.NetOverview.MAX_ROWS);
+                netOv = ov;
+            }
+            t.put("NetOv", netOv);
         }
         if (grid() != null && level != null) t.put("Scada", com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory));
         // the HMI screens of the network (masters only), for the HMI editor
