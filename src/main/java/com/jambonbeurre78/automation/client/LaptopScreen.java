@@ -46,7 +46,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10, V_SENSORS = 11, V_SERVOS = 12, V_NET = 13;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10, V_SENSORS = 11, V_SERVOS = 12, V_NET = 13, V_NETOV = 14;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
@@ -365,7 +365,10 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 1, "▾ " + plc, -1, 0, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.device_config"), V_DEVICE, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.diagnostics"), V_DIAG, -1, b);
-        if (b.online.getBoolean("NetOn")) y = treeItem(g, y, 2, tr("nx.mcautomation.net"), V_NET, -1, b);
+        if (b.online.getBoolean("NetOn")) {
+            y = treeItem(g, y, 2, tr("nx.mcautomation.net"), V_NET, -1, b);
+            y = treeItem(g, y, 2, tr("nx.mcautomation.nov"), V_NETOV, -1, b);
+        }
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.blocks"), -1, -1, b);
         for (int i = 0; i < b.project.blocks.size(); i++) {
             final int bi = i;
@@ -478,13 +481,19 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         if (target >= 0) hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> {
             commitEdit();
-            // the network page is only built by the server while it is open
-            if (target == V_NET && view != V_NET) send(LaptopBlockEntity.NET_VIEW, 1, 0, 0);
-            else if (target != V_NET && view == V_NET) send(LaptopBlockEntity.NET_VIEW, 0, 0, 0);
-            view = target;
-            if (target == V_FILES) refreshPrograms();
+            switchView(target);
         }, null, null);
         return y + 10;
+    }
+
+    /** Changes the page. The network pages are only built by the server while they are open. */
+    private void switchView(int target) {
+        if (target == V_NET && view != V_NET) send(LaptopBlockEntity.NET_VIEW, 1, 0, 0);
+        else if (target != V_NET && view == V_NET) send(LaptopBlockEntity.NET_VIEW, 0, 0, 0);
+        if (target == V_NETOV && view != V_NETOV) send(LaptopBlockEntity.NET_OV_VIEW, 1, 0, 0);
+        else if (target != V_NETOV && view == V_NETOV) send(LaptopBlockEntity.NET_OV_VIEW, 0, 0, 0);
+        view = target;
+        if (target == V_FILES) refreshPrograms();
     }
 
     // ---- editor
@@ -503,6 +512,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_SENSORS -> tr("nx.mcautomation.sensors");
             case V_SERVOS -> tr("nx.mcautomation.servos");
             case V_NET -> tr("nx.mcautomation.net");
+            case V_NETOV -> tr("nx.mcautomation.net") + " > " + tr("nx.mcautomation.nov");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -516,6 +526,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_CC -> drawCc(g, b);
             case V_SCADA -> drawScada(g, b);
             case V_NET -> drawNet(g, b);
+            case V_NETOV -> drawNetOv(g, b);
             default -> drawMain(g, b);
         }
     }
@@ -3031,7 +3042,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     // ---- tag table (TIA Portal "PLC tags": name, data type, address, monitor value, retain, comment)
     private static final int[] TAG_COL = {0, 62, 94, 132, 178, 192};
-    private static final int E_TADDR = 13, E_TVALUE = 14, E_TFILTER = 15, E_NETIP = 16;
+    private static final int E_TADDR = 13, E_TVALUE = 14, E_TFILTER = 15, E_NETIP = 16, E_NOVQ = 17;
     private String tagFilter = "";
     private int tagSort;   // 0 address, 1 name, 2 data type
     private boolean tagDesc;
@@ -3488,6 +3499,187 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             small(g, tr("nx.mcautomation.net_q." + NET_Q[q]) + (l.getBoolean("Wr") ? " / W " + tr("nx.mcautomation.net_q." + NET_Q[w]) : ""), x0 + 150, y, good ? TRUE_C : RED, false);
             y += 9;
         }
+    }
+
+    // ---- network overview: every device of the network and its sub-networks (data: the "NetOv" snapshot of the server)
+    private int novMe = -1, novSub = -1, novScroll;
+    private String novState = "", novQ = "", novSel = "";
+    private long novKeyT = Long.MIN_VALUE;
+    private int novKeyN = -1;
+    private List<com.jambonbeurre78.automation.net.NetOverview.Row> novRows = List.of();
+
+    private List<com.jambonbeurre78.automation.net.NetOverview.Row> novRows(CompoundTag ov) {
+        long t = ov.getLong("T");
+        ListTag l = ov.getList("Rows", Tag.TAG_COMPOUND);
+        if (t != novKeyT || l.size() != novKeyN) {
+            novRows = com.jambonbeurre78.automation.net.NetOverview.decode(l);
+            novKeyT = t;
+            novKeyN = l.size();
+        }
+        return novRows;
+    }
+
+    private String novLabel(com.jambonbeurre78.automation.net.NetOverview.Row r) {
+        if (r.isPlc()) return r.name();
+        String k = tr("nx.mcautomation.nov_kind." + r.kind());
+        return r.kind().equals(com.jambonbeurre78.automation.net.NetOverview.MACHINE) && !r.name().isEmpty() ? k + " " + r.name()
+                : k + " " + r.x() + "," + r.y() + "," + r.z();
+    }
+
+    private int novStateColor(String st) {
+        return switch (com.jambonbeurre78.automation.net.NetOverview.bucket(st)) {
+            case "run" -> TRUE_C;
+            case "fault" -> RED;
+            case "stop" -> ORANGE;
+            default -> GREY;
+        };
+    }
+
+    /** A small toggle chip; returns its right edge. */
+    private int chip(GuiGraphics g, int x, int y, String label, boolean on, Runnable act, String tip) {
+        int w = smallWidth(label) + 6;
+        boolean h = hover(x, y, x + w, y + 10);
+        fill(g, x, y, x + w, y + 10, on ? 0xFFB9D6F2 : h ? 0xFFDDE9F5 : 0xFFF7F8FA);
+        frame(g, x, y, x + w, y + 10, on ? 0xFF3A7BC8 : 0xFFB5BEC8);
+        small(g, label, x + 3, y + 2, TEXT, false);
+        hit(x, y, x + w, y + 10, k -> act.run(), null, tip == null ? null : List.of(Component.translatable(tip)));
+        return x + w + 2;
+    }
+
+    private void drawNetOv(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 4, y = PANE_Y0 + 13;
+        CompoundTag ov = b.online.getCompound("NetOv");
+        if (!ov.contains("Rows")) {
+            for (var line : font.split(Component.translatable("nx.mcautomation.net_wait"), EX1 - EX0 - 16)) {
+                g.drawString(font, line, EX0 + 8, y + 4, GREY, false);
+                y += 10;
+            }
+            return;
+        }
+        var rows = novRows(ov);
+        int nMe = com.jambonbeurre78.automation.net.NetOverview.meCount(rows), nSub = com.jambonbeurre78.automation.net.NetOverview.subCount(rows);
+        if (novMe >= nMe) novMe = -1;
+        if (novSub >= nSub) novSub = -1;
+        // filter line: state, ME grid, sub-network, search
+        int x = x0;
+        String[] st = {"", "run", "stop", "fault"};
+        for (String sv : st) {
+            final String f = sv;
+            x = chip(g, x, y, tr("nx.mcautomation.nov_f." + (sv.isEmpty() ? "all" : sv)), novState.equals(sv), () -> { novState = f; novScroll = 0; }, "nx.mcautomation.tip.nov_state");
+        }
+        x += 3;
+        x = chip(g, x, y, tr("nx.mcautomation.nov_me") + " " + (novMe < 0 ? tr("nx.mcautomation.nov_f.all") : String.valueOf(novMe + 1)), novMe >= 0,
+                () -> { novMe = nMe <= 0 ? -1 : (novMe + 2 > nMe ? -1 : novMe + 1); novScroll = 0; }, "nx.mcautomation.tip.nov_me");
+        x = chip(g, x, y, tr("nx.mcautomation.nov_sub") + " " + (novSub < 0 ? tr("nx.mcautomation.nov_f.all") : String.valueOf(novSub + 1)), novSub >= 0,
+                () -> { novSub = nSub <= 0 ? -1 : (novSub + 2 > nSub ? -1 : novSub + 1); novScroll = 0; }, "nx.mcautomation.tip.nov_sub");
+        x += 2;
+        int fx1 = EX1 - 4;
+        if (editKind == E_NOVQ) drawEditField(g, x, y, fx1);
+        else {
+            fill(g, x, y, fx1, y + 10, WHITE);
+            frame(g, x, y, fx1, y + 10, 0xFFB5BEC8);
+            small(g, novQ.isEmpty() ? tr("nx.mcautomation.nov_search") : fit(novQ, fx1 - x - 4), x + 2, y + 2, novQ.isEmpty() ? 0xFFA7B0B8 : TEXT, false);
+            hit(x, y, fx1, y + 10, k -> startEdit(E_NOVQ, 0, novQ), null, List.of(Component.translatable("nx.mcautomation.tip.nov_search")));
+        }
+        y += 12;
+        var filter = new com.jambonbeurre78.automation.net.NetOverview.Filter(novMe, novSub, novState, editKind == E_NOVQ ? edit.toString() : novQ);
+        var lines = com.jambonbeurre78.automation.net.NetOverview.lines(rows, filter);
+        var shown = com.jambonbeurre78.automation.net.NetOverview.filter(rows, filter);
+        int[] c = com.jambonbeurre78.automation.net.NetOverview.counts(shown);
+        small(g, Component.translatable("nx.mcautomation.nov_summary", shown.size(), rows.size(), c[0], c[1], c[2]).getString(), x0, y + 1, GREY, false);
+        String every = Component.translatable("nx.mcautomation.nov_every", Math.max(1, ov.getInt("Every") / 20)).getString() + (ov.getBoolean("Cut") ? " " + tr("nx.mcautomation.nov_cut") : "");
+        small(g, every, EX1 - 4 - smallWidth(every), y + 1, ov.getBoolean("Cut") ? RED : GREY, false);
+        y += 10;
+        // table header
+        final int[] col = {0, 64, 118, 154, 188, 216};
+        fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFF4F6F8);
+        String[] heads = {"name", "ip", "cpu", "state", "scan", "tags"};
+        for (int i = 0; i < heads.length; i++) small(g, tr("nx.mcautomation.nov_col." + heads[i]), x0 + col[i], y + 2, 0xFF4A5560, false);
+        y += 10;
+        int detailY = PANE_Y1 - 40;
+        int visible = Math.max(1, (detailY - y) / 9);
+        novScroll = Math.max(0, Math.min(novScroll, Math.max(0, lines.size() - visible)));
+        hit(EX0 + 1, y, EX1 - 1, detailY, null, d -> novScroll = Math.max(0, novScroll - d * 2), null);
+        com.jambonbeurre78.automation.net.NetOverview.Row sel = null;
+        for (var l : lines) if (l.row() != null && l.row().id().equals(novSel)) sel = l.row();
+        for (int i = 0; i < visible && novScroll + i < lines.size(); i++, y += 9) {
+            var l = lines.get(novScroll + i);
+            if (l.header()) {
+                boolean meH = l.sub() == -2;
+                fill(g, EX0 + 1, y, EX1 - 1, y + 9, meH ? 0xFFD3DEE8 : 0xFFE9EFF4);
+                String t;
+                if (meH) t = l.me() < 0 ? tr("nx.mcautomation.nov_noroute") : tr("nx.mcautomation.nov_me") + " " + (l.me() + 1);
+                else t = l.sub() < 0 ? tr("nx.mcautomation.nov_out") : "  " + tr("nx.mcautomation.nov_sub_full") + " " + (l.sub() + 1);
+                small(g, t + "  (" + l.count() + ")", x0, y + 2, 0xFF2B4A5E, false);
+                if (!meH && l.sub() >= 0) {
+                    final int sb = l.sub(), mm = l.me();
+                    boolean on = novSub == sb;
+                    small(g, tr(on ? "nx.mcautomation.nov_show_all" : "nx.mcautomation.nov_only"), EX1 - 6 - smallWidth(tr(on ? "nx.mcautomation.nov_show_all" : "nx.mcautomation.nov_only")), y + 2, 0xFF3A7BC8, false);
+                    hit(EX0 + 1, y, EX1 - 1, y + 9, k -> { novSub = on ? -1 : sb; novScroll = 0; }, null, List.of(Component.translatable("nx.mcautomation.tip.nov_subrow")));
+                }
+                continue;
+            }
+            var r = l.row();
+            boolean isSel = r.id().equals(novSel);
+            if (isSel) fill(g, EX0 + 1, y, EX1 - 1, y + 9, SEL);
+            else if (hover(EX0 + 1, y, EX1 - 1, y + 9)) fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFE8F1FA);
+            small(g, fit(novLabel(r), col[1] - col[0] - 3), x0 + col[0] + 4, y + 2, r.inReach() ? TEXT : GREY, false);
+            small(g, fit(r.ip().isEmpty() ? "-" : r.ip(), col[2] - col[1] - 3), x0 + col[1], y + 2, r.fixed() ? TEXT : GREY, false);
+            small(g, fit(r.cpu().isEmpty() ? "-" : r.cpu(), col[3] - col[2] - 3), x0 + col[2], y + 2, GREY, false);
+            small(g, fit(tr("nx.mcautomation.nov_state." + r.state()), col[4] - col[3] - 3), x0 + col[3], y + 2, novStateColor(r.state()), false);
+            if (r.isPlc() && r.inReach()) {
+                small(g, r.scanUs() < 1000 ? r.scanUs() + "us" : String.format(java.util.Locale.ROOT, "%.1fms", r.scanUs() / 1000f), x0 + col[4], y + 2, GREY, false);
+                small(g, r.tags() + "/" + r.tagLimit(), x0 + col[5], y + 2, r.tags() >= r.tagLimit() ? RED : GREY, false);
+            }
+            final String id = r.id();
+            hit(EX0 + 1, y, EX1 - 1, y + 9, k -> novSel = id.equals(novSel) ? "" : id, null, null);
+        }
+        if (lines.isEmpty()) small(g, tr("nx.mcautomation.nov_none"), x0, y + 2, GREY, false);
+        // detail of the selected device
+        fill(g, EX0 + 1, detailY, EX1 - 1, PANE_Y1 - 1, 0xFFF4F6F8);
+        frame(g, EX0 + 1, detailY, EX1 - 1, PANE_Y1 - 1, 0xFFDDE3E8);
+        if (sel == null) {
+            small(g, tr("nx.mcautomation.nov_pick"), x0, detailY + 4, GREY, false);
+            return;
+        }
+        int dy = detailY + 3;
+        String addrText = sel.ip().isEmpty() ? tr("nx.mcautomation.net_auto") : sel.ip() + " (" + tr(sel.fixed() ? "nx.mcautomation.nov_fixed" : "nx.mcautomation.net_auto") + ")";
+        small(g, novLabel(sel) + "  " + addrText + (sel.mac().isEmpty() ? "" : "  " + sel.mac()), x0, dy, TEXT, false);
+        dy += 9;
+        String sub = sel.inReach() ? tr("nx.mcautomation.nov_sub_full") + " " + (sel.sub() + 1) + (sel.me() >= 0 ? " / " + tr("nx.mcautomation.nov_me") + " " + (sel.me() + 1) : "")
+                + (sel.hops() > 0 ? " > " + sel.hops() : "") + (sel.up() ? "" : " !") : tr("nx.mcautomation.nov_out");
+        String fault = sel.fault().isEmpty() ? "" : "  " + tr("nx.mcautomation.nov_fault." + sel.fault());
+        small(g, sub + "  " + tr("nx.mcautomation.nov_state." + sel.state()) + fault, x0, dy, sel.fault().isEmpty() ? GREY : RED, false);
+        dy += 9;
+        String dist = sel.dist() < 0 ? "" : "  " + sel.dist() + " m";
+        String seen = sel.inReach() ? "" : "  " + tr("nx.mcautomation.nov_seen") + " " + (sel.seenAgo() / 20) + " s";
+        small(g, sel.dim() + " " + sel.x() + " " + sel.y() + " " + sel.z() + dist + seen
+                + (sel.owner().isEmpty() ? "" : "  " + sel.owner() + (sel.locked() ? " [" + tr("nx.mcautomation.nov_locked") + "]" : "")), x0, dy, GREY, false);
+        dy += 10;
+        // actions: open in the IDE (own sub-network PLCs), locate, run / stop (existing ownership rules, checked by the server)
+        final var fs = sel;
+        int idx = -1;
+        List<BlockPos> st2 = stations(b);
+        for (int i = 0; i < st2.size(); i++) if (st2.get(i).equals(new BlockPos(fs.x(), fs.y(), fs.z()))) idx = i;
+        final int stIdx = idx;
+        String me = Minecraft.getInstance().player == null ? "" : Minecraft.getInstance().player.getGameProfile().getName();
+        boolean ctl = fs.isPlc() && fs.inReach() && (!fs.locked() || fs.owner().equalsIgnoreCase(me) || (Minecraft.getInstance().player != null && Minecraft.getInstance().player.hasPermissions(2)));
+        int bx = x0;
+        bx = chipButton(g, bx, dy, tr("nx.mcautomation.nov_open"), stIdx >= 0, () -> { send(LaptopBlockEntity.TARGET, stIdx, 0, 0); switchView(V_TAGS); },
+                stIdx >= 0 ? "nx.mcautomation.tip.nov_open" : "nx.mcautomation.tip.nov_open_no");
+        bx = chipButton(g, bx, dy, tr("nx.mcautomation.nov_locate"), true, () -> send(LaptopBlockEntity.NET_OV_ACT, LaptopBlockEntity.OV_LOCATE, 0, 0, fs.id()), "nx.mcautomation.tip.nov_locate");
+        bx = chipButton(g, bx, dy, tr("nx.mcautomation.nov_run"), ctl, () -> send(LaptopBlockEntity.NET_OV_ACT, LaptopBlockEntity.OV_RUN, 0, 0, fs.id()), "nx.mcautomation.tip.nov_ctl");
+        chipButton(g, bx, dy, tr("nx.mcautomation.nov_stop"), ctl, () -> send(LaptopBlockEntity.NET_OV_ACT, LaptopBlockEntity.OV_STOP, 0, 0, fs.id()), "nx.mcautomation.tip.nov_ctl");
+    }
+
+    private int chipButton(GuiGraphics g, int x, int y, String label, boolean enabled, Runnable act, String tip) {
+        int w = smallWidth(label) + 8;
+        boolean h = enabled && hover(x, y, x + w, y + 10);
+        fill(g, x, y, x + w, y + 10, h ? 0xFFDDE9F5 : enabled ? 0xFFF7F8FA : 0xFFEEF0F2);
+        frame(g, x, y, x + w, y + 10, enabled ? 0xFF3A7BC8 : 0xFFD0D6DC);
+        small(g, label, x + 4, y + 2, enabled ? TEXT : 0xFFA8B0B8, false);
+        hit(x, y, x + w, y + 10, enabled ? k -> { if (k == 0) act.run(); } : null, null, List.of(Component.translatable(tip)));
+        return x + w + 3;
     }
 
     private static String shortPos(long p) {
@@ -4407,6 +4599,12 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             send(LaptopBlockEntity.BOX_SET, editIndex, 0, 0, edit.toString());
             LaptopBlockEntity b = be();
             if (b != null && editIndex >= 0 && editIndex < b.project.rungs) b.project.boxes[editIndex] = Plc.cleanBox(edit.toString());
+            return;
+        }
+        if (editKind == E_NOVQ) {
+            editKind = 0;
+            novQ = edit.toString().trim();
+            novScroll = 0;
             return;
         }
         if (editKind == E_NETIP) {

@@ -57,7 +57,7 @@ public final class Config {
     private static final ModConfigSpec.BooleanValue PLAN_SLOW = B.comment("Machine plan: print block by block, 4 cells a tick, with sound and sparks (false = everything at once)")
             .define("plan.buildsBlockByBlock", true);
     // ---- network level 1 (addresses, tunnel through the patch cabinets, remote tags): [network]
-    public static final int DEF_NET_LATENCY = 2, DEF_NET_REFRESH = 5, DEF_NET_TIMEOUT = 40, DEF_NET_BUDGET = 32, DEF_NET_LINKS = 64, DEF_NET_RESEND = 100;
+    public static final int DEF_NET_LATENCY = 2, DEF_NET_REFRESH = 5, DEF_NET_TIMEOUT = 40, DEF_NET_BUDGET = 32, DEF_NET_LINKS = 64, DEF_NET_RESEND = 100, DEF_NET_PAGE = 40;
     private static final boolean NET_PUSH = B.push("network") != null;
     private static final ModConfigSpec.BooleanValue NET_ON = B.comment("Network level 1: addresses (MAC + IPv4 style) for the PLCs and patch cabinets, and remote tags (PLC_2.Tag, IP_10_77_0_3.Tag) between PLC cabinets",
                     "on different sub-networks through the patch cabinets of one ME network. Off: nothing of it exists and the mod behaves exactly as before.")
@@ -74,6 +74,8 @@ public final class Config {
             .defineInRange("maxRemoteTagsPerPlc", DEF_NET_LINKS, 1, 1024);
     private static final ModConfigSpec.IntValue NET_RESEND = B.comment("Ticks after which a written remote tag is sent again even if the program wrote the same value")
             .defineInRange("resendTicks", DEF_NET_RESEND, 5, 6000);
+    private static final ModConfigSpec.IntValue NET_PAGE = B.comment("Ticks between two refreshes of the Network overview page of the laptop while it is open (the page is built once when opened)")
+            .defineInRange("pageRefreshTicks", DEF_NET_PAGE, 10, 1200);
     private static final ModConfigSpec.ConfigValue<String> NET_FAIL = B.comment("What a remote tag reads while its quality is bad: HOLD (the last good value) or ZERO")
             .define("badQualityValue", "HOLD", o -> o instanceof String s && (s.equalsIgnoreCase("HOLD") || s.equalsIgnoreCase("ZERO")));
     private static final boolean NET_POP = B.pop() != null;
@@ -110,6 +112,7 @@ public final class Config {
     public static int netTimeout() { return get(NET_TIMEOUT, DEF_NET_TIMEOUT); }
     public static int netBudget() { return get(NET_BUDGET, DEF_NET_BUDGET); }
     public static int netLinks() { return get(NET_LINKS, DEF_NET_LINKS); }
+    public static int netPageRefresh() { return get(NET_PAGE, DEF_NET_PAGE); }
     public static int netResend() { return get(NET_RESEND, DEF_NET_RESEND); }
     public static boolean netHoldLast() { return !SPEC.isLoaded() || !"ZERO".equalsIgnoreCase(NET_FAIL.get()); }
 

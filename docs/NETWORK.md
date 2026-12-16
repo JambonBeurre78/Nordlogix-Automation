@@ -67,6 +67,17 @@ The tunnel itself (patch cabinets, controller grid, build order, chains of two t
 
 `/mca demo net_demo`: see `TUTORIALS.md` (four sub-networks, two ME networks, a machine and a robot cell, remote writes by address and by name). Chapter *Network demo* of the in-game manual.
 
+## Network overview page (laptop IDE)
+
+Tree of the engineering laptop: *Network overview*, next to *Network*. One page for every device of the network, instead of one PLC at a time.
+
+- **Tree**: ME network(s) > sub-networks (the AE2 grid under each patch cabinet; the laptop's own one is sub-network 1, `>` hops away through the tunnels) > devices: PLCs, Redwell racks, patch cabinets, machining controllers (formed multiblocks, which talk through their network hatch), robots and drives on the NET cards. Devices the address book remembers but the network no longer reaches (chunk unloaded, no power, split off) are listed last as *out of reach*, with the time since they were last seen.
+- **Per device**: name, address (auto or fixed) and MAC, sub-network and ME network, CPU model (`NX-1200`, `RX-1..3`), state (RUN, STOP, FAULT, tunnel up / down) and the fault reason, scan time, tags used / allowed by the CPU tier, position (dimension, coordinates, distance from the laptop), owner and lock.
+- **Filters**: state (all / RUN / STOP / FAULT), ME network, sub-network (click the buttons to cycle, or click a sub-network header: *only this*), and a text search (name, address, MAC, CPU, owner, kind). They combine.
+- **Actions** (only where the existing rules allow it): *Open* the tag table of a PLC of the laptop's own sub-network in the IDE (a PLC across a tunnel is opened from a laptop on its own sub-network); *Locate* (a column of particles above the device, only you see it, and a chat line with clickable coordinates that copy to the clipboard); *Run* / *Stop* a PLC in reach: the server applies the usual `PlcAccess.mayControl` rules (owner, team, operator, or not locked) and the hardware check.
+- **Data**: the server builds a snapshot (at most 128 rows, `NetOverview.MAX_ROWS`; the page shows *list cut* when it is cut) when the page is opened and again every `network.pageRefreshTicks` (default 40, 10 to 1200) while it stays open; nothing is built while it is closed. The client only receives the rows; the actions send a row id, and the server looks the device up again in a fresh snapshot (the coordinates of the client are never used). Like the *Network* page, opening it gives the devices in reach their address.
+- Code: `net/NetOverview` (rows, grouping, filters, encoding: pure, unit tested), `net/NetOverviewBuilder` (server snapshot), `station/LaptopBlockEntity` (`NET_OV_VIEW`, `NET_OV_ACT`), `client/LaptopScreen.drawNetOv`. Tests: `NetOverviewTest`, game test `netOverviewListsEveryDevice` (`/mca demo net_demo`).
+
 ## Not in level 1 (candidates for level 2)
 
 DHCP, masks / gateways / routing, VLAN, WLAN, Modbus-style ports, drives / robots / couplers as addressed devices, producer/consumer declared in the tag table,
