@@ -166,6 +166,8 @@
   "info.mcautomation.modified": "%s forcé à %s.",
   "info.mcautomation.compiled": "Compilation terminée (erreurs : %s ; avertissements : %s).",
   "info.mcautomation.compiled_detail": "Compilation terminée (erreurs : %s ; avertissements : %s). Réseau %s : %s",
+  "info.mcautomation.download_tags": "Chargement refusé : le programme a %s tags mais ce CPU n'en tient que %s (mémoire de tags Redwell RX).",
+  "info.mcautomation.tag_full": "Table des tags pleine (%s tags maximum).",
   "info.mcautomation.no_cpu": "Chargement refusé : l'armoire n'a pas de CPU.",
   "info.mcautomation.downloaded": "Chargement dans %s terminé (avertissements : %s).",
   "info.mcautomation.compile.no_output": "pas d'instruction à la fin",

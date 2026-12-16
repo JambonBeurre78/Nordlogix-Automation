@@ -28,7 +28,10 @@ public record LaptopPayload(BlockPos pos, int action, int a, int b, int c, Strin
             var level = player.level();
             if (player.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 64) return;
             if (!level.hasChunkAt(m.pos) || !(level.getBlockEntity(m.pos) instanceof LaptopBlockEntity be)) return;
-            if (!com.jambonbeurre78.automation.security.PlcAccess.rate(player, "laptop_action", com.jambonbeurre78.automation.Config.maxActionsPerSecond(), 20)) return;
+            if (!com.jambonbeurre78.automation.security.PlcAccess.rate(player, "laptop_action", com.jambonbeurre78.automation.Config.maxActionsPerSecond(), 20)) {
+                if (m.action == LaptopBlockEntity.DOWNLOAD) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mcautomation.too_fast"), false);
+                return;
+            }
             if (m.text.length() > com.jambonbeurre78.automation.plc.Plc.MAX_ST + 64) return;
             be.apply(player, m.action, m.a, m.b, m.c, m.text);
         });

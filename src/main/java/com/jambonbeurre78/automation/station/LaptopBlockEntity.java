@@ -282,7 +282,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     break;
                 }
                 p.autoTag(op);
+                if (!p.tags.containsKey(op)) {
+                    message(true, "info.mcautomation.tag_full", Plc.MAX_TAGS);
+                    break;
+                }
                 p.setTagType(op, ty);
+                p.tagPinned.add(op);   // made by hand: a download must not tidy it away
             }
             case TAG_DEL -> p.removeTag(a);
             case TAG_ADDR -> {
@@ -308,6 +313,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                 }
                 var clash = p.tagOverlaps(to, ty);
                 p.tags.put(to, p.tags.remove(a));
+                p.tagPinned.add(to);
                 p.tagTypes.remove(a);
                 p.setTagType(to, ty);
                 if (p.tagRetain.remove(a)) p.tagRetain.add(to);
@@ -316,6 +322,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             case TAG_TYPE -> {
                 TagType ty = TagType.byOrdinal(b);
                 if (ty == null || !p.tags.containsKey(a)) return;
+                p.tagPinned.add(a);
                 int op = a;
                 if (!ty.fits(op)) {
                     // another size: the tag moves to the next free address of that size in the same family
@@ -326,6 +333,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                         break;
                     }
                     p.tags.put(to, p.tags.remove(op));
+                    p.tagPinned.add(to);
                     p.tagTypes.remove(op);
                     if (p.tagRetain.remove(op) && (Operand.area(to) == Operand.M || Operand.area(to) == Operand.MW)) p.tagRetain.add(to);
                     op = to;
@@ -784,7 +792,7 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
     private void download(ServerPlayer player) {
         SectionBlockEntity h = head();
         if (h == null) {
-            message(true, "info.mcautomation.no_device");
+            refuse(player, "info.mcautomation.no_device");
             return;
         }
         project.tidyTags();
@@ -792,10 +800,16 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         Compiler.Result r = Compiler.check(project);
         if (r.errors > 0) {
             report(r);
+            if (player != null) player.displayClientMessage(messageText(), false);
             return;
         }
-        if (h.hardware().cpuSlot < 0) {
-            message(true, "info.mcautomation.no_cpu");
+        Hardware hw = h.hardware();
+        if (hw.cpuSlot < 0) {
+            refuse(player, "info.mcautomation.no_cpu");
+            return;
+        }
+        if (hw.cpuTier > 0 && project.tags.size() > Hardware.tagCap(hw.cpuTier)) {
+            refuse(player, "info.mcautomation.download_tags", project.tags.size(), Hardware.tagCap(hw.cpuTier));
             return;
         }
         boolean run = h.plc.running;
@@ -804,6 +818,12 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         h.programChanged();
         message(false, "info.mcautomation.downloaded", plcName(), r.warnings);
         beep(1.2f);
+    }
+
+    /** A refused download: the reason in the engineering tool and in the player's chat. */
+    private void refuse(@javax.annotation.Nullable ServerPlayer player, String key, Object... args) {
+        message(true, key, args);
+        if (player != null) player.displayClientMessage(messageText(), false);
     }
 
     private void beep(float pitch) {

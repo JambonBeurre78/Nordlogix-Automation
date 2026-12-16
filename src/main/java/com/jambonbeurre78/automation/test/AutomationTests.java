@@ -427,6 +427,56 @@ public final class AutomationTests {
         });
     }
 
+    /** A download keeps the tags added by hand in the tag table (unused, default name), in STOP and in RUN, and after a reload from the CPU. */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void laptopDownloadKeepsHandTags(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 2, 1));
+        SectionBlockEntity head = cabinet(level, o, 1);
+        mount(level, o, ModuleKind.PSU, ModuleKind.CPU, ModuleKind.DI8, ModuleKind.DO8);
+        cable(level, o, 0, 4, true);
+        BlockPos lp = o.offset(4, 0, 2);
+        level.setBlock(lp, Automation.LAPTOP.get().defaultBlockState(), Block.UPDATE_ALL);
+        var lap = (com.jambonbeurre78.automation.station.LaptopBlockEntity) level.getBlockEntity(lp);
+        h.runAtTickTime(3, () -> {
+            for (int i = 0; i < 3; i++) lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.M, 0, 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.IW, com.jambonbeurre78.automation.plc.TagType.INT.ordinal(), 0, "");
+            h.assertTrue(lap.project.tags.size() == 4, "4 tags added by hand " + lap.project.tags.keySet());
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TARGET, 0, 0, 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(lap.project.tags.size() == 4, "the download kept the project table " + lap.project.tags.keySet());
+            h.assertTrue(head.plc.tags.size() == 4, "STOP: tags reached the PLC " + head.plc.tags.keySet());
+            // RUN: a fifth tag, downloaded while the PLC runs
+            head.plc.running = true;
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.TAG_ADD, com.jambonbeurre78.automation.plc.Operand.M, 0, 0, "");
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(head.plc.tags.size() == 5 && head.plc.running, "RUN: tags " + head.plc.tags.keySet() + " running " + head.plc.running);
+            var back = new com.jambonbeurre78.automation.plc.Plc();
+            Hardware.readProgram(head.slots.getStackInSlot(1), back);
+            h.assertTrue(back.tags.size() == 5, "the CPU module holds the 5 tags " + back.tags.keySet());
+            // a reload from the CPU (chunk reload) then a download of the same project changes nothing
+            head.plc.loadProgram(head.plc.programTag());
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(head.plc.tags.size() == 5, "after a reload " + head.plc.tags.keySet());
+            // a default tag nobody uses and nobody asked for (auto-created) is still tidied away
+            lap.project.autoTag(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.M, 100));
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(head.plc.tags.size() == 5, "stale auto tag dropped " + head.plc.tags.keySet());
+            // a Redwell RX-1 CPU holds 64 tags: 65 are refused with a reason, nothing is downloaded
+            head.slots.setStackInSlot(1, rxCpu());
+            for (int i = 0; i < 70; i++) lap.project.tags.put(com.jambonbeurre78.automation.plc.Operand.of(com.jambonbeurre78.automation.plc.Operand.MW, 10 + i), new String[]{"W" + i, ""});
+            int before = head.plc.tags.size();
+            lap.apply(null, com.jambonbeurre78.automation.station.LaptopBlockEntity.DOWNLOAD, 0, 0, 0, "");
+            h.assertTrue(lap.messageIsError() && lap.messageText().getString().contains("64") && head.plc.tags.size() == before,
+                    "over the tag memory: refused with a reason: " + lap.messageText().getString() + " / " + head.plc.tags.size());
+            h.succeed();
+        });
+    }
+
+    private static ItemStack rxCpu() {
+        return new ItemStack(Automation.RX_CARDS.get("rx_cpu_1").get());
+    }
+
     /**
      * Changing the T of a timer from NX Studio (0.33.1): PT typed on a running TON reaches the controller without a download, a PT bound
      * to a Time tag follows the tag written online, and the project keeps it.
