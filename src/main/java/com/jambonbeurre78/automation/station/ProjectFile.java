@@ -204,6 +204,7 @@ public final class ProjectFile {
                 else if (p.tags.size() >= Plc.MAX_TAGS) err.add(path + ": more than " + Plc.MAX_TAGS + " tags");
                 else {
                     p.tags.put(op, new String[]{name, Plc.clean(str(t.get("comment")))});
+                    p.tagPinned.add(op);
                     if (ty != null) p.setTagType(op, ty);
                     if (t.has("retain") && t.get("retain").getAsBoolean() && (Operand.area(op) == Operand.M || Operand.area(op) == Operand.MW)) p.tagRetain.add(op);
                 }

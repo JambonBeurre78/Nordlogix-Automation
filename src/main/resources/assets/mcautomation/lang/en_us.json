@@ -166,6 +166,8 @@
   "info.mcautomation.modified": "%s modified to %s.",
   "info.mcautomation.compiled": "Compiling finished (errors: %s; warnings: %s).",
   "info.mcautomation.compiled_detail": "Compiling finished (errors: %s; warnings: %s). Network %s: %s",
+  "info.mcautomation.download_tags": "Download refused: the program has %s tags but this CPU holds only %s (Redwell RX tag memory).",
+  "info.mcautomation.tag_full": "Tag table full (%s tags maximum).",
   "info.mcautomation.no_cpu": "Download refused: the cabinet has no CPU.",
   "info.mcautomation.downloaded": "Download to %s completed (warnings: %s).",
   "info.mcautomation.compile.no_output": "no instruction at the end",

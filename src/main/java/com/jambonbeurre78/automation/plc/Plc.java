@@ -219,6 +219,8 @@ public final class Plc {
     /** Data type chosen in the tag table (a tag without an entry has the type of its address) and the RETAIN flag (kept by RUN cold). */
     public final java.util.HashMap<Integer, TagType> tagTypes = new java.util.HashMap<>();
     public final java.util.HashSet<Integer> tagRetain = new java.util.HashSet<>();
+    /** Tags the user made on purpose (tag table, file, stored program): tidyTags never drops them, used or not. */
+    public final java.util.HashSet<Integer> tagPinned = new java.util.HashSet<>();
     public static final int AND = 0, OR = 1, XOR = 2;
     public static final String[] GATE_NAME = {"&", ">=1", "X"};
     public static final int MAX_TEXT = 24, MAX_TAGS = 256;
@@ -1097,6 +1099,7 @@ public final class Plc {
         tags.clear();
         tagTypes.clear();
         tagRetain.clear();
+        tagPinned.clear();
         java.util.Arrays.fill(mem, false);
         java.util.Arrays.fill(counter, 0);
         java.util.Arrays.fill(counterDone, false);
@@ -1292,7 +1295,8 @@ public final class Plc {
 
     /** Symbols for every operand used, and default symbols ("Tag_n", no comment) no longer used are dropped. */
     public void tidyTags() {
-        tags.entrySet().removeIf(e -> e.getValue()[0].matches("Tag_\\d+") && e.getValue()[1].isEmpty() && !uses(e.getKey()));
+        tags.entrySet().removeIf(e -> e.getValue()[0].matches("Tag_\\d+") && e.getValue()[1].isEmpty() && !tagPinned.contains(e.getKey()) && !uses(e.getKey()));
+        tagPinned.removeIf(o -> !tags.containsKey(o));
         tagTypes.keySet().removeIf(o -> !tags.containsKey(o));
         tagRetain.removeIf(o -> !tags.containsKey(o));
         autoTagAll();
@@ -1340,6 +1344,7 @@ public final class Plc {
         tags.remove(op);
         tagTypes.remove(op);
         tagRetain.remove(op);
+        tagPinned.remove(op);
     }
 
     /** Sets the type of an existing tag (Real / Bool, the default of the address, is stored as no entry). */
@@ -1451,12 +1456,14 @@ public final class Plc {
         tags.clear();
         tagTypes.clear();
         tagRetain.clear();
+        tagPinned.clear();
         net.minecraft.nbt.ListTag tg = t.getList("Tags", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < tg.size() && tags.size() < MAX_TAGS; i++) {
             CompoundTag c = tg.getCompound(i);
             int op = c.getInt("Op");
             if (!Operand.valid(op)) continue;
             tags.put(op, new String[]{clean(c.getString("Name")), clean(c.getString("Comment"))});
+            tagPinned.add(op);   // a stored symbol is deliberate: a download must keep it
             TagType ty = c.contains("Type") ? TagType.parse(c.getString("Type")) : null;   // old projects: the type comes from the address
             if (ty != null && ty.fits(op) && ty != TagType.inferred(op)) tagTypes.put(op, ty);
             if (c.getBoolean("Retain")) tagRetain.add(op);
