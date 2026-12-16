@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 
-/** Casing, FE, item and fluid port of a multiblock: forwards the capabilities of its type to the controller. */
+/** Casing and hatch (energy, item bus, fluid) of a multiblock: forwards the capabilities of its type to the controller. */
 public class PartBlockEntity extends BlockEntity implements MbPart {
     @Nullable
     private BlockPos controller;
@@ -35,12 +35,14 @@ public class PartBlockEntity extends BlockEntity implements MbPart {
         return MbPartBlock.controllerOf(level, controller);
     }
 
-    /** The port entry of the layout at this cell (null for a casing or an unformed block). */
+    /** The default layout entry at this cell when it is the same sort of port (null for a casing, an unformed block or a hatch placed elsewhere). */
     @Nullable
     public MbLayout.Port port() {
         int m = getBlockState().getValue(MbPartBlock.MACHINE);
         if (m == 0) return null;
-        return MbLayout.BY_ID.get(MbLayout.ORDER.get(m - 1)).portOfCell(getBlockState().getValue(MbPartBlock.CELL));
+        MbLayout.Port port = MbLayout.BY_ID.get(MbLayout.ORDER.get(m - 1)).portOfCell(getBlockState().getValue(MbPartBlock.CELL));
+        // a hatch may stand on any casing cell: the layout entry only applies when it is the same sort of port
+        return port != null && port.type().equals(type().startsWith("item") ? "item" : type()) ? port : null;
     }
 
     @Override

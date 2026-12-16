@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:machine_casing"
+  },
+  {
+   "item": "minecraft:hopper"
+  },
+  {
+   "tag": "c:dusts/redstone"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:machine_hatch_item_out",
+  "count": 1
+ }
+}

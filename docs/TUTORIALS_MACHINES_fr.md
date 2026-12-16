@@ -14,13 +14,25 @@ Les lecons guidees sont aussi en jeu : placez-vous sur un sol plat et tapez /mca
 
 Les huit machines d'usinage sont des multiblocs. Fabriquez un Plan de machine (2 papiers, une carte PCB, un colorant bleu).
 
-1. Clic droit dans le vide : choisissez la machine dans la liste, lisez les couches (curseur ou molette) et la liste des blocs et des ports.
+1. Clic droit dans le vide : choisissez la machine dans la liste, lisez les couches (curseur ou molette), la liste des blocs et le nombre de trappes. Cliquez une cellule pour en faire une trappe (voir Trappes).
 
 2. Clic droit sur un bloc : la machine est projetee en blocs fantomes, le controleur face a vous. Rouge = cellule fausse ou bloquee.
 
 3. IMPRIMER (bouton, touche B, ou nouveau clic droit) : le serveur pose les cellules manquantes bloc par bloc depuis votre inventaire (gratuit en creatif). Le controleur forme ensuite le multibloc.
 
 4. Clic droit sur un controleur avec le plan : chaque cellule est posee (vert), manquante (rouge) ou fausse (orange). Accroupi + clic efface la projection.
+
+## Trappes
+
+Un multibloc d'usinage est une boite de carcasse autour de son controleur. N'importe quelle cellule de carcasse peut etre une trappe : le controleur forme la machine des que chaque cellule est une carcasse ou une trappe et que le nombre de chaque trappe respecte les limites de la machine.
+
+Trappe d'energie (jaune, trois contacts) : FE. Bus d'entree d'objets (bleu, grille d'emplacements, trait en haut) et bus de sortie (orange, trait en bas) : entonnoirs, tuyaux, bras robotises, fournisseurs de schemas AE2. Bus d'objets (violet) : les deux sens, compte comme un bus d'entree et un de sortie. Trappe d'entree de fluide (cyan), trappe de sortie (vert) et trappe de refroidissement (bleu pale, double anneau) : le reservoir de liquide de coupe. Trappe reseau (blanche, prises) : noeud ME et mots de la carte NET.
+
+Limites (toutes les machines) : 1 a 2 trappes d'energie, 1 a 4 bus d'entree, 1 a 4 bus de sortie, 0 a 3 trappes de fluide, 0 a 1 trappe reseau. L'ecran du plan montre le compte et le passe en rouge hors limites.
+
+Dans l'ecran du plan : cliquez une cellule pour en faire la trappe suivante (clic droit : precedente, retour a la carcasse apres la derniere), et 'Trappes par defaut' remet tout comme prevu. IMPRIMER construit alors votre disposition. On peut aussi poser les trappes a la main n'importe ou sur la carcasse, le plan n'est qu'une aide.
+
+Les anciens ports d'energie, d'objets, de fluide et reseau restent valides : ce sont la trappe d'energie, le bus d'objets, la trappe de refroidissement et la trappe reseau. Les machines formees continuent de fonctionner.
 
 ## Cles USB et outils
 
@@ -36,9 +48,9 @@ Clic droit sur le controleur : deux entrees, outil, cle USB, sortie, barre de FE
 
 La machine demarre seule quand entrees, outil et cle correspondent a une recette et que la sortie a de la place. Les entrees sont consommees en fin de cycle. Un signal redstone la retient ; un comparateur lit la sortie.
 
-Liquide de coupe : amenez un fluide quelconque a un port fluide (reservoir de 4000 mB). Une coupe refroidie (fluide present au moins la moitie du cycle) use l'outil deux fois moins.
+Liquide de coupe : amenez un fluide quelconque a une trappe d'entree de fluide ou de refroidissement (reservoir de 4000 mB). Une coupe refroidie (fluide present au moins la moitie du cycle) use l'outil deux fois moins.
 
-Objets : entonnoirs, tuyaux et robots voient trois emplacements (entree A, entree B, sortie en extraction seule). Accroupi + clic droit regle le numero d'appareil NET (0 = automatique).
+Objets : entonnoirs, tuyaux et robots voient trois emplacements (entree A, entree B, sortie en extraction seule) ; un bus d'entree ne fait qu'inserer, un bus de sortie qu'extraire. Accroupi + clic droit regle le numero d'appareil NET (0 = automatique).
 
 ## Mots NET et automate
 

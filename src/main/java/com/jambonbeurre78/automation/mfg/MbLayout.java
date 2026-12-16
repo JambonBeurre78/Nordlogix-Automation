@@ -34,7 +34,32 @@ public final class MbLayout {
     public final String id;
     public final MachineKind kind;
     public final int w, d, h, cx, cy, cz;
+    /** The default hatch layout (what the plan prints): one entry per hatch, at the cell the machine was designed with. Any casing cell may hold a hatch instead. */
     public final List<Port> ports = new ArrayList<>();
+    /** Allowed number of hatches per group ({@link #GROUPS}): {min, max}. Read from the "hatches" entry of layouts.json. */
+    private final Map<String, int[]> limits = new LinkedHashMap<>();
+
+    /** Hatch groups that are counted: power, item input, item output, fluid, network. A bidirectional item bus counts for both item groups. */
+    public static final List<String> GROUPS = List.of("fe", "item_in", "item_out", "fluid", "net");
+
+    /** Groups a hatch type counts in. */
+    public static List<String> groupsOf(String type) {
+        return switch (type) {
+            case "fe" -> List.of("fe");
+            case "item_in" -> List.of("item_in");
+            case "item_out" -> List.of("item_out");
+            case "item" -> List.of("item_in", "item_out");
+            case "fluid", "fluid_in", "fluid_out" -> List.of("fluid");
+            case "net" -> List.of("net");
+            default -> List.of();
+        };
+    }
+
+    /** The hatch type (a key of {@link Mfg#PORTS}) of a default layout entry. */
+    public static String hatchType(Port p) {
+        if (!p.type().equals("item")) return p.type();
+        return p.io().equals("in") ? "item_in" : p.io().equals("out") ? "item_out" : "item";
+    }
 
     static {
         try (var in = MbLayout.class.getResourceAsStream("/data/mcautomation/mfg/layouts.json")) {
@@ -57,12 +82,20 @@ public final class MbLayout {
         JsonArray s = o.getAsJsonArray("size"), c = o.getAsJsonArray("controller");
         w = s.get(0).getAsInt(); d = s.get(1).getAsInt(); h = s.get(2).getAsInt();
         cx = c.get(0).getAsInt(); cy = c.get(1).getAsInt(); cz = c.get(2).getAsInt();
+        for (String g : GROUPS) limits.put(g, new int[]{0, 99});
+        if (o.has("hatches")) for (var e : o.getAsJsonObject("hatches").entrySet()) {
+            JsonArray a = e.getValue().getAsJsonArray();
+            limits.put(e.getKey(), new int[]{a.get(0).getAsInt(), a.get(1).getAsInt()});
+        }
         for (JsonElement e : o.getAsJsonArray("ports")) {
             JsonObject p = e.getAsJsonObject();
             JsonArray cell = p.getAsJsonArray("cell");
             ports.add(new Port(p.get("type").getAsString(), p.get("io").getAsString(), cell.get(0).getAsInt(), cell.get(1).getAsInt(), cell.get(2).getAsInt(), p.get("face").getAsString()));
         }
     }
+
+    /** {min, max} number of hatches of a group. */
+    public int[] limit(String group) { return limits.get(group); }
 
     public int machineIndex() { return ORDER.indexOf(id) + 1; }
 
@@ -98,27 +131,43 @@ public final class MbLayout {
     public Block expected(int x, int y, int z) {
         Port p = portAt(x, y, z);
         if (p == null) return Mfg.CASING.get();
-        return Mfg.PORTS.get(p.type()).get();
+        return Mfg.PORTS.get(hatchType(p)).get();
+    }
+
+    /** The message for a hatch count outside its limits, or null when every group is within them. {@code counts} maps a group to its number of hatches. */
+    @Nullable
+    public Component checkCounts(Map<String, Integer> counts) {
+        for (String g : GROUPS) {
+            int n = counts.getOrDefault(g, 0);
+            int[] lim = limits.get(g);
+            if (n < lim[0]) return Component.translatable("message.mcautomation.mb.hatch_min", Component.translatable("gui.mcautomation.plan.group." + g), lim[0], n);
+            if (n > lim[1]) return Component.translatable("message.mcautomation.mb.hatch_max", Component.translatable("gui.mcautomation.plan.group." + g), lim[1], n);
+        }
+        return null;
     }
 
     /**
-     * Checks the structure around a controller. Returns null when it is complete (the parts are appended to {@code parts}), otherwise the message
-     * naming the first wrong cell. Parts already formed by another controller are refused.
+     * Checks the structure around a controller: every cell of the box is a casing or a hatch (any hatch on any casing cell), then the number of
+     * hatches of each group must be within the limits of the machine. Returns null when it is complete (the parts are appended to {@code parts}),
+     * otherwise the message naming the first wrong cell or hatch count. Parts already formed by another controller are refused.
      */
     @Nullable
     public Component check(Level level, BlockPos ctrl, Direction f, List<BlockPos> parts) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
         for (int z = 0; z < h; z++) for (int y = 0; y < d; y++) for (int x = 0; x < w; x++) {
             if (x == cx && y == cy && z == cz) continue;
             BlockPos p = pos(ctrl, f, x, y, z);
             if (!level.isLoaded(p)) return Component.translatable("message.mcautomation.mb.unloaded");
             BlockState s = level.getBlockState(p);
-            Block want = expected(x, y, z);
-            if (s.getBlock() != want)
-                return Component.translatable("message.mcautomation.mb.expected", want.getName(), p.getX(), p.getY(), p.getZ(), s.getBlock().getName());
+            if (!(s.getBlock() instanceof MbPartBlock pb))
+                return Component.translatable("message.mcautomation.mb.expected", expected(x, y, z).getName(), p.getX(), p.getY(), p.getZ(), s.getBlock().getName());
             if (level.getBlockEntity(p) instanceof MbPart part && part.controllerPos() != null && !part.controllerPos().equals(ctrl))
                 return Component.translatable("message.mcautomation.mb.busy", p.getX(), p.getY(), p.getZ());
+            for (String g : groupsOf(pb.type)) counts.merge(g, 1, Integer::sum);
             parts.add(p);
         }
-        return null;
+        Component bad = checkCounts(counts);
+        if (bad != null) parts.clear();
+        return bad;
     }
 }

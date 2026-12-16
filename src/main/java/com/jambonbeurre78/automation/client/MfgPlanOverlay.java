@@ -127,7 +127,7 @@ public final class MfgPlanOverlay {
         if (p != null && mc.level != null) {
             var held = p.getMainHandItem().getItem() instanceof MfgPlanItem ? p.getMainHandItem() : p.getOffhandItem();
             var anc = held.getItem() instanceof MfgPlanItem ? MfgPlanItem.anchor(held) : null;
-            if (anc != null) { hologram(e, mc, MfgPlan.of(MfgPlanItem.machine(held)), anc); return; }
+            if (anc != null) { hologram(e, mc, MfgPlanItem.plan(held), anc); return; }
         }
         if (p == null || mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         if (!(p.getMainHandItem().getItem() instanceof MfgPlanItem) && !(p.getOffhandItem().getItem() instanceof MfgPlanItem)) return;
@@ -137,7 +137,7 @@ public final class MfgPlanOverlay {
         MfgPlan plan = MfgPlan.of(cb.layout.id);
         if (plan == null) return;
         var f = state.getValue(FabBlock.FACING);
-        MfgPlan.Status[] st = plan.scan(mc.level, ctrl, f);
+        MfgPlan.Status[] st = plan.scan(mc.level, ctrl, f, true);
         MbLayout l = plan.layout;
         PoseStack ps = e.getPoseStack();
         Vec3 cam = e.getCamera().getPosition();

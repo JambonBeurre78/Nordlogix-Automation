@@ -51,6 +51,21 @@ public final class Mfg {
     public static final DeferredItem<BlockItem> CASING_ITEM;
     public static final Map<String, DeferredItem<BlockItem>> PORT_ITEMS = new java.util.LinkedHashMap<>();
 
+    /**
+     * The hatch types, in creative tab order. fe = energy hatch, item_in / item_out = item input / output bus, item = bidirectional bus (the old item port),
+     * fluid_in / fluid_out = fluid input / output hatch, fluid = coolant hatch (the old fluid port: fills and drains the tank), net = network / data hatch.
+     * A hatch goes on any casing cell of a machine, see {@link MbLayout#check}.
+     */
+    public static final List<String> HATCHES = List.of("fe", "item_in", "item_out", "item", "fluid_in", "fluid_out", "fluid", "net");
+
+    /** Block id of a hatch type: the four first ones keep the ids of the ports they replace (worlds and recipes that used them keep working). */
+    public static String hatchBlockId(String type) {
+        return switch (type) {
+            case "fe", "item", "fluid", "net" -> "machine_port_" + type;
+            default -> "machine_hatch_" + type;
+        };
+    }
+
     private static BlockBehaviour.Properties partProps() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(3.5f, 6f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion();
     }
@@ -58,8 +73,8 @@ public final class Mfg {
     static {
         CASING = Automation.BLOCKS.register("machine_casing", () -> new MbPartBlock(partProps(), "casing"));
         CASING_ITEM = Automation.ITEMS.registerSimpleBlockItem(CASING);
-        for (String t : List.of("fe", "item", "fluid", "net")) {
-            var b = Automation.BLOCKS.register("machine_port_" + t, () -> new MbPartBlock(partProps(), t));
+        for (String t : HATCHES) {
+            var b = Automation.BLOCKS.register(hatchBlockId(t), () -> new MbPartBlock(partProps(), t));
             PORTS.put(t, b);
             PORT_ITEMS.put(t, Automation.ITEMS.registerSimpleBlockItem(b));
         }
@@ -110,7 +125,8 @@ public final class Mfg {
             () -> BlockEntityType.Builder.of(FabBlockEntity::new, java.util.stream.Stream.concat(MACHINES.values().stream(), CONTROLLERS.values().stream())
                     .map(b -> (net.minecraft.world.level.block.Block) b.get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PartBlockEntity>> PART_BE = Automation.BLOCK_ENTITIES.register("fab_part",
-            () -> BlockEntityType.Builder.of(PartBlockEntity::new, CASING.get(), PORTS.get("fe").get(), PORTS.get("item").get(), PORTS.get("fluid").get()).build(null));
+            () -> BlockEntityType.Builder.of(PartBlockEntity::new, java.util.stream.Stream.concat(java.util.stream.Stream.of(CASING.get()),
+                    PORTS.entrySet().stream().filter(e -> !e.getKey().equals("net")).map(e -> e.getValue().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NetPortBlockEntity>> NET_BE = Automation.BLOCK_ENTITIES.register("fab_net_port",
             () -> BlockEntityType.Builder.of(NetPortBlockEntity::new, PORTS.get("net").get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<FabMenu>> MENU = Automation.MENUS.register("fab_machine", () -> IMenuTypeExtension.create(FabMenu::new));
@@ -159,20 +175,34 @@ public final class Mfg {
             return c == null ? null : c.energyIn;
         });
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PART_BE.get(), (p, side) -> {
-            if (!p.type().equals("item")) return null;
             var c = p.controller();
-            return c == null ? null : c.handlerFor(p.port());
+            if (c == null) return null;
+            return switch (p.type()) {
+                case "item_in" -> c.inputHandler;
+                case "item_out" -> c.outputHandler;
+                case "item" -> c.handlerFor(p.port());
+                default -> null;
+            };
         });
         e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PART_BE.get(), (p, side) -> {
-            if (!p.type().equals("fluid")) return null;
             var c = p.controller();
-            return c == null ? null : c.coolant;
+            if (c == null) return null;
+            return switch (p.type()) {
+                case "fluid" -> c.coolant;
+                case "fluid_in" -> new FluidHatchView(c.coolant, true, false);
+                case "fluid_out" -> new FluidHatchView(c.coolant, false, true);
+                default -> null;
+            };
         });
         e.registerBlockEntity(appeng.api.AECapabilities.CRAFTING_MACHINE, PART_BE.get(), (p, side) -> {
-            if (!p.type().equals("item")) return null;
             var port = p.port();
             var c = p.controller();
-            return c == null || port == null || port.io().equals("out") ? null : c;
+            if (c == null) return null;
+            return switch (p.type()) {
+                case "item_in" -> c;
+                case "item" -> port != null && port.io().equals("out") ? null : c;
+                default -> null;
+            };
         });
     }
 }

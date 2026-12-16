@@ -51,6 +51,10 @@
   "mcautomation:sls_controller",
   "mcautomation:brake_controller",
   "mcautomation:wire_controller",
-  "mcautomation:inject_controller"
+  "mcautomation:inject_controller",
+  "mcautomation:machine_hatch_item_in",
+  "mcautomation:machine_hatch_item_out",
+  "mcautomation:machine_hatch_fluid_in",
+  "mcautomation:machine_hatch_fluid_out"
  ]
 }

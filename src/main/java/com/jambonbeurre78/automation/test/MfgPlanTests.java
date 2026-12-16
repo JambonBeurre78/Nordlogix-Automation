@@ -230,4 +230,148 @@ public final class MfgPlanTests {
         h.assertTrue(pl.facing() == Direction.SOUTH && l.pos(pl.ctrl(), pl.facing(), l.w / 2, 0, 0).equals(origin(h)), "front-bottom-centre cell on the clicked base");
         h.succeed();
     }
+
+    // ---- hatches on any casing cell
+
+    private static int idx(MbLayout l, int x, int y, int z) { return l.cellIndex(x, y, z); }
+
+    private static int firstCasing(MfgPlan plan, int skip) {
+        MbLayout l = plan.layout;
+        for (int i = 0; i < l.cells(); i++) if (i != skip && plan.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)) == MfgPlan.Kind.CASING) return i;
+        throw new IllegalStateException("no casing cell");
+    }
+
+    private static BlockPos cellPos(MbLayout l, BlockPos c, Direction f, int cell) { return l.pos(c, f, cell % l.w, cell / l.w % l.d, cell / (l.w * l.d)); }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void hatchesOnNonDefaultCellsFormAndWork(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int n = 0;
+        for (String id : new String[]{"turning", "laser", "vmc"}) {
+            MfgPlan def = MfgPlan.of(id);
+            MbLayout l = def.layout;
+            // every hatch of the machine moves to another cell: the designed cells become casing, the hatches go on former casing cells
+            MfgPlan plan = def;
+            java.util.List<MbLayout.Port> ports = l.ports;
+            java.util.List<Integer> from = new java.util.ArrayList<>(), to = new java.util.ArrayList<>();
+            for (MbLayout.Port p : ports) from.add(idx(l, p.x(), p.y(), p.z()));
+            MfgPlan casingOnly = def;
+            for (int f : from) casingOnly = casingOnly.with(f, MfgPlan.Kind.CASING);
+            for (int k = 0; k < ports.size(); k++) {
+                int cell = -1;
+                for (int i = 0; i < l.cells() && cell < 0; i++)
+                    if (!from.contains(i) && !to.contains(i) && casingOnly.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)) == MfgPlan.Kind.CASING) cell = i;
+                if (cell < 0) break;
+                to.add(cell);
+            }
+            h.assertTrue(to.size() == ports.size(), id + ": room for every hatch on other cells");
+            plan = casingOnly;
+            for (int k = 0; k < to.size(); k++) plan = plan.with(to.get(k), MfgPlan.Kind.ofPort(ports.get(k)));
+            h.assertTrue(plan.isCustom() && plan.valid(), id + ": moved layout is valid");
+            Direction f = Direction.values()[2 + n % 4];
+            BlockPos c = origin(h).offset(-4 + 8 * n, 0, 8 + 8 * n);
+            build(level, plan, c, f);
+            h.assertTrue(level.getBlockEntity(c) instanceof FabBlockEntity be && be.tryForm() == null && be.isFormed(), id + ": forms with the hatches elsewhere");
+            for (int k = 0; k < to.size(); k++) {
+                BlockPos hp = cellPos(l, c, f, to.get(k)), old = cellPos(l, c, f, from.get(k));
+                MbLayout.Port p = ports.get(k);
+                switch (p.type()) {
+                    case "fe" -> {
+                        h.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, hp, null) != null, id + ": FE through the moved energy hatch");
+                        h.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, old, null) == null, id + ": the old cell is a casing now");
+                    }
+                    case "item" -> {
+                        var cap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, hp, null);
+                        h.assertTrue(cap != null, id + ": items through the moved bus");
+                        if (p.io().equals("out")) h.assertTrue(cap.insertItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), true).getCount() == 1, id + ": a moved output bus takes nothing");
+                        else h.assertTrue(cap.extractItem(0, 64, true).isEmpty(), id + ": a moved input bus gives nothing");
+                    }
+                    case "fluid" -> h.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, hp, null) != null, id + ": coolant through the moved hatch");
+                    default -> { }
+                }
+            }
+            n++;
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void hatchLimitsAreChecked(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MfgPlan def = MfgPlan.of("fdm");
+        MbLayout l = def.layout;
+        BlockPos c = origin(h).offset(-3, 0, 10);
+        Direction f = Direction.NORTH;
+        // no energy hatch
+        MbLayout.Port fe = l.ports.stream().filter(p -> p.type().equals("fe")).findFirst().orElseThrow();
+        MfgPlan none = def.with(idx(l, fe.x(), fe.y(), fe.z()), MfgPlan.Kind.CASING);
+        build(level, none, c, f);
+        var err = ((FabBlockEntity) level.getBlockEntity(c)).tryForm();
+        h.assertTrue(err != null && err.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("message.mcautomation.mb.hatch_min"), "no energy hatch: " + err);
+        // a third energy hatch
+        MfgPlan three = def;
+        for (int k = 0; k < 2; k++) three = three.with(firstCasing(three, -1), MfgPlan.Kind.PORT_FE);
+        h.assertTrue(three.groupCount("fe") == 3, "three energy hatches planned");
+        build(level, three, c, f);
+        err = ((FabBlockEntity) level.getBlockEntity(c)).tryForm();
+        h.assertTrue(err != null && err.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc2 && tc2.getKey().equals("message.mcautomation.mb.hatch_max"), "three energy hatches: " + err);
+        // two energy hatches are fine, and a hand placed hatch replacing a casing next to a formed machine does not break it
+        MfgPlan two = def.with(firstCasing(def, -1), MfgPlan.Kind.PORT_FE);
+        build(level, two, c, f);
+        h.assertTrue(((FabBlockEntity) level.getBlockEntity(c)).tryForm() == null, "two energy hatches form");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void customPlanPrintsWhereTheHatchesWere(GameTestHelper h) {
+        MfgPlan def = MfgPlan.of("sls");
+        MbLayout l = def.layout;
+        int cell = firstCasing(def, -1);
+        MfgPlan custom = def.with(cell, MfgPlan.Kind.PORT_FLUID_IN);
+        // the plan item keeps the layout and the print builds it
+        ItemStack stack = new ItemStack(MfgPlanItem.PLAN.get());
+        MfgPlanItem.setMachine(stack, "sls");
+        h.assertTrue(MfgPlanItem.plan(stack) == def, "a fresh plan is the default layout");
+        h.assertTrue(MfgPlanItem.setCell(stack, cell, MfgPlan.Kind.PORT_FLUID_IN) && MfgPlanItem.plan(stack).code().equals(custom.code()), "the stack stores the hatch layout");
+        h.assertTrue(!MfgPlanItem.setCell(stack, idx(l, l.cx, l.cy, l.cz), MfgPlan.Kind.PORT_FLUID_IN), "the controller cell is refused");
+        MfgPlanItem.setMachine(stack, "fdm");
+        h.assertTrue(!MfgPlanItem.plan(stack).isCustom(), "another machine keeps its own layout");
+        MfgPlanItem.setMachine(stack, "sls");
+        h.assertTrue(MfgPlanItem.plan(stack).isCustom(), "and the first one is still custom");
+        var a = anchorFor(h, l, 5);
+        var p = player(h, true, a);
+        var r = MfgPlanBuilder.build(h.getLevel(), p, MfgPlanItem.plan(stack), a, null);
+        h.assertTrue(r.formed() && r.placed() == def.total(), "custom print forms: " + r);
+        h.assertTrue(h.getLevel().getBlockState(cellPos(l, a.ctrl(), a.facing(), cell)).getBlock() == MfgPlan.block(l, MfgPlan.Kind.PORT_FLUID_IN), "the fluid input hatch stands on the chosen cell");
+        MfgPlanItem.resetCells(stack);
+        h.assertTrue(MfgPlanItem.plan(stack) == def, "reset gives the default layout back");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void fluidHatchesAreOneWay(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MfgPlan def = MfgPlan.of("vmc");
+        MbLayout l = def.layout;
+        MfgPlan plan = def.with(firstCasing(def, -1), MfgPlan.Kind.PORT_FLUID_IN);
+        plan = plan.with(firstCasing(plan, -1), MfgPlan.Kind.PORT_FLUID_OUT);
+        BlockPos c = origin(h).offset(-3, 0, 10);
+        build(level, plan, c, Direction.NORTH);
+        var be = (FabBlockEntity) level.getBlockEntity(c);
+        h.assertTrue(be.tryForm() == null, "forms with a fluid in and a fluid out hatch");
+        BlockPos in = null, out = null;
+        for (int i = 0; i < l.cells(); i++) {
+            var k = plan.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d));
+            if (k == MfgPlan.Kind.PORT_FLUID_IN) in = cellPos(l, c, Direction.NORTH, i);
+            if (k == MfgPlan.Kind.PORT_FLUID_OUT) out = cellPos(l, c, Direction.NORTH, i);
+        }
+        var fin = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, in, null);
+        var fout = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, out, null);
+        var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 500);
+        h.assertTrue(fout.fill(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "the output hatch takes nothing");
+        h.assertTrue(fin.fill(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 500, "the input hatch fills the tank");
+        h.assertTrue(fin.drain(100, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).isEmpty(), "the input hatch gives nothing back");
+        h.assertTrue(fout.drain(200, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).getAmount() == 200 && be.coolant.getFluidAmount() == 300, "the output hatch drains the tank");
+        h.succeed();
+    }
 }

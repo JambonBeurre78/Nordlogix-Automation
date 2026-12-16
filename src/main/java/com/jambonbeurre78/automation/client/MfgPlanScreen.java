@@ -6,6 +6,7 @@ import com.jambonbeurre78.automation.mfg.MfgPlan.Kind;
 import com.jambonbeurre78.automation.mfg.MfgPlan.Status;
 import com.jambonbeurre78.automation.mfg.MfgPlanBuildPayload;
 import com.jambonbeurre78.automation.mfg.MfgPlanBuilder;
+import com.jambonbeurre78.automation.mfg.MfgPlanCellPayload;
 import com.jambonbeurre78.automation.mfg.MfgPlanItem;
 import com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,7 @@ import java.util.List;
  */
 public class MfgPlanScreen extends Screen {
     private static final String K = "gui.mcautomation.plan.";
-    private static final int W = 380, H = 204, LIST_W = 100, ROW = 17;
+    private static final int W = 380, H = 230, LIST_W = 100, ROW = 17;
     private static final int PANEL = 0xFFC6CBD2, DARK = 0xFF373D45, LIGHT = 0xFFFFFFFF, INSET = 0xFF1E252E, TEXT = 0xFF303640, ACCENT = 0xFF2A5CAA;
     private static final int OK = 0xFF3DBE5A, MISSING = 0xFFD23C32, WRONG = 0xFFE8A020;
 
@@ -42,7 +43,7 @@ public class MfgPlanScreen extends Screen {
     private boolean dragging;
     private int left, top;
     private Status[] status;
-    private Button print;
+    private Button print, reset;
 
     private MfgPlanScreen(String machine, @Nullable BlockPos anchor, @Nullable Direction facing) {
         super(Component.translatable(K + "title"));
@@ -56,7 +57,29 @@ public class MfgPlanScreen extends Screen {
         Minecraft.getInstance().setScreen(new MfgPlanScreen(machine, anchor, facing));
     }
 
-    private MfgPlan plan() { return MfgPlan.of(machine); }
+    /** The plan shown: the hatch layout of the plan in hand when it is of this machine, else the default one. */
+    private MfgPlan plan() {
+        var p = Minecraft.getInstance().player;
+        if (p != null) {
+            var held = heldPlan(p);
+            if (held != null && MfgPlanItem.machine(held).equals(machine)) return MfgPlanItem.plan(held);
+        }
+        return MfgPlan.of(machine);
+    }
+
+    @Nullable
+    private static net.minecraft.world.item.ItemStack heldPlan(net.minecraft.world.entity.player.Player p) {
+        var held = p.getMainHandItem().getItem() instanceof MfgPlanItem ? p.getMainHandItem() : p.getOffhandItem();
+        return held.getItem() instanceof MfgPlanItem ? held : null;
+    }
+
+    /** Sends a cell change to the server and applies it to the plan in hand here too, so that the screen answers at once. */
+    private void changeCell(MfgPlanCellPayload m) {
+        var p = Minecraft.getInstance().player;
+        var held = p == null ? null : heldPlan(p);
+        if (held == null || !MfgPlanItem.machine(held).equals(machine)) return;
+        if (MfgPlanCellPayload.apply(held, m)) PacketDistributor.sendToServer(m);
+    }
 
     @Override
     protected void init() {
@@ -64,6 +87,8 @@ public class MfgPlanScreen extends Screen {
         top = (height - H) / 2;
         addRenderableWidget(Button.builder(Component.translatable(K + "rotate"), b -> rot = (rot + 1) & 3)
                 .bounds(left + 8, top + 176, LIST_W, 20).build());
+        reset = addRenderableWidget(Button.builder(Component.translatable(K + "reset"), b -> changeCell(new MfgPlanCellPayload(machine, 0, 0)))
+                .bounds(left + 8, top + 200, LIST_W, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(K + "reset.tip"))).build());
         print = addRenderableWidget(Button.builder(Component.translatable(K + "print"), b -> {
             PacketDistributor.sendToServer(MfgPlanBuildPayload.INSTANCE);
             onClose();
@@ -159,8 +184,10 @@ public class MfgPlanScreen extends Screen {
         status = minecraft == null || minecraft.level == null ? null
                 : proj != null ? plan.scan(minecraft.level, proj.ctrl(), proj.facing())
                 : anchor != null && machine.equals(anchorMachine) ? plan.scan(minecraft.level, anchor, facing) : null;
-        print.active = proj != null;
-        print.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(K + (proj != null ? "print.tip" : "print.none"))));
+        boolean valid = plan.valid();
+        print.active = proj != null && valid;
+        print.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(K + (proj == null ? "print.none" : !valid ? "print.invalid" : "print.tip"))));
+        reset.active = plan.isCustom();
         g.drawString(font, title, left + 8, top + 7, TEXT, false);
 
         // machine list
@@ -252,12 +279,15 @@ public class MfgPlanScreen extends Screen {
             y += 10;
         }
         y += 3;
-        g.drawString(font, Component.translatable(K + "ports"), rx + 5, y, 0xFF8FA3BF, false);
+        g.drawString(font, Component.translatable(K + "hatches"), rx + 5, y, 0xFF8FA3BF, false);
         y += 10;
-        for (MbLayout.Port p : l.ports) {
-            g.fill(rx + 5, y + 1, rx + 11, y + 7, Kind.ofPort(p.type()).colour);
-            g.drawString(font, Component.translatable(K + "io." + p.io()).getString() + " " + Component.translatable(K + "face." + p.face()).getString(),
-                    rx + 15, y, 0xFFB8C0CC, false);
+        for (String grp : MbLayout.GROUPS) {
+            int n = plan.groupCount(grp);
+            int[] lim = l.limit(grp);
+            boolean bad = n < lim[0] || n > lim[1];
+            String range = lim[0] == lim[1] ? "" + lim[0] : lim[0] + "-" + lim[1];
+            g.drawString(font, n + " (" + range + ")", rx + 5, y, bad ? 0xFFFF8A80 : 0xFFE6EAF0, false);
+            g.drawString(font, clip(font, Component.translatable(K + "group." + grp), rw - 56), rx + 15 + 30, y, bad ? 0xFFFF8A80 : 0xFFB8C0CC, false);
             y += 10;
         }
         // orientation hint under the right column
@@ -272,6 +302,7 @@ public class MfgPlanScreen extends Screen {
             MbLayout.Port p = plan.port(c[0], c[1], layer);
             if (p != null) tip.add(Component.translatable(K + "tip.port", Component.translatable(K + "io." + p.io()), Component.translatable(K + "face." + p.face())));
             tip.add(Component.translatable(K + "tip.cell", c[0], c[1], layer));
+            if (k != Kind.CONTROLLER) tip.add(Component.translatable(K + "tip.click").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             if (status != null) tip.add(Component.translatable(K + "status." + status[l.cellIndex(c[0], c[1], layer)].name().toLowerCase(java.util.Locale.ROOT)));
             g.renderComponentTooltip(font, tip, mx, my);
         }
@@ -286,7 +317,10 @@ public class MfgPlanScreen extends Screen {
     }
 
     private static String label(Kind k) {
-        return switch (k) { case CONTROLLER -> "C"; case PORT_FE -> "FE"; case PORT_ITEM -> "I"; case PORT_FLUID -> "F"; case PORT_NET -> "N"; default -> ""; };
+        return switch (k) {
+            case CONTROLLER -> "C"; case PORT_FE -> "FE"; case PORT_ITEM_IN -> "In"; case PORT_ITEM_OUT -> "Ou"; case PORT_ITEM -> "IO";
+            case PORT_FLUID_IN -> "Fi"; case PORT_FLUID_OUT -> "Fo"; case PORT_FLUID -> "Cl"; case PORT_NET -> "N"; default -> "";
+        };
     }
 
     private static int dim(int argb) {
@@ -314,6 +348,15 @@ public class MfgPlanScreen extends Screen {
                 }
                 return true;
             }
+        }
+        if ((button == 0 || button == 1) && cellAt(mx, my) instanceof int[] c) {
+            MfgPlan plan = plan();
+            Kind now = plan.kind(c[0], c[1], layer);
+            if (now == Kind.CONTROLLER) return true;
+            List<Kind> choices = Kind.cellChoices();
+            Kind next = choices.get(Math.floorMod(choices.indexOf(now) + (button == 0 ? 1 : -1), choices.size()));
+            changeCell(new MfgPlanCellPayload(machine, plan.layout.cellIndex(c[0], c[1], layer), next.code));
+            return true;
         }
         if (button == 0 && mx >= gx() && mx < gx() + GW && my >= top + 150 && my < top + 162) {
             dragging = true;

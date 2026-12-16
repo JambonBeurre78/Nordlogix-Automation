@@ -513,7 +513,14 @@ MB_NAME = {"vmc": ("Vertical Machining Centre", "Centre d'usinage vertical"), "t
            "sls": ("Metal SLS Printer", "Imprimante SLS m\u00e9tal"), "brake": ("CNC Press Brake", "Plieuse CN"),
            "wire": ("Wire Drawing Line", "Ligne de tr\u00e9filage"), "inject": ("Injection Moulding Press", "Presse \u00e0 injecter")}
 PORT_TYPE = {"FE": "fe", "ITEM": "item", "FLUID": "fluid", "NET": "net"}
-PORT_RGB = {"fe": (244, 196, 36), "item": (60, 120, 220), "fluid": (50, 190, 200), "net": (236, 236, 236)}
+# accent colour of each hatch type (the plan screen uses the same): fe yellow, item bus in blue / out orange / both violet, fluid in cyan /
+# out green / coolant pale blue, network white
+HATCH_RGB = {"fe": (244, 196, 36), "item_in": (60, 120, 220), "item_out": (240, 140, 50), "item": (150, 112, 220),
+             "fluid_in": (50, 190, 200), "fluid_out": (70, 200, 140), "fluid": (150, 215, 255), "net": (236, 236, 236)}
+HATCHES = ["fe", "item_in", "item_out", "item", "fluid_in", "fluid_out", "fluid", "net"]
+HATCH_ID = {t: ("machine_port_" + t if t in ("fe", "item", "fluid", "net") else "machine_hatch_" + t) for t in HATCHES}
+# allowed hatches per group {min, max}: the controller forms with any casing cell turned into a hatch within these limits
+HATCH_LIMITS = {"fe": (1, 2), "item_in": (1, 4), "item_out": (1, 4), "fluid": (0, 3), "net": (0, 1)}
 FACES = ("north", "south", "east", "west", "up", "down")
 INF = 10 ** 6
 
@@ -662,26 +669,61 @@ def casing_glass():
     return im
 
 
-def port_tile(acc):
-    """Same frame for every port, only the accent differs: steel frame, recessed dark panel, accent ring around a dark opening."""
+def _hatch_frame(seed):
     base = (84, 96, 116)
-    im = _panel(base, 6)
+    im = _panel(base, seed)
     px = im.load()
     _inset(px, base, 2, 2, 13, 13)
     for y in range(3, 13):
         for x in range(3, 13):
             px[x, y] = (26, 30, 36, 255)
-    for i in range(5, 11):
-        for (x, y) in ((i, 5), (i, 10), (5, i), (10, i)):
-            px[x, y] = acc + (255,)
-    px[5, 5] = _sh(acc, 1.25 if max(acc) < 205 else 1.0) + (255,)
-    for y in (6, 7, 8, 9):
-        for x in (6, 7, 8, 9):
-            px[x, y] = _sh(acc, 0.22) + (255,)
-    for (x, y) in ((7, 7), (8, 7), (7, 8), (8, 8)):
-        px[x, y] = _sh(acc, 0.5) + (255,)
-    for x in (6, 7, 8, 9):
-        px[x, 12] = _sh(acc, 0.8) + (255,)
+    return im, px
+
+
+def _marks(px, acc, top, bottom):
+    """Direction marks, no glyph: an accent line along the top edge of the panel = input, along the bottom edge = output, both = in / out."""
+    for x in range(4, 12):
+        if top: px[x, 3] = acc + (255,)
+        if bottom: px[x, 12] = acc + (255,)
+
+
+def hatch_tile(t, acc):
+    """One frame for every hatch, an accent colour per type and a front pattern per family: item bus = slot grid, fluid = port ring, energy = contacts,
+    network = data sockets. Input / output / both is told by the accent lines along the top / bottom edge. No glyphs or text."""
+    im, px = _hatch_frame(6)
+    dim = _sh(acc, 0.32) + (255,)
+    if t.startswith("item"):
+        for sy in (4, 7, 10):
+            for sx in (4, 7, 10):
+                px[sx, sy] = acc + (255,); px[sx + 1, sy] = _sh(acc, 0.7) + (255,)
+                px[sx, sy + 1] = _sh(acc, 0.7) + (255,); px[sx + 1, sy + 1] = dim
+        _marks(px, acc, t in ("item_in", "item"), t in ("item_out", "item"))
+    elif t.startswith("fluid"):
+        import math
+        for y in range(3, 13):
+            for x in range(3, 13):
+                r = math.hypot(x - 7.5, y - 7.5)
+                if 3.0 <= r <= 4.3: px[x, y] = acc + (255,)
+                elif t == "fluid" and 1.3 <= r <= 2.3: px[x, y] = _sh(acc, 0.75) + (255,)
+                elif r < 3.0: px[x, y] = dim if t != "fluid" else (26, 30, 36, 255)
+        px[6, 5] = _sh(acc, 1.0 if max(acc) >= 205 else 1.25) + (255,)
+        _marks(px, acc, t in ("fluid_in", "fluid"), t in ("fluid_out", "fluid"))
+    elif t == "fe":
+        for sx in (4, 7, 10):
+            for y in range(5, 11):
+                px[sx, y] = acc + (255,); px[sx + 1, y] = _sh(acc, 0.62) + (255,)
+            px[sx, 4] = _sh(acc, 1.0) + (255,); px[sx + 1, 4] = _sh(acc, 0.8) + (255,)
+        for x in range(4, 12): px[x, 12] = dim
+    else:                                            # net
+        for sx in (4, 8):
+            for y in range(4, 8):
+                for x in range(sx, sx + 4):
+                    edge = x in (sx, sx + 3) or y in (4, 7)
+                    px[x, y] = acc + (255,) if edge else (10, 12, 16, 255)
+            for x in (sx + 1, sx + 2): px[x, 6] = _sh(acc, 0.5) + (255,)
+        for i, x in enumerate((4, 6, 8, 10)):
+            px[x, 10] = (84, 220, 110, 255) if i % 2 == 0 else dim
+            px[x + 1, 10] = (84, 220, 110, 255) if i % 2 == 0 else dim
     return im
 
 
@@ -712,8 +754,8 @@ def mb_textures():
         casing_bottom(base).save(os.path.join(d, "casing_%s_bottom.png" % tone))
     casing_corner().save(os.path.join(d, "casing_corner.png"))
     controller_front().save(os.path.join(d, "controller_front.png"))
-    for t, c in PORT_RGB.items():
-        port_tile(c).save(os.path.join(d, "port_%s.png" % t))
+    for t, c in HATCH_RGB.items():
+        hatch_tile(t, c).save(os.path.join(d, "hatch_%s.png" % t))
 
 
 def tex_ref(name):
@@ -759,7 +801,7 @@ def mb_palette():
     for m in MB.MACH:
         for b in m.bx:
             if not b[7] and b[6] not in cols: cols.append(b[6])
-    for c in PORT_RGB.values():
+    for c in HATCH_RGB.values():
         if c not in cols: cols.append(c)
     assert len(cols) <= 64, len(cols)
     im = Image.new("RGBA", (16, 16))
@@ -807,15 +849,7 @@ def cell_box(box, cu, cd, ch, W, D, H):
     return [xa, ya, za], [xb, yb, zb], omit
 
 
-def pad_box(m, face, cx, cd, ch):
-    uc, dc, hc = cx * 16 + 8, cd * 16 + 8, ch * 16 + 8
-    W, D = m.W, m.D
-    return {"front": (uc - 3, -1, hc - 3, uc + 3, 0, hc + 3), "back": (uc - 3, D, hc - 3, uc + 3, D + 1, hc + 3),
-            "left": (-1, dc - 3, hc - 3, 0, dc + 3, hc + 3), "right": (W, dc - 3, hc - 3, W + 1, dc + 3, hc + 3),
-            "top": (uc - 3, dc - 3, m.H * 16, uc + 3, dc + 3, m.H * 16 + 1)}[face]
-
-
-def mb_cell_model(m, uvs, cx, cy, cz, port=None):
+def mb_cell_model(m, uvs, cx, cy, cz):
     W, D, H = m.W // 16, m.D // 16, m.H
     els, glass = [], False
     for (u0, d0, h0, u1, d1, h1, col, gl) in m.bx:
@@ -828,10 +862,6 @@ def mb_cell_model(m, uvs, cx, cy, cz, port=None):
         else:
             faces = {k: {"texture": "#pal", "uv": uvs[col]} for k in FACES if k not in omit}
         if faces: els.append({"from": f, "to": t, "faces": faces})
-    if port:
-        r = cell_box(pad_box(m, port[1], cx, cy, cz), cx, cy, cz, W, D, H)
-        f, t, omit = r
-        els.append({"from": f, "to": t, "faces": {k: {"texture": "#pal", "uv": uvs[PORT_RGB[port[0]]]} for k in FACES}})
     if not els:
         # an empty cell of the box: four dark corner posts so that the block is seen
         dk = uvs[MB.DARK]
@@ -847,12 +877,12 @@ def casing_model(uvs, plate=None):
     """The standalone casing block (blue-grey body, corner posts, light top band) or a port block (port tile on 5 faces, casing bottom)."""
     tex = {}
     if plate:
-        tex["pp"] = tex_ref("port_" + plate)
+        tex["pp"] = tex_ref("hatch_" + plate)
         tex["bt"] = tex_ref("casing_blue_bottom")
         faces = {k: {"texture": "#pp", "uv": [0, 0, 16, 16]} for k in FACES if k != "down"}
         faces["down"] = {"texture": "#bt", "uv": [0, 0, 16, 16]}
         els = [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]
-        tex["particle"] = tex_ref("port_" + plate)
+        tex["particle"] = tex_ref("hatch_" + plate)
         return {"parent": "minecraft:block/block", "textures": tex, "elements": els}
     f, t = [0, 0, 0], [16, 16, 16]
     els = [{"from": f, "to": t, "faces": tone_faces("blue", f, t, set(), tex)}]
@@ -863,6 +893,34 @@ def casing_model(uvs, plate=None):
     els.append({"from": f, "to": t, "faces": tone_faces("light", f, t, set(), tex)})
     tex["particle"] = tex_ref("casing_blue_side")
     return {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+
+
+PLATE = {"north": ([1, 1, -1], [15, 15, 0]), "south": ([1, 1, 16], [15, 15, 17]), "east": ([16, 1, 1], [17, 15, 15]),
+         "west": ([-1, 1, 1], [0, 15, 15]), "up": ([1, 16, 1], [15, 17, 15]), "down": ([1, -1, 1], [15, 0, 15])}
+OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east", "up": "down", "down": "up"}
+
+
+def exterior_faces(W, D, H, cx, cd, ch):
+    """Faces of a cell that look out of the machine (model frame of a machine facing north: u = 0 is the east side, d = 0 the front)."""
+    f = []
+    if cd == 0: f.append("north")
+    if cd == D - 1: f.append("south")
+    if cx == 0: f.append("east")
+    if cx == W - 1: f.append("west")
+    if ch == H - 1: f.append("up")
+    if not f and ch == 0: f.append("down")
+    return f
+
+
+def hatch_overlay_model(uvs, t, faces):
+    """The hatch seen from outside on a formed machine: a 14 x 14 px plate of the hatch tile, 1 px proud of each outside face of the cell."""
+    els = []
+    for fc in faces:
+        f, to = PLATE[fc]
+        fcs = {k: {"texture": "#pal", "uv": uvs[MB.DARK]} for k in FACES if k != OPPOSITE[fc]}
+        fcs[fc] = {"texture": "#t", "uv": [0, 0, 16, 16]}
+        els.append({"from": f, "to": to, "faces": fcs})
+    return {"parent": "minecraft:block/block", "textures": {"t": tex_ref("hatch_" + t), "pal": M + ":block/mfg/mb_palette", "particle": tex_ref("hatch_" + t)}, "elements": els}
 
 
 def controller_model():
@@ -887,7 +945,12 @@ def gen_mb():
     uvs = mb_palette()
     mb_textures()
     mdir = os.path.join(A, "models", "block", "mb")
-    layouts, cellmodels, portmodels = [], {}, {}
+    layouts, cellmodels = [], {}
+    import glob
+    for old in glob.glob(os.path.join(mdir, "*.json")):
+        n = os.path.basename(old)
+        if n.startswith("port_") or n.count("_") >= 2 and n.split("_")[-1][:-5] in HATCHES + ["in", "out", "io"]: os.remove(old)
+    masks = {}
     for m in MB.MACH:
         W, DEP, H = m.W // 16, m.D // 16, m.H
         ports = []
@@ -897,22 +960,24 @@ def gen_mb():
             assert (cx, cd, ch) not in pcell and (cx, cd, ch) != tuple(m.ctrl), (m.key, cx, cd, ch)
             pcell[(cx, cd, ch)] = (t, face)
             ports.append({"type": t, "io": port_io(kind, role), "cell": [cx, cd, ch], "face": face})
-        layouts.append({"id": m.key, "kind": MB_KIND[m.key], "size": [W, DEP, H], "controller": list(m.ctrl), "ports": ports})
+        lim = {g: list(v) for g, v in HATCH_LIMITS.items()}
+        lim["item_in"][0] = 1 if any(p["type"] == "item" and p["io"] in ("in", "both") for p in ports) else 0
+        lim["item_out"][0] = 1 if any(p["type"] == "item" and p["io"] in ("out", "both") for p in ports) else 0
+        layouts.append({"id": m.key, "kind": MB_KIND[m.key], "size": [W, DEP, H], "controller": list(m.ctrl), "ports": ports, "hatches": lim})
         for ch in range(H):
             for cd in range(DEP):
                 for cx in range(W):
                     ci = cx + W * (cd + DEP * ch)
                     write(os.path.join(mdir, "%s_%d.json" % (m.key, ci)), mb_cell_model(m, uvs, cx, cd, ch))
                     cellmodels[(m.key, ci)] = True
-                    if (cx, cd, ch) in pcell:
-                        t, face = pcell[(cx, cd, ch)]
-                        write(os.path.join(mdir, "%s_%d_%s.json" % (m.key, ci, t)), mb_cell_model(m, uvs, cx, cd, ch, (t, face)))
-                        portmodels[(m.key, ci, t)] = True
+                    masks[(m.key, ci)] = exterior_faces(W, DEP, H, cx, cd, ch)
     write(os.path.join(DATA, "mfg", "layouts.json"), {"machines": layouts})
     write(os.path.join(mdir, "casing.json"), casing_model(uvs))
     write(os.path.join(mdir, "controller_unformed.json"), controller_model())
-    for t in PORT_TYPE.values():
-        write(os.path.join(mdir, "port_" + t + ".json"), casing_model(uvs, t))
+    for t in HATCHES:
+        write(os.path.join(mdir, "hatch_" + t + ".json"), casing_model(uvs, t))
+        for fs in sorted({tuple(v) for v in masks.values()}):
+            write(os.path.join(mdir, "hatch_%s_%s.json" % (t, "".join(f[0] for f in fs))), hatch_overlay_model(uvs, t, fs))
     order = [m.key for m in MB.MACH]
     cells = {m.key: (m.W // 16) * (m.D // 16) * m.H for m in MB.MACH}
 
@@ -922,19 +987,29 @@ def gen_mb():
             for ci in range(18):
                 for f in ROT:
                     if mi == 0 or ci >= cells[order[mi - 1]]:
-                        mdl = M + ":block/mb/" + ("casing" if kind_t == "casing" else "port_" + kind_t)
-                        if mi != 0: mdl = M + ":block/mb/casing"
+                        mdl = M + ":block/mb/casing"
                     else:
-                        key = order[mi - 1]
-                        mdl = M + ":block/mb/%s_%d" % (key, ci)
-                        if kind_t != "casing" and (key, ci, kind_t) in portmodels: mdl = M + ":block/mb/%s_%d_%s" % (key, ci, kind_t)
+                        mdl = M + ":block/mb/%s_%d" % (order[mi - 1], ci)
                     v["machine=%d,cell=%d,facing=%s" % (mi, ci, f)] = rot_variant(mdl, f if mi else "north")
         return v
 
-    blocks = [("machine_casing", "casing")] + [("machine_port_" + t, t) for t in PORT_TYPE.values()]
+    def hatch_state(t):
+        """A hatch is a multipart: the machine cell it stands on, and its plate on the outside faces of that cell (any casing cell can hold one)."""
+        parts = [{"when": {"machine": "0"}, "apply": {"model": M + ":block/mb/hatch_" + t}}]
+        for mi in range(1, 9):
+            key = order[mi - 1]
+            for ci in range(cells[key]):
+                ov = M + ":block/mb/hatch_%s_%s" % (t, "".join(f[0] for f in masks[(key, ci)]))
+                for f in ROT:
+                    when = {"AND": [{"machine": str(mi)}, {"cell": str(ci)}, {"facing": f}]}
+                    parts.append({"when": when, "apply": rot_variant(M + ":block/mb/%s_%d" % (key, ci), f)})
+                    parts.append({"when": when, "apply": rot_variant(ov, f)})
+        return {"multipart": parts}
+
+    blocks = [("machine_casing", "casing")] + [(HATCH_ID[t], t) for t in HATCHES]
     for bid, t in blocks:
-        write(os.path.join(A, "blockstates", bid + ".json"), {"variants": part_state(t)})
-        write(os.path.join(A, "models", "item", bid + ".json"), {"parent": M + ":block/mb/" + ("casing" if t == "casing" else "port_" + t)})
+        write(os.path.join(A, "blockstates", bid + ".json"), {"variants": part_state(t)} if t == "casing" else hatch_state(t))
+        write(os.path.join(A, "models", "item", bid + ".json"), {"parent": M + ":block/mb/" + ("casing" if t == "casing" else "hatch_" + t)})
     ids = [b for b, _ in blocks]
     for m in MB.MACH:
         cid = m.key + "_controller"
@@ -962,33 +1037,75 @@ def gen_mb():
         write(os.path.join(DATA, "recipe", name + ".json"), {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pat,
                                                           "key": {k: ing(v) for k, v in key.items()}, "result": {"id": M + ":" + name, "count": n}})
     shaped_r("machine_casing", ["ISI", "SGS", "ISI"], {"I": IRON, "S": M + ":steel_sheet", "G": "#c:glass_panes"}, 4)
-    for t_, extra in (("fe", "#c:ingots/copper"), ("item", "minecraft:hopper"), ("fluid", "#c:buckets/empty"), ("net", M + ":network_adapter")):
-        write(os.path.join(DATA, "recipe", "machine_port_" + t_ + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
-                                                                         "ingredients": [{"item": M + ":machine_casing"}, ing(extra)],
-                                                                         "result": {"id": M + ":machine_port_" + t_, "count": 1}})
+    # hatches: casing + one item (the old ports keep their recipes); the input / output ones add lapis / redstone, a different set so that no two recipes match
+    for t_, extra in (("fe", ["#c:ingots/copper"]), ("item", ["minecraft:hopper"]), ("fluid", ["#c:buckets/empty"]), ("net", [M + ":network_adapter"]),
+                      ("item_in", ["minecraft:hopper", "#c:gems/lapis"]), ("item_out", ["minecraft:hopper", "#c:dusts/redstone"]),
+                      ("fluid_in", ["#c:buckets/empty", "#c:gems/lapis"]), ("fluid_out", ["#c:buckets/empty", "#c:dusts/redstone"])):
+        write(os.path.join(DATA, "recipe", HATCH_ID[t_] + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                                 "ingredients": [{"item": M + ":machine_casing"}] + [ing(x) for x in extra],
+                                                                 "result": {"id": M + ":" + HATCH_ID[t_], "count": 1}})
     for m in MB.MACH:
         shaped_r(m.key + "_controller", ["IHI", "IMI", "IBI"], {"I": IRON, "H": M + ":hmi_panel", "M": M + ":" + MB_LEGACY[m.key], "B": M + ":pcb_board"})
     # lang
     L("block.mcautomation.machine_casing", "Machine Casing", "Carcasse de machine")
-    L("block.mcautomation.machine_port_fe", "Machine Power Port (FE)", "Port d'alimentation de machine (FE)")
-    L("block.mcautomation.machine_port_item", "Machine Item Port", "Port d'objets de machine")
-    L("block.mcautomation.machine_port_fluid", "Machine Fluid Port", "Port de fluide de machine")
-    L("block.mcautomation.machine_port_net", "Machine Network Port", "Port r\u00e9seau de machine")
+    HNAME = {"fe": ("Energy Hatch", "Trappe d'\u00e9nergie"), "item_in": ("Item Input Bus", "Bus d'entr\u00e9e d'objets"),
+             "item_out": ("Item Output Bus", "Bus de sortie d'objets"), "item": ("Item Bus (input and output)", "Bus d'objets (entr\u00e9e et sortie)"),
+             "fluid_in": ("Fluid Input Hatch", "Trappe d'entr\u00e9e de fluide"), "fluid_out": ("Fluid Output Hatch", "Trappe de sortie de fluide"),
+             "fluid": ("Coolant Hatch", "Trappe de refroidissement"), "net": ("Network Hatch", "Trappe r\u00e9seau")}
+    for t_, (en, fr) in HNAME.items():
+        L("block.mcautomation." + HATCH_ID[t_], en, fr)
+        L("gui.mcautomation.plan.kind." + t_, en, fr)
+    L("gui.mcautomation.plan.kind.casing", "Machine casing", "Carcasse de machine")
     for k, (en, fr) in MB_NAME.items():
         L("block.mcautomation.%s_controller" % k, en + " (controller)", fr + " (contr\u00f4leur)")
         L("tip.mcautomation.%s_controller.what" % k, "Control cabinet of a %s multiblock: build the casing around it (see the layout in docs/MANUFACTURING.md), then right click" % en.lower(),
           "Armoire de commande d'un multibloc %s : construire la carcasse autour, puis clic droit" % fr.lower())
-        L("tip.mcautomation.%s_controller.power" % k, "FE through the power port only", "FE par le port d'alimentation seulement")
-        L("tip.mcautomation.%s_controller.channels" % k, "Ports: items, coolant, network (ME, NET card words), comparator on any part", "Ports : objets, liquide de refroidissement, r\u00e9seau (ME, mots de la carte NET), comparateur sur n'importe quelle pi\u00e8ce")
+        L("tip.mcautomation.%s_controller.power" % k, "FE through an energy hatch only", "FE par une trappe d'\u00e9nergie seulement")
+        L("tip.mcautomation.%s_controller.channels" % k, "Hatches on any casing cell: item buses, coolant, network (ME, NET card words); comparator on any part", "Trappes sur n'importe quelle cellule de carcasse : bus d'objets, refroidissement, r\u00e9seau (ME, mots de la carte NET) ; comparateur sur n'importe quelle pi\u00e8ce")
     for bid, en, fr in (("machine_casing", "Structural casing of the machining multiblocks; glass, frames and panels appear once the machine is formed", "Carcasse des multiblocs d'usinage ; vitres, ch\u00e2ssis et panneaux apparaissent une fois la machine form\u00e9e"),
-                        ("machine_port_fe", "Power port: FE goes to the controller", "Port d'alimentation : les FE vont au contr\u00f4leur"),
-                        ("machine_port_item", "Item port: input, output or both, for pipes, hoppers, robot arms and AE2 pattern providers", "Port d'objets : entr\u00e9e, sortie ou les deux, pour tuyaux, entonnoirs, bras robotis\u00e9s et fournisseurs de patrons AE2"),
-                        ("machine_port_fluid", "Fluid port: coolant or lubricant, a cooled cut wears the tool half as much (1 mB per tick)", "Port de fluide : liquide de refroidissement ou lubrifiant, une coupe refroidie use l'outil deux fois moins (1 mB par tick)"),
-                        ("machine_port_net", "Network port: an ME node linked to the controller (NET card words, AE2)", "Port r\u00e9seau : n\u0153ud ME reli\u00e9 au contr\u00f4leur (mots de la carte NET, AE2)")):
+                        (HATCH_ID["fe"], "Energy hatch: FE goes to the controller. Place it on any casing cell of the machine", "Trappe d'\u00e9nergie : les FE vont au contr\u00f4leur. \u00c0 poser sur n'importe quelle cellule de carcasse"),
+                        (HATCH_ID["item_in"], "Item input bus: pipes, hoppers, robot arms and AE2 pattern providers insert the inputs here. Any casing cell", "Bus d'entr\u00e9e d'objets : tuyaux, entonnoirs, bras robotis\u00e9s et fournisseurs de patrons AE2 y mettent les ingr\u00e9dients. N'importe quelle cellule de carcasse"),
+                        (HATCH_ID["item_out"], "Item output bus: the parts made are taken from here (hoppers, pipes, robot arms). Any casing cell", "Bus de sortie d'objets : on y retire les pi\u00e8ces fabriqu\u00e9es (entonnoirs, tuyaux, bras). N'importe quelle cellule de carcasse"),
+                        (HATCH_ID["item"], "Item bus, input and output (the former item port); it counts as an input and an output bus", "Bus d'objets, entr\u00e9e et sortie (l'ancien port d'objets) ; il compte comme un bus d'entr\u00e9e et de sortie"),
+                        (HATCH_ID["fluid_in"], "Fluid input hatch: fills the coolant tank, nothing comes out", "Trappe d'entr\u00e9e de fluide : remplit le r\u00e9servoir de refroidissement, rien n'en sort"),
+                        (HATCH_ID["fluid_out"], "Fluid output hatch: drains the coolant tank, nothing goes in", "Trappe de sortie de fluide : vide le r\u00e9servoir de refroidissement, rien n'y entre"),
+                        (HATCH_ID["fluid"], "Coolant hatch (the former fluid port): coolant or lubricant in and out, a cooled cut wears the tool half as much (1 mB per tick)", "Trappe de refroidissement (l'ancien port de fluide) : liquide de refroidissement ou lubrifiant, entr\u00e9e et sortie, une coupe refroidie use l'outil deux fois moins (1 mB par tick)"),
+                        (HATCH_ID["net"], "Network hatch: an ME node linked to the controller (NET card words, AE2)", "Trappe r\u00e9seau : n\u0153ud ME reli\u00e9 au contr\u00f4leur (mots de la carte NET, AE2)")):
         L("tip.mcautomation.%s.what" % bid, en, fr)
         L("tip.mcautomation.%s.power" % bid, "Needs no power", "Aucune alimentation")
-        L("tip.mcautomation.%s.channels" % bid, "Casing block: place it where the layout says", "Bloc de carcasse : \u00e0 poser l\u00e0 o\u00f9 le plan l'indique")
+        L("tip.mcautomation.%s.channels" % bid, "Casing block: place it where the layout says", "Bloc de carcasse : \u00e0 poser l\u00e0 o\u00f9 le plan l'indique") if bid == "machine_casing" else \
+            L("tip.mcautomation.%s.channels" % bid, "Hatch: replaces any casing cell; each machine accepts a limited number of each (see the plan)", "Trappe : remplace n'importe quelle cellule de carcasse ; chaque machine en accepte un nombre limit\u00e9 de chaque (voir le plan)")
     L("message.mcautomation.mb.expected", "Machine incomplete: expected %s at %s %s %s, found %s", "Machine incompl\u00e8te : %s attendu en %s %s %s, trouv\u00e9 : %s")
+    # manual (ASCII in French, like the other chapters)
+    L("manual.mcautomation.hatches.title", "Hatches", "Trappes")
+    L("manual.mcautomation.hatches.body",
+      "A machining multiblock is a box of casing around its controller. Any casing cell may be a hatch instead: the controller forms the machine as soon as every cell is a casing or a hatch and the number of each hatch is within the limits of the machine.\n"
+      "Energy hatch (yellow, three contacts): FE. Item input bus (blue, slot grid, line on top) and item output bus (orange, line below): hoppers, pipes, robot arms, AE2 pattern providers. Item bus (violet): both ways, counts as one input and one output. Fluid input hatch (cyan), fluid output hatch (green) and coolant hatch (pale blue, double ring): the coolant tank. Network hatch (white, sockets): ME node and NET card words.\n"
+      "Limits (all machines): 1 to 2 energy hatches, 1 to 4 input buses, 1 to 4 output buses, 0 to 3 fluid hatches, 0 to 1 network hatch. The plan screen shows the count and turns it red when it is out of range.\n"
+      "In the plan screen: click a cell to turn it into the next hatch (right click: previous, back to casing after the last one), and 'Default hatches' puts everything back as designed. PRINT then builds your layout. Hatches can be placed by hand anywhere on the casing, the plan is only a help.\n"
+      "The old power, item, fluid and network ports are still valid: they are the energy hatch, the item bus, the coolant hatch and the network hatch. Formed machines keep working.",
+      "Un multibloc d'usinage est une boite de carcasse autour de son controleur. N'importe quelle cellule de carcasse peut etre une trappe : le controleur forme la machine des que chaque cellule est une carcasse ou une trappe et que le nombre de chaque trappe respecte les limites de la machine.\n"
+      "Trappe d'energie (jaune, trois contacts) : FE. Bus d'entree d'objets (bleu, grille d'emplacements, trait en haut) et bus de sortie (orange, trait en bas) : entonnoirs, tuyaux, bras robotises, fournisseurs de schemas AE2. Bus d'objets (violet) : les deux sens, compte comme un bus d'entree et un de sortie. Trappe d'entree de fluide (cyan), trappe de sortie (vert) et trappe de refroidissement (bleu pale, double anneau) : le reservoir de liquide de coupe. Trappe reseau (blanche, prises) : noeud ME et mots de la carte NET.\n"
+      "Limites (toutes les machines) : 1 a 2 trappes d'energie, 1 a 4 bus d'entree, 1 a 4 bus de sortie, 0 a 3 trappes de fluide, 0 a 1 trappe reseau. L'ecran du plan montre le compte et le passe en rouge hors limites.\n"
+      "Dans l'ecran du plan : cliquez une cellule pour en faire la trappe suivante (clic droit : precedente, retour a la carcasse apres la derniere), et 'Trappes par defaut' remet tout comme prevu. IMPRIMER construit alors votre disposition. On peut aussi poser les trappes a la main n'importe ou sur la carcasse, le plan n'est qu'une aide.\n"
+      "Les anciens ports d'energie, d'objets, de fluide et reseau restent valides : ce sont la trappe d'energie, le bus d'objets, la trappe de refroidissement et la trappe reseau. Les machines formees continuent de fonctionner.")
+    L("manual.mcautomation.plan.body",
+      "The eight machining machines are multiblocks. Craft a Machine Plan (2 paper, a PCB board, blue dye).\n1. Right click in the air: choose the machine in the list, read the layers (slider or mouse wheel), the list of blocks and the hatch counts. Click a cell to make it a hatch (see Hatches).\n2. Right click a block: the machine is projected as ghost blocks, the controller facing you. Red = wrong or blocked cell.\n3. PRINT (button, key B, or right click again): the server places the missing cells block by block from your inventory (free in creative). The controller then forms the multiblock.\n4. Right click a controller with the plan: each cell is shown as placed (green), missing (red) or wrong (orange). Sneak + click erases the projection.",
+      "Les huit machines d'usinage sont des multiblocs. Fabriquez un Plan de machine (2 papiers, une carte PCB, un colorant bleu).\n1. Clic droit dans le vide : choisissez la machine dans la liste, lisez les couches (curseur ou molette), la liste des blocs et le nombre de trappes. Cliquez une cellule pour en faire une trappe (voir Trappes).\n2. Clic droit sur un bloc : la machine est projetee en blocs fantomes, le controleur face a vous. Rouge = cellule fausse ou bloquee.\n3. IMPRIMER (bouton, touche B, ou nouveau clic droit) : le serveur pose les cellules manquantes bloc par bloc depuis votre inventaire (gratuit en creatif). Le controleur forme ensuite le multibloc.\n4. Clic droit sur un controleur avec le plan : chaque cellule est posee (vert), manquante (rouge) ou fausse (orange). Accroupi + clic efface la projection.")
+    L("manual.mcautomation.use.body",
+      "Right click the controller: two input slots, tool, USB key, output, FE bar, progress, status and the process value.\nThe machine starts by itself when inputs, tool and key match a recipe and the output has room. Inputs are consumed at the end of the cycle. A redstone signal holds it; a comparator reads the output.\nCoolant: pipe any fluid into a fluid input or coolant hatch (the tank holds 4000 mB). A cooled cut (fluid present for at least half the cycle) wears the tool half as much.\nItems: hoppers, pipes and robots see three slots (input A, input B, output extract-only); an input bus only inserts, an output bus only extracts. The sneak + right click sets the NET device number (0 = automatic).",
+      "Clic droit sur le controleur : deux entrees, outil, cle USB, sortie, barre de FE, progression, etat et valeur de procede.\nLa machine demarre seule quand entrees, outil et cle correspondent a une recette et que la sortie a de la place. Les entrees sont consommees en fin de cycle. Un signal redstone la retient ; un comparateur lit la sortie.\nLiquide de coupe : amenez un fluide quelconque a une trappe d'entree de fluide ou de refroidissement (reservoir de 4000 mB). Une coupe refroidie (fluide present au moins la moitie du cycle) use l'outil deux fois moins.\nObjets : entonnoirs, tuyaux et robots voient trois emplacements (entree A, entree B, sortie en extraction seule) ; un bus d'entree ne fait qu'inserer, un bus de sortie qu'extraire. Accroupi + clic droit regle le numero d'appareil NET (0 = automatique).")
+    L("message.mcautomation.mb.hatch_min", "Not enough %s: at least %s needed, %s placed", "Pas assez de %s : au moins %s n\u00e9cessaire(s), %s pos\u00e9(s)")
+    L("message.mcautomation.mb.hatch_max", "Too many %s: at most %s allowed, %s placed", "Trop de %s : au plus %s autoris\u00e9(s), %s pos\u00e9(s)")
+    for g, en, fr in (("fe", "energy hatches", "trappes d'\u00e9nergie"), ("item_in", "item input buses", "bus d'entr\u00e9e d'objets"), ("item_out", "item output buses", "bus de sortie d'objets"),
+                      ("fluid", "fluid hatches", "trappes de fluide"), ("net", "network hatches", "trappes r\u00e9seau")):
+        L("gui.mcautomation.plan.group." + g, en, fr)
+    L("gui.mcautomation.plan.hatches", "Hatches (placed, allowed)", "Trappes (pos\u00e9es, autoris\u00e9es)")
+    L("gui.mcautomation.plan.reset", "Default hatches", "Trappes par d\u00e9faut")
+    L("gui.mcautomation.plan.reset.tip", "Puts every hatch back where the machine was designed.", "Remet chaque trappe l\u00e0 o\u00f9 la machine a \u00e9t\u00e9 con\u00e7ue.")
+    L("gui.mcautomation.plan.tip.click", "Click: next hatch, right click: previous (any casing cell can be a hatch)", "Clic : trappe suivante, clic droit : pr\u00e9c\u00e9dente (toute cellule de carcasse peut \u00eatre une trappe)")
+    L("gui.mcautomation.plan.custom", "Custom hatch layout", "Disposition des trappes personnalis\u00e9e")
+    L("gui.mcautomation.plan.print.invalid", "The hatch counts are outside the limits of the machine (see Hatches).", "Le nombre de trappes sort des limites de la machine (voir Trappes).")
     L("message.mcautomation.mb.busy", "The block at %s %s %s already belongs to another machine", "Le bloc en %s %s %s appartient d\u00e9j\u00e0 \u00e0 une autre machine")
     L("message.mcautomation.mb.formed", "Machine assembled", "Machine assembl\u00e9e")
     L("message.mcautomation.mb.unloaded", "Part of the structure is in an unloaded chunk", "Une partie de la structure est dans un chunk non charg\u00e9")

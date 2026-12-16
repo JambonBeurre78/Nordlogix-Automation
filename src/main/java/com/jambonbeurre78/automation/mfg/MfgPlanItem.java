@@ -49,6 +49,34 @@ public class MfgPlanItem extends Item {
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
     }
 
+    /** The plan of the stack: the machine with the hatch layout chosen in the plan screen (the default layout when none). */
+    public static MfgPlan plan(ItemStack s) {
+        String id = machine(s);
+        CustomData d = s.get(DataComponents.CUSTOM_DATA);
+        String code = d == null ? "" : d.copyTag().getCompound("Hatches").getString(id);
+        return MfgPlan.of(id, code.isEmpty() ? null : code);
+    }
+
+    /** Turns one cell of the plan of the stack into a casing or a hatch (never the controller's). Returns false when the change is refused. */
+    public static boolean setCell(ItemStack s, int cell, MfgPlan.Kind kind) {
+        MfgPlan now = plan(s);
+        MfgPlan next = now.with(cell, kind);
+        if (next == now) return false;
+        storeCode(s, now.layout.id, next.isCustom() ? next.code() : "");
+        return true;
+    }
+
+    /** Puts the hatches of the machine back where the layout designed them. */
+    public static void resetCells(ItemStack s) { storeCode(s, machine(s), ""); }
+
+    private static void storeCode(ItemStack s, String machine, String code) {
+        CompoundTag t = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag h = t.getCompound("Hatches");
+        if (code.isEmpty()) h.remove(machine); else h.putString(machine, code);
+        if (h.isEmpty()) t.remove("Hatches"); else t.put("Hatches", h);
+        s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+    }
+
     /** Where the projected machine stands: its controller and the direction the controller faces. */
     public record Anchor(BlockPos ctrl, Direction facing) {}
 
@@ -152,9 +180,10 @@ public class MfgPlanItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext ctx, java.util.List<Component> tip, net.minecraft.world.item.TooltipFlag flag) {
-        MfgPlan plan = MfgPlan.of(machine(s));
+        MfgPlan plan = plan(s);
         if (plan == null) return;
         tip.add(Component.translatable("gui.mcautomation.plan.size", plan.layout.w, plan.layout.d, plan.layout.h).withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable("gui.mcautomation.plan.blocks", plan.total()).withStyle(ChatFormatting.DARK_GRAY));
+        if (plan.isCustom()) tip.add(Component.translatable("gui.mcautomation.plan.custom").withStyle(ChatFormatting.DARK_AQUA));
     }
 }

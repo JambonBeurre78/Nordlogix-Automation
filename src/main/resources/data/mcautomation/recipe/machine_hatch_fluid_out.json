@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:machine_casing"
+  },
+  {
+   "tag": "c:buckets/empty"
+  },
+  {
+   "tag": "c:dusts/redstone"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:machine_hatch_fluid_out",
+  "count": 1
+ }
+}

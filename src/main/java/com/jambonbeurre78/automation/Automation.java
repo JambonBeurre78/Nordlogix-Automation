@@ -269,6 +269,8 @@ public final class Automation {
                 com.jambonbeurre78.automation.station.LaptopPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload.TYPE, com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload.CODEC,
                 com.jambonbeurre78.automation.mfg.MfgPlanSelectPayload::handle);
+        r.playToServer(com.jambonbeurre78.automation.mfg.MfgPlanCellPayload.TYPE, com.jambonbeurre78.automation.mfg.MfgPlanCellPayload.CODEC,
+                com.jambonbeurre78.automation.mfg.MfgPlanCellPayload::handle);
         r.playToServer(com.jambonbeurre78.automation.mfg.MfgPlanBuildPayload.TYPE, com.jambonbeurre78.automation.mfg.MfgPlanBuildPayload.CODEC,
                 com.jambonbeurre78.automation.mfg.MfgPlanBuildPayload::handle);
     }

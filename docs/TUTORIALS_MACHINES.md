@@ -14,13 +14,25 @@ The guided lessons are also available in game: stand on flat ground and type /mc
 
 The eight machining machines are multiblocks. Craft a Machine Plan (2 paper, a PCB board, blue dye).
 
-1. Right click in the air: choose the machine in the list, read the layers (slider or mouse wheel) and the list of blocks and ports.
+1. Right click in the air: choose the machine in the list, read the layers (slider or mouse wheel), the list of blocks and the hatch counts. Click a cell to make it a hatch (see Hatches).
 
 2. Right click a block: the machine is projected as ghost blocks, the controller facing you. Red = wrong or blocked cell.
 
 3. PRINT (button, key B, or right click again): the server places the missing cells block by block from your inventory (free in creative). The controller then forms the multiblock.
 
 4. Right click a controller with the plan: each cell is shown as placed (green), missing (red) or wrong (orange). Sneak + click erases the projection.
+
+## Hatches
+
+A machining multiblock is a box of casing around its controller. Any casing cell may be a hatch instead: the controller forms the machine as soon as every cell is a casing or a hatch and the number of each hatch is within the limits of the machine.
+
+Energy hatch (yellow, three contacts): FE. Item input bus (blue, slot grid, line on top) and item output bus (orange, line below): hoppers, pipes, robot arms, AE2 pattern providers. Item bus (violet): both ways, counts as one input and one output. Fluid input hatch (cyan), fluid output hatch (green) and coolant hatch (pale blue, double ring): the coolant tank. Network hatch (white, sockets): ME node and NET card words.
+
+Limits (all machines): 1 to 2 energy hatches, 1 to 4 input buses, 1 to 4 output buses, 0 to 3 fluid hatches, 0 to 1 network hatch. The plan screen shows the count and turns it red when it is out of range.
+
+In the plan screen: click a cell to turn it into the next hatch (right click: previous, back to casing after the last one), and 'Default hatches' puts everything back as designed. PRINT then builds your layout. Hatches can be placed by hand anywhere on the casing, the plan is only a help.
+
+The old power, item, fluid and network ports are still valid: they are the energy hatch, the item bus, the coolant hatch and the network hatch. Formed machines keep working.
 
 ## USB keys and tools
 
@@ -36,9 +48,9 @@ Right click the controller: two input slots, tool, USB key, output, FE bar, prog
 
 The machine starts by itself when inputs, tool and key match a recipe and the output has room. Inputs are consumed at the end of the cycle. A redstone signal holds it; a comparator reads the output.
 
-Coolant: pipe any fluid into a fluid port (the tank holds 4000 mB). A cooled cut (fluid present for at least half the cycle) wears the tool half as much.
+Coolant: pipe any fluid into a fluid input or coolant hatch (the tank holds 4000 mB). A cooled cut (fluid present for at least half the cycle) wears the tool half as much.
 
-Items: hoppers, pipes and robots see three slots (input A, input B, output extract-only). The sneak + right click sets the NET device number (0 = automatic).
+Items: hoppers, pipes and robots see three slots (input A, input B, output extract-only); an input bus only inserts, an output bus only extracts. The sneak + right click sets the NET device number (0 = automatic).
 
 ## NET words and the PLC
 

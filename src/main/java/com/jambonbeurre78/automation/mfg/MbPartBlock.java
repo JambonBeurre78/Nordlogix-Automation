@@ -25,7 +25,7 @@ public class MbPartBlock extends Block implements EntityBlock {
     public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, 17);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
-    /** casing, fe, item, fluid or net */
+    /** casing, or a hatch type of {@link Mfg#HATCHES}: fe, item_in, item_out, item, fluid_in, fluid_out, fluid, net */
     public final String type;
 
     public MbPartBlock(Properties p, String type) {
@@ -33,6 +33,9 @@ public class MbPartBlock extends Block implements EntityBlock {
         this.type = type;
         registerDefaultState(stateDefinition.any().setValue(MACHINE, 0).setValue(CELL, 0).setValue(FACING, Direction.NORTH));
     }
+
+    /** True for a hatch (anything but the plain casing). */
+    public boolean isHatch() { return !type.equals("casing"); }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {

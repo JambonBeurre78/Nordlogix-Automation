@@ -91,7 +91,7 @@ public final class MfgPlanBuilder {
             player.displayClientMessage(Component.translatable("message.mcautomation.plan.far"), true);
             return;
         }
-        MfgPlan plan = MfgPlan.of(MfgPlanItem.machine(stack));
+        MfgPlan plan = MfgPlanItem.plan(stack);
         Job job = new Job(player, plan, anchor, hand);
         if (!Config.planBlockByBlock()) {
             while (!job.todo.isEmpty()) step(player.level(), job, false);
