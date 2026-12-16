@@ -71,6 +71,15 @@ public final class NetTopology {
         }
     }
 
+    /** Names (upper case) of the named PLCs of the other sub-networks reachable from this grid, tunnel up or not. */
+    public static java.util.Set<String> remoteNames(IGrid start, long now) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (start == null) return out;
+        for (SectionBlockEntity h : explore(start, now).remoteHeads())
+            if (!h.customName().isEmpty()) out.add(h.customName().toUpperCase(java.util.Locale.ROOT));
+        return out;
+    }
+
     /** Whether the ME grid above a patch cabinet carries data: both halves have power and have booted. */
     public static boolean tunnelUp(PatchCabinetBlockEntity lower, IGrid me) {
         PatchCabinetBlockEntity upper = lower.partner();

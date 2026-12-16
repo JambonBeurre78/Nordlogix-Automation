@@ -53,6 +53,20 @@ IF ok THEN FILL.Setpoint_R := lvl * 0.5; END_IF
 ```
 Cut the energy source: `ok` goes FALSE and `lvl` holds. This is the game test `tagsCrossThePatchCabinetTunnel`.
 
+## The patch cabinet, and what was wrong with the routing
+
+A patch cabinet is two blocks high and has two sides that never touch: the **lower half** is the sub-network (front, sides, bottom: put the PLC cabinet against the front), the **upper half** is the ME
+uplink (back and top: the ME cable goes there, e.g. a riser on top). A cable on the wrong half joins the wrong network. Two patch cabinets whose upper halves are on one ME network form a tunnel.
+
+Bug found while testing the routing on a realistic ME network (controller, drive, interface, energy source; game tests `NetRoutingTests`, namespace `mcanet`): a program that named a remote PLC with a tag that looks like a machine
+signal (`Running`, `Start`, `Run`, `Speed`, `State`...: the I/O list of a coupler) was compiled as a coupler access: `PUMP.Running := TRUE` was refused ("is a measure: read it, do not write it") and the types were those of a
+machine. The compiler now also knows the names of the PLCs across the tunnels (`Plc.remoteNames`, from `NetTopology.remoteNames`, also in the laptop's IDE) and recompiles when a name appears or changes; `IP_` units were already safe.
+The tunnel itself (patch cabinets, controller grid, build order, chains of two tunnels, reload from saves) is covered by `routingOnAControllerNetwork`, `routingWhateverTheBuildOrder`, `routingAcrossTwoTunnels` and `routingSurvivesAReload`.
+
+## Demo
+
+`/mca demo net_demo`: see `TUTORIALS.md` (four sub-networks, two ME networks, a machine and a robot cell, remote writes by address and by name). Chapter *Network demo* of the in-game manual.
+
 ## Not in level 1 (candidates for level 2)
 
 DHCP, masks / gateways / routing, VLAN, WLAN, Modbus-style ports, drives / robots / couplers as addressed devices, producer/consumer declared in the tag table,

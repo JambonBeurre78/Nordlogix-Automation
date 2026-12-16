@@ -687,7 +687,8 @@ public final class Plc {
     /** Compiles an ST block if needed (keeping its variables by name) and runs one scan of it. */
     private void runSt(Block b) {
         StBridge io = new StBridge(b);
-        int key = io.libraryKey();
+        // the names of the PLCs decide how UNIT.KEY is typed: a new name (a remote PLC found, a rename) recompiles the block
+        int key = io.libraryKey() * 31 + peerNames.hashCode() * 17 + remoteNames.hashCode();
         if (b.compiled == null || !b.compiled.source.equals(b.st) || b.libKey != key) {
             java.util.Map<String, Object> keep = b.compiled != null ? b.compiled.saveState() : b.stState;
             b.compiled = com.jambonbeurre78.automation.iec.StProgram.compile(b.st, io);
@@ -867,6 +868,8 @@ public final class Plc {
 
     /** Names (upper case) of the PLCs of the network: NAME.Tag reads another PLC, not a machine. */
     public transient java.util.Set<String> peerNames = java.util.Set.of();
+    /** Names (upper case) of the PLCs of the other sub-networks (across the patch cabinet tunnels): NAME.Tag is theirs even when Tag looks like a machine signal. */
+    public transient java.util.Set<String> remoteNames = java.util.Set.of();
     /** Signals that are BOOL (the others are REAL) and the ones a program may write (commands). */
     public static final java.util.Set<String> BOOL_SIGNALS = java.util.Set.of("RUNNING", "POWERED", "REMOTE", "RUN_CMD", "TRIPPED", "BROKEN",
             "START_CMD", "RUN", "START", "RESET", "ONLINE"),
@@ -959,7 +962,7 @@ public final class Plc {
         /** UNIT.KEY: a signal of a named machine (network coupler), read live; commands are written back to it. */
         private Ref external(String unit, String key) {
             // another PLC: an address gives its type, a tag name is a BOOL; a machine: its BOOL signals, the rest REAL
-            boolean plc = unit.matches("PLC_\\d+") || peerNames.contains(unit) || unit.startsWith("IP_") || !machineKey(key);
+            boolean plc = unit.matches("PLC_\\d+") || peerNames.contains(unit) || remoteNames.contains(unit) || unit.startsWith("IP_") || !machineKey(key);
             int ad = plc ? parseAddress(key) : -1;
             // network level 1: NAME_Q / LINK_Q is the quality of a remote tag (BOOL), NAME_R reads / writes a numeric tag by name (REAL)
             boolean quality = plc && NETWORK_WRITES && (key.endsWith("_Q"));

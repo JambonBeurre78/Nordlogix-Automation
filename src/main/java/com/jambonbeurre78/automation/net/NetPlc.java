@@ -43,6 +43,14 @@ public final class NetPlc {
 
     public TagExchange exchange() { return exchange; }
 
+    /** Names (upper case) of the PLCs across the tunnels, for the compiler (so that a tag named Run or Speed stays a tag). */
+    public java.util.Set<String> remoteNames() {
+        var v = view();
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (v != null) for (SectionBlockEntity h : v.remoteHeads()) if (!h.customName().isEmpty()) out.add(h.customName().toUpperCase(java.util.Locale.ROOT));
+        return out;
+    }
+
     public boolean idle() { return exchange.isEmpty(); }
 
     /** Called every tick by the cabinet, with the PLCs of its own network. */

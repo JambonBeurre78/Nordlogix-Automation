@@ -4107,11 +4107,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         String src = st.text();
         java.util.Set<String> peers = new java.util.HashSet<>();
         for (var n : b.online.getList("Names", net.minecraft.nbt.Tag.TAG_STRING)) peers.add(n.getAsString().toUpperCase(java.util.Locale.ROOT));
-        if (!peers.equals(b.project.peerNames)) {
+        java.util.Set<String> remotes = new java.util.HashSet<>();
+        for (var n : b.online.getList("RemoteNames", net.minecraft.nbt.Tag.TAG_STRING)) remotes.add(n.getAsString().toUpperCase(java.util.Locale.ROOT));
+        if (!peers.equals(b.project.peerNames) || !remotes.equals(b.project.remoteNames)) {
             b.project.peerNames = peers;
+            b.project.remoteNames = remotes;
             stCheck = null;
         }
-        if (live != null) live.peerNames = peers;
+        if (live != null) {
+            live.peerNames = peers;
+            live.remoteNames = remotes;
+        }
         if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge(bl));
         // live values: the online block compiled here with the online state, while monitoring the same program
         java.util.Map<String, String> liveMap = null;

@@ -876,6 +876,10 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
         ListTag plcNames = new ListTag();
         for (int i = 0; i < stations.size(); i++) plcNames.add(StringTag.valueOf(stationName(i)));
         t.put("Names", plcNames);
+        ListTag remote = new ListTag();
+        if (com.jambonbeurre78.automation.Config.netEnabled() && level != null)
+            for (String n : com.jambonbeurre78.automation.net.NetTopology.remoteNames(grid(), level.getGameTime())) remote.add(StringTag.valueOf(n));
+        t.put("RemoteNames", remote);
         t.putInt("Id", id);
         t.putBoolean("AutoDl", autoDownload);
         t.putString("FileMsg", fileMsg);

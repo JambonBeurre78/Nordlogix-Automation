@@ -25,12 +25,13 @@ public final class Demos {
     private Demos() {}
 
     /** The tutorial lessons in teaching order, then the two big demos. */
-    public static final List<String> NAMES = java.util.stream.Stream.concat(Lessons.NAMES.stream(), java.util.stream.Stream.of("w50_kit", "refinery_plant", "robot_factory", "mega_factory", "complete_demo")).toList();
+    public static final List<String> NAMES = java.util.stream.Stream.concat(Lessons.NAMES.stream(), java.util.stream.Stream.of("w50_kit", "refinery_plant", "robot_factory", "mega_factory", "net_demo", "complete_demo")).toList();
 
     public static List<Component> build(ServerLevel level, BlockPos at, String name) {
         if (Lessons.NAMES.contains(name)) return Lessons.build(level, at, name);
         if (name.equals("robot_factory") || name.equals("mega_factory")) return factory(level, at, name);
         if (name.equals("complete_demo")) return CompleteDemo.build(level, at);
+        if (name.equals("net_demo")) return NetDemo.build(level, at);
         List<String> lines = buildKit(level, at, name);
         if (lines == null) return null;
         List<Component> out = new ArrayList<>();
@@ -61,7 +62,7 @@ public final class Demos {
             String n = Lessons.NAMES.get(i);
             out.add(Component.literal((i + 1) + ". ").append(Lessons.command(n)).append(Component.literal(" - ")).append(Component.translatable("demo.mcautomation." + n + ".desc")));
         }
-        for (String n : List.of("w50_kit", "refinery_plant", "robot_factory", "mega_factory", "complete_demo"))
+        for (String n : List.of("w50_kit", "refinery_plant", "robot_factory", "mega_factory", "net_demo", "complete_demo"))
             out.add(Component.literal("+ ").append(Lessons.command(n)).append(Component.literal(" - ")).append(Component.translatable("demo.mcautomation." + n + ".desc")));
         return out;
     }

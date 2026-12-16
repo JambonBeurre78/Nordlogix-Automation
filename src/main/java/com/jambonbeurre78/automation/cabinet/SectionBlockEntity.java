@@ -660,6 +660,7 @@ public class SectionBlockEntity extends GridBlockEntity implements com.jambonbeu
                 com.jambonbeurre78.automation.net.NetService.maintain(this);
         } else netPlc = null;
         final com.jambonbeurre78.automation.net.NetPlc netNow = netPlc;
+        plc.remoteNames = netNow == null ? java.util.Set.of() : netNow.remoteNames();
         plc.external = new com.jambonbeurre78.automation.plc.Plc.External() {
             @Override
             public double get(String unit, String key) {

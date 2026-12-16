@@ -93,6 +93,29 @@ END_IF
 "B_Progress" := %IW13;
 ```
 
+## Network demo: sub-networks and tunnels
+
+/mca demo net_demo builds a small plant: PLC cabinets on four sub-networks, each behind a patch cabinet (lower half = the sub-network, upper half = the ME uplink), two ME networks and two tunnels.
+
+A PLC exports a tag with #shared (read) or #shared:rw (read and write) in its comment; another PLC on any sub-network reaches it as NAME.Tag or IP_10_30_1_10.Tag (Tag_R = the numeric value, Tag_Q = the quality, TRUE = good).
+
+Level 1 has no routing, VLAN or masks: addresses are labels, isolation is one AE2 grid per patch cabinet. Example: the program of the PLC CMD.
+
+```iecst
+(* Tutorial: PLC CMD of /mca demo net_demo. Lever 1 starts the machine on another sub-network, by its ADDRESS; lever 2 starts the robot cell two
+   tunnels away, by its NAME. The producers export Enable and Go with #shared:rw in the tag comment. _Q is the quality of the link (TRUE = good). *)
+VAR
+  machine_ok : BOOL;
+END_VAR
+
+IP_10_30_1_10.Enable := %I0.0;
+CELL.Go := %I0.1;
+%Q0.0 := IP_10_30_1_10.Running;
+machine_ok := IP_10_30_1_10.Running_Q;
+%Q0.1 := machine_ok;
+%Q0.2 := CELL.Go_Q;
+```
+
 ## AE2 pattern provider
 
 Place an AE2 pattern provider next to a machine (or against one of its ports) and encode a processing pattern of one of its recipes, with the inputs as in the recipe.

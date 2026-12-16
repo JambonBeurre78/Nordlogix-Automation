@@ -20,6 +20,10 @@
   "example": true
  },
  {
+  "id": "netdemo",
+  "example": true
+ },
+ {
   "id": "ae2",
   "example": false
  },
