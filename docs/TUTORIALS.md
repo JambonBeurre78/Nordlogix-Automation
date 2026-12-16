@@ -113,6 +113,13 @@ alarms (10 items) and the stack light on DO-8 (Q0.0 red, Q0.1 amber, Q0.2 green)
 `/mca demo mega_factory`: the same with Mekanism (enrichment chamber and energized smelter fed by robot 1, a creative or ultimate energy cube as the power plant), Create (a depot under a
 mechanical press on a creative motor, robot 2), and MDG tubes into a palletizing cell (robot 3, three chests), PLC `MEGA1`. Blocks are found with `BuiltInRegistries`; the faces of the
 Mekanism machines are probed at build time; what is missing is skipped and listed in chat (without Mekanism the first machine is a blast furnace).
+`/mca demo net_demo` (30 x 14 blocks, network level 1, see `NETWORK.md`): four automation sub-networks, each behind its own patch cabinet, on two ME networks. **A** (10.10.1.x): PLC `CMD`, the laptop,
+two levers (I0.0, I0.1) and three lamps. **B** (10.20.1.x): PLC `TANK` with an automatic address, reads the machine by name. **C** (10.30.1.x): PLC `MACH` between two patch cabinets (one
+on each ME network, like a switch), a formed turning centre with its network port and an FE port fed by a demo source (key, tool and 64 iron ingots loaded). **D** (10.40.1.x): PLC `CELL`, a
+capacitive sensor on the pickup chest, a robot (NET device 1) and two chests. ME-1 (controller, drive, interface, energy cell) joins A, B and C and runs above the cabinets (y = 3); ME-2 (interface,
+energy cell, no controller) joins C and D. Lever 1 writes `IP_10_30_1_10.Enable` (the machine starts); lever 2 writes `CELL.Go` (two tunnels away: the robot moves the ingots); `TANK` reads `MACH.Running`.
+Game test `netDemoWritesAcrossTheTunnels` (namespace `mcanet`, `./gradlew runGameTestServer -Pgt_ns=mcanet`).
+
 `/mca demo complete_demo`: all fourteen lessons, `robot_factory` and (when Create, Mekanism or MDG is loaded) `mega_factory` in numbered plots in rows north of you, each with its
 own PLC, HMI and laptop, a title board (plot, command, lesson), smooth stone walkways, built one plot per tick; the chat lists every plot with a clickable `/tp`.
 

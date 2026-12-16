@@ -105,6 +105,29 @@ END_IF
 "B_Progress" := %IW13;
 ```
 
+## Démo réseau : sous-réseaux et tunnels
+
+/mca demo net_demo construit une petite usine : des automates sur quatre sous-réseaux, chacun derrière une armoire de brassage (moitié basse = le sous-réseau, moitié haute = le lien ME), deux réseaux ME et deux tunnels.
+
+Un automate exporte un tag avec #shared (lecture) ou #shared:rw (lecture et écriture) dans son commentaire ; un autre automate, sur n'importe quel sous-réseau, l'atteint par NOM.Tag ou IP_10_30_1_10.Tag (Tag_R = la valeur numérique, Tag_Q = la qualité, VRAI = bonne).
+
+Le niveau 1 n'a ni routage, ni VLAN, ni masques : les adresses sont des étiquettes, l'isolation vient d'un réseau AE2 par armoire. Exemple : le programme de l'automate CMD.
+
+```iecst
+(* Tutorial: PLC CMD of /mca demo net_demo. Lever 1 starts the machine on another sub-network, by its ADDRESS; lever 2 starts the robot cell two
+   tunnels away, by its NAME. The producers export Enable and Go with #shared:rw in the tag comment. _Q is the quality of the link (TRUE = good). *)
+VAR
+  machine_ok : BOOL;
+END_VAR
+
+IP_10_30_1_10.Enable := %I0.0;
+CELL.Go := %I0.1;
+%Q0.0 := IP_10_30_1_10.Running;
+machine_ok := IP_10_30_1_10.Running_Q;
+%Q0.1 := machine_ok;
+%Q0.2 := CELL.Go_Q;
+```
+
 ## Fournisseur de schemas AE2
 
 Placez un fournisseur de schemas AE2 contre une machine (ou l'un de ses ports) et encodez un schema de traitement d'une de ses recettes, avec les entrees de la recette.

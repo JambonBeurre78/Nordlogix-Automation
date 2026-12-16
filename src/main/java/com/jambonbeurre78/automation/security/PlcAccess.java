@@ -30,6 +30,20 @@ public final class PlcAccess {
         return false;
     }
 
+    /**
+     * Whether the PLC `writer` may write the exported tags of the PLC `target` (network level 1). An unlocked target takes writes from every PLC
+     * whose tag is marked read/write; a locked one (config lockNewPlcs, or locked by hand) only from a PLC of its own owner or of the owner's team.
+     */
+    public static boolean mayRemoteWrite(SectionBlockEntity target, SectionBlockEntity writer, net.minecraft.server.MinecraftServer server) {
+        if (target == writer || !target.isLocked() || target.ownerId() == null) return true;
+        if (target.ownerId().equals(writer.ownerId())) return true;
+        if (server == null || writer.ownerId() == null) return false;
+        var sb = server.getScoreboard();
+        var a = sb.getPlayersTeam(target.ownerName());
+        var b = sb.getPlayersTeam(writer.ownerName());
+        return a != null && b != null && a.getName().equals(b.getName());
+    }
+
     /** {@link #mayControl}, telling the player (action bar) why not. */
     public static boolean check(SectionBlockEntity head, Player p) {
         if (mayControl(head, p)) return true;

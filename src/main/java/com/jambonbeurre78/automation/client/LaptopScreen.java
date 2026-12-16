@@ -46,7 +46,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
     private static final int BG = 0xFFD5DBE2, TITLE = 0xFF2B4A5E, TITLE_ON = 0xFFE07B00, BAR = 0xFFEEF1F4, WHITE = 0xFFFFFFFF,
             EDGE = 0xFF97A3AF, HEAD = 0xFFDCE3EA, TEXT = 0xFF1E2A35, GREY = 0xFF7D8892, SEL = 0xFFC3DDF5, INK = 0xFF1E1E1E,
             TRUE_C = 0xFF12B03A, FALSE_C = 0xFF2F6FD6, NET_HEAD = 0xFFE4E9EE, ORANGE = 0xFFE07B00, RED = 0xFFC62828;
-    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10, V_SENSORS = 11, V_SERVOS = 12;
+    private static final int V_DEVICE = 0, V_DIAG = 1, V_MAIN = 2, V_TAGS = 3, V_FILES = 4, V_VALUES = 5, V_CC = 6, V_SCADA = 7, V_HMI = 8, V_DRIVES = 9, V_ROBOTS = 10, V_SENSORS = 11, V_SERVOS = 12, V_NET = 13;
     // palette tools
     private static final int T_NONE = 0, T_NO = 1, T_NC = 2, T_COIL = 3, T_SET = 4, T_RESET = 5, T_TON = 6, T_TOF = 7, T_CTU = 8,
             T_CRES = 9, T_AND = 10, T_OR = 11, T_XOR = 12, T_POS = 13, T_NEG = 14, T_TP = 15, T_CTD = 16, T_BOX = 17;
@@ -365,6 +365,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         y = treeItem(g, y, 1, "▾ " + plc, -1, 0, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.device_config"), V_DEVICE, -1, b);
         y = treeItem(g, y, 2, tr("nx.mcautomation.diagnostics"), V_DIAG, -1, b);
+        if (b.online.getBoolean("NetOn")) y = treeItem(g, y, 2, tr("nx.mcautomation.net"), V_NET, -1, b);
         y = treeItem(g, y, 2, "▾ " + tr("nx.mcautomation.blocks"), -1, -1, b);
         for (int i = 0; i < b.project.blocks.size(); i++) {
             final int bi = i;
@@ -477,6 +478,9 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         }
         if (target >= 0) hit(TREE_X0 + 2, y - 1, TREE_X1 - 2, y + 9, k -> {
             commitEdit();
+            // the network page is only built by the server while it is open
+            if (target == V_NET && view != V_NET) send(LaptopBlockEntity.NET_VIEW, 1, 0, 0);
+            else if (target != V_NET && view == V_NET) send(LaptopBlockEntity.NET_VIEW, 0, 0, 0);
             view = target;
             if (target == V_FILES) refreshPrograms();
         }, null, null);
@@ -498,6 +502,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_ROBOTS -> tr("nx.mcautomation.robots");
             case V_SENSORS -> tr("nx.mcautomation.sensors");
             case V_SERVOS -> tr("nx.mcautomation.servos");
+            case V_NET -> tr("nx.mcautomation.net");
             default -> tr("nx.mcautomation.blocks") + " > " + (b.project.active == 0 ? "Main [OB1]" : b.project.blocks.get(b.project.active).name
                     + " [FC" + b.project.active + (stBlock(b) != null ? ", SCL/ST]" : "]"));
         };
@@ -510,6 +515,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             case V_VALUES -> drawValues(g, b);
             case V_CC -> drawCc(g, b);
             case V_SCADA -> drawScada(g, b);
+            case V_NET -> drawNet(g, b);
             default -> drawMain(g, b);
         }
     }
@@ -3025,7 +3031,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
 
     // ---- tag table (TIA Portal "PLC tags": name, data type, address, monitor value, retain, comment)
     private static final int[] TAG_COL = {0, 62, 94, 132, 178, 192};
-    private static final int E_TADDR = 13, E_TVALUE = 14, E_TFILTER = 15;
+    private static final int E_TADDR = 13, E_TVALUE = 14, E_TFILTER = 15, E_NETIP = 16;
     private String tagFilter = "";
     private int tagSort;   // 0 address, 1 name, 2 data type
     private boolean tagDesc;
@@ -3296,6 +3302,7 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         int secs = rack.length / 8;
         small(g, Component.translatable("nx.mcautomation.rack_title", plcName(b), secs).getString(), x0, y, TEXT, false);
         y += 8;
+        if (b.online.getBoolean("NetOn")) y = drawNetAddress(g, b, x0, y);
         // graphic: one frame per section, 8 slots each
         int perRow = 3, sw = 78;
         for (int sct = 0; sct < secs; sct++) {
@@ -3386,6 +3393,106 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             g.drawString(font, line, EX0 + 8, yy, GREY, false);
             yy += 10;
         }
+    }
+
+    // ---- network level 1: the address of the PLC (device view) and the network page
+    private static final int[] NET_COL = {0, 64, 116, 172, 210};
+
+    private String netSelfIp(LaptopBlockEntity b) {
+        return b.online.getCompound("NetSelf").getString("Ip");
+    }
+
+    /** "Network address" line of the device view: the fixed address of the PLC, or automatic. Returns the next y. */
+    private int drawNetAddress(GuiGraphics g, LaptopBlockEntity b, int x0, int y) {
+        CompoundTag me = b.online.getCompound("NetSelf");
+        boolean fixed = me.getBoolean("Fixed"), conflict = me.contains("Conflict");
+        small(g, tr("nx.mcautomation.net_addr"), x0, y + 2, TEXT, false);
+        int fx = x0 + 74;
+        if (editKind == E_NETIP && editIndex == 0) drawEditField(g, fx, y, fx + 74);
+        else {
+            String shown = fixed || conflict ? (conflict ? me.getString("Wanted") : me.getString("Ip")) : tr("nx.mcautomation.net_auto");
+            field(g, fx + 0, y + 1, 74, shown, conflict ? RED : fixed ? TEXT : GREY, !fixed && !conflict, k -> startEdit(E_NETIP, 0, fixed ? me.getString("Ip") : ""), null,
+                    List.of(Component.translatable("nx.mcautomation.tip.net_addr")));
+        }
+        if (me.contains("Mac")) small(g, me.getString("Mac"), fx + 80, y + 2, GREY, false);
+        if (conflict) small(g, tr("nx.mcautomation.net_conflict"), x0, y + 11, RED, false);
+        return y + (conflict ? 20 : 11);
+    }
+
+    private void netCommit(int index, String text) {
+        LaptopBlockEntity b = be();
+        if (b == null) return;
+        if (index == 0) {
+            send(LaptopBlockEntity.NET_ADDR, Math.min(b.target(), Math.max(0, stations(b).size() - 1)), 0, 0, text.trim());
+            return;
+        }
+        ListTag dev = b.online.getCompound("Net").getList("Devices", Tag.TAG_COMPOUND);
+        if (index - 1 < dev.size()) send(LaptopBlockEntity.NET_ADDR, -1, 0, 0, dev.getCompound(index - 1).getString("Id") + " " + text.trim());
+    }
+
+    private static final String[] NET_Q = {"pending", "good", "no_route", "stopped", "no_tag", "denied", "stale", "too_many"};
+
+    private void drawNet(GuiGraphics g, LaptopBlockEntity b) {
+        int x0 = EX0 + 4, y = PANE_Y0 + 14;
+        CompoundTag net = b.online.getCompound("Net");
+        ListTag dev = net.getList("Devices", Tag.TAG_COMPOUND);
+        if (dev.isEmpty()) {
+            for (var line : font.split(Component.translatable("nx.mcautomation.net_wait"), EX1 - EX0 - 16)) {
+                g.drawString(font, line, EX0 + 8, y + 4, GREY, false);
+                y += 10;
+            }
+            return;
+        }
+        fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFF4F6F8);
+        String[] heads = {"nx.mcautomation.net_col.name", "nx.mcautomation.net_col.ip", "nx.mcautomation.net_col.mac", "nx.mcautomation.net_col.state", "nx.mcautomation.net_col.grid"};
+        for (int c = 0; c < heads.length; c++) small(g, tr(heads[c]), x0 + NET_COL[c], y + 2, 0xFF4A5560, false);
+        y += 11;
+        int rows = Math.min(dev.size(), 11);
+        for (int i = 0; i < rows; i++) {
+            CompoundTag d = dev.getCompound(i);
+            if (i % 2 == 1) fill(g, EX0 + 1, y - 1, EX1 - 1, y + 9, 0xFFF7F9FB);
+            boolean self = d.getBoolean("Self"), conflict = d.contains("Conflict");
+            String name = d.getString("Name");
+            if (d.getString("Kind").equals("patch")) name = tr("nx.mcautomation.net_patch") + " " + shortPos(d.getLong("Pos"));
+            small(g, fit(name, NET_COL[1] - NET_COL[0] - 2), x0 + NET_COL[0], y + 1, self ? TRUE_C : TEXT, false);
+            final int idx = i + 1;
+            final String ip = d.getString("Ip"), fixedIp = d.getBoolean("Fixed") ? ip : "";
+            if (editKind == E_NETIP && editIndex == idx) drawEditField(g, x0 + NET_COL[1], y - 1, x0 + NET_COL[2] - 2);
+            else {
+                String shown = conflict ? d.getString("Wanted") : ip;
+                small(g, fit(shown, NET_COL[2] - NET_COL[1] - 3), x0 + NET_COL[1], y + 1, conflict ? RED : d.getBoolean("Fixed") ? TEXT : GREY, false);
+                hit(x0 + NET_COL[1] - 1, y - 1, x0 + NET_COL[2] - 2, y + 9, k -> startEdit(E_NETIP, idx, fixedIp), null,
+                        List.of(Component.translatable("nx.mcautomation.tip.net_row" + (d.getBoolean("Fixed") ? "_fixed" : "_auto"))));
+            }
+            small(g, d.getString("Mac"), x0 + NET_COL[2], y + 1, GREY, false);
+            String st = conflict ? "conflict" : d.getString("State");
+            int col = conflict ? RED : st.equals("run") || st.equals("up") ? TRUE_C : st.equals("fault") || st.equals("down") ? RED : ORANGE;
+            small(g, tr("nx.mcautomation.net_state." + st), x0 + NET_COL[3], y + 1, col, false);
+            small(g, (d.getInt("Hops") == 0 ? "" : "> ") + (d.getInt("Seg") + 1) + (d.getBoolean("Up") ? "" : " !"), x0 + NET_COL[4], y + 1, d.getBoolean("Up") ? TEXT : RED, false);
+            y += 10;
+        }
+        y += 3;
+        // the remote tags the target PLC uses now, and how good they are
+        fill(g, EX0 + 1, y, EX1 - 1, y + 9, 0xFFE3EAF0);
+        small(g, tr("nx.mcautomation.net_links"), x0, y + 2, 0xFF2B4A5E, false);
+        y += 11;
+        ListTag links = net.getList("Links", Tag.TAG_COMPOUND);
+        if (links.isEmpty()) small(g, tr("nx.mcautomation.net_nolinks"), x0, y, GREY, false);
+        for (int i = 0; i < links.size() && y < PANE_Y1 - 10; i++) {
+            CompoundTag l = links.getCompound(i);
+            int q = Math.max(0, Math.min(l.getInt("Q"), NET_Q.length - 1)), w = Math.max(0, Math.min(l.getInt("W"), NET_Q.length - 1));
+            boolean good = q == 1;
+            String key = l.getString("Key").equals("*") ? "LINK_Q" : l.getString("Key");
+            small(g, fit(l.getString("Unit") + "." + key, 110), x0, y, TEXT, false);
+            small(g, num((float) l.getDouble("V")), x0 + 114, y, good ? TEXT : GREY, false);
+            small(g, tr("nx.mcautomation.net_q." + NET_Q[q]) + (l.getBoolean("Wr") ? " / W " + tr("nx.mcautomation.net_q." + NET_Q[w]) : ""), x0 + 150, y, good ? TRUE_C : RED, false);
+            y += 9;
+        }
+    }
+
+    private static String shortPos(long p) {
+        BlockPos b = BlockPos.of(p);
+        return b.getX() + " " + b.getY() + " " + b.getZ();
     }
 
     // ---- numeric values: comparisons and calculations
@@ -4000,11 +4107,17 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
         String src = st.text();
         java.util.Set<String> peers = new java.util.HashSet<>();
         for (var n : b.online.getList("Names", net.minecraft.nbt.Tag.TAG_STRING)) peers.add(n.getAsString().toUpperCase(java.util.Locale.ROOT));
-        if (!peers.equals(b.project.peerNames)) {
+        java.util.Set<String> remotes = new java.util.HashSet<>();
+        for (var n : b.online.getList("RemoteNames", net.minecraft.nbt.Tag.TAG_STRING)) remotes.add(n.getAsString().toUpperCase(java.util.Locale.ROOT));
+        if (!peers.equals(b.project.peerNames) || !remotes.equals(b.project.remoteNames)) {
             b.project.peerNames = peers;
+            b.project.remoteNames = remotes;
             stCheck = null;
         }
-        if (live != null) live.peerNames = peers;
+        if (live != null) {
+            live.peerNames = peers;
+            live.remoteNames = remotes;
+        }
         if (stCheck == null || !stCheck.source.equals(src)) stCheck = com.jambonbeurre78.automation.iec.StProgram.compile(src, b.project.stBridge(bl));
         // live values: the online block compiled here with the online state, while monitoring the same program
         java.util.Map<String, String> liveMap = null;
@@ -4294,6 +4407,11 @@ public class LaptopScreen extends AbstractContainerScreen<LaptopMenu> {
             send(LaptopBlockEntity.BOX_SET, editIndex, 0, 0, edit.toString());
             LaptopBlockEntity b = be();
             if (b != null && editIndex >= 0 && editIndex < b.project.rungs) b.project.boxes[editIndex] = Plc.cleanBox(edit.toString());
+            return;
+        }
+        if (editKind == E_NETIP) {
+            editKind = 0;
+            netCommit(editIndex, edit.toString());
             return;
         }
         if (editKind == E_TADDR) {

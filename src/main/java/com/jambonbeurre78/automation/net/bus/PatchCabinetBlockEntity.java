@@ -20,9 +20,54 @@ import java.util.Set;
  * UPPER half a node of the ME network it hangs off (cables on its sides and its top): the two are separate networks. Only
  * data goes across: the stock of the ME network is readable from the sub-network.
  */
-public class PatchCabinetBlockEntity extends GridBlockEntity {
+public class PatchCabinetBlockEntity extends GridBlockEntity implements com.jambonbeurre78.automation.net.NetDevice {
+    private final com.jambonbeurre78.automation.net.NetIdentity netId = new com.jambonbeurre78.automation.net.NetIdentity();
+
     public PatchCabinetBlockEntity(BlockPos pos, BlockState state) {
         super(Automation.PATCH_BE.get(), pos, state, "patch_cabinet");
+    }
+
+    // ---- network level 1: the address of the patch cabinet (kept by its lower half; made only when something needs it)
+    @Override
+    public com.jambonbeurre78.automation.net.NetIdentity netIdentity() {
+        if (upper()) {
+            PatchCabinetBlockEntity p = partner();
+            if (p != null) return p.netId;
+        }
+        return netId;
+    }
+
+    @Override public String netKind() { return "patch"; }
+    @Override public String netName() { return ""; }
+    @Override public BlockPos netPos() { return upper() ? worldPosition.below() : worldPosition; }
+
+    @Override
+    public boolean sameDevice(net.minecraft.world.level.block.entity.BlockEntity other) {
+        return other == partner();
+    }
+
+    @Override
+    public void netChanged() {
+        setChanged();
+    }
+
+    @Override
+    public String netState() {
+        PatchCabinetBlockEntity low = upper() ? partner() : this;
+        IGrid me = low == null ? null : low.uplink();
+        return me != null && com.jambonbeurre78.automation.net.NetTopology.tunnelUp(low, me) ? "up" : "down";
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider reg) {
+        super.saveAdditional(tag, reg);
+        netId.save(tag);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider reg) {
+        super.loadAdditional(tag, reg);
+        netId.load(tag);
     }
 
     public boolean upper() {
@@ -49,7 +94,7 @@ public class PatchCabinetBlockEntity extends GridBlockEntity {
 
     /** The other half of this cabinet. */
     @Nullable
-    private PatchCabinetBlockEntity partner() {
+    public PatchCabinetBlockEntity partner() {
         if (level == null) return null;
         return level.getBlockEntity(upper() ? worldPosition.below() : worldPosition.above()) instanceof PatchCabinetBlockEntity p ? p : null;
     }

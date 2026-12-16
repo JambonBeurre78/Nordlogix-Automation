@@ -79,7 +79,7 @@ class ManualTest {
             }
 
             @Override public Ref tag(String n) {
-                boolean bool = n.startsWith("HMI_") || n.startsWith("Lamp_") || n.startsWith("Rob_") || n.startsWith("Machine_")
+                boolean bool = n.contains(".") && !n.endsWith("_R") || n.startsWith("HMI_") || n.startsWith("Lamp_") || n.startsWith("Rob_") || n.startsWith("Machine_")
                         || n.startsWith("Coolant_") || n.startsWith("I0_");
                 return ref(n, bool ? Type.BOOL : Type.REAL);
             }
@@ -96,7 +96,7 @@ class ManualTest {
             assertNull(p.fault(), () -> c.id() + " fault " + p.fault());
             n++;
         }
-        assertTrue(n >= 11, "examples: " + n);
+        assertTrue(n >= 12, "examples: " + n);
     }
 
     @Test

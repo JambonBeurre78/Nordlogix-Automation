@@ -33,7 +33,8 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             gameDirectory = project.file('run/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -Pgt_ns=mcanet runs only the network routing / demo tests (comma separated list of namespaces)
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('gt_ns') ? project.gt_ns : project.mod_id
         }
     }
 
