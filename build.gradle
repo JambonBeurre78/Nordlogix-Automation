@@ -13,6 +13,9 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// game test namespaces: the whole suite, or only the craft API tests with -Pgtns=mcautomation_craft
+def gtNamespaces = project.findProperty('gtns') ?: "${project.mod_id},${project.mod_id}_craft"
+
 neoForge {
     version = project.neo_version
 
@@ -21,19 +24,19 @@ neoForge {
             client()
             if (project.hasProperty('quickPlay')) programArguments.addAll '--quickPlaySingleplayer', project.quickPlay, '--width', '1280', '--height', '720'
             if (project.hasProperty('quickPlayServer')) programArguments.addAll '--quickPlayMultiplayer', project.quickPlayServer, '--width', '1280', '--height', '720'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', gtNamespaces
             // video tool of MDG's dev build (camera keyframes file), inert without it
             if (project.hasProperty('devcam')) systemProperty 'mdg.devcam', file(project.devcam).absolutePath
         }
         server {
             server()
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', gtNamespaces
         }
         gameTestServer {
             type = "gameTestServer"
             gameDirectory = project.file('run/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', gtNamespaces
         }
     }
 
@@ -74,6 +77,10 @@ repositories {
         filter { includeGroup 'maven.modrinth' }
     }
     exclusiveContent {
+        forRepository { maven { url = 'https://maven.blamejared.com' } }
+        filter { includeGroup 'com.blamejared.crafttweaker'; includeGroup 'org.openzen.zencode' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.squiddev.cc' } }
         filter { includeGroup 'cc.tweaked' }
     }
@@ -90,6 +97,11 @@ dependencies {
     // Jade (optional): the look-at tooltip of the PLC and the field modules (compat/jade). -Pjade=true runs the dev game with it
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
     if (project.findProperty('jade') == 'true') localRuntime("maven.modrinth:jade:15.10.6+neoforge")
+    // EMI (optional): recipe categories for the machining recipes (compat/emi), found by annotation only when EMI is installed
+    compileOnly "maven.modrinth:emi:1.1.24+1.21.1+neoforge"
+    // CraftTweaker (optional): typed ZenScript binding for the machining recipes (compat/crafttweaker), loaded only when CraftTweaker is installed
+    compileOnly("com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:${ct_version}") { transitive = false }
+    compileOnly("org.openzen.zencode:JavaAnnotations:0.3.8") { transitive = false }
     // ComputerCraft (CC: Tweaked, optional): the cabinet is a peripheral ("nx_plc"); -Pcc=true runs the dev game with CC
     compileOnly "cc.tweaked:cc-tweaked-1.21.1-common-api:${cc_version}"
     compileOnly "cc.tweaked:cc-tweaked-1.21.1-forge-api:${cc_version}"

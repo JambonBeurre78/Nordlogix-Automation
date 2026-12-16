@@ -69,6 +69,11 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     private int address, ctrl, override;
     private long busTick = -1000;
     private int lastValue, lastTotal, lastFe;
+    /** Autocraft requests through the ME network (NET words, API, CC). */
+    public final CraftRequester craft = new CraftRequester(this);
+    /** Set false by the API / CC to hold the machine (like the NET enable bit, but without a PLC). */
+    private boolean apiEnabled = true;
+    private boolean prevStart, prevCancel;
 
     public final IEnergyStorage energyIn = new IEnergyStorage() {
         @Override
@@ -108,6 +113,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         super(Mfg.BE.get(), pos, state, "fab");
         this.kind = ((FabBlock) state.getBlock()).kind;
         this.layout = state.getBlock() instanceof ControllerBlock c ? c.layout : null;
+        node.addService(appeng.api.networking.crafting.ICraftingRequester.class, craft);
         this.inv = new FabInv(kind, () -> level, () -> {
             rescan = true;
             setChanged();
@@ -170,6 +176,30 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
 
     public List<BlockPos> parts() { return parts; }
 
+    // ---- accessors for the public API (api/) and the compat modules
+    public boolean apiEnabled() { return apiEnabled; }
+
+    public void setApiEnabled(boolean on) {
+        apiEnabled = on;
+        setChanged();
+    }
+
+    /** The recipe being worked on, or null. */
+    @Nullable
+    public RecipeHolder<MachiningRecipe> currentJob() { return job; }
+
+    /** Progress of the current job, 0..100. */
+    public int progressPercent() { return job == null || lastTotal <= 0 ? 0 : (int) Math.min(100, progress * 100 / lastTotal); }
+
+    public double jobProgressTicks() { return progress; }
+
+    public int energyStored() { return energy; }
+
+    /** Programs the USB key in the machine holds (empty without a key). */
+    public java.util.Set<String> keyPrograms() {
+        return inv.getStackInSlot(FabInv.KEY).getItem() instanceof ProgramKeyItem k && k.kind == kind ? k.programs : java.util.Set.of();
+    }
+
     /** Formed machines are re-checked now and then (an explosion or a piston can remove a part without the block telling us) and their network ports linked. */
     private void multiblockTick(long t) {
         if (t % 40 != 7) return;
@@ -196,7 +226,18 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     @Override
     public void busWrite(int control, int setpoint) {
         ctrl = control;
-        override = setpoint;
+        // setpoint: bits 0..7 feed override %, bits 8.. registry id of the item to autocraft; control: bit 2 start (edge), bit 3 cancel / reset (edge), bits 8..23 amount
+        override = setpoint & 0xFF;
+        boolean start = (control & 4) != 0, cancel = (control & 8) != 0;
+        if (level != null && !level.isClientSide) {
+            if (start && !prevStart) {
+                var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(setpoint >> 8);
+                craft.request(it == net.minecraft.world.item.Items.AIR ? null : it, (control >> 8) & 0xFFFF);
+            }
+            if (cancel && !prevCancel) craft.reset();
+        }
+        prevStart = start;
+        prevCancel = cancel;
         busTick = level == null ? 0 : level.getGameTime();
     }
 
@@ -219,7 +260,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
             if (status == ST_NO_TOOL) w |= B_FAULT | B_NOTOOL;
             if (status == ST_NO_POWER) w |= B_NOPOWER;
             if (status == ST_FULL) w |= B_FULL;
-            return w | (toolPermille() / 10) << 8;
+            return w | (toolPermille() / 10) << 8 | craft.state().code << 16 | craft.progress() * 15 / 100 << 19;
         }
         return i == 1 ? lastValue : (int) (lastTotal <= 0 ? 0 : Math.min(100, progress * 100 / lastTotal));
     }
@@ -288,6 +329,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
 
     public void serverTick() {
         if (level == null) return;
+        craft.tick();
         long t = level.getGameTime();
         if (layout != null) {
             if (!isFormed()) { status = ST_NOT_FORMED; job = null; return; }
@@ -317,7 +359,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         MachiningRecipe r = job.value();
         lastValue = r.value();
         lastTotal = r.ticks();
-        if (level.hasNeighborSignal(worldPosition) || networked() && (ctrl & 1) == 0) { status = ST_HOLD; lastFe = 0; return; }
+        if (!apiEnabled || level.hasNeighborSignal(worldPosition) || networked() && (ctrl & 1) == 0) { status = ST_HOLD; lastFe = 0; return; }
         int ov = feedPercent();
         int fe = (int) Math.ceil(r.fe() * ov / 100.0);
         lastFe = fe;
@@ -353,6 +395,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
             }
             inv.setStackInSlot(FabInv.TOOL, tool);
         }
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.jambonbeurre78.automation.api.event.JobFinishedEvent(this, job.id()));
         job = null;
         progress = 0;
         coolantTicks = 0;
@@ -434,6 +477,8 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         tag.putInt("Address", address);
         tag.putBoolean("Grid", fromGrid);
         tag.putDouble("WearAcc", wearAcc);
+        tag.putBoolean("ApiEnabled", apiEnabled);
+        craft.save(tag, reg);
         tag.put("Coolant", coolant.writeToNBT(reg, new CompoundTag()));
         long[] ps = new long[parts.size()];
         for (int i = 0; i < ps.length; i++) ps[i] = parts.get(i).asLong();
@@ -449,6 +494,8 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         address = tag.getInt("Address");
         fromGrid = tag.getBoolean("Grid");
         wearAcc = tag.getDouble("WearAcc");
+        apiEnabled = !tag.contains("ApiEnabled") || tag.getBoolean("ApiEnabled");
+        craft.load(tag, reg);
         if (tag.contains("Coolant")) coolant.readFromNBT(reg, tag.getCompound("Coolant"));
         parts.clear();
         for (long l : tag.getLongArray("Parts")) parts.add(BlockPos.of(l));

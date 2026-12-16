@@ -15,5 +15,8 @@ public final class PlcCompat {
             SectionBlockEntity head = SectionBlockEntity.headOf(level, CabinetSectionBlock.lower(pos, state));
             return head == null ? null : new PlcPeripheral(head);
         }, Automation.SECTION.get());
+        // the machining machines (single blocks and multiblock controllers): "nx_machine", see docs/API.md
+        event.registerBlockEntity(PeripheralCapability.get(), com.jambonbeurre78.automation.mfg.Mfg.BE.get(), (be, side) -> new FabPeripheral(be));
+        FabPeripheral.listen();
     }
 }
