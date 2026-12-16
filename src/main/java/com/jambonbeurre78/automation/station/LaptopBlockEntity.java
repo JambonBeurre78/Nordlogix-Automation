@@ -135,6 +135,48 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
 
     public void viewerRemoved() {
         viewers = Math.max(0, viewers - 1);
+        if (viewers == 0) netView = false;
+    }
+
+    // ---- network level 1: the address of the target PLC and the network page (only while the page is open)
+    private boolean netView;
+    private CompoundTag netPage = new CompoundTag();
+    private long netPageAt = -100;
+
+    /** Sets the fixed address of a device (a = station index of a PLC, or -1 and "id address" in the text for any device of the page). */
+    private void netAddr(ServerPlayer player, int a, String text) {
+        if (level == null) return;
+        if (!com.jambonbeurre78.automation.Config.netEnabled()) {
+            message(true, "info.mcautomation.net_off");
+            return;
+        }
+        com.jambonbeurre78.automation.net.NetDevice d = null;
+        String ip = text;
+        if (a >= 0) {
+            if (a < stations.size() && level.hasChunkAt(stations.get(a)) && level.getBlockEntity(stations.get(a)) instanceof SectionBlockEntity s && s.isHead()) d = s;
+        } else {
+            int sp = text.indexOf(' ');
+            String id = sp < 0 ? text : text.substring(0, sp);
+            ip = sp < 0 ? "" : text.substring(sp + 1);
+            d = com.jambonbeurre78.automation.net.NetPage.find(com.jambonbeurre78.automation.net.NetPage.devices(grid(), level.getGameTime()), id);
+        }
+        if (d == null) {
+            message(true, "info.mcautomation.net_gone");
+            return;
+        }
+        if (d instanceof SectionBlockEntity h && player != null && !com.jambonbeurre78.automation.security.PlcAccess.mayControl(h, player)) {
+            message(true, "info.mcautomation.locked", h.ownerName());
+            return;
+        }
+        if (d instanceof SectionBlockEntity h) h.ensureNet();
+        var r = com.jambonbeurre78.automation.net.NetPage.setAddress(d, ip);
+        switch (r.outcome()) {
+            case OK -> message(false, ip.isBlank() ? "info.mcautomation.net_auto" : "info.mcautomation.net_set", ip.trim());
+            case BAD_IP -> message(true, "info.mcautomation.net_bad", ip.trim());
+            case DUPLICATE -> message(true, "info.mcautomation.net_dup", ip.trim(), r.holder());
+            default -> message(true, "info.mcautomation.net_off");
+        }
+        netPageAt = -100;
     }
 
     private void message(boolean error, String key, Object... args) {
@@ -158,7 +200,8 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             RUN = 16, MODIFY = 17, COMPILE = 18, FILE_WRITE = 19, FILE_RELOAD = 20, AUTO_DOWNLOAD = 21,
             CMP = 22, CALC = 23, BIND_ADD = 24, BIND_DEL = 25, BIND_DIR = 26, BIND_TAG = 27, VALUE_WRITE = 28, CC_SELECT = 29, DRIVE_PARAM = 30,
             BLOCK_SELECT = 31, BLOCK_ADD = 32, BLOCK_DEL = 33, BLOCK_RENAME = 34, BLOCK_CALL = 35,
-            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45, HSC_TAGS = 46, SERVO_TAGS = 47;
+            ST_SET = 36, PLC_RENAME = 37, BOX_SET = 38, ST_MODE = 39, DRIVE_TAGS = 40, ROBOT_TAGS = 41, COND_SET = 42, COMMENT_SET = 43, TAG_TYPE = 44, TAG_RETAIN = 45, HSC_TAGS = 46, SERVO_TAGS = 47,
+            NET_ADDR = 48, NET_VIEW = 49;
 
     public void apply(ServerPlayer player, int action, int a, int b, int c, String text) {
         CompoundTag before = project.programTag();
@@ -499,6 +542,11 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
                     if (a == 1) p.blocks.get(i).st = Plc.ST_TEMPLATE;
                     p.select(i);
                 }
+            }
+            case NET_ADDR -> netAddr(player, a, text);
+            case NET_VIEW -> {
+                netView = a != 0 && com.jambonbeurre78.automation.Config.netEnabled();
+                netPageAt = -100;
             }
             case PLC_RENAME -> {
                 if (a < 0 || a >= stations.size() || level == null || !level.hasChunkAt(stations.get(a))) return;
@@ -853,6 +901,18 @@ public class LaptopBlockEntity extends com.jambonbeurre78.automation.grid.GridBl
             t.put("Cc", per);
         }
         t.putBoolean("FileErr", fileError);
+        t.putBoolean("NetOn", com.jambonbeurre78.automation.Config.netEnabled());
+        if (com.jambonbeurre78.automation.Config.netEnabled() && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            t.put("NetSelf", com.jambonbeurre78.automation.net.NetPage.self(hh, sl));
+            if (netView && grid() != null) {
+                // the page is rebuilt once a second at most (it makes the devices in reach get their address)
+                if (level.getGameTime() - netPageAt >= 20 || level.getGameTime() < netPageAt) {
+                    netPageAt = level.getGameTime();
+                    netPage = com.jambonbeurre78.automation.net.NetPage.page(grid(), sl, level.getGameTime(), hh);
+                }
+                t.put("Net", netPage);
+            }
+        }
         if (grid() != null && level != null) t.put("Scada", com.jambonbeurre78.automation.scada.PlantData.build(grid(), level, scadaHistory));
         // the HMI screens of the network (masters only), for the HMI editor
         if (grid() != null && level != null) {
