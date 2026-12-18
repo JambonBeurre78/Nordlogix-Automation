@@ -14,25 +14,35 @@ Les lecons guidees sont aussi en jeu : placez-vous sur un sol plat et tapez /mca
 
 Les huit machines d'usinage sont des multiblocs. Fabriquez un Plan de machine (2 papiers, une carte PCB, un colorant bleu).
 
-1. Clic droit dans le vide : choisissez la machine dans la liste, lisez les couches (curseur ou molette), la liste des blocs et le nombre de trappes. Cliquez une cellule pour en faire une trappe (voir Trappes).
+1. Clic droit dans le vide : choisissez la machine dans la liste, lisez les couches (curseur ou molette : les cellules creuses sont sombres, les blocs et le nombre de trappes sont listes a droite). Cliquez une cellule plaquee, de chassis ou inox pour en faire une trappe (voir Trappes).
 
-2. Clic droit sur un bloc : la machine est projetee en blocs fantomes, le controleur face a vous. Rouge = cellule fausse ou bloquee.
+2. Clic droit sur un bloc : la machine est projetee en blocs fantomes, le controleur tourne vers vous. Rouge = cellule fausse ou bloquee. Une cellule creuse doit rester vide.
 
-3. IMPRIMER (bouton, touche B, ou nouveau clic droit) : le serveur pose les cellules manquantes bloc par bloc depuis votre inventaire (gratuit en creatif). Le controleur forme ensuite le multibloc.
+3. IMPRIMER (bouton, touche B, ou nouveau clic droit) : le serveur place les cellules manquantes bloc par bloc depuis votre inventaire (gratuit en creatif). Le controleur forme alors le multibloc.
 
-4. Clic droit sur un controleur avec le plan : chaque cellule est posee (vert), manquante (rouge) ou fausse (orange). Accroupi + clic efface la projection.
+4. Clic droit sur un controleur avec le plan : chaque cellule apparait posee (vert), manquante (rouge) ou fausse (orange). Sneak + clic efface la projection.
 
 ## Trappes
 
-Un multibloc d'usinage est une boite de carcasse autour de son controleur. N'importe quelle cellule de carcasse peut etre une trappe : le controleur forme la machine des que chaque cellule est une carcasse ou une trappe et que le nombre de chaque trappe respecte les limites de la machine.
+Un multibloc d'usinage est une salle creuse de blocs de carcasse autour de son controleur (voir Structure des multiblocs). N'importe quelle cellule de carcasse en acier plaque, de colonne de chassis ou de carcasse inox peut etre une trappe : le controleur forme la machine des que chaque cellule contient son bloc (ou une trappe) et que le nombre de chaque trappe respecte les limites de la machine.
 
-Trappe d'energie (jaune, trois contacts) : FE. Bus d'entree d'objets (bleu, grille d'emplacements, trait en haut) et bus de sortie (orange, trait en bas) : entonnoirs, tuyaux, bras robotises, fournisseurs de schemas AE2. Bus d'objets (violet) : les deux sens, compte comme un bus d'entree et un de sortie. Trappe d'entree de fluide (cyan), trappe de sortie (vert) et trappe de refroidissement (bleu pale, double anneau) : le reservoir de liquide de coupe. Trappe reseau (blanche, prises) : noeud ME et mots de la carte NET.
+Trappe d'energie (jaune, trois contacts) : FE. Bus d'entree d'objets (bleu, grille d'emplacements, trait en haut) et bus de sortie (orange, trait en bas) : entonnoirs, tuyaux, bras robotises, fournisseurs de schemas AE2. Bus d'objets (violet) : les deux sens, compte comme un bus d'entree et un bus de sortie. Trappe d'entree de fluide (cyan), de sortie de fluide (verte) et de refroidissement (bleu pale, double anneau) : le reservoir de refroidissement. Trappe reseau (blanche, prises) : noeud ME et mots de la carte NET.
 
-Limites (toutes les machines) : 1 a 2 trappes d'energie, 1 a 4 bus d'entree, 1 a 4 bus de sortie, 0 a 3 trappes de fluide, 0 a 1 trappe reseau. L'ecran du plan montre le compte et le passe en rouge hors limites.
+Limites (toutes les machines) : 1 a 2 trappes d'energie, 1 a 4 bus d'entree, 1 a 4 bus de sortie, 0 a 3 trappes de fluide, 0 a 1 trappe reseau. L'ecran du plan montre le compte et le passe en rouge hors limites. Une trappe formee montre sa plaque sur chaque face tournee vers l'exterieur.
 
-Dans l'ecran du plan : cliquez une cellule pour en faire la trappe suivante (clic droit : precedente, retour a la carcasse apres la derniere), et 'Trappes par defaut' remet tout comme prevu. IMPRIMER construit alors votre disposition. On peut aussi poser les trappes a la main n'importe ou sur la carcasse, le plan n'est qu'une aide.
+Dans l'ecran du plan : cliquez une cellule plaquee, de chassis ou inox pour en faire la trappe suivante (clic droit : precedente, retour a la carcasse apres la derniere), et 'Trappes par defaut' remet tout comme prevu. IMPRIMER construit alors votre disposition. On peut aussi poser les trappes a la main sur ces cellules, le plan n'est qu'une aide. Vitres, bobines, tuyaux et autres blocs de travail ne peuvent pas etre remplaces.
 
 Les anciens ports d'energie, d'objets, de fluide et reseau restent valides : ce sont la trappe d'energie, le bus d'objets, la trappe de refroidissement et la trappe reseau. Les machines formees continuent de fonctionner.
+
+## Structure des multiblocs
+
+Les huit machines d'usinage sont des multiblocs dans le style Modern Industrialization : une salle surtout creuse (de 5 x 4 x 4 a 5 x 5 x 5 blocs) avec le controleur au milieu de la face avant, un bloc au-dessus du sol. Sa face montre un grand dessin de la machine, sombre au repos et allume pendant le travail.
+
+La carcasse en acier plaque (niveau 1) fait les murs, les colonnes de chassis les quatre aretes verticales et la carcasse inox (niveau 2) la rangee du toit ; la carcasse refractaire (niveau 3) entoure les procedes chauds (impression, frittage, moulage). Les blocs de travail sont dans les murs et la salle : carcasse a tuyauterie (refroidissement et lubrifiant), boite d'engrenages (entrainement), carcasse filtrante, carcasse a event silencieux (toit), bloc de table a rainures en T (plan de travail), blocs de bobine de cuivre, de resistance chauffante et de bobine optique, vitre de machine et, dans la cellule FDM, un socle de robot avec un bras robot decoratif. Le bras est un modele immobile en forme de RA-6 : l'impression est faite par la logique de la machine, pas par le bras.
+
+Chaque cellule figure dans le plan : les couches montrent les cellules creuses en sombre, et IMPRIMER place tous les blocs depuis votre inventaire. Recettes : la carcasse en acier plaque se fait avec des lingots de fer et des toles d'acier (4 a la fois) ; chaque autre bloc ameliore une carcasse plaquee avec une ou deux pieces (voir le livre de recettes ou EMI). Les trappes remplacent les cellules plaquees, de chassis ou inox (voir Trappes).
+
+Les machines construites avec les anciens plans (une boite pleine de 3 x 2 x 3 en carcasse de machine et trappes) se forment et fonctionnent toujours : le controleur accepte les deux formes, les anciens blocs, identifiants et recettes ne changent pas. La carcasse de machine, la carcasse plaquee et la carcasse inox servent toutes aux recettes de trappes.
 
 ## Cles USB et outils
 
@@ -198,7 +208,7 @@ Fraise carters de moteur, dissipateurs et circuits routes. Outil : fraise (96 us
 
 Programmes sur la cle : housing, heatsink (cle key_mill_housing) ; route (key_mill_pcb).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 5 blocs, creux a l'interieur (11 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 14 x Vitre de machine, 6 x Carcasse a tuyauterie, 6 x Bloc de table a rainures en T, 3 x Carcasse de boite d'engrenages, 2 x Carcasse a event silencieux, 2 x Carcasse filtrante. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus d'entree d'objets (0, 0, 0), Bus de sortie d'objets (4, 0, 0), Trappe de refroidissement (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 1, 1) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 3 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 90 % ici ; baissez-la pour menager l'outil.
 
@@ -263,7 +273,7 @@ Tourne arbres, rotors et jeux d'engrenages a partir de lingots. Outil : plaquett
 
 Programmes sur la cle : shaft, rotor (key_lathe_shaft) ; gear (key_lathe_gear).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 4 blocs, creux a l'interieur (6 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 9 x Vitre de machine, 4 x Carcasse a tuyauterie, 4 x Bloc de table a rainures en T, 2 x Carcasse a event silencieux, 1 x Carcasse de boite d'engrenages, 1 x Carcasse refractaire. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus d'entree d'objets (0, 0, 0), Bus de sortie d'objets (4, 0, 0), Trappe de refroidissement (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 1, 1) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 100 % ici ; baissez-la pour menager l'outil.
 
@@ -328,7 +338,7 @@ Decoupe paquets de tolerie et flans d'acier dans la tole. Outil : lentille laser
 
 Programmes sur la cle : lamination, blank (key_laser_sheet).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 5 x 4 blocs, creux a l'interieur (9 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 13 x Vitre de machine, 9 x Bloc de table a rainures en T, 6 x Bloc de bobine optique, 5 x Carcasse filtrante, 2 x Carcasse a event silencieux, 1 x Carcasse de boite d'engrenages. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus d'entree d'objets (1, 0, 0), Bus de sortie d'objets (3, 0, 0), Trappe d'entree de fluide (4, 1, 0), Trappe de refroidissement (4, 3, 0), Trappe d'energie (4, 1, 1), Trappe reseau (4, 1, 3) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 3 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 100 % ici ; baissez-la pour menager l'outil.
 
@@ -393,7 +403,7 @@ Imprime boitiers plastique et engrenages imprimes a partir de filament (lent mai
 
 Programmes sur la cle : casing, printed_gear (key_fdm_print).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 5 x 5 blocs, creux a l'interieur (22 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 23 x Vitre de machine, 3 x Carcasse refractaire, 2 x Bloc de table a rainures en T, 1 x Carcasse a event silencieux, 1 x Socle de robot, 1 x Bras robot decoratif. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus de sortie d'objets (0, 0, 0), Bus d'entree d'objets (4, 4, 1), Trappe d'energie (4, 1, 0), Trappe reseau (4, 0, 0) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 80 % ici ; baissez-la pour menager l'outil.
 
@@ -458,7 +468,7 @@ Fritte le carter de precision a partir de 4 poudres metalliques et d'une cartouc
 
 Programmes sur la cle : precision (key_sls_metal).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 5 blocs, creux a l'interieur (12 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 11 x Vitre de machine, 10 x Bloc de resistance chauffante, 6 x Bloc de table a rainures en T, 4 x Carcasse refractaire, 2 x Carcasse a event silencieux. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus de sortie d'objets (0, 0, 0), Bus d'entree d'objets (0, 1, 4), Trappe d'entree de fluide (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 3, 2) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 100 % ici ; baissez-la pour menager l'outil.
 
@@ -523,7 +533,7 @@ Plie des coques de boitier dans la tole d'acier. Outil : matrice de pliage (200 
 
 Programmes sur la cle : enclosure (key_brake_bend).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 4 blocs, creux a l'interieur (6 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 9 x Vitre de machine, 6 x Carcasse a tuyauterie, 6 x Bloc de table a rainures en T, 1 x Carcasse a event silencieux. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus d'entree d'objets (0, 0, 0), Bus de sortie d'objets (4, 0, 0), Trappe de refroidissement (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 1, 1) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 100 % ici ; baissez-la pour menager l'outil.
 
@@ -588,7 +598,7 @@ Etire le cuivre en 6 fils de bobinage par lingot (2 a la main). Outil : filiere 
 
 Programmes sur la cle : copper_wire (key_wire_draw).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 4 blocs, creux a l'interieur (3 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 9 x Vitre de machine, 6 x Bloc de bobine de cuivre, 4 x Carcasse a tuyauterie, 2 x Carcasse a event silencieux, 2 x Carcasse de boite d'engrenages, 1 x Bloc de table a rainures en T. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus d'entree d'objets (0, 0, 0), Bus de sortie d'objets (4, 0, 0), Trappe d'entree de fluide (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 1, 1) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 120 % ici ; baissez-la pour menager l'outil.
 
@@ -653,7 +663,7 @@ Moule 4 boitiers plastique a partir de 2 charges en un cycle, bien plus vite que
 
 Programmes sur la cle : casing_mould (key_inject_mould).
 
-Ports : objets entree / sortie, un port fluide de refroidissement, FE et le port NET (voir le plan pour les faces).
+Structure : 5 x 4 x 4 blocs, creux a l'interieur (2 cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. Blocs de travail : 9 x Vitre de machine, 4 x Carcasse a tuyauterie, 4 x Bloc de table a rainures en T, 3 x Carcasse refractaire, 2 x Bloc de resistance chauffante, 1 x Carcasse a event silencieux, 1 x Carcasse de boite d'engrenages. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : Bus de sortie d'objets (0, 0, 0), Bus d'entree d'objets (1, 1, 3), Trappe de refroidissement (4, 1, 0), Trappe d'energie (4, 2, 0), Trappe reseau (4, 1, 1) ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. Les machines construites avec l'ancien plan 3 x 2 x 2 continuent de fonctionner.
 
 Tutoriel : construisez-la avec le plan, mettez la cle et l'outil, amenez les lingots, puis essayez l'exemple : Start valide la machine, l'automate lit etat, progression et vie de l'outil et compte les pieces finies. La correction d'avance est de 100 % ici ; baissez-la pour menager l'outil.
 

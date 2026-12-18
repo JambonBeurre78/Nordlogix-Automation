@@ -14,9 +14,9 @@ The guided lessons are also available in game: stand on flat ground and type /mc
 
 The eight machining machines are multiblocks. Craft a Machine Plan (2 paper, a PCB board, blue dye).
 
-1. Right click in the air: choose the machine in the list, read the layers (slider or mouse wheel), the list of blocks and the hatch counts. Click a cell to make it a hatch (see Hatches).
+1. Right click in the air: choose the machine in the list, read the layers (slider or mouse wheel: hollow cells are dark, the blocks and the hatch counts are listed on the right). Click a plated, frame or stainless cell to make it a hatch (see Hatches).
 
-2. Right click a block: the machine is projected as ghost blocks, the controller facing you. Red = wrong or blocked cell.
+2. Right click a block: the machine is projected as ghost blocks, the controller facing you. Red = wrong or blocked cell. A hollow cell must stay empty.
 
 3. PRINT (button, key B, or right click again): the server places the missing cells block by block from your inventory (free in creative). The controller then forms the multiblock.
 
@@ -24,15 +24,25 @@ The eight machining machines are multiblocks. Craft a Machine Plan (2 paper, a P
 
 ## Hatches
 
-A machining multiblock is a box of casing around its controller. Any casing cell may be a hatch instead: the controller forms the machine as soon as every cell is a casing or a hatch and the number of each hatch is within the limits of the machine.
+A machining multiblock is a hollow room of casing blocks around its controller (see Multiblock structure). Any plated steel, frame column or stainless casing cell may be a hatch instead: the controller forms the machine as soon as every cell holds its block (or a hatch) and the number of each hatch is within the limits of the machine.
 
 Energy hatch (yellow, three contacts): FE. Item input bus (blue, slot grid, line on top) and item output bus (orange, line below): hoppers, pipes, robot arms, AE2 pattern providers. Item bus (violet): both ways, counts as one input and one output. Fluid input hatch (cyan), fluid output hatch (green) and coolant hatch (pale blue, double ring): the coolant tank. Network hatch (white, sockets): ME node and NET card words.
 
-Limits (all machines): 1 to 2 energy hatches, 1 to 4 input buses, 1 to 4 output buses, 0 to 3 fluid hatches, 0 to 1 network hatch. The plan screen shows the count and turns it red when it is out of range.
+Limits (all machines): 1 to 2 energy hatches, 1 to 4 input buses, 1 to 4 output buses, 0 to 3 fluid hatches, 0 to 1 network hatch. The plan screen shows the count and turns it red when it is out of range. A formed hatch shows its plate on every face that looks out of the machine.
 
-In the plan screen: click a cell to turn it into the next hatch (right click: previous, back to casing after the last one), and 'Default hatches' puts everything back as designed. PRINT then builds your layout. Hatches can be placed by hand anywhere on the casing, the plan is only a help.
+In the plan screen: click a plated, frame or stainless cell to turn it into the next hatch (right click: previous, back to the casing after the last one), and 'Default hatches' puts everything back as designed. PRINT then builds your layout. Hatches can be placed by hand on any of those cells, the plan is only a help. Glass, coils, pipes and the other working blocks cannot be replaced.
 
 The old power, item, fluid and network ports are still valid: they are the energy hatch, the item bus, the coolant hatch and the network hatch. Formed machines keep working.
+
+## Multiblock structure
+
+The eight machining machines are Modern Industrialization style multiblocks: a mostly hollow room (5 x 4 x 4 up to 5 x 5 x 5 blocks) with the controller in the middle of the front face, one block above the floor. Its front shows a big picture of the machine, dark when idle and lit while it runs.
+
+Plated Steel Casing (tier 1) makes the walls, Frame Columns the four vertical edges and Stainless Casing (tier 2) the roof row; Heat-proof Casing (tier 3) stands around the hot processes (printing, sintering, moulding). Working blocks sit in the walls and the room: Pipe Casing (coolant and lubricant), Gearbox Casing (drive), Filter Casing, Muffler Vent Casing (roof), T-slot Bed Block (work table), Copper, Heating and Optics Coil Blocks, Machine Window Glass, and in the FDM cell a Robot Plinth with a Robot Arm Display. The arm is a static model made to look like an RA-6: the printing itself is done by the machine logic, not by the arm.
+
+Every cell is listed in the plan: the layers show hollow cells dark, and PRINT places all the blocks from your inventory. Recipes: Plated Steel Casing is made from iron ingots and steel sheets (4 at a time); every other block upgrades one plated casing with a part or two (see the recipe book or EMI). Hatches replace plated, frame or stainless cells (see Hatches).
+
+Machines built with the previous layouts (a solid 3 x 2 x 3 box of Machine Casing and hatches) still form and work: the controller accepts both shapes, old blocks, ids and recipes are unchanged. The Machine Casing and the Stainless and Plated casings can all be used in the hatch recipes.
 
 ## USB keys and tools
 
@@ -198,7 +208,7 @@ Mills motor housings, heat sinks and routed PCBs from steel and plastic. Tool: e
 
 Programs on the key: housing, heatsink (key_mill_housing); route (key_mill_pcb).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 5 blocks, hollow inside (11 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 14 x Machine Window Glass, 6 x Pipe Casing, 6 x T-slot Bed Block, 3 x Gearbox Casing, 2 x Muffler Vent Casing, 2 x Filter Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Input Bus (0, 0, 0), Item Output Bus (4, 0, 0), Coolant Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 1, 1); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 3 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 90 % here; lower it to save the tool.
 
@@ -263,7 +273,7 @@ Turns steel shafts, rotors and gear sets from ingots. Tool: turning insert (128 
 
 Programs on the key: shaft, rotor (key_lathe_shaft); gear (key_lathe_gear).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 4 blocks, hollow inside (6 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 9 x Machine Window Glass, 4 x Pipe Casing, 4 x T-slot Bed Block, 2 x Muffler Vent Casing, 1 x Gearbox Casing, 1 x Heat-proof Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Input Bus (0, 0, 0), Item Output Bus (4, 0, 0), Coolant Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 1, 1); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 100 % here; lower it to save the tool.
 
@@ -328,7 +338,7 @@ Cuts lamination stacks and steel blanks from steel sheet. Tool: laser lens (160 
 
 Programs on the key: lamination, blank (key_laser_sheet).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 5 x 4 blocks, hollow inside (9 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 13 x Machine Window Glass, 9 x T-slot Bed Block, 6 x Optics Coil Block, 5 x Filter Casing, 2 x Muffler Vent Casing, 1 x Gearbox Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Input Bus (1, 0, 0), Item Output Bus (3, 0, 0), Fluid Input Hatch (4, 1, 0), Coolant Hatch (4, 3, 0), Energy Hatch (4, 1, 1), Network Hatch (4, 1, 3); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 3 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 100 % here; lower it to save the tool.
 
@@ -393,7 +403,7 @@ Prints plastic casings and printed gears from filament (slow but needs no mould)
 
 Programs on the key: casing, printed_gear (key_fdm_print).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 5 x 5 blocks, hollow inside (22 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 23 x Machine Window Glass, 3 x Heat-proof Casing, 2 x T-slot Bed Block, 1 x Muffler Vent Casing, 1 x Robot Plinth, 1 x Robot Arm Display. Default hatches (x left to right seen from the front, y depth, z up): Item Output Bus (0, 0, 0), Item Input Bus (4, 4, 1), Energy Hatch (4, 1, 0), Network Hatch (4, 0, 0); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 80 % here; lower it to save the tool.
 
@@ -458,7 +468,7 @@ Sinters the precision housing from 4 metal powder and an argon canister (600 tic
 
 Programs on the key: precision (key_sls_metal).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 5 blocks, hollow inside (12 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 11 x Machine Window Glass, 10 x Heating Coil Block, 6 x T-slot Bed Block, 4 x Heat-proof Casing, 2 x Muffler Vent Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Output Bus (0, 0, 0), Item Input Bus (0, 1, 4), Fluid Input Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 3, 2); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 100 % here; lower it to save the tool.
 
@@ -523,7 +533,7 @@ Bends enclosure shells from steel sheet. Tool: bending die (200 uses). Process v
 
 Programs on the key: enclosure (key_brake_bend).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 4 blocks, hollow inside (6 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 9 x Machine Window Glass, 6 x Pipe Casing, 6 x T-slot Bed Block, 1 x Muffler Vent Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Input Bus (0, 0, 0), Item Output Bus (4, 0, 0), Coolant Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 1, 1); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 100 % here; lower it to save the tool.
 
@@ -588,7 +598,7 @@ Draws copper into 6 winding wires per ingot (2 by hand). Tool: drawing die (256 
 
 Programs on the key: copper_wire (key_wire_draw).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 4 blocks, hollow inside (3 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 9 x Machine Window Glass, 6 x Copper Coil Block, 4 x Pipe Casing, 2 x Muffler Vent Casing, 2 x Gearbox Casing, 1 x T-slot Bed Block. Default hatches (x left to right seen from the front, y depth, z up): Item Input Bus (0, 0, 0), Item Output Bus (4, 0, 0), Fluid Input Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 1, 1); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 120 % here; lower it to save the tool.
 
@@ -653,7 +663,7 @@ Moulds 4 plastic casings from 2 feed in one cycle, much faster than the printer.
 
 Programs on the key: casing_mould (key_inject_mould).
 
-Ports: items in / out, a coolant fluid port, FE and the NET port (see the plan for their faces).
+Structure: 5 x 4 x 4 blocks, hollow inside (2 empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. Working blocks: 9 x Machine Window Glass, 4 x Pipe Casing, 4 x T-slot Bed Block, 3 x Heat-proof Casing, 2 x Heating Coil Block, 1 x Muffler Vent Casing, 1 x Gearbox Casing. Default hatches (x left to right seen from the front, y depth, z up): Item Output Bus (0, 0, 0), Item Input Bus (1, 1, 3), Coolant Hatch (4, 1, 0), Energy Hatch (4, 2, 0), Network Hatch (4, 1, 1); any plated, frame or stainless cell may hold a hatch. Machines built with the old 3 x 2 x 2 layout keep working.
 
 Tutorial: build it with the plan, put the key and the tool in, feed the ingots, then try the example: Start enables the machine, the PLC reads status, progress and tool life and counts finished parts. Feed override is 100 % here; lower it to save the tool.
 

@@ -316,8 +316,8 @@ public final class NetDemo {
             }
             // the cable from the sub-network (row z = 5) down to the cell north of the network port
             BlockPos n = net.east();
-            for (int z = 6; z <= n.getZ() - o.getZ(); z++) cable(net.getX() - o.getX(), 0, z);
-            cable(net.getX() - o.getX(), n.getY() - o.getY(), n.getZ() - o.getZ());
+            for (int z = 6; z <= n.getZ() - o.getZ(); z++) cable(n.getX() - o.getX(), 0, z);
+            cable(n.getX() - o.getX(), n.getY() - o.getY(), n.getZ() - o.getZ());
             level.setBlock(fe.below(), Automation.DEMO_POWER.get().defaultBlockState(), Block.UPDATE_ALL);
             be.inv.setStackInSlot(FabInv.KEY, new ItemStack(BuiltInRegistries.ITEM.get(Automation.id("key_lathe_shaft"))));
             be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(BuiltInRegistries.ITEM.get(Automation.id("turning_insert"))));
@@ -364,7 +364,7 @@ public final class NetDemo {
             sign(2, 9, 2);
             sign(3, 4, 9);
             sign(4, 12, 9);
-            sign(5, 17, 9);
+            sign(5, 17, 12);
             sign(6, 21, 2);
             sign(7, 26, 10);
             sign(8, 15, 12);

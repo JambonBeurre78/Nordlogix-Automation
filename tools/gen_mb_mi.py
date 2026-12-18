@@ -378,3 +378,92 @@ def controllers(uvs_unused=None):
             name = "mi_%s_controller%s" % (m, "_on" if on else "")
             W(os.path.join(mdir, name + ".json"), {"parent": "minecraft:block/orientable", "textures": {
                 "top": T("plated_t"), "side": T("plated"), "front": T("ctl_" + m + ("_on" if on else "")), "particle": T("plated")}})
+
+
+# ------------------------------------------------------------------ manual, tutorials and docs text (from the layout data: nothing is written down twice)
+import re, unicodedata
+
+HAT = {"item_in": ("Item Input Bus", "Bus d'entree d'objets"), "item_out": ("Item Output Bus", "Bus de sortie d'objets"),
+       "fluid": ("Coolant Hatch", "Trappe de refroidissement"), "fluid_in": ("Fluid Input Hatch", "Trappe d'entree de fluide"),
+       "fe": ("Energy Hatch", "Trappe d'energie"), "net": ("Network Hatch", "Trappe reseau")}
+OLD_SIZE = {"vmc": "3 x 2 x 3", "turning": "3 x 2 x 2", "laser": "3 x 3 x 2", "fdm": "3 x 2 x 2", "sls": "3 x 2 x 2", "brake": "3 x 2 x 2", "wire": "3 x 2 x 2", "inject": "3 x 2 x 2"}
+SHELL = ("plated", "frame", "stain")
+
+
+def ascii_(s):
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
+
+
+def structure_line(m, lang):
+    """One paragraph of a machine chapter: size, working blocks and default hatches of the new layout (lang 0 = en, 1 = fr)."""
+    from collections import Counter
+    cnt = Counter(k for k in m.c.values() if k not in SHELL)
+    air = m.W * m.D * m.H - len(m.c) - 0
+    names = lambda k: STRUCT[k][3 + lang] if lang == 0 else ascii_(STRUCT[k][4])
+    work = ", ".join("%d x %s" % (n, names(k)) for k, n in sorted(cnt.items(), key=lambda kv: -kv[1]))
+    hs = ", ".join("%s (%d, %d, %d)" % (HAT[t][lang], c[0], c[1], c[2]) for (t, f, c, io, b) in m.hat)
+    if lang == 0:
+        return ("Structure: %d x %d x %d blocks, hollow inside (%d empty cells), controller in the middle of the front face one block above the floor. Walls of Plated Steel Casing, Frame Columns on the edges, Stainless Casing roof. "
+                "Working blocks: %s. Default hatches (x left to right seen from the front, y depth, z up): %s; any plated, frame or stainless cell may hold a hatch. "
+                "Machines built with the old %s layout keep working." % (m.W, m.D, m.H, air, work, hs, OLD_SIZE[m.key]))
+    return ("Structure : %d x %d x %d blocs, creux a l'interieur (%d cellules vides), controleur au milieu de la face avant, un bloc au-dessus du sol. Murs en carcasse d'acier plaque, colonnes de chassis aux aretes, toit en carcasse inox. "
+            "Blocs de travail : %s. Trappes par defaut (x de gauche a droite vu de face, y profondeur, z hauteur) : %s ; toute cellule plaquee, de chassis ou inox peut recevoir une trappe. "
+            "Les machines construites avec l'ancien plan %s continuent de fonctionner." % (m.W, m.D, m.H, air, work, hs, OLD_SIZE[m.key]))
+
+
+def patch_body(body, line, lang):
+    """Replaces the 'Ports' paragraph (or an earlier 'Structure' one) of a chapter body by the structure paragraph."""
+    out, done = [], False
+    for ln in body.split("\n"):
+        if re.match(r"^(Ports|Structure)\s?:", ln):
+            out.append(line)
+            done = True
+        else:
+            out.append(ln)
+    assert done, body[:60]
+    return "\n".join(out)
+
+
+def patch_lang(d, idx, MI):
+    for m in MI:
+        k = "manual.mcautomation.%s.body" % m.key
+        d[k] = patch_body(d[k], structure_line(m, idx), idx)
+
+
+def patch_docs(path, titles, MI, lang):
+    """docs/TUTORIALS_MACHINES(_fr).md: the same paragraph under each machine chapter (titles = chapter title of each machine id)."""
+    lines = open(path).read().split("\n")
+    cur = None
+    by_title = {titles[m.key]: m for m in MI}
+    for i, ln in enumerate(lines):
+        if ln.startswith("## "): cur = by_title.get(ln[3:].strip())
+        elif cur is not None and re.match(r"^(Ports|Structure)\s?:", ln): lines[i] = structure_line(cur, lang)
+    open(path, "w").write("\n".join(lines))
+
+
+def layouts_table(MI):
+    """Markdown block of docs/MANUFACTURING.md (between the mb-layouts markers)."""
+    out = ["| Machine (`id`) | Size x, y, z | Controller | Working blocks | Default hatches (x, y, z) |", "|---|---|---|---|---|"]
+    from collections import Counter
+    for m in MI:
+        cnt = Counter(k for k in m.c.values() if k not in SHELL)
+        work = ", ".join("%d %s" % (n, STRUCT[k][3]) for k, n in sorted(cnt.items(), key=lambda kv: -kv[1]))
+        hs = ", ".join("%s (%d, %d, %d)" % (HAT[t][0], c[0], c[1], c[2]) for (t, f, c, io, b) in m.hat)
+        out.append("| %s (`%s`) | %d x %d x %d | (%d, %d, %d) | %s | %s |" % (m.name, m.key, m.W, m.D, m.H, m.ctrl[0], m.ctrl[1], m.ctrl[2], work, hs))
+    return "\n".join(out)
+
+
+def patch_sections(path, sections):
+    """Rewrites whole chapters of a tutorial md from the lang text: sections = [(title, body, after_title or None)]; a missing chapter is inserted after another."""
+    text = open(path).read()
+    for title, body, after in sections:
+        txt = "## " + title + "\n\n" + "\n\n".join(l for l in body.split("\n") if l.strip()) + "\n\n"
+        parts = re.split(r"(?m)^(?=## )", text)
+        idx = next((i for i, q in enumerate(parts) if q.startswith("## " + title + "\n")), None)
+        if idx is not None:
+            parts[idx] = txt
+        else:
+            j = next(i for i, q in enumerate(parts) if q.startswith("## " + after + "\n"))
+            parts.insert(j + 1, txt)
+        text = "".join(parts)
+    open(path, "w").write(text)

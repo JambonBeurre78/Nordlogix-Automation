@@ -12,6 +12,10 @@
   "example": false
  },
  {
+  "id": "structure",
+  "example": false
+ },
+ {
   "id": "keys",
   "example": false
  },
