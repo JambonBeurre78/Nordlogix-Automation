@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:heat_sink"
+  },
+  {
+   "item": "minecraft:nether_brick"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_heatproof_casing",
+  "count": 1
+ }
+}

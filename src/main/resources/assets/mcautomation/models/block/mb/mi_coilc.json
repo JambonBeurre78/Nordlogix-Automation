@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "mcautomation:block/mfg/mb/mi_coilc",
+  "bottom": "mcautomation:block/mfg/mb/mi_coilc",
+  "side": "mcautomation:block/mfg/mb/mi_coilc",
+  "particle": "mcautomation:block/mfg/mb/mi_coilc"
+ }
+}

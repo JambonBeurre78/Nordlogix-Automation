@@ -1,0 +1,9 @@
+{
+ "multipart": [
+  {
+   "apply": {
+    "model": "mcautomation:block/mb/mi_arm"
+   }
+  }
+ ]
+}

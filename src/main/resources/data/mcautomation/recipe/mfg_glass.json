@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:glass"
+  },
+  {
+   "item": "minecraft:glass"
+  },
+  {
+   "item": "mcautomation:steel_sheet"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_glass",
+  "count": 2
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:steel_sheet"
+  },
+  {
+   "item": "mcautomation:steel_sheet"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_bed_block",
+  "count": 1
+ }
+}

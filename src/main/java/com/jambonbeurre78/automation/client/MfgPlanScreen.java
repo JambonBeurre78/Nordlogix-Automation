@@ -30,7 +30,7 @@ import java.util.List;
  */
 public class MfgPlanScreen extends Screen {
     private static final String K = "gui.mcautomation.plan.";
-    private static final int W = 380, H = 230, LIST_W = 100, ROW = 17;
+    private static final int W = 380, H = 276, LIST_W = 100, ROW = 17;
     private static final int PANEL = 0xFFC6CBD2, DARK = 0xFF373D45, LIGHT = 0xFFFFFFFF, INSET = 0xFF1E252E, TEXT = 0xFF303640, ACCENT = 0xFF2A5CAA;
     private static final int OK = 0xFF3DBE5A, MISSING = 0xFFD23C32, WRONG = 0xFFE8A020;
 
@@ -264,7 +264,7 @@ public class MfgPlanScreen extends Screen {
         y += 10;
         for (Kind k : Kind.values()) {
             int need = plan.count(k);
-            if (need == 0) continue;
+            if (need == 0 || k == Kind.AIR) continue;
             g.fill(rx + 5, y + 1, rx + 11, y + 7, k.colour);
             int have = status == null ? -1 : have(plan, k);
             String num = have < 0 ? need + "x" : have + "/" + need;
@@ -276,7 +276,7 @@ public class MfgPlanScreen extends Screen {
             }
             g.drawString(font, num, rx + 15, y, col, false);
             g.drawString(font, clip(font, Component.translatable(K + "kind." + k.id), rw - 46), rx + 15 + 30, y, 0xFFB8C0CC, false);
-            y += 10;
+            y += 9;
         }
         y += 3;
         g.drawString(font, Component.translatable(K + "hatches"), rx + 5, y, 0xFF8FA3BF, false);
@@ -288,7 +288,7 @@ public class MfgPlanScreen extends Screen {
             String range = lim[0] == lim[1] ? "" + lim[0] : lim[0] + "-" + lim[1];
             g.drawString(font, n + " (" + range + ")", rx + 5, y, bad ? 0xFFFF8A80 : 0xFFE6EAF0, false);
             g.drawString(font, clip(font, Component.translatable(K + "group." + grp), rw - 56), rx + 15 + 30, y, bad ? 0xFFFF8A80 : 0xFFB8C0CC, false);
-            y += 10;
+            y += 9;
         }
         // orientation hint under the right column
         g.drawString(font, clip(font, Component.translatable(K + "front", rot * 90), 140), gx(), top + 182, TEXT, false);
@@ -302,7 +302,7 @@ public class MfgPlanScreen extends Screen {
             MbLayout.Port p = plan.port(c[0], c[1], layer);
             if (p != null) tip.add(Component.translatable(K + "tip.port", Component.translatable(K + "io." + p.io()), Component.translatable(K + "face." + p.face())));
             tip.add(Component.translatable(K + "tip.cell", c[0], c[1], layer));
-            if (k != Kind.CONTROLLER) tip.add(Component.translatable(K + "tip.click").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            if (k != Kind.CONTROLLER && Kind.cellChoices(plan.baseKind(c[0], c[1], layer)).size() > 1) tip.add(Component.translatable(K + "tip.click").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             if (status != null) tip.add(Component.translatable(K + "status." + status[l.cellIndex(c[0], c[1], layer)].name().toLowerCase(java.util.Locale.ROOT)));
             g.renderComponentTooltip(font, tip, mx, my);
         }
@@ -353,7 +353,8 @@ public class MfgPlanScreen extends Screen {
             MfgPlan plan = plan();
             Kind now = plan.kind(c[0], c[1], layer);
             if (now == Kind.CONTROLLER) return true;
-            List<Kind> choices = Kind.cellChoices();
+            List<Kind> choices = Kind.cellChoices(plan.baseKind(c[0], c[1], layer));
+            if (choices.size() < 2) return true; // a structure block no hatch can replace
             Kind next = choices.get(Math.floorMod(choices.indexOf(now) + (button == 0 ? 1 : -1), choices.size()));
             changeCell(new MfgPlanCellPayload(machine, plan.layout.cellIndex(c[0], c[1], layer), next.code));
             return true;

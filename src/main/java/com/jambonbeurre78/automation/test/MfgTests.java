@@ -11,6 +11,7 @@ import com.jambonbeurre78.automation.mfg.FabBlockEntity;
 import com.jambonbeurre78.automation.mfg.FabInv;
 import com.jambonbeurre78.automation.mfg.MachineKind;
 import com.jambonbeurre78.automation.mfg.MbLayout;
+import com.jambonbeurre78.automation.mfg.MfgPlan;
 import com.jambonbeurre78.automation.mfg.MbPartBlock;
 import com.jambonbeurre78.automation.mfg.ControllerBlock;
 import com.jambonbeurre78.automation.mfg.MachineToolItem;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 
 /** Part-making machines: recipes with key, tool and power, tool wear, automation, the NET card words, the AE2 pattern provider, data consistency. */
-@GameTestHolder(Automation.MODID)
+@GameTestHolder(Automation.MODID + "_mfg")
 @PrefixGameTestTemplate(false)
 public final class MfgTests {
     private MfgTests() {}
@@ -395,7 +396,7 @@ public final class MfgTests {
         for (int z = 0; z < l.h; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
             if (x == l.cx && y == l.cy && z == l.cz) continue;
             if (l.cellIndex(x, y, z) == skipCell) continue;
-            level.setBlock(l.pos(ctrl, f, x, y, z), l.expected(x, y, z).defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(l.pos(ctrl, f, x, y, z), l.defaultBlock(x, y, z).defaultBlockState(), Block.UPDATE_ALL);
         }
         level.setBlock(ctrl, Mfg.CONTROLLERS.get(id).get().defaultBlockState().setValue(com.jambonbeurre78.automation.mfg.FabBlock.FACING, f), Block.UPDATE_ALL);
         return (FabBlockEntity) level.getBlockEntity(ctrl);
@@ -480,14 +481,14 @@ public final class MfgTests {
         BlockPos casing = null;
         for (int z = 0; z < l.h && casing == null; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
             BlockPos p = l.pos(c, Direction.WEST, x, y, z);
-            if (!(x == l.cx && y == l.cy && z == l.cz) && level.getBlockState(p).getBlock() == Mfg.CASING.get()) { casing = p; break; }
+            if (!(x == l.cx && y == l.cy && z == l.cz) && level.getBlockState(p).getBlock() == Mfg.STRUCT.get("plated").get()) { casing = p; break; }
         }
         h.assertTrue(casing != null && level.getBlockState(casing).getValue(MbPartBlock.MACHINE) == l.machineIndex(), "parts carry the machine index");
         level.destroyBlock(casing, false);
         h.assertTrue(!be.isFormed(), "removing a part breaks the machine");
         for (BlockPos p : new BlockPos[]{l.pos(c, Direction.WEST, 0, 0, 0), l.pos(c, Direction.WEST, 2, 1, 1)})
             if (!level.getBlockState(p).isAir()) h.assertTrue(level.getBlockState(p).getValue(MbPartBlock.MACHINE) == 0, "every part is a plain casing again");
-        level.setBlock(casing, Mfg.CASING.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(casing, Mfg.STRUCT.get("plated").get().defaultBlockState(), Block.UPDATE_ALL);
         h.assertTrue(be.tryForm() == null && be.isFormed(), "rebuilt: forms again");
         level.destroyBlock(c, false);
         h.assertTrue(level.getBlockState(l.pos(c, Direction.WEST, 0, 0, 0)).getValue(MbPartBlock.MACHINE) == 0, "breaking the controller releases the parts");
@@ -500,17 +501,18 @@ public final class MfgTests {
         int n = 0;
         for (String id : MbLayout.ORDER) {
             MbLayout l = MbLayout.BY_ID.get(id);
-            h.assertTrue(l.cells() <= 18, id + ": at most 18 cells");
             int k = 0;
             for (Direction f : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
                 BlockPos c = origin(h).offset(-5 + 6 * k++, 0, 8 + 6 * n);
                 var be = buildMb(level, id, c, f, -1);
-                h.assertTrue(be.tryForm() == null && be.parts().size() == l.cells() - 1, id + " " + f + ": forms with " + be.parts().size() + " parts");
+                int air = 0;
+                for (int i = 0; i < l.cells(); i++) if (MfgPlan.base(l, i) == MfgPlan.Kind.AIR) air++;
+                h.assertTrue(be.tryForm() == null && be.parts().size() == l.cells() - 1 - air, id + " " + f + ": forms with " + be.parts().size() + " parts");
                 java.util.Set<BlockPos> distinct = new java.util.HashSet<>(be.parts());
                 h.assertTrue(distinct.size() == be.parts().size() && !distinct.contains(c), id + " " + f + ": cells map to distinct blocks");
                 for (BlockPos p : be.parts()) {
                     var st = level.getBlockState(p);
-                    h.assertTrue(st.getValue(MbPartBlock.MACHINE) == l.machineIndex() && st.getValue(MbPartBlock.FACING) == f, id + ": part state at " + p);
+                    h.assertTrue(st.getValue(MbPartBlock.MACHINE) == l.machineIndex() && (!st.hasProperty(MbPartBlock.FACING) || st.getValue(MbPartBlock.FACING) == f), id + ": part state at " + p);
                 }
             }
             n++;

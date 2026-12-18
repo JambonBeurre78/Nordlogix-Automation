@@ -504,6 +504,7 @@ def part_icon(name):
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mb_machines as MB
+import gen_mb_mi as MI
 
 MB_KIND = {"vmc": "MILL", "turning": "LATHE", "laser": "LASER", "fdm": "FDM", "sls": "SLS", "brake": "BRAKE", "wire": "WIRE", "inject": "INJECT"}
 MB_LEGACY = {"vmc": "cnc_mill", "turning": "cnc_lathe", "laser": "laser_cutter", "fdm": "fdm_printer", "sls": "sls_printer", "brake": "press_brake",
@@ -940,6 +941,49 @@ def rot_variant(model, facing):
 D0 = D
 
 
+MI_CODE = {"plated": "p", "frame": "r", "stain": "s", "heat": "h", "pipe": "P", "gear": "G", "filt": "l", "vent": "v", "glass": "a", "bed": "t",
+           "coilc": "C", "coilh": "H", "coill": "O", "plinth": "L", "arm": "A"}
+HATCH_JSON = {"item_in": ("item", "in"), "item_out": ("item", "out"), "item": ("item", "both"), "fluid": ("fluid", "both"),
+              "fluid_in": ("fluid_in", "both"), "fluid_out": ("fluid_out", "both"), "fe": ("fe", "both"), "net": ("net", "both")}
+FACE_BIT = {"north": 1, "south": 2, "east": 4, "west": 8, "up": 16, "down": 32}
+MI_MACHINE0 = 9      # block state machine of a part formed in a new layout (1..8 are the cells of the old layouts)
+
+
+def mi_layout(key, legacy):
+    """The new (Modern Industrialization style) shape of a machine as a layouts.json entry; the old 3 x 2 x 3 style shape is kept as 'legacy'."""
+    m = next(q for q in MB.MI if q.key == key)
+    ports = []
+    seen = set()
+    for (t, face, cell, io, base) in m.hat:
+        assert cell not in seen and cell != m.ctrl, (key, cell)
+        seen.add(cell)
+        jt, jio = HATCH_JSON[t]
+        ports.append({"type": jt, "io": jio, "cell": list(cell), "face": MB.MI_HATCH_FACE[face]})
+    types = [p[0] for p in m.hat]
+    lim = {g: list(v) for g, v in HATCH_LIMITS.items()}
+    lim["item_in"][0] = 1 if "item_in" in types or "item" in types else 0
+    lim["item_out"][0] = 1 if "item_out" in types or "item" in types else 0
+    layers = []
+    for z in range(m.H):
+        rows = []
+        for y in range(m.D):
+            row = ""
+            for x in range(m.W):
+                if (x, y, z) == m.ctrl: row += "X"
+                elif (x, y, z) in m.c: row += MI_CODE[m.c[x, y, z]]
+                else: row += "."
+            rows.append(row)
+        layers.append(rows)
+    return {"id": key, "kind": MB_KIND[key], "size": [m.W, m.D, m.H], "controller": list(m.ctrl), "ports": ports, "hatches": lim, "layers": layers, "legacy": legacy}
+
+
+def mask_of(faces): return sum(FACE_BIT[f] for f in faces)
+
+
+def mi_exterior(m, x, y, z):
+    return exterior_faces(m.W, m.D, m.H, x, y, z)
+
+
 def gen_mb():
     DATA = D0
     uvs = mb_palette()
@@ -963,7 +1007,8 @@ def gen_mb():
         lim = {g: list(v) for g, v in HATCH_LIMITS.items()}
         lim["item_in"][0] = 1 if any(p["type"] == "item" and p["io"] in ("in", "both") for p in ports) else 0
         lim["item_out"][0] = 1 if any(p["type"] == "item" and p["io"] in ("out", "both") for p in ports) else 0
-        layouts.append({"id": m.key, "kind": MB_KIND[m.key], "size": [W, DEP, H], "controller": list(m.ctrl), "ports": ports, "hatches": lim})
+        legacy = {"size": [W, DEP, H], "controller": list(m.ctrl), "ports": ports, "hatches": lim}
+        layouts.append(mi_layout(m.key, legacy))
         for ch in range(H):
             for cd in range(DEP):
                 for cx in range(W):
@@ -971,27 +1016,33 @@ def gen_mb():
                     write(os.path.join(mdir, "%s_%d.json" % (m.key, ci)), mb_cell_model(m, uvs, cx, cd, ch))
                     cellmodels[(m.key, ci)] = True
                     masks[(m.key, ci)] = exterior_faces(W, DEP, H, cx, cd, ch)
-    write(os.path.join(DATA, "mfg", "layouts.json"), {"machines": layouts})
+    write(os.path.join(DATA, "mfg", "layouts.json"), {"palette": dict({"X": "controller", ".": "air"}, **{v: k for k, v in MI_CODE.items()}), "machines": layouts})
+    # exterior-face masks of the cells of the new layouts (the block state 'cell' of a formed hatch there); overlay models for each
+    newmasks = {}
+    for m in MB.MI:
+        for (x, y, z) in m.c:
+            fcs = tuple(mi_exterior(m, x, y, z))
+            newmasks[mask_of(fcs)] = fcs
+    MI.setup(write=write, A=A, D=DATA, M=M, L=L, ing=ing, RES=RES)
+    mi_blocks = MI.write_all()
+    MI.controllers()
     write(os.path.join(mdir, "casing.json"), casing_model(uvs))
     write(os.path.join(mdir, "controller_unformed.json"), controller_model())
     for t in HATCHES:
         write(os.path.join(mdir, "hatch_" + t + ".json"), casing_model(uvs, t))
-        for fs in sorted({tuple(v) for v in masks.values()}):
+        for fs in sorted(({tuple(v) for v in masks.values()} | set(newmasks.values())) - {()}):
             write(os.path.join(mdir, "hatch_%s_%s.json" % (t, "".join(f[0] for f in fs))), hatch_overlay_model(uvs, t, fs))
     order = [m.key for m in MB.MACH]
     cells = {m.key: (m.W // 16) * (m.D // 16) * m.H for m in MB.MACH}
 
-    def part_state(kind_t):
-        v = {}
-        for mi in range(0, 9):
-            for ci in range(18):
+    def part_state():
+        """The old casing: the full block, or the cell of the old machine it is part of (multipart: the new machines never use it)."""
+        parts = [{"when": {"machine": "0"}, "apply": {"model": M + ":block/mb/casing"}}]
+        for mi in range(1, 9):
+            for ci in range(cells[order[mi - 1]]):
                 for f in ROT:
-                    if mi == 0 or ci >= cells[order[mi - 1]]:
-                        mdl = M + ":block/mb/casing"
-                    else:
-                        mdl = M + ":block/mb/%s_%d" % (order[mi - 1], ci)
-                    v["machine=%d,cell=%d,facing=%s" % (mi, ci, f)] = rot_variant(mdl, f if mi else "north")
-        return v
+                    parts.append({"when": {"AND": [{"machine": str(mi)}, {"cell": str(ci)}, {"facing": f}]}, "apply": rot_variant(M + ":block/mb/%s_%d" % (order[mi - 1], ci), f)})
+        return {"multipart": parts}
 
     def hatch_state(t):
         """A hatch is a multipart: the machine cell it stands on, and its plate on the outside faces of that cell (any casing cell can hold one)."""
@@ -1004,13 +1055,20 @@ def gen_mb():
                     when = {"AND": [{"machine": str(mi)}, {"cell": str(ci)}, {"facing": f}]}
                     parts.append({"when": when, "apply": rot_variant(M + ":block/mb/%s_%d" % (key, ci), f)})
                     parts.append({"when": when, "apply": rot_variant(ov, f)})
+        newm = str(MI_MACHINE0)
+        for mask, fcs in sorted(newmasks.items()):
+            if not fcs: continue
+            ov = M + ":block/mb/hatch_%s_%s" % (t, "".join(f[0] for f in fcs))
+            for f in ROT:
+                parts.append({"when": {"AND": [{"machine": newm}, {"cell": str(mask)}, {"facing": f}]}, "apply": rot_variant(ov, f)})
+        parts.append({"when": {"machine": newm}, "apply": {"model": M + ":block/mb/mi_plated"}})
         return {"multipart": parts}
 
     blocks = [("machine_casing", "casing")] + [(HATCH_ID[t], t) for t in HATCHES]
     for bid, t in blocks:
-        write(os.path.join(A, "blockstates", bid + ".json"), {"variants": part_state(t)} if t == "casing" else hatch_state(t))
+        write(os.path.join(A, "blockstates", bid + ".json"), part_state() if t == "casing" else hatch_state(t))
         write(os.path.join(A, "models", "item", bid + ".json"), {"parent": M + ":block/mb/" + ("casing" if t == "casing" else "hatch_" + t)})
-    ids = [b for b, _ in blocks]
+    ids = [b for b, _ in blocks] + mi_blocks
     for m in MB.MACH:
         cid = m.key + "_controller"
         ci = m.ctrl[0] + (m.W // 16) * (m.ctrl[1] + (m.D // 16) * m.ctrl[2])
@@ -1018,10 +1076,15 @@ def gen_mb():
         for f in ROT:
             for run in ("false", "true"):
                 for formed in ("false", "true"):
-                    mdl = M + ":block/mb/%s_%d" % (m.key, ci) if formed == "true" else M + ":block/mb/controller_unformed"
-                    v["facing=%s,formed=%s,running=%s" % (f, formed, run)] = rot_variant(mdl, f)
+                    for leg in ("false", "true"):
+                        if leg == "true" and formed == "false": continue
+                        mdl = M + ":block/mb/%s_%d" % (m.key, ci) if leg == "true" else M + ":block/mb/mi_%s_controller%s" % (m.key, "_on" if run == "true" else "")
+                        v["facing=%s,formed=%s,legacy=%s,running=%s" % (f, formed, leg, run)] = rot_variant(mdl, f)
+        for f in ROT:   # a legacy flag never stands without a formed machine, but every state needs a model
+            for run in ("false", "true"):
+                v["facing=%s,formed=false,legacy=true,running=%s" % (f, run)] = rot_variant(M + ":block/mb/mi_%s_controller" % m.key, f)
         write(os.path.join(A, "blockstates", cid + ".json"), {"variants": v})
-        write(os.path.join(A, "models", "item", cid + ".json"), {"parent": M + ":block/mb/controller_unformed"})
+        write(os.path.join(A, "models", "item", cid + ".json"), {"parent": M + ":block/mb/mi_%s_controller" % m.key})
         ids.append(cid)
     for bid in ids:
         write(os.path.join(DATA, "loot_table", "blocks", bid + ".json"), {
@@ -1042,8 +1105,29 @@ def gen_mb():
                       ("item_in", ["minecraft:hopper", "#c:gems/lapis"]), ("item_out", ["minecraft:hopper", "#c:dusts/redstone"]),
                       ("fluid_in", ["#c:buckets/empty", "#c:gems/lapis"]), ("fluid_out", ["#c:buckets/empty", "#c:dusts/redstone"])):
         write(os.path.join(DATA, "recipe", HATCH_ID[t_] + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
-                                                                 "ingredients": [{"item": M + ":machine_casing"}] + [ing(x) for x in extra],
+                                                                 "ingredients": [{"tag": M + ":machine_casings"}] + [ing(x) for x in extra],
                                                                  "result": {"id": M + ":" + HATCH_ID[t_], "count": 1}})
+    # new structure blocks (Modern Industrialization style): the plated casing is made from iron and steel sheets, every other block upgrades it
+    def shapeless_r(name, items, n=1):
+        write(os.path.join(DATA, "recipe", name + ".json"), {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                          "ingredients": [ing(x) for x in items], "result": {"id": M + ":" + name, "count": n}})
+    CAS, SH, WIRE_ = M + ":mfg_plated_casing", M + ":steel_sheet", M + ":copper_wire"
+    shaped_r("mfg_plated_casing", ["SIS", "I I", "SIS"], {"S": SH, "I": IRON}, 4)
+    shaped_r("mfg_frame_column", ["ISI", "ISI", "ISI"], {"S": SH, "I": IRON}, 4)
+    shapeless_r("mfg_stainless_casing", [CAS, M + ":enclosure_shell"])
+    shapeless_r("mfg_heatproof_casing", [CAS, M + ":heat_sink", "minecraft:nether_brick"])
+    shapeless_r("mfg_pipe_casing", [CAS, M + ":steel_shaft", COPPER_])
+    shapeless_r("mfg_gearbox_casing", [CAS, M + ":gear_set", M + ":steel_shaft"])
+    shapeless_r("mfg_filter_casing", [CAS, "minecraft:hopper", "minecraft:iron_bars"])
+    shapeless_r("mfg_vent_casing", [CAS, "minecraft:iron_bars", M + ":heat_sink"])
+    shapeless_r("mfg_glass", ["minecraft:glass", "minecraft:glass", SH], 2)
+    shapeless_r("mfg_bed_block", [CAS, SH, SH])
+    shapeless_r("mfg_copper_coil", [CAS, WIRE_, WIRE_, WIRE_])
+    shapeless_r("mfg_heating_coil", [CAS, WIRE_, WIRE_, "minecraft:blaze_powder"])
+    shapeless_r("mfg_optics_coil", [CAS, WIRE_, WIRE_, "minecraft:amethyst_shard"])
+    shapeless_r("mfg_robot_plinth", [CAS, SH, "minecraft:yellow_dye"])
+    shapeless_r("mfg_robot_arm", [M + ":mfg_robot_plinth", M + ":motor_small", M + ":steel_shaft", M + ":steel_shaft"])
+    write(os.path.join(DATA, "tags", "item", "machine_casings.json"), {"values": [M + ":machine_casing", M + ":mfg_plated_casing", M + ":mfg_stainless_casing"]})
     for m in MB.MACH:
         shaped_r(m.key + "_controller", ["IHI", "IMI", "IBI"], {"I": IRON, "H": M + ":hmi_panel", "M": M + ":" + MB_LEGACY[m.key], "B": M + ":pcb_board"})
     # lang

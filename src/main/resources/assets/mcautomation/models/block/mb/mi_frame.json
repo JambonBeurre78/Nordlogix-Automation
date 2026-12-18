@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "mcautomation:block/mfg/mb/casing_corner",
+  "bottom": "mcautomation:block/mfg/mb/casing_corner",
+  "side": "mcautomation:block/mfg/mb/casing_corner",
+  "particle": "mcautomation:block/mfg/mb/casing_corner"
+ }
+}

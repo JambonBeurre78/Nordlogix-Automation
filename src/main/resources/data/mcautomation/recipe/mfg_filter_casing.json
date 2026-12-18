@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "minecraft:hopper"
+  },
+  {
+   "item": "minecraft:iron_bars"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_filter_casing",
+  "count": 1
+ }
+}

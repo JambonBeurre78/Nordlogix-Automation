@@ -13,8 +13,8 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// game test namespaces: the whole suite, or only the craft API tests with -Pgtns=mcautomation_craft
-def gtNamespaces = project.findProperty('gtns') ?: "${project.mod_id},${project.mod_id}_craft"
+// game test namespaces: the whole suite, or only some with -Pgtns=mcautomation_mfg (machining machines, multiblocks, plans, hatches) / mcautomation_craft (craft API)
+def gtNamespaces = project.findProperty('gtns') ?: "${project.mod_id},${project.mod_id}_craft,${project.mod_id}_mfg"
 
 neoForge {
     version = project.neo_version

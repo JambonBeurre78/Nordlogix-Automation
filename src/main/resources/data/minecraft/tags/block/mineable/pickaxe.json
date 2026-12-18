@@ -55,6 +55,21 @@
   "mcautomation:machine_hatch_item_in",
   "mcautomation:machine_hatch_item_out",
   "mcautomation:machine_hatch_fluid_in",
-  "mcautomation:machine_hatch_fluid_out"
+  "mcautomation:machine_hatch_fluid_out",
+  "mcautomation:mfg_plated_casing",
+  "mcautomation:mfg_frame_column",
+  "mcautomation:mfg_stainless_casing",
+  "mcautomation:mfg_heatproof_casing",
+  "mcautomation:mfg_pipe_casing",
+  "mcautomation:mfg_gearbox_casing",
+  "mcautomation:mfg_filter_casing",
+  "mcautomation:mfg_vent_casing",
+  "mcautomation:mfg_glass",
+  "mcautomation:mfg_bed_block",
+  "mcautomation:mfg_copper_coil",
+  "mcautomation:mfg_heating_coil",
+  "mcautomation:mfg_optics_coil",
+  "mcautomation:mfg_robot_plinth",
+  "mcautomation:mfg_robot_arm"
  ]
 }

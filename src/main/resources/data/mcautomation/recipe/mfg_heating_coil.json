@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:copper_wire"
+  },
+  {
+   "item": "mcautomation:copper_wire"
+  },
+  {
+   "item": "minecraft:blaze_powder"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_heating_coil",
+  "count": 1
+ }
+}

@@ -20,7 +20,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Machine plans: a structure built exactly as the plan says scans complete and forms, in every direction; gaps and wrong blocks are reported. */
-@GameTestHolder(Automation.MODID)
+@GameTestHolder(Automation.MODID + "_mfg")
 @PrefixGameTestTemplate(false)
 public final class MfgPlanTests {
     private MfgPlanTests() {}
@@ -112,6 +112,7 @@ public final class MfgPlanTests {
 
     private static void give(net.minecraft.world.entity.player.Player p, MfgPlan plan, int missingOfEach) {
         for (MfgPlan.Kind k : MfgPlan.Kind.values()) {
+            if (k == MfgPlan.Kind.AIR) continue;
             int n = plan.count(k) - missingOfEach;
             if (n > 0) p.getInventory().add(new ItemStack(MfgPlan.block(plan.layout, k), n));
         }
@@ -124,7 +125,7 @@ public final class MfgPlanTests {
             var a = anchorFor(h, plan.layout, n++);
             var p = player(h, true, a);
             var r = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
-            h.assertTrue(r.formed() && r.placed() == plan.total() && r.missing() == 0 && r.blocked() == 0, plan.layout.id + ": creative print " + r);
+            h.assertTrue(r.formed() && r.placed() == plan.total() - plan.count(MfgPlan.Kind.AIR) && r.missing() == 0 && r.blocked() == 0, plan.layout.id + ": creative print " + r);
             h.assertTrue(h.getLevel().getBlockEntity(a.ctrl()) instanceof FabBlockEntity be && be.isFormed(), plan.layout.id + ": formed");
             for (Status s : plan.scan(h.getLevel(), a.ctrl(), a.facing())) h.assertTrue(s == Status.OK, plan.layout.id + ": all in place");
         }
@@ -140,9 +141,9 @@ public final class MfgPlanTests {
             // one block of each kind short: nothing forms, the rest is placed and taken
             give(p, plan, 1);
             var r1 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
-            h.assertTrue(!r1.formed() && r1.blocked() == 0 && r1.missing() > 0 && r1.placed() + r1.missing() == plan.total(), plan.layout.id + ": short print " + r1);
+            h.assertTrue(!r1.formed() && r1.blocked() == 0 && r1.missing() > 0 && r1.placed() + r1.missing() == plan.total() - plan.count(MfgPlan.Kind.AIR), plan.layout.id + ": short print " + r1);
             // the missing blocks arrive: only those are taken, the machine forms
-            for (MfgPlan.Kind k : MfgPlan.Kind.values()) if (plan.count(k) > 0) p.getInventory().add(new ItemStack(MfgPlan.block(plan.layout, k), 2));
+            for (MfgPlan.Kind k : MfgPlan.Kind.values()) if (plan.count(k) > 0 && k != MfgPlan.Kind.AIR) p.getInventory().add(new ItemStack(MfgPlan.block(plan.layout, k), 2));
             var r2 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
             h.assertTrue(r2.formed() && r2.placed() == r1.missing(), plan.layout.id + ": second print " + r2);
             int left = 0;
@@ -162,7 +163,7 @@ public final class MfgPlanTests {
         h.getLevel().setBlock(cell, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         h.assertTrue(plan.scan(h.getLevel(), a.ctrl(), a.facing())[l.cellIndex(l.w - 1, l.d - 1, l.h - 1)] == Status.WRONG, "stone reads wrong");
         var r1 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
-        h.assertTrue(!r1.formed() && r1.blocked() == 1 && r1.placed() == plan.total() - 1, "wrong block blocks the print, the rest is placed: " + r1);
+        h.assertTrue(!r1.formed() && r1.blocked() == 1 && r1.placed() == plan.total() - 1 - plan.count(MfgPlan.Kind.AIR), "wrong block blocks the print, the rest is placed: " + r1);
         h.assertTrue(h.getLevel().getBlockState(cell).is(Blocks.STONE), "the wrong block is left alone");
         h.getLevel().setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         var r2 = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
@@ -183,13 +184,13 @@ public final class MfgPlanTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(guard);
         try {
             var r = MfgPlanBuilder.build(h.getLevel(), p, plan, a, null);
-            h.assertTrue(!r.formed() && r.placed() == 0 && r.blocked() == plan.total(), "every placement refused: " + r);
+            h.assertTrue(!r.formed() && r.placed() == 0 && r.blocked() == plan.total() - plan.count(MfgPlan.Kind.AIR), "every placement refused: " + r);
         } finally {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(guard);
         }
         int left = 0;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) left += p.getInventory().getItem(i).getCount();
-        h.assertTrue(left == plan.total(), "the blocks were given back: " + left);
+        h.assertTrue(left == plan.total() - plan.count(MfgPlan.Kind.AIR), "the blocks were given back: " + left);
         h.succeed();
     }
 
@@ -237,7 +238,7 @@ public final class MfgPlanTests {
 
     private static int firstCasing(MfgPlan plan, int skip) {
         MbLayout l = plan.layout;
-        for (int i = 0; i < l.cells(); i++) if (i != skip && plan.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)) == MfgPlan.Kind.CASING) return i;
+        for (int i = 0; i < l.cells(); i++) if (i != skip && plan.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)).hatchCapable()) return i;
         throw new IllegalStateException("no casing cell");
     }
 
@@ -256,11 +257,11 @@ public final class MfgPlanTests {
             java.util.List<Integer> from = new java.util.ArrayList<>(), to = new java.util.ArrayList<>();
             for (MbLayout.Port p : ports) from.add(idx(l, p.x(), p.y(), p.z()));
             MfgPlan casingOnly = def;
-            for (int f : from) casingOnly = casingOnly.with(f, MfgPlan.Kind.CASING);
+            for (int f : from) casingOnly = casingOnly.with(f, MfgPlan.base(l, f));
             for (int k = 0; k < ports.size(); k++) {
                 int cell = -1;
                 for (int i = 0; i < l.cells() && cell < 0; i++)
-                    if (!from.contains(i) && !to.contains(i) && casingOnly.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)) == MfgPlan.Kind.CASING) cell = i;
+                    if (!from.contains(i) && !to.contains(i) && casingOnly.kind(i % l.w, i / l.w % l.d, i / (l.w * l.d)).hatchCapable()) cell = i;
                 if (cell < 0) break;
                 to.add(cell);
             }
@@ -304,7 +305,7 @@ public final class MfgPlanTests {
         Direction f = Direction.NORTH;
         // no energy hatch
         MbLayout.Port fe = l.ports.stream().filter(p -> p.type().equals("fe")).findFirst().orElseThrow();
-        MfgPlan none = def.with(idx(l, fe.x(), fe.y(), fe.z()), MfgPlan.Kind.CASING);
+        MfgPlan none = def.with(idx(l, fe.x(), fe.y(), fe.z()), MfgPlan.base(l, idx(l, fe.x(), fe.y(), fe.z())));
         build(level, none, c, f);
         var err = ((FabBlockEntity) level.getBlockEntity(c)).tryForm();
         h.assertTrue(err != null && err.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc && tc.getKey().equals("message.mcautomation.mb.hatch_min"), "no energy hatch: " + err);
@@ -341,7 +342,7 @@ public final class MfgPlanTests {
         var a = anchorFor(h, l, 5);
         var p = player(h, true, a);
         var r = MfgPlanBuilder.build(h.getLevel(), p, MfgPlanItem.plan(stack), a, null);
-        h.assertTrue(r.formed() && r.placed() == def.total(), "custom print forms: " + r);
+        h.assertTrue(r.formed() && r.placed() == def.total() - def.count(MfgPlan.Kind.AIR), "custom print forms: " + r);
         h.assertTrue(h.getLevel().getBlockState(cellPos(l, a.ctrl(), a.facing(), cell)).getBlock() == MfgPlan.block(l, MfgPlan.Kind.PORT_FLUID_IN), "the fluid input hatch stands on the chosen cell");
         MfgPlanItem.resetCells(stack);
         h.assertTrue(MfgPlanItem.plan(stack) == def, "reset gives the default layout back");

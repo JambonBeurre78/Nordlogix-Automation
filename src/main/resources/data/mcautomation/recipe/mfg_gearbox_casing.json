@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:gear_set"
+  },
+  {
+   "item": "mcautomation:steel_shaft"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_gearbox_casing",
+  "count": 1
+ }
+}

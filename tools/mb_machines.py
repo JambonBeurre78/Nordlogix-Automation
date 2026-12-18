@@ -407,6 +407,109 @@ def inject():
 
 for f in (vmc, lathe, laser, fdm, sls, brake, wire, inject): f()
 
+# =============================================================== Modern Industrialization / GregTech style layouts (data only)
+# Axes seen from the FRONT: x = left to right, y = depth (0 = front panel), z = up; 1 cell = 1 block. Shell = plated steel casing, frame columns on the 4
+# vertical edges, stainless roof row (z = H - 1); the interior is hollow (air) except the listed blocks. These are the layouts gen_manufacturing.py writes to
+# layouts.json (the old 3 x 2 x 3 designs above stay as the "legacy" shape of each machine, so machines formed with them keep working).
+MI_STRUCT = ["plated", "frame", "stain", "heat", "pipe", "gear", "filt", "vent", "glass", "bed", "coilc", "coilh", "coill", "plinth", "arm"]
+HATCH_CAPABLE = ("plated", "frame", "stain")      # structural kinds a hatch may replace
+MI_HATCH_FACE = {"F": "front", "R": "right", "T": "top"}
+MI = []
+
+
+class MiMach:
+    def __init__(self, key, name, W, D, H, pic):
+        self.key, self.name, self.W, self.D, self.H, self.pic = key, name, W, D, H, pic
+        self.c = {}
+        self.hat = []                        # (hatch type, face, cell, io, base kind)
+        self.ctrl = None
+        for x in range(W):
+            for y in range(D):
+                for z in range(H):
+                    if x in (0, W - 1) or y in (0, D - 1) or z in (0, H - 1):
+                        k = "plated"
+                        if x in (0, W - 1) and y in (0, D - 1): k = "frame"
+                        elif z == H - 1: k = "stain"
+                        self.c[x, y, z] = k
+        MI.append(self)
+
+    def put(self, kind, *cells):
+        for p in cells: self.c[p] = kind
+
+    def glass(self, *cells): self.put("glass", *cells)
+
+    def controller(self):
+        self.ctrl = (self.W // 2, 0, 1)
+
+    def vent(self, *xy):
+        for (x, y) in xy: self.c[x, y, self.H - 1] = "vent"
+
+    def hatch(self, htype, io, face, x, y, z):
+        base = self.c[x, y, z]
+        assert base in HATCH_CAPABLE, (self.key, htype, x, y, z, base)
+        self.hat.append((htype, face, (x, y, z), io, base))
+
+
+def _mi_build():
+    # 1 vertical machining centre 5 x 4 x 5
+    m = MiMach("vmc", "Vertical machining centre", 5, 4, 5, "vmc")
+    m.glass((1, 0, 1), (3, 0, 1), (1, 0, 2), (2, 0, 2), (3, 0, 2), (1, 0, 3), (2, 0, 3), (3, 0, 3), (4, 1, 2), (4, 2, 2), (4, 1, 3), (4, 2, 3)); m.controller()
+    m.put("pipe", (4, 3, 1), (4, 3, 2), (4, 3, 3), (0, 3, 1), (0, 3, 2), (0, 3, 3)); m.put("gear", (0, 1, 2), (0, 2, 2))
+    m.put("bed", *[(x, y, 1) for x in (1, 2, 3) for y in (1, 2)]); m.put("gear", (2, 2, 3)); m.put("filt", (1, 3, 2), (3, 3, 2))
+    m.hatch("item_in", "in", "F", 0, 0, 0); m.hatch("item_out", "out", "F", 4, 0, 0); m.hatch("fluid", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 1, 1)
+    m.vent((1, 1), (3, 2)); m.glass((2, 1, 4), (1, 2, 4))
+    # 2 CNC turning centre 5 x 4 x 4
+    m = MiMach("turning", "CNC turning centre", 5, 4, 4, "turn")
+    m.glass((1, 0, 2), (2, 0, 2), (3, 0, 2), (4, 1, 2), (4, 2, 2), (1, 0, 1), (3, 0, 1)); m.controller()
+    m.put("gear", (1, 1, 1)); m.put("heat", (3, 1, 1)); m.put("bed", (2, 1, 1), (2, 2, 1), (3, 2, 1), (1, 2, 1)); m.put("pipe", (4, 3, 1), (4, 3, 2), (0, 3, 1), (0, 3, 2))
+    m.hatch("item_in", "in", "F", 0, 0, 0); m.hatch("item_out", "out", "F", 4, 0, 0); m.hatch("fluid", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 1, 1)
+    m.vent((1, 1), (3, 2)); m.glass((2, 1, 3), (2, 2, 3))
+    # 3 fibre laser cutter 5 x 5 x 4
+    m = MiMach("laser", "Fibre laser cutter", 5, 5, 4, "laser")
+    m.glass((1, 0, 1), (3, 0, 1), (1, 0, 2), (2, 0, 2), (3, 0, 2), (4, 1, 2), (4, 2, 2), (4, 3, 2), (4, 2, 1), (4, 3, 1)); m.controller()
+    m.put("bed", *[(x, y, 1) for x in (1, 2, 3) for y in (1, 2, 3)]); m.put("coill", (4, 4, 1), (4, 4, 2), (0, 4, 1), (0, 4, 2), (0, 3, 1), (0, 3, 2))
+    m.put("filt", (1, 4, 2), (2, 4, 2), (3, 4, 2), (1, 4, 1), (3, 4, 1)); m.put("gear", (2, 4, 1))
+    m.hatch("item_in", "in", "F", 1, 0, 0); m.hatch("item_out", "out", "F", 3, 0, 0); m.hatch("fluid_in", "both", "R", 4, 1, 0); m.hatch("fluid", "both", "R", 4, 3, 0)
+    m.hatch("fe", "both", "R", 4, 1, 1); m.hatch("net", "both", "R", 4, 1, 3)
+    m.vent((1, 3), (3, 3)); m.glass((2, 1, 3), (2, 2, 3), (2, 3, 3))
+    # 4 robot-arm FDM printer 5 x 5 x 5 (glass-walled cell); the arm block is a decorative model, the printing is done by the machine logic
+    m = MiMach("fdm", "Robot-arm FDM printer", 5, 5, 5, "fdm")
+    m.glass((1, 0, 2), (2, 0, 2), (3, 0, 2), (1, 0, 3), (2, 0, 3), (3, 0, 3), (4, 1, 1), (4, 2, 1), (4, 3, 1), (4, 1, 2), (4, 2, 2), (4, 3, 2), (4, 1, 3), (4, 2, 3), (4, 3, 3), (1, 0, 1), (3, 0, 1)); m.controller()
+    m.put("plinth", (1, 3, 1)); m.put("arm", (1, 3, 2)); m.put("bed", (2, 1, 1), (3, 1, 1)); m.put("heat", (3, 3, 1), (0, 2, 1), (0, 2, 2))
+    m.hatch("item_out", "out", "F", 0, 0, 0); m.hatch("item_in", "in", "R", 4, 4, 1); m.hatch("fe", "both", "R", 4, 1, 0); m.hatch("net", "both", "F", 4, 0, 0); m.vent((3, 3))
+    m.glass((1, 1, 4), (2, 1, 4), (1, 2, 4), (2, 2, 4), (1, 3, 4), (2, 3, 4))
+    # 5 metal SLS printer 5 x 4 x 5
+    m = MiMach("sls", "Metal SLS printer", 5, 4, 5, "sls")
+    for x in range(5):
+        for y in range(4):
+            if (x in (0, 4) or y in (0, 3)) and not (x in (0, 4) and y in (0, 3)): m.put("coilh", (x, y, 2))
+    m.glass((1, 0, 1), (3, 0, 1), (1, 0, 3), (2, 0, 3), (3, 0, 3), (4, 1, 3), (4, 2, 3), (4, 1, 1), (4, 2, 1)); m.controller()
+    m.put("bed", *[(x, y, 1) for x in (1, 2, 3) for y in (1, 2)]); m.put("heat", (4, 3, 1), (0, 3, 1), (4, 3, 3), (0, 3, 3))
+    m.hatch("item_out", "out", "F", 0, 0, 0); m.hatch("item_in", "in", "T", 0, 1, 4); m.hatch("fluid_in", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 3, 2)
+    m.vent((2, 1), (3, 2)); m.glass((3, 1, 4), (1, 2, 4))
+    # 6 CNC press brake 5 x 4 x 4
+    m = MiMach("brake", "CNC press brake", 5, 4, 4, "brake")
+    m.glass((1, 0, 2), (2, 0, 2), (3, 0, 2), (4, 1, 2), (4, 2, 2), (1, 0, 1), (3, 0, 1)); m.controller()
+    m.put("bed", (1, 1, 1), (2, 1, 1), (3, 1, 1), (1, 2, 1), (2, 2, 1), (3, 2, 1)); m.put("pipe", (4, 3, 1), (4, 3, 2), (0, 3, 1), (0, 3, 2), (0, 1, 2), (0, 2, 2))
+    m.hatch("item_in", "in", "F", 0, 0, 0); m.hatch("item_out", "out", "F", 4, 0, 0); m.hatch("fluid", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 1, 1)
+    m.vent((2, 1)); m.glass((2, 2, 3), (1, 2, 3))
+    # 7 wire drawing machine 5 x 4 x 4
+    m = MiMach("wire", "Wire drawing machine", 5, 4, 4, "wire")
+    m.glass((1, 0, 2), (2, 0, 2), (3, 0, 2), (4, 1, 2), (4, 2, 2), (1, 0, 1), (3, 0, 1)); m.controller()
+    m.put("coilc", (1, 1, 1), (1, 2, 1), (3, 1, 1), (3, 2, 1), (1, 1, 2), (3, 1, 2)); m.put("gear", (2, 2, 1), (2, 2, 2)); m.put("bed", (2, 1, 1)); m.put("pipe", (4, 3, 1), (4, 3, 2), (0, 3, 1), (0, 3, 2))
+    m.hatch("item_in", "in", "F", 0, 0, 0); m.hatch("item_out", "out", "F", 4, 0, 0); m.hatch("fluid_in", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 1, 1)
+    m.vent((1, 1), (3, 1)); m.glass((2, 1, 3), (2, 2, 3))
+    # 8 injection moulding press 5 x 4 x 4
+    m = MiMach("inject", "Injection moulding press", 5, 4, 4, "inject")
+    m.glass((1, 0, 2), (2, 0, 2), (3, 0, 2), (4, 1, 2), (4, 2, 2), (1, 0, 1), (3, 0, 1)); m.controller()
+    m.put("gear", (1, 1, 2)); m.put("coilh", (2, 1, 2), (3, 1, 2)); m.put("heat", (3, 2, 2), (3, 2, 1), (3, 1, 1)); m.put("bed", (1, 1, 1), (2, 1, 1), (1, 2, 1), (2, 2, 1)); m.put("pipe", (4, 3, 1), (4, 3, 2), (0, 3, 1), (0, 3, 2))
+    m.hatch("item_out", "out", "F", 0, 0, 0); m.hatch("item_in", "in", "T", 1, 1, 3); m.hatch("fluid", "both", "R", 4, 1, 0); m.hatch("fe", "both", "R", 4, 2, 0); m.hatch("net", "both", "R", 4, 1, 1)
+    m.vent((3, 1)); m.glass((2, 2, 3), (1, 2, 3))
+
+
+_mi_build()
+
+
 def main(out):
     global OUT
     OUT = out

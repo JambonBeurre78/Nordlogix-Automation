@@ -1,63 +1,123 @@
 {
  "variants": {
-  "facing=north,formed=false,running=false": {
-   "model": "mcautomation:block/mb/controller_unformed"
+  "facing=north,formed=false,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller"
   },
-  "facing=north,formed=true,running=false": {
+  "facing=north,formed=true,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller"
+  },
+  "facing=north,formed=true,legacy=true,running=false": {
    "model": "mcautomation:block/mb/fdm_2"
   },
-  "facing=north,formed=false,running=true": {
-   "model": "mcautomation:block/mb/controller_unformed"
+  "facing=north,formed=false,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on"
   },
-  "facing=north,formed=true,running=true": {
+  "facing=north,formed=true,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on"
+  },
+  "facing=north,formed=true,legacy=true,running=true": {
    "model": "mcautomation:block/mb/fdm_2"
   },
-  "facing=east,formed=false,running=false": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=east,formed=false,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
    "y": 90
   },
-  "facing=east,formed=true,running=false": {
+  "facing=east,formed=true,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 90
+  },
+  "facing=east,formed=true,legacy=true,running=false": {
    "model": "mcautomation:block/mb/fdm_2",
    "y": 90
   },
-  "facing=east,formed=false,running=true": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=east,formed=false,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
    "y": 90
   },
-  "facing=east,formed=true,running=true": {
+  "facing=east,formed=true,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
+   "y": 90
+  },
+  "facing=east,formed=true,legacy=true,running=true": {
    "model": "mcautomation:block/mb/fdm_2",
    "y": 90
   },
-  "facing=south,formed=false,running=false": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=south,formed=false,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
    "y": 180
   },
-  "facing=south,formed=true,running=false": {
+  "facing=south,formed=true,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 180
+  },
+  "facing=south,formed=true,legacy=true,running=false": {
    "model": "mcautomation:block/mb/fdm_2",
    "y": 180
   },
-  "facing=south,formed=false,running=true": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=south,formed=false,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
    "y": 180
   },
-  "facing=south,formed=true,running=true": {
+  "facing=south,formed=true,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
+   "y": 180
+  },
+  "facing=south,formed=true,legacy=true,running=true": {
    "model": "mcautomation:block/mb/fdm_2",
    "y": 180
   },
-  "facing=west,formed=false,running=false": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=west,formed=false,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
    "y": 270
   },
-  "facing=west,formed=true,running=false": {
+  "facing=west,formed=true,legacy=false,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 270
+  },
+  "facing=west,formed=true,legacy=true,running=false": {
    "model": "mcautomation:block/mb/fdm_2",
    "y": 270
   },
-  "facing=west,formed=false,running=true": {
-   "model": "mcautomation:block/mb/controller_unformed",
+  "facing=west,formed=false,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
    "y": 270
   },
-  "facing=west,formed=true,running=true": {
+  "facing=west,formed=true,legacy=false,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller_on",
+   "y": 270
+  },
+  "facing=west,formed=true,legacy=true,running=true": {
    "model": "mcautomation:block/mb/fdm_2",
+   "y": 270
+  },
+  "facing=north,formed=false,legacy=true,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller"
+  },
+  "facing=north,formed=false,legacy=true,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller"
+  },
+  "facing=east,formed=false,legacy=true,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 90
+  },
+  "facing=east,formed=false,legacy=true,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 90
+  },
+  "facing=south,formed=false,legacy=true,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 180
+  },
+  "facing=south,formed=false,legacy=true,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 180
+  },
+  "facing=west,formed=false,legacy=true,running=false": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
+   "y": 270
+  },
+  "facing=west,formed=false,legacy=true,running=true": {
+   "model": "mcautomation:block/mb/mi_fdm_controller",
    "y": 270
   }
  }

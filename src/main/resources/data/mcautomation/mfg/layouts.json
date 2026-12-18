@@ -1,12 +1,31 @@
 {
+ "palette": {
+  "X": "controller",
+  ".": "air",
+  "p": "plated",
+  "r": "frame",
+  "s": "stain",
+  "h": "heat",
+  "P": "pipe",
+  "G": "gear",
+  "l": "filt",
+  "v": "vent",
+  "a": "glass",
+  "t": "bed",
+  "C": "coilc",
+  "H": "coilh",
+  "O": "coill",
+  "L": "plinth",
+  "A": "arm"
+ },
  "machines": [
   {
    "id": "vmc",
    "kind": "MILL",
    "size": [
-    3,
-    2,
-    3
+    5,
+    4,
+    5
    ],
    "controller": [
     2,
@@ -16,9 +35,19 @@
    "ports": [
     {
      "type": "item",
-     "io": "both",
+     "io": "in",
      "cell": [
       0,
+      0,
+      0
+     ],
+     "face": "front"
+    },
+    {
+     "type": "item",
+     "io": "out",
+     "cell": [
+      4,
       0,
       0
      ],
@@ -28,31 +57,31 @@
      "type": "fluid",
      "io": "both",
      "cell": [
-      0,
+      4,
       1,
       0
      ],
-     "face": "left"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       1
      ],
-     "face": "back"
+     "face": "right"
     }
    ],
    "hatches": {
@@ -76,20 +105,128 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "ptttp",
+     "ptttp",
+     "PpppP"
+    ],
+    [
+     "raaar",
+     "G...a",
+     "G...a",
+     "PlplP"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "p.G.a",
+     "PpppP"
+    ],
+    [
+     "rsssr",
+     "svass",
+     "sasvs",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     3
+    ],
+    "controller": [
+     2,
+     0,
+     1
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "both",
+      "cell": [
+       0,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       0,
+       1,
+       0
+      ],
+      "face": "left"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "turning",
    "kind": "LATHE",
    "size": [
-    3,
-    2,
-    2
+    5,
+    4,
+    4
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
     {
@@ -98,15 +235,15 @@
      "cell": [
       0,
       0,
-      1
+      0
      ],
-     "face": "left"
+     "face": "front"
     },
     {
      "type": "item",
      "io": "out",
      "cell": [
-      1,
+      4,
       0,
       0
      ],
@@ -116,31 +253,31 @@
      "type": "fluid",
      "io": "both",
      "cell": [
-      0,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       1
      ],
-     "face": "back"
+     "face": "right"
     }
    ],
    "hatches": {
@@ -164,20 +301,132 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "pGthp",
+     "ptttp",
+     "PpppP"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "p...a",
+     "PpppP"
+    ],
+    [
+     "rsssr",
+     "svass",
+     "ssavs",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       0,
+       0,
+       1
+      ],
+      "face": "left"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       1,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       0,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "laser",
    "kind": "LASER",
    "size": [
-    3,
-    3,
-    2
+    5,
+    5,
+    4
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
     {
@@ -194,28 +443,28 @@
      "type": "item",
      "io": "out",
      "cell": [
-      0,
+      3,
       0,
       0
      ],
      "face": "front"
     },
     {
-     "type": "fluid",
+     "type": "fluid_in",
      "io": "both",
      "cell": [
+      4,
       1,
-      2,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fluid",
      "io": "both",
      "cell": [
-      2,
-      2,
+      4,
+      3,
       0
      ],
      "face": "right"
@@ -224,19 +473,19 @@
      "type": "fe",
      "io": "both",
      "cell": [
-      2,
-      2,
+      4,
+      1,
       1
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
-      0,
-      1
+      4,
+      1,
+      3
      ],
      "face": "right"
     }
@@ -262,32 +511,148 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "ptttp",
+     "pttta",
+     "Ottta",
+     "OlGlO"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "p...a",
+     "O...a",
+     "OlllO"
+    ],
+    [
+     "rsssr",
+     "ssass",
+     "ssass",
+     "svavs",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     3,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       1,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       0,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       1,
+       2,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       2,
+       2,
+       0
+      ],
+      "face": "right"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       2,
+       1
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       0,
+       1
+      ],
+      "face": "right"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "fdm",
    "kind": "FDM",
    "size": [
-    3,
-    2,
-    2
+    5,
+    5,
+    5
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
-    {
-     "type": "item",
-     "io": "in",
-     "cell": [
-      2,
-      1,
-      1
-     ],
-     "face": "back"
-    },
     {
      "type": "item",
      "io": "out",
@@ -299,24 +664,34 @@
      "face": "front"
     },
     {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      4,
+      4,
+      1
+     ],
+     "face": "right"
+    },
+    {
      "type": "fe",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      1,
-      1,
+      4,
+      0,
       0
      ],
-     "face": "back"
+     "face": "front"
     }
    ],
    "hatches": {
@@ -340,69 +715,182 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "p.tta",
+     "h...a",
+     "pL.ha",
+     "rpppr"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "h...a",
+     "pA..a",
+     "rpppr"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "p...a",
+     "p...a",
+     "rpppr"
+    ],
+    [
+     "rsssr",
+     "saass",
+     "saass",
+     "saavs",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       0,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       1,
+       1,
+       0
+      ],
+      "face": "back"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "sls",
    "kind": "SLS",
    "size": [
-    3,
-    2,
-    2
+    5,
+    4,
+    5
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
     {
      "type": "item",
-     "io": "in",
-     "cell": [
-      0,
-      0,
-      1
-     ],
-     "face": "top"
-    },
-    {
-     "type": "item",
      "io": "out",
      "cell": [
-      1,
+      0,
       0,
       0
      ],
      "face": "front"
     },
     {
-     "type": "fluid",
+     "type": "item",
+     "io": "in",
+     "cell": [
+      0,
+      1,
+      4
+     ],
+     "face": "top"
+    },
+    {
+     "type": "fluid_in",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
-      1
+      0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
-      0,
-      1
+      4,
+      3,
+      2
      ],
      "face": "right"
     }
@@ -428,20 +916,138 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "pttta",
+     "pttta",
+     "hppph"
+    ],
+    [
+     "rHHHr",
+     "H...H",
+     "H...H",
+     "rHHHr"
+    ],
+    [
+     "raaar",
+     "p...a",
+     "p...a",
+     "hppph"
+    ],
+    [
+     "rsssr",
+     "ssvas",
+     "sasvs",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       0,
+       0,
+       1
+      ],
+      "face": "top"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       1,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       0,
+       1
+      ],
+      "face": "right"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "brake",
    "kind": "BRAKE",
    "size": [
-    3,
-    2,
-    2
+    5,
+    4,
+    4
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
     {
@@ -449,16 +1055,16 @@
      "io": "in",
      "cell": [
       0,
-      1,
+      0,
       0
      ],
-     "face": "left"
+     "face": "front"
     },
     {
      "type": "item",
      "io": "out",
      "cell": [
-      1,
+      4,
       0,
       0
      ],
@@ -468,28 +1074,28 @@
      "type": "fluid",
      "io": "both",
      "cell": [
-      1,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
-      0,
+      4,
+      1,
       1
      ],
      "face": "right"
@@ -516,20 +1122,132 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "ptttp",
+     "ptttp",
+     "PpppP"
+    ],
+    [
+     "raaar",
+     "P...a",
+     "P...a",
+     "PpppP"
+    ],
+    [
+     "rsssr",
+     "ssvss",
+     "saass",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       0,
+       1,
+       0
+      ],
+      "face": "left"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       1,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       1,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       0,
+       1
+      ],
+      "face": "right"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "wire",
    "kind": "WIRE",
    "size": [
-    3,
-    2,
-    2
+    5,
+    4,
+    4
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
     {
@@ -540,47 +1258,47 @@
       0,
       0
      ],
-     "face": "left"
+     "face": "front"
     },
     {
      "type": "item",
      "io": "out",
      "cell": [
-      1,
+      4,
       0,
       0
      ],
      "face": "front"
     },
     {
-     "type": "fluid",
+     "type": "fluid_in",
      "io": "both",
      "cell": [
-      1,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       1
      ],
-     "face": "back"
+     "face": "right"
     }
    ],
    "hatches": {
@@ -604,32 +1322,134 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "pCtCp",
+     "pCGCp",
+     "PpppP"
+    ],
+    [
+     "raaar",
+     "pC.Ca",
+     "p.G.a",
+     "PpppP"
+    ],
+    [
+     "rsssr",
+     "svavs",
+     "ssass",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       0,
+       0,
+       0
+      ],
+      "face": "left"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       1,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       1,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   },
   {
    "id": "inject",
    "kind": "INJECT",
    "size": [
-    3,
-    2,
-    2
+    5,
+    4,
+    4
    ],
    "controller": [
     2,
     0,
-    0
+    1
    ],
    "ports": [
-    {
-     "type": "item",
-     "io": "in",
-     "cell": [
-      1,
-      1,
-      1
-     ],
-     "face": "top"
-    },
     {
      "type": "item",
      "io": "out",
@@ -641,34 +1461,44 @@
      "face": "front"
     },
     {
+     "type": "item",
+     "io": "in",
+     "cell": [
+      1,
+      1,
+      3
+     ],
+     "face": "top"
+    },
+    {
      "type": "fluid",
      "io": "both",
      "cell": [
-      0,
+      4,
       1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "fe",
      "io": "both",
      "cell": [
+      4,
       2,
-      1,
       0
      ],
-     "face": "back"
+     "face": "right"
     },
     {
      "type": "net",
      "io": "both",
      "cell": [
-      2,
+      4,
       1,
       1
      ],
-     "face": "back"
+     "face": "right"
     }
    ],
    "hatches": {
@@ -692,6 +1522,118 @@
      0,
      1
     ]
+   },
+   "layers": [
+    [
+     "rpppr",
+     "ppppp",
+     "ppppp",
+     "rpppr"
+    ],
+    [
+     "raXar",
+     "ptthp",
+     "ptthp",
+     "PpppP"
+    ],
+    [
+     "raaar",
+     "pGHHa",
+     "p..ha",
+     "PpppP"
+    ],
+    [
+     "rsssr",
+     "sssvs",
+     "saass",
+     "rsssr"
+    ]
+   ],
+   "legacy": {
+    "size": [
+     3,
+     2,
+     2
+    ],
+    "controller": [
+     2,
+     0,
+     0
+    ],
+    "ports": [
+     {
+      "type": "item",
+      "io": "in",
+      "cell": [
+       1,
+       1,
+       1
+      ],
+      "face": "top"
+     },
+     {
+      "type": "item",
+      "io": "out",
+      "cell": [
+       0,
+       0,
+       0
+      ],
+      "face": "front"
+     },
+     {
+      "type": "fluid",
+      "io": "both",
+      "cell": [
+       0,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "fe",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       0
+      ],
+      "face": "back"
+     },
+     {
+      "type": "net",
+      "io": "both",
+      "cell": [
+       2,
+       1,
+       1
+      ],
+      "face": "back"
+     }
+    ],
+    "hatches": {
+     "fe": [
+      1,
+      2
+     ],
+     "item_in": [
+      1,
+      4
+     ],
+     "item_out": [
+      1,
+      4
+     ],
+     "fluid": [
+      0,
+      3
+     ],
+     "net": [
+      0,
+      1
+     ]
+    }
    }
   }
  ]

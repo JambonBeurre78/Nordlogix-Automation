@@ -39,8 +39,8 @@ public class PartBlockEntity extends BlockEntity implements MbPart {
     @Nullable
     public MbLayout.Port port() {
         int m = getBlockState().getValue(MbPartBlock.MACHINE);
-        if (m == 0) return null;
-        MbLayout.Port port = MbLayout.BY_ID.get(MbLayout.ORDER.get(m - 1)).portOfCell(getBlockState().getValue(MbPartBlock.CELL));
+        if (m == 0 || m >= MbLayout.NEW_FORMED) return null; // the new layouts name their hatches by type (item_in, item_out, fluid_in, ...)
+        MbLayout.Port port = MbLayout.LEGACY.get(MbLayout.ORDER.get(m - 1)).portOfCell(getBlockState().getValue(MbPartBlock.CELL));
         // a hatch may stand on any casing cell: the layout entry only applies when it is the same sort of port
         return port != null && port.type().equals(type().startsWith("item") ? "item" : type()) ? port : null;
     }

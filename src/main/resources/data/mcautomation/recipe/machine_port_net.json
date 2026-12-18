@@ -3,7 +3,7 @@
  "category": "misc",
  "ingredients": [
   {
-   "item": "mcautomation:machine_casing"
+   "tag": "mcautomation:machine_casings"
   },
   {
    "item": "mcautomation:network_adapter"

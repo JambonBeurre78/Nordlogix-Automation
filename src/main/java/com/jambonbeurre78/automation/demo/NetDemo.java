@@ -300,11 +300,11 @@ public final class NetDemo {
         /** The turning centre: formed, its network port tied to the sub-network of C by a cable, its FE port fed by a demo source. */
         void machine() {
             MbLayout l = MbLayout.BY_ID.get("turning");
-            BlockPos ctrl = at(21, 0, 10);
+            BlockPos ctrl = at(18, 1, 10); // the controller stands one block above the bottom row of the machine
             Direction f = Direction.SOUTH;
             for (int z = 0; z < l.h; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
                 if (x == l.cx && y == l.cy && z == l.cz) continue;
-                level.setBlock(l.pos(ctrl, f, x, y, z), l.expected(x, y, z).defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(l.pos(ctrl, f, x, y, z), l.defaultBlock(x, y, z).defaultBlockState(), Block.UPDATE_ALL);
             }
             level.setBlock(ctrl, Mfg.CONTROLLERS.get("turning").get().defaultBlockState().setValue(FabBlock.FACING, f), Block.UPDATE_ALL);
             var be = (FabBlockEntity) level.getBlockEntity(ctrl);
@@ -315,10 +315,10 @@ public final class NetDemo {
                 if (p.type().equals("fe")) fe = l.pos(ctrl, f, p.x(), p.y(), p.z());
             }
             // the cable from the sub-network (row z = 5) down to the cell north of the network port
-            BlockPos n = net.north();
+            BlockPos n = net.east();
             for (int z = 6; z <= n.getZ() - o.getZ(); z++) cable(net.getX() - o.getX(), 0, z);
             cable(net.getX() - o.getX(), n.getY() - o.getY(), n.getZ() - o.getZ());
-            level.setBlock(fe.east(), Automation.DEMO_POWER.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(fe.below(), Automation.DEMO_POWER.get().defaultBlockState(), Block.UPDATE_ALL);
             be.inv.setStackInSlot(FabInv.KEY, new ItemStack(BuiltInRegistries.ITEM.get(Automation.id("key_lathe_shaft"))));
             be.inv.setStackInSlot(FabInv.TOOL, new ItemStack(BuiltInRegistries.ITEM.get(Automation.id("turning_insert"))));
             be.inv.setStackInSlot(FabInv.IN_A, new ItemStack(Items.IRON_INGOT, 64));

@@ -125,6 +125,17 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
     protected Set<Direction> exposedSides() { return layout == null ? EnumSet.allOf(Direction.class) : EnumSet.noneOf(Direction.class); }
 
     // ---- multiblock
+    /** True when this machine was formed with the old (solid box) layout; such machines built before the Modern Industrialization style keep working. */
+    private boolean legacyShape;
+
+    /** The shape the machine is formed in (the new layout unless it was formed with the old one). */
+    @Nullable
+    public MbLayout shape() {
+        return layout == null ? null : legacyShape && layout.legacyShape != null ? layout.legacyShape : layout;
+    }
+
+    public boolean isLegacyShape() { return legacyShape; }
+
     public boolean isFormed() {
         return layout == null || getBlockState().hasProperty(ControllerBlock.FORMED) && getBlockState().getValue(ControllerBlock.FORMED);
     }
@@ -136,19 +147,29 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         if (isFormed()) return null;
         Direction f = getBlockState().getValue(FabBlock.FACING);
         List<BlockPos> found = new ArrayList<>();
+        MbLayout shape = layout;
         Component err = layout.check(level, worldPosition, f, found);
+        if (err != null && layout.legacyShape != null) {
+            // not the new layout: machines built with the old solid box (3 x 2 x 3 ...) still form
+            List<BlockPos> old = new ArrayList<>();
+            if (layout.legacyShape.check(level, worldPosition, f, old) == null) { shape = layout.legacyShape; found = old; err = null; }
+        }
         if (err != null) return err;
-        int machine = layout.machineIndex();
-        for (int z = 0; z < layout.h; z++) for (int y = 0; y < layout.d; y++) for (int x = 0; x < layout.w; x++) {
-            if (x == layout.cx && y == layout.cy && z == layout.cz) continue;
-            BlockPos p = layout.pos(worldPosition, f, x, y, z);
-            BlockState st = level.getBlockState(p).setValue(MbPartBlock.MACHINE, machine).setValue(MbPartBlock.CELL, layout.cellIndex(x, y, z)).setValue(MbPartBlock.FACING, f);
+        legacyShape = shape.legacy;
+        int machine = shape.machineIndex();
+        for (int z = 0; z < shape.h; z++) for (int y = 0; y < shape.d; y++) for (int x = 0; x < shape.w; x++) {
+            if (x == shape.cx && y == shape.cy && z == shape.cz) continue;
+            BlockPos p = shape.pos(worldPosition, f, x, y, z);
+            BlockState cur = level.getBlockState(p);
+            if (!(cur.getBlock() instanceof MbPartBlock)) continue; // hollow cell of the new shape
+            int cell = shape.legacy ? shape.cellIndex(x, y, z) : shape.exteriorMask(x, y, z);
+            BlockState st = MbPartBlock.formed(cur, machine, cell, f);
             level.setBlock(p, st, 3);
             if (level.getBlockEntity(p) instanceof MbPart part) part.setController(worldPosition);
         }
         parts.clear();
         parts.addAll(found);
-        level.setBlock(worldPosition, getBlockState().setValue(ControllerBlock.FORMED, true), 3);
+        level.setBlock(worldPosition, getBlockState().setValue(ControllerBlock.FORMED, true).setValue(ControllerBlock.LEGACY, legacyShape), 3);
         rescan = true;
         setChanged();
         return null;
@@ -161,7 +182,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
             if (!level.isLoaded(p)) continue;
             BlockState st = level.getBlockState(p);
             if (st.getBlock() instanceof MbPartBlock) {
-                level.setBlock(p, st.setValue(MbPartBlock.MACHINE, 0).setValue(MbPartBlock.CELL, 0), 3);
+                level.setBlock(p, MbPartBlock.loose(st), 3);
                 if (level.getBlockEntity(p) instanceof MbPart part) part.setController(null);
             }
         }
@@ -169,7 +190,8 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         job = null;
         progress = 0;
         BlockState me = getBlockState();
-        if (me.getBlock() instanceof ControllerBlock && me.getValue(ControllerBlock.FORMED)) level.setBlock(worldPosition, me.setValue(ControllerBlock.FORMED, false), 3);
+        if (me.getBlock() instanceof ControllerBlock && me.getValue(ControllerBlock.FORMED)) level.setBlock(worldPosition, me.setValue(ControllerBlock.FORMED, false).setValue(ControllerBlock.LEGACY, false), 3);
+        legacyShape = false;
         status = ST_NOT_FORMED;
         setChanged();
     }
@@ -205,7 +227,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         if (t % 40 != 7) return;
         Direction f = getBlockState().getValue(FabBlock.FACING);
         if (t % 200 == 7) {
-            var again = layout.check(level, worldPosition, f, new ArrayList<>());
+            var again = shape().check(level, worldPosition, f, new ArrayList<>());
             if (again != null) { unform(); return; }
         }
         for (BlockPos p : parts) if (level.isLoaded(p) && level.getBlockEntity(p) instanceof NetPortBlockEntity np) np.ensureLink(node.getNode());
@@ -333,6 +355,9 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         long t = level.getGameTime();
         if (layout != null) {
             if (!isFormed()) { status = ST_NOT_FORMED; job = null; return; }
+            var me = getBlockState();
+            // worlds saved before the new layouts: a formed controller without a shape was formed with the old one
+            if (me.getValue(ControllerBlock.LEGACY) != legacyShape) level.setBlock(worldPosition, me.setValue(ControllerBlock.LEGACY, legacyShape), 3);
             multiblockTick(t);
         }
         if (job != null && (rescan || t % 20 == 0)) {
@@ -483,6 +508,7 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         long[] ps = new long[parts.size()];
         for (int i = 0; i < ps.length; i++) ps[i] = parts.get(i).asLong();
         tag.putLongArray("Parts", ps);
+        if (layout != null) tag.putBoolean("OldShape", legacyShape);
     }
 
     @Override
@@ -499,6 +525,8 @@ public class FabBlockEntity extends GridBlockEntity implements BusDevice, IActio
         if (tag.contains("Coolant")) coolant.readFromNBT(reg, tag.getCompound("Coolant"));
         parts.clear();
         for (long l : tag.getLongArray("Parts")) parts.add(BlockPos.of(l));
+        // no shape recorded = saved before the new layouts existed: a machine that was already formed uses the old layout
+        legacyShape = layout != null && layout.legacyShape != null && (tag.contains("OldShape") ? tag.getBoolean("OldShape") : !parts.isEmpty());
         rescan = true;
     }
 }

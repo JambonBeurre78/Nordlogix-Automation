@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_robot_plinth"
+  },
+  {
+   "item": "mcautomation:motor_small"
+  },
+  {
+   "item": "mcautomation:steel_shaft"
+  },
+  {
+   "item": "mcautomation:steel_shaft"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_robot_arm",
+  "count": 1
+ }
+}

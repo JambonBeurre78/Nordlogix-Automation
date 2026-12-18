@@ -49,6 +49,11 @@ public final class Mfg {
     public static final DeferredBlock<MbPartBlock> CASING;
     public static final Map<String, DeferredBlock<MbPartBlock>> PORTS = new java.util.LinkedHashMap<>();
     public static final DeferredItem<BlockItem> CASING_ITEM;
+    /** The structure blocks of the new (Modern Industrialization style) layouts, by key. */
+    public static final Map<String, DeferredBlock<MbStructBlock>> STRUCT = new java.util.LinkedHashMap<>();
+    public static final Map<String, DeferredItem<BlockItem>> STRUCT_ITEMS = new java.util.LinkedHashMap<>();
+    /** Keys of the structure blocks (the palette of layouts.json); a hatch may replace plated, frame and stain. */
+    public static final List<String> STRUCT_KEYS = List.of("plated", "frame", "stain", "heat", "pipe", "gear", "filt", "vent", "glass", "bed", "coilc", "coilh", "coill", "plinth", "arm");
     public static final Map<String, DeferredItem<BlockItem>> PORT_ITEMS = new java.util.LinkedHashMap<>();
 
     /**
@@ -70,7 +75,42 @@ public final class Mfg {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(3.5f, 6f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion();
     }
 
+    /** Block id of a structure key. */
+    public static String structBlockId(String key) {
+        return switch (key) {
+            case "plated" -> "mfg_plated_casing";
+            case "frame" -> "mfg_frame_column";
+            case "stain" -> "mfg_stainless_casing";
+            case "heat" -> "mfg_heatproof_casing";
+            case "pipe" -> "mfg_pipe_casing";
+            case "gear" -> "mfg_gearbox_casing";
+            case "filt" -> "mfg_filter_casing";
+            case "vent" -> "mfg_vent_casing";
+            case "glass" -> "mfg_glass";
+            case "bed" -> "mfg_bed_block";
+            case "coilc" -> "mfg_copper_coil";
+            case "coilh" -> "mfg_heating_coil";
+            case "coill" -> "mfg_optics_coil";
+            case "plinth" -> "mfg_robot_plinth";
+            case "arm" -> "mfg_robot_arm";
+            default -> throw new IllegalArgumentException(key);
+        };
+    }
+
+    private static BlockBehaviour.Properties structProps(String key) {
+        var p = partProps();
+        if (key.equals("glass")) p = p.isValidSpawn((s, l, pos, e) -> false).isRedstoneConductor((s, l, pos) -> false).isSuffocating((s, l, pos) -> false).isViewBlocking((s, l, pos) -> false);
+        if (key.equals("coilh")) p = p.lightLevel(s -> 6);
+        if (key.equals("coill")) p = p.lightLevel(s -> 4);
+        return p;
+    }
+
     static {
+        for (String k : STRUCT_KEYS) {
+            var b = Automation.BLOCKS.register(structBlockId(k), () -> new MbStructBlock(structProps(k), k));
+            STRUCT.put(k, b);
+            STRUCT_ITEMS.put(k, Automation.ITEMS.registerSimpleBlockItem(b));
+        }
         CASING = Automation.BLOCKS.register("machine_casing", () -> new MbPartBlock(partProps(), "casing"));
         CASING_ITEM = Automation.ITEMS.registerSimpleBlockItem(CASING);
         for (String t : HATCHES) {
@@ -125,7 +165,7 @@ public final class Mfg {
             () -> BlockEntityType.Builder.of(FabBlockEntity::new, java.util.stream.Stream.concat(MACHINES.values().stream(), CONTROLLERS.values().stream())
                     .map(b -> (net.minecraft.world.level.block.Block) b.get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PartBlockEntity>> PART_BE = Automation.BLOCK_ENTITIES.register("fab_part",
-            () -> BlockEntityType.Builder.of(PartBlockEntity::new, java.util.stream.Stream.concat(java.util.stream.Stream.of(CASING.get()),
+            () -> BlockEntityType.Builder.of(PartBlockEntity::new, java.util.stream.Stream.concat(java.util.stream.Stream.concat(java.util.stream.Stream.of(CASING.get()), STRUCT.values().stream().map(b -> b.get())),
                     PORTS.entrySet().stream().filter(e -> !e.getKey().equals("net")).map(e -> e.getValue().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NetPortBlockEntity>> NET_BE = Automation.BLOCK_ENTITIES.register("fab_net_port",
             () -> BlockEntityType.Builder.of(NetPortBlockEntity::new, PORTS.get("net").get()).build(null));
@@ -157,6 +197,7 @@ public final class Mfg {
         for (var m : MACHINE_ITEMS.values()) out.accept(m.get());
         for (var m : CONTROLLER_ITEMS.values()) out.accept(m.get());
         out.accept(CASING_ITEM.get());
+        for (var m : STRUCT_ITEMS.values()) out.accept(m.get());
         for (var m : PORT_ITEMS.values()) out.accept(m.get());
         out.accept(MfgPlanItem.PLAN.get());
         out.accept(com.jambonbeurre78.automation.manual.ManualItem.MANUAL.get());

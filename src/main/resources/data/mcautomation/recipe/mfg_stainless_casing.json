@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:enclosure_shell"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_stainless_casing",
+  "count": 1
+ }
+}

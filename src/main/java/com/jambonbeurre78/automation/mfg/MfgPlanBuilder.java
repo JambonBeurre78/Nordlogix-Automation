@@ -133,6 +133,11 @@ public final class MfgPlanBuilder {
         MfgPlan.Kind k = plan.kind(x, y, z);
         Block want = MfgPlan.block(l, k);
         BlockState now = level.getBlockState(pos);
+        if (k == MfgPlan.Kind.AIR) { // hollow cell: only replaceable plants and the like are cleared, anything else is in the way
+            if (now.isAir()) return Step.DONE;
+            if (!now.canBeReplaced()) return Step.BLOCKED;
+            return mayEdit(level, player, pos, want.defaultBlockState()) ? Step.DONE : Step.BLOCKED;
+        }
         if (now.getBlock() == want) return Step.DONE;
         if (!now.isAir() && !now.canBeReplaced()) return Step.BLOCKED;
         boolean pay = paid(player);

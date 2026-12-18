@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "top": "mcautomation:block/mfg/mb/mi_plated_t",
+  "side": "mcautomation:block/mfg/mb/mi_plated",
+  "front": "mcautomation:block/mfg/mb/mi_ctl_inject",
+  "particle": "mcautomation:block/mfg/mb/mi_plated"
+ }
+}

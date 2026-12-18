@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "mcautomation:mfg_plated_casing"
+  },
+  {
+   "item": "mcautomation:steel_shaft"
+  },
+  {
+   "tag": "c:ingots/copper"
+  }
+ ],
+ "result": {
+  "id": "mcautomation:mfg_pipe_casing",
+  "count": 1
+ }
+}

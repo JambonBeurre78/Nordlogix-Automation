@@ -24,7 +24,15 @@ import java.util.Map;
 public final class MfgPlan {
     /** What a cell holds. */
     public enum Kind {
+        /** The old machine casing (old shape only). */
         CASING("casing", 0xFF8A93A0, 'c'), CONTROLLER("controller", 0xFF2E3640, 'X'),
+        /** Hollow cell of the new shape: nothing is built there. */
+        AIR("air", 0xFF1B2129, '.'),
+        // structure blocks of the new shape (Mfg.STRUCT keys); a hatch may replace the first three
+        PLATED("plated", 0xFF8499B3, 'p'), FRAME("frame", 0xFF5A6E8A, 'r'), STAIN("stain", 0xFFC4CCD6, 's'), HEAT("heat", 0xFF706C8C, 'h'),
+        PIPE("pipe", 0xFF3CAABE, 'P'), GEAR("gear", 0xFF7A8AA6, 'G'), FILT("filt", 0xFF5C7078, 'l'), VENT("vent", 0xFF8A94A4, 'v'),
+        GLASS("glass", 0xFF9CC6E4, 'a'), BED("bed", 0xFFAAB2BE, 't'), COILC("coilc", 0xFFC47846, 'C'), COILH("coilh", 0xFFE26028, 'H'),
+        COILL("coill", 0xFF28969E, 'O'), PLINTH("plinth", 0xFFD4B020, 'L'), ARM("arm", 0xFFE0E4EA, 'A'),
         PORT_FE("fe", 0xFFF4C424, 'e'), PORT_ITEM_IN("item_in", 0xFF3C78DC, 'i'), PORT_ITEM_OUT("item_out", 0xFFF08C32, 'o'), PORT_ITEM("item", 0xFF9670DC, 'b'),
         PORT_FLUID_IN("fluid_in", 0xFF32BEC8, 'f'), PORT_FLUID_OUT("fluid_out", 0xFF46C88C, 'g'), PORT_FLUID("fluid", 0xFF96D7FF, 'w'), PORT_NET("net", 0xFFECECEC, 'n');
 
@@ -43,6 +51,12 @@ public final class MfgPlan {
         /** True for the hatches. */
         public boolean isPort() { return this.ordinal() >= PORT_FE.ordinal(); }
 
+        /** True for the structure blocks of the new shape. */
+        public boolean isStruct() { return this.ordinal() >= PLATED.ordinal() && this.ordinal() < PORT_FE.ordinal(); }
+
+        /** True when a hatch may stand instead of this kind of cell. */
+        public boolean hatchCapable() { return this == CASING || this == PLATED || this == FRAME || this == STAIN; }
+
         /** The hatch kind of a default layout entry. */
         public static Kind ofPort(MbLayout.Port p) { return ofHatch(MbLayout.hatchType(p)); }
 
@@ -58,11 +72,11 @@ public final class MfgPlan {
             return null;
         }
 
-        /** The kinds a casing cell can be turned into, in the order the plan screen cycles them. */
-        public static List<Kind> cellChoices() {
+        /** The kinds a cell whose structure is {@code base} can be turned into, in the order the plan screen cycles them (just the base for a cell no hatch can replace). */
+        public static List<Kind> cellChoices(Kind base) {
             List<Kind> out = new ArrayList<>();
-            out.add(CASING);
-            for (Kind k : values()) if (k.isPort()) out.add(k);
+            out.add(base);
+            if (base.hatchCapable()) for (Kind k : values()) if (k.isPort()) out.add(k);
             return out;
         }
     }
@@ -85,13 +99,22 @@ public final class MfgPlan {
         for (int z = 0; z < l.h; z++) for (int y = 0; y < l.d; y++) for (int x = 0; x < l.w; x++) {
             int i = l.cellIndex(x, y, z);
             MbLayout.Port p = l.portAt(x, y, z);
-            Kind k = x == l.cx && y == l.cy && z == l.cz ? Kind.CONTROLLER : override != null ? override[i] : p != null ? Kind.ofPort(p) : Kind.CASING;
+            Kind k = x == l.cx && y == l.cy && z == l.cz ? Kind.CONTROLLER : override != null ? override[i] : p != null ? Kind.ofPort(p) : base(l, i);
             kinds[i] = k;
             portOf[i] = p != null && k == Kind.ofPort(p) ? p : null;
             counts.merge(k, 1, Integer::sum);
             if (k.isPort()) for (String g : MbLayout.groupsOf(k.id)) groups.merge(g, 1, Integer::sum);
         }
     }
+
+    /** The structure kind of a cell without a hatch: the machine casing (old shape) or the block of its structure character. */
+    public static Kind base(MbLayout l, int cell) {
+        Kind k = Kind.ofCode(l.cellChar(cell));
+        return k == null || k == Kind.CONTROLLER ? Kind.CASING : k;
+    }
+
+    /** The kind of a cell of the default plan before any hatch: what stands there when the hatch is taken away. */
+    public Kind baseKind(int x, int y, int z) { return base(layout, layout.cellIndex(x, y, z)); }
 
     private static final Map<String, MfgPlan> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -112,6 +135,8 @@ public final class MfgPlan {
             Kind c = Kind.ofCode(code.charAt(i));
             boolean isCtrl = i == def.layout.cellIndex(def.layout.cx, def.layout.cy, def.layout.cz);
             if (c == null || isCtrl != (c == Kind.CONTROLLER)) return def;
+            Kind b = base(def.layout, i);
+            if (!isCtrl && c != b && !(c.isPort() && b.hatchCapable())) return def; // only a hatch can replace a casing cell
             k[i] = c;
         }
         MfgPlan p = new MfgPlan(def.layout, k);
@@ -137,6 +162,8 @@ public final class MfgPlan {
     /** This plan with one cell changed (never the controller's); the same plan when the change is refused. */
     public MfgPlan with(int cell, Kind k) {
         if (cell < 0 || cell >= kinds.length || kinds[cell] == Kind.CONTROLLER || k == Kind.CONTROLLER) return this;
+        Kind b = base(layout, cell);
+        if (k != b && !(k.isPort() && b.hatchCapable())) return this;
         Kind[] n = kinds.clone();
         n[cell] = k;
         return of(layout.id, new MfgPlan(layout, n).code());
@@ -164,7 +191,8 @@ public final class MfgPlan {
         return switch (k) {
             case CASING -> Mfg.CASING.get();
             case CONTROLLER -> Mfg.CONTROLLERS.get(l.id).get();
-            default -> Mfg.PORTS.get(k.id).get();
+            case AIR -> net.minecraft.world.level.block.Blocks.AIR;
+            default -> k.isStruct() ? Mfg.STRUCT.get(k.id).get() : Mfg.PORTS.get(k.id).get();
         };
     }
 
@@ -181,7 +209,10 @@ public final class MfgPlan {
             BlockPos p = layout.pos(ctrl, f, x, y, z);
             if (!level.isLoaded(p)) { out[i] = Status.MISSING; continue; }
             var s = level.getBlockState(p);
-            boolean ok = s.getBlock() == block(layout, kinds[i]) || lenient && kinds[i] != Kind.CONTROLLER && s.getBlock() instanceof MbPartBlock;
+            if (kinds[i] == Kind.AIR) { out[i] = s.isAir() || s.canBeReplaced() ? Status.OK : Status.WRONG; continue; }
+            boolean ok = s.getBlock() == block(layout, kinds[i]);
+            if (!ok && lenient && (kinds[i].hatchCapable() || kinds[i].isPort()) && s.getBlock() instanceof MbPartBlock pb)
+                ok = pb.isHatch() || layout.legacy && pb.isLegacyPart() || kinds[i].isPort() && s.getBlock() == block(layout, base(layout, i));
             out[i] = ok ? Status.OK : s.isAir() || s.canBeReplaced() ? Status.MISSING : Status.WRONG;
         }
         return out;

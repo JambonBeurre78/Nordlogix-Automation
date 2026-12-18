@@ -14,18 +14,20 @@ import net.minecraft.world.phys.BlockHitResult;
 /** The control cabinet of a machining multiblock: the only block with a GUI. Right click an incomplete machine to see what is missing. */
 public class ControllerBlock extends FabBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    /** Formed with the old solid-box layout (the model shows the old machine cell). */
+    public static final BooleanProperty LEGACY = BooleanProperty.create("legacy");
     public final MbLayout layout;
 
     public ControllerBlock(Properties p, MbLayout layout) {
         super(p, layout.kind);
         this.layout = layout;
-        registerDefaultState(defaultBlockState().setValue(FORMED, false));
+        registerDefaultState(defaultBlockState().setValue(FORMED, false).setValue(LEGACY, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(FORMED);
+        b.add(FORMED, LEGACY);
     }
 
     @Override

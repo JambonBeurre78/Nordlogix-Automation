@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "mcautomation:block/mfg/mb/mi_filt",
+  "bottom": "mcautomation:block/mfg/mb/mi_filt",
+  "side": "mcautomation:block/mfg/mb/mi_filt",
+  "particle": "mcautomation:block/mfg/mb/mi_filt"
+ }
+}
